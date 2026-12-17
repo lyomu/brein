@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Badge, EmptyState, Input } from '@company-brain/design-system';
+import { Badge, EmptyState, Icon, Input } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, unwrap } from '@/lib/api';
 import { useOnlineCount } from '@/lib/realtime';
-import { sampleMembers } from '@/lib/sample-data';
+import { sampleLocations, sampleMembers } from '@/lib/sample-data';
 import { useData } from '@/lib/use-data';
 
 import { PersonAvatar } from './person-avatar';
@@ -16,6 +16,8 @@ export function Directory() {
   const { data, error } = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [query, setQuery] = useState('');
   const online = useOnlineCount();
+  const locations = useData('locations', () => unwrap(client.GET('/api/v1/locations')), sampleLocations);
+  const placeName = useMemo(() => new Map((locations.data ?? []).map((l) => [l.id, l.name])), [locations.data]);
 
   const people = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,8 +53,14 @@ export function Directory() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-foreground">{m.name}</p>
               <p className="truncate text-xs text-muted-foreground">{m.jobTitle ?? m.email}</p>
+              {m.locationId && placeName.get(m.locationId) && (
+                <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                  <Icon name="location_on" size={14} /> {placeName.get(m.locationId)}
+                </p>
+              )}
             </div>
             {m.kind === 'guest' && <Badge variant="neutral">Guest</Badge>}
+            {m.status === 'deactivated' && <Badge variant="warning">Deactivated</Badge>}
           </li>
         ))}
       </ul>
