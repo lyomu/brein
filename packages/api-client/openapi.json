@@ -5,7 +5,7 @@
     "version" : "v0"
   },
   "servers" : [ {
-    "url" : "http://127.0.0.1:56770",
+    "url" : "http://127.0.0.1:65324",
     "description" : "Generated server url"
   } ],
   "paths" : {
@@ -550,6 +550,24 @@
         }
       }
     },
+    "/api/v1/auth/mfa/recovery-codes" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "regenerateRecoveryCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodeList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/mfa/enable" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -565,8 +583,15 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodeList"
+                }
+              }
+            }
           }
         }
       }
@@ -1213,6 +1238,18 @@
         },
         "required" : [ "otpauthUri", "secret" ]
       },
+      "RecoveryCodeList" : {
+        "type" : "object",
+        "properties" : {
+          "recoveryCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "recoveryCodes" ]
+      },
       "LoginRequest" : {
         "type" : "object",
         "properties" : {
@@ -1404,9 +1441,13 @@
           },
           "mfaEnabled" : {
             "type" : "boolean"
+          },
+          "recoveryCodesRemaining" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name" ]
+        "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name", "recoveryCodesRemaining" ]
       },
       "Workspace" : {
         "type" : "object",
@@ -1433,10 +1474,10 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "token" : {
+          "parameterName" : {
             "type" : "string"
           },
-          "parameterName" : {
+          "token" : {
             "type" : "string"
           },
           "headerName" : {

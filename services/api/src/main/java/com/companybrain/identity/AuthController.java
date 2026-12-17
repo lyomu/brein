@@ -65,11 +65,15 @@ class AuthController {
 
   record MfaSetup(String secret, String otpauthUri) {}
 
+  /** Shown once: store them somewhere safe. Each works once instead of an authenticator code. */
+  record RecoveryCodeList(List<String> recoveryCodes) {}
+
   record Workspace(String slug, String name, @Schema(allowableValues = {"member", "guest"}) String kind, String url, boolean current) {}
 
   record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces) {}
 
-  record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind, boolean mfaEnabled) {}
+  record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
+      boolean mfaEnabled, int recoveryCodesRemaining) {}
 
   record TenantView(UUID id, String slug, String name, String plan) {}
 
@@ -87,11 +91,13 @@ class AuthController {
   private final PermissionService permissions;
   private final OrgStructure org;
   private final CbProperties props;
+  private final RecoveryCodes recoveryCodes;
+  private final SecurityEvents events;
 
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
-      CbProperties props) {
+      CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events) {
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -106,6 +112,8 @@ class AuthController {
     this.permissions = permissions;
     this.org = org;
     this.props = props;
+    this.recoveryCodes = recoveryCodes;
+    this.events = events;
   }
 
   /** Makes sure the XSRF-TOKEN cookie is set; the web app calls this once on load. */
@@ -168,12 +176,20 @@ class AuthController {
   SignInResult verifyMfa(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
     var pending = CurrentUser.require();
     var user = users.findById(pending.id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
-    if (!user.mfaEnabled() || !totp.verify(secrets.open(user.mfaSecretEnc()), req.code())) {
+    boolean recovery = RecoveryCodes.looksLikeRecoveryCode(req.code());
+    boolean ok = user.mfaEnabled() && (recovery
+        ? recoveryCodes.consume(user.id(), req.code())
+        : totp.verify(secrets.open(user.mfaSecretEnc()), req.code()));
+    if (!ok) {
       if (sessions.tooManyFailures(http)) {
         sessions.signOut(http);
         throw ApiException.unauthorized("Too many wrong codes. Sign in again.");
       }
-      throw ApiException.badRequest("invalid_code", "That code isn't right. Check your authenticator app and try again.");
+      throw ApiException.badRequest("invalid_code",
+          "That code isn't right. Use the 6-digit code from your authenticator app, or one of your recovery codes.");
+    }
+    if (recovery) {
+      events.record("user.mfa_recovery_code_used", user.id(), user.name(), Map.of("remaining", recoveryCodes.remaining(user.id())));
     }
     sessions.signIn(http, res, pending, Authorities.TENANT_USER);
     users.touchLogin(user.id());
@@ -189,9 +205,9 @@ class AuthController {
     return new MfaSetup(secret, totp.otpauthUri(me.email(), secret, "Company Brain"));
   }
 
+  /** Confirms enrolment with a first code and returns the recovery codes, once. */
   @PostMapping("/mfa/enable")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void enableMfa(@RequestBody CodeRequest req) {
+  RecoveryCodeList enableMfa(@RequestBody CodeRequest req) {
     var me = CurrentUser.require();
     var user = users.findById(me.id()).orElseThrow();
     if (user.mfaPendingSecretEnc() == null) throw ApiException.badRequest("no_setup", "Start setup first.");
@@ -200,6 +216,18 @@ class AuthController {
       throw ApiException.badRequest("invalid_code", "That code isn't right. Check your authenticator app and try again.");
     }
     users.enableMfa(user.id(), user.mfaPendingSecretEnc());
+    events.record("user.mfa_enabled", user.id(), user.name(), Map.of());
+    return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
+  }
+
+  /** Replaces the recovery codes (the old ones stop working) and returns the new set, once. */
+  @PostMapping("/mfa/recovery-codes")
+  RecoveryCodeList regenerateRecoveryCodes() {
+    var me = CurrentUser.require();
+    var user = users.findById(me.id()).orElseThrow();
+    if (!user.mfaEnabled()) throw ApiException.badRequest("mfa_off", "Turn on two-step verification first.");
+    events.record("user.mfa_recovery_codes_regenerated", user.id(), user.name(), Map.of());
+    return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
   }
 
   @PostMapping("/logout")
@@ -248,7 +276,8 @@ class AuthController {
         .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.tenantUrl(t.slug()), t.tenantId().equals(tenant.id())))
         .toList();
     return new Me(
-        new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled()),
+        new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled(),
+            user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
         permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces);
   }

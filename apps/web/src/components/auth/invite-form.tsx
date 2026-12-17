@@ -43,6 +43,7 @@ export function InviteForm({ token }: { token: string }) {
     return (
       <AuthCard title="Two-step verification" description="Your account uses an authenticator app.">
         <CodeForm
+          allowRecovery
           onSubmit={async (code) => {
             try {
               await unwrap(client.POST('/api/v1/auth/mfa/verify', { body: { code } }));

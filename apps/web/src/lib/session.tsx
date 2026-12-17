@@ -18,7 +18,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 /** Sample person for preview mode and component tests (invented names only). */
 export const previewMe: Me = {
-  user: { id: 'preview', membershipId: 'preview', name: 'Alex Morgan', email: 'alex@acme.example', kind: 'member', mfaEnabled: false },
+  user: { id: 'preview', membershipId: 'preview', name: 'Alex Morgan', email: 'alex@acme.example', kind: 'member', mfaEnabled: false, recoveryCodesRemaining: 0 },
   tenant: { id: 'preview', slug: 'acme', name: 'Acme Inc.', plan: 'trial' },
   roles: ['owner'],
   permissions: ['members.view', 'members.invite', 'members.manage', 'org.manage', 'roles.manage', 'audit.read', 'agents.manage'],

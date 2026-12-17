@@ -85,7 +85,9 @@ class AuthFlowIT extends IntegrationTest {
     assertThat(setup.status()).isEqualTo(200);
     String secret = setup.text("secret");
     assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", "000000")).status()).isEqualTo(400);
-    assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).status()).isEqualTo(204);
+    var enabled = ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret)));
+    assertThat(enabled.status()).isEqualTo(200);
+    assertThat(enabled.body().path("recoveryCodes").size()).isEqualTo(10);
 
     var b = browser(ws.host());
     var step1 = b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
@@ -107,5 +109,52 @@ class AuthFlowIT extends IntegrationTest {
     String before = b.cookie("CB_SESSION");
     b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
     assertThat(b.cookie("CB_SESSION")).isNotNull().isNotEqualTo(before);
+  }
+
+  /** Turns on MFA for the workspace owner and returns [secret, recovery codes...]. */
+  private java.util.List<String> enableMfa(Workspace ws) {
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of()).text("secret");
+    var codes = ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).body().path("recoveryCodes");
+    var out = new java.util.ArrayList<String>();
+    out.add(secret);
+    codes.forEach(c -> out.add(c.asString()));
+    return out;
+  }
+
+  @Test
+  void aRecoveryCodeStandsInForTheAuthenticatorOnce() {
+    var ws = signUp("recover");
+    var mfa = enableMfa(ws);
+    String code = mfa.get(1);
+    assertThat(code).matches("[a-z2-9]{5}-[a-z2-9]{5}");
+
+    var b = browser(ws.host());
+    b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", code.toUpperCase())).status()).isEqualTo(200);
+    assertThat(b.get("/api/v1/auth/me").body().path("user").path("recoveryCodesRemaining").asInt()).isEqualTo(9);
+
+    var again = browser(ws.host());
+    again.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(again.post("/api/v1/auth/mfa/verify", Map.of("code", code)).status()).isEqualTo(400);
+    assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("user.mfa_recovery_code_used");
+  }
+
+  @Test
+  void regeneratingRecoveryCodesRetiresTheOldOnes() {
+    var ws = signUp("regen");
+    var old = enableMfa(ws).get(1);
+    var fresh = ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of());
+    assertThat(fresh.body().path("recoveryCodes").size()).isEqualTo(10);
+    var b = browser(ws.host());
+    b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", old)).status()).isEqualTo(400);
+    assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", fresh.body().path("recoveryCodes").get(0).asString())).status())
+        .isEqualTo(200);
+  }
+
+  @Test
+  void recoveryCodesNeedMfaTurnedOn() {
+    var ws = signUp("nocodes");
+    assertThat(ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of()).status()).isEqualTo(400);
   }
 }

@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/mfa/enable": {
         parameters: {
             query?: never;
@@ -622,6 +638,9 @@ export interface components {
             secret: string;
             otpauthUri: string;
         };
+        RecoveryCodeList: {
+            recoveryCodes: string[];
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -688,6 +707,8 @@ export interface components {
             /** @enum {string} */
             kind: "member" | "guest";
             mfaEnabled: boolean;
+            /** Format: int32 */
+            recoveryCodesRemaining: number;
         };
         Workspace: {
             slug: string;
@@ -698,8 +719,8 @@ export interface components {
             current: boolean;
         };
         CsrfToken: {
-            token: string;
             parameterName: string;
+            token: string;
             headerName: string;
         };
         Entry: {
@@ -1215,6 +1236,26 @@ export interface operations {
             };
         };
     };
+    regenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodeList"];
+                };
+            };
+        };
+    };
     enableMfa: {
         parameters: {
             query?: never;
@@ -1228,12 +1269,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodeList"];
+                };
             };
         };
     };

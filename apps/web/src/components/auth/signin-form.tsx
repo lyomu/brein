@@ -53,6 +53,7 @@ export function SigninForm() {
     return (
       <AuthCard title="Two-step verification" description="Enter the code from your authenticator app.">
         <CodeForm
+          allowRecovery
           onSubmit={async (code) => {
             try {
               await unwrap(client.POST('/api/v1/auth/mfa/verify', { body: { code } }));

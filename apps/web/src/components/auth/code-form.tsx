@@ -5,8 +5,16 @@ import { Button, Input } from '@company-brain/design-system';
 
 import { Field, FormError } from './auth-card';
 
-/** Six-digit authenticator code entry. */
-export function CodeForm({ onSubmit, submitLabel = 'Verify' }: { onSubmit: (code: string) => Promise<void>; submitLabel?: string }) {
+/** Authenticator code entry; with allowRecovery, a recovery code works too. */
+export function CodeForm({
+  onSubmit,
+  submitLabel = 'Verify',
+  allowRecovery = false,
+}: {
+  onSubmit: (code: string) => Promise<void>;
+  submitLabel?: string;
+  allowRecovery?: boolean;
+}) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,13 +36,23 @@ export function CodeForm({ onSubmit, submitLabel = 'Verify' }: { onSubmit: (code
         }
       }}
     >
-      <Field id="code" label="Authenticator code" hint="The 6-digit code from your authenticator app.">
+      <Field
+        id="code"
+        label="Authenticator code"
+        hint={
+          allowRecovery
+            ? 'The 6-digit code from your authenticator app. Lost it? Enter one of your recovery codes.'
+            : 'The 6-digit code from your authenticator app.'
+        }
+      >
         <Input
           id="code"
-          inputMode="numeric"
+          inputMode={allowRecovery ? 'text' : 'numeric'}
           autoComplete="one-time-code"
-          pattern="[0-9 ]{6,7}"
-          maxLength={7}
+          autoCapitalize="off"
+          spellCheck={false}
+          pattern={allowRecovery ? undefined : '[0-9 ]{6,7}'}
+          maxLength={allowRecovery ? 13 : 7}
           required
           autoFocus
           value={code}
