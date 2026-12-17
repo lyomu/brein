@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 12 of 102 items done. 16 decisions open, 7 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 21 of 102 items done. 16 decisions open, 7 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -13,7 +13,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | Phase | Goal | Estimate | Progress |
 | --- | --- | --- | --- |
 | 0. Design system | A reusable component library and app shell, so every later screen is assembled, not designed from scratch. | Built; awaiting your review | 12/13 |
-| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built, awaiting first test run; wiki and AI next | 0/21 |
+| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 9/21 |
 | 2. Work management | Projects, tasks, calendar and meetings on the shared model: the Jira/Linear/Asana half of the core goal. | 6–8 wks (team estimate) | 0/14 |
 | 3. Collaboration and operations | Native chat on the Elixir service, plus the operational modules that run a company day to day. | 6–10 wks (team estimate) | 0/12 |
 | 4. Intelligence and AI workforce | The brain proper: company memory, a context engine that enforces permissions, and governed agents that act. | 6–10 wks (team estimate) | 0/13 |
@@ -54,7 +54,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 **Goal:** Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see.  
 **Checkpoint:** An organisation on its own subdomain signs up, invites people, builds its structure, writes wiki pages and gets cited AI answers; tenant-isolation tests pass.  
-**Estimate:** Foundation slice built, awaiting first test run; wiki and AI next  
+**Estimate:** Foundation slice built and tested; wiki and AI next  
 **Blueprint:** §14 Phase 1, §20, STARTER_PROMPT Step 1
 
 ### Specification
@@ -63,23 +63,23 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | --- | --- | --- | --- | --- |
 | [ ] | p1-01 | Product requirements with acceptance criteria for foundation modules | Not started | §20.2 |
 | [ ] | p1-02 | Canonical domain model and entity relationship diagram | Not started | §9, §20.3 |
-| [ ] | p1-03 | Permission model: hybrid roles + item grants, incl. guests and agents (ADR 0008) | In review | §10.2, §20.4 |
+| [x] | p1-03 | Permission model: hybrid roles + item grants, incl. guests and agents (ADR 0008) | Done | §10.2, §20.4 |
 | [ ] | p1-04 | Core user journeys: executive, manager, employee, administrator | Not started | §20.5 |
 
 ### Foundation slice
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p1-05 | Full monorepo: Java API, Elixir chat; Docker Compose with Postgres+pgvector, Redis, MinIO, Mailpit | In review | §8.3, §8.4 |
-| [ ] | p1-06 | Tenancy: tenant_id on every table, row-level security, tenant-scoped foreign keys, Flyway migrations | In review | §10.1 |
-| [ ] | p1-07 | Subdomain routing: tenant resolved from host in the API and the web app | In review | §10.1 |
-| [ ] | p1-08 | Authentication: sign up, sign in, MFA, invitations, sessions, workspace switching | In review | §10.2 |
+| [x] | p1-05 | Full monorepo: Java API, Elixir chat; Docker Compose with Postgres+pgvector, Redis, MinIO, Mailpit | Done | §8.3, §8.4 |
+| [x] | p1-06 | Tenancy: tenant_id on every table, row-level security, tenant-scoped foreign keys, Flyway migrations | Done | §10.1 |
+| [x] | p1-07 | Subdomain routing: tenant resolved from host in the API and the web app | Done | §10.1 |
+| [x] | p1-08 | Authentication: sign up, sign in, MFA, invitations, sessions, workspace switching | Done | §10.2 |
 | [ ] | p1-09 | Organisation structure: departments and teams built; locations and reporting lines to do | In progress | §4.1 |
-| [ ] | p1-10 | Roles and permissions through one permission layer | In review | §10.2 |
-| [ ] | p1-11 | Audit log, transactional outbox, Redis-backed workers | In review | §11 |
-| [ ] | p1-12 | Platform admin (minimal): create and suspend organisations, MFA-only login | In review | §10.6 |
+| [x] | p1-10 | Roles and permissions through one permission layer | Done | §10.2 |
+| [x] | p1-11 | Audit log, transactional outbox, Redis-backed workers | Done | §11 |
+| [x] | p1-12 | Platform admin (minimal): create and suspend organisations, MFA-only login | Done | §10.6 |
 | [ ] | p1-13 | Shell wired to real sign-in and workspaces (done); generated OpenAPI client (after first test run) | In progress | §8.5 |
-| [ ] | p1-14 | Tenant-isolation and permission test suites (written; first run needs Docker) | In review | §15.1 |
+| [x] | p1-14 | Tenant-isolation and permission test suites: 74 API, 7 chat and 104 web tests passing | Done | §15.1 |
 
 ### Core modules
 

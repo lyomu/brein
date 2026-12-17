@@ -2,7 +2,7 @@
 
 An AI-native operating system for companies: one connected model of people, work, knowledge and decisions, with governed AI agents working alongside humans.
 
-**Status:** Step 0 (design system) built, awaiting design review. Step 1 (foundation) built, awaiting its first test run. See [STARTER_PROMPT.md](STARTER_PROMPT.md) and the [execution plan](docs/execution-plan.md).
+**Status:** Step 0 (design system) built, awaiting design review. Step 1 (foundation) built and tested. See [STARTER_PROMPT.md](STARTER_PROMPT.md) and the [execution plan](docs/execution-plan.md).
 
 ## Run locally
 
