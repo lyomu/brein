@@ -1,0 +1,60 @@
+package com.companybrain.organisation;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1")
+class OrgController {
+  private final OrgStructure org;
+
+  OrgController(OrgStructure org) {
+    this.org = org;
+  }
+
+  record CreateDepartment(@NotBlank @Size(max = 120) String name, UUID parentId) {}
+
+  record CreateTeam(@NotBlank @Size(max = 120) String name, @NotNull UUID departmentId) {}
+
+  record AddTeamMember(@NotNull UUID membershipId) {}
+
+  @GetMapping("/departments")
+  List<OrgStructure.Department> departments() {
+    return org.departments();
+  }
+
+  @PostMapping("/departments")
+  @ResponseStatus(HttpStatus.CREATED)
+  OrgStructure.Department createDepartment(@Valid @RequestBody CreateDepartment body) {
+    return org.createDepartment(body.name(), body.parentId());
+  }
+
+  @GetMapping("/teams")
+  List<OrgStructure.Team> teams() {
+    return org.teams();
+  }
+
+  @PostMapping("/teams")
+  @ResponseStatus(HttpStatus.CREATED)
+  OrgStructure.Team createTeam(@Valid @RequestBody CreateTeam body) {
+    return org.createTeam(body.name(), body.departmentId());
+  }
+
+  @PostMapping("/teams/{teamId}/members")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void addTeamMember(@PathVariable UUID teamId, @Valid @RequestBody AddTeamMember body) {
+    org.addTeamMember(teamId, body.membershipId());
+  }
+}
