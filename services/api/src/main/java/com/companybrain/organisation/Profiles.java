@@ -1,6 +1,7 @@
 package com.companybrain.organisation;
 
 import com.companybrain.notifications.Notifications;
+import com.companybrain.search.SearchIndex;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
@@ -37,13 +38,16 @@ public class Profiles {
   private final PermissionService permissions;
   private final AuditLog audit;
   private final Outbox outbox;
+  private final SearchIndex search;
 
-  Profiles(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications) {
+  Profiles(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications,
+      SearchIndex search) {
     this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.audit = audit;
     this.outbox = outbox;
+    this.search = search;
   }
 
   public Profile update(UUID membershipId, Profile wanted) {
@@ -98,6 +102,7 @@ public class Profiles {
     if (!details.isEmpty()) {
       audit.record("member.profile_updated", "membership", membershipId, details);
       outbox.publish("member.profile_updated", java.util.Map.of("membershipId", membershipId));
+      search.refreshPerson(membershipId);
     }
     return saved;
   }
@@ -169,6 +174,7 @@ public class Profiles {
     jdbc.sql("insert into locations (id, tenant_id, name, timezone) values (?, ?, ?, ?)")
         .params(id, TenantContext.require(), clean, tz).update();
     audit.record("location.created", "location", id, java.util.Map.of("name", clean));
+    search.refreshLocation(id);
     return new Location(id, clean, tz, 0);
   }
 
@@ -176,8 +182,12 @@ public class Profiles {
   public void deleteLocation(UUID id) {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.ORG_MANAGE, Scope.TENANT);
+    var basedThere = jdbc.sql("select membership_id from employee_profiles where location_id = ?").param(id)
+        .query(UUID.class).list();
     int removed = jdbc.sql("delete from locations where id = ?").param(id).update();
     if (removed == 0) throw ApiException.notFound("That location doesn't exist.");
     audit.record("location.deleted", "location", id, java.util.Map.of());
+    search.refreshLocation(id);
+    basedThere.forEach(search::refreshPerson);
   }
 }

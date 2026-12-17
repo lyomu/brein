@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.search.SearchIndex;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.companybrain.shared.Nullable;
 import com.companybrain.access.PermissionService;
@@ -104,11 +105,13 @@ class AuthController {
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
   private final PasswordResets resets;
+  private final SearchIndex search;
 
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
-      CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets) {
+      CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
+      SearchIndex search) {
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -126,6 +129,7 @@ class AuthController {
     this.recoveryCodes = recoveryCodes;
     this.events = events;
     this.resets = resets;
+    this.search = search;
   }
 
   /** Makes sure the XSRF-TOKEN cookie is set; the web app calls this once on load. */
@@ -249,6 +253,7 @@ class AuthController {
     var me = CurrentUser.require();
     users.rename(me.id(), req.name().strip());
     events.record("user.renamed", me.id(), req.name().strip(), Map.of());
+    search.refreshUserEverywhere(me.id());
   }
 
   /** Emails a reset link if the address has an account here. Always answers 202, so it reveals nothing. */

@@ -1,6 +1,7 @@
 package com.companybrain.organisation;
 
 import com.companybrain.notifications.Notifications;
+import com.companybrain.search.SearchIndex;
 import com.companybrain.shared.Nullable;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
@@ -27,13 +28,16 @@ public class OrgStructure {
   private final PermissionService permissions;
   private final AuditLog audit;
   private final Outbox outbox;
+  private final SearchIndex search;
 
-  OrgStructure(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications) {
+  OrgStructure(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications,
+      SearchIndex search) {
     this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.audit = audit;
     this.outbox = outbox;
+    this.search = search;
   }
 
   public record Department(UUID id, UUID organisationId, @Nullable UUID parentId, String name, int members) {}
@@ -51,6 +55,7 @@ public class OrgStructure {
   public void createEmployeeProfile(UUID tenantId, UUID membershipId, String jobTitle) {
     jdbc.sql("insert into employee_profiles (id, tenant_id, membership_id, job_title) values (?, ?, ?, ?)")
         .params(UUID.randomUUID(), tenantId, membershipId, jobTitle).update();
+    search.refreshPerson(membershipId);
   }
 
   @Transactional(readOnly = true)
@@ -77,6 +82,7 @@ public class OrgStructure {
         .params(id, TenantContext.require(), organisationId, parentId, name.strip()).update();
     audit.record("department.created", "department", id, Map.of("name", name.strip()));
     outbox.publish("department.created", Map.of("departmentId", id, "name", name.strip()));
+    search.refreshDepartment(id);
     return new Department(id, organisationId, parentId, name.strip(), 0);
   }
 
@@ -105,6 +111,8 @@ public class OrgStructure {
         .params(id, TenantContext.require(), departmentId, name.strip()).update();
     audit.record("team.created", "team", id, Map.of("name", name.strip(), "departmentId", departmentId));
     outbox.publish("team.created", Map.of("teamId", id, "departmentId", departmentId, "name", name.strip()));
+    search.refreshTeam(id);
+    search.refreshDepartment(departmentId);
     return new Team(id, departmentId, name.strip(), List.of());
   }
 
@@ -123,6 +131,7 @@ public class OrgStructure {
     if (inserted > 0) {
       audit.record("team.member_added", "team", teamId, Map.of("membershipId", membershipId));
       outbox.publish("team.member_added", Map.of("teamId", teamId, "membershipId", membershipId));
+      search.refreshPerson(membershipId);
       String team = jdbc.sql("select name from teams where id = ?").param(teamId).query(String.class).single();
       notifications.notify(membershipId, com.companybrain.notifications.NotificationType.TEAM_ADDED,
           "You've been added to " + team, null, "/people/teams", user.membershipId());

@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.search.SearchIndex;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.Mailer;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -59,10 +60,11 @@ public class Invitations {
   private final Outbox outbox;
   private final Mailer mailer;
   private final CbProperties props;
+  private final SearchIndex search;
 
   Invitations(JdbcClient jdbc, PermissionService permissions, RoleAdministration roles, OrgStructure org,
       Memberships memberships, Users users, Passwords passwords, TenantDirectory tenants, AuditLog audit,
-      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications) {
+      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search) {
     this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
@@ -76,6 +78,7 @@ public class Invitations {
     this.outbox = outbox;
     this.mailer = mailer;
     this.props = props;
+    this.search = search;
   }
 
   /** A signed-in member invites someone. Guests get no role; members default to "member". */
@@ -198,7 +201,9 @@ public class Invitations {
     }
     UUID membershipId = memberships.create(tenantId, userId, row.kind());
     if (row.roleKey() != null) roles.assign(tenantId, Principal.membership(membershipId), row.roleKey(), Scope.TENANT);
+    // Members are indexed with their new profile; guests have none, so index them here.
     if ("member".equals(row.kind())) org.createEmployeeProfile(tenantId, membershipId, null);
+    else search.refreshPerson(membershipId);
     jdbc.sql("update invitations set status = 'accepted', accepted_at = now() where id = ?").param(row.id()).update();
     audit.recordAs("user", userId, displayName, "invitation.accepted", "membership", membershipId,
         Map.of("invitationId", row.id(), "kind", row.kind()));

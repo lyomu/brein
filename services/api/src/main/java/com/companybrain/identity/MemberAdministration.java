@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.search.SearchIndex;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
@@ -30,15 +31,17 @@ public class MemberAdministration {
   private final RoleAdministration roles;
   private final AuditLog audit;
   private final Outbox outbox;
+  private final SearchIndex search;
 
   MemberAdministration(Memberships memberships, PermissionService permissions, RoleAdministration roles, AuditLog audit,
-      Outbox outbox, Notifications notifications) {
+      Outbox outbox, Notifications notifications, SearchIndex search) {
     this.notifications = notifications;
     this.memberships = memberships;
     this.permissions = permissions;
     this.roles = roles;
     this.audit = audit;
     this.outbox = outbox;
+    this.search = search;
   }
 
   public void changeRole(UUID membershipId, String roleKey) {
@@ -75,6 +78,7 @@ public class MemberAdministration {
     }
     audit.record("member.deactivated", "membership", membershipId, Map.of());
     outbox.publish("member.deactivated", Map.of("membershipId", membershipId));
+    search.refreshPerson(membershipId);
   }
 
   public void reactivate(UUID membershipId) {
@@ -83,6 +87,7 @@ public class MemberAdministration {
     memberships.setStatus(membershipId, "active");
     audit.record("member.reactivated", "membership", membershipId, Map.of());
     outbox.publish("member.reactivated", Map.of("membershipId", membershipId));
+    search.refreshPerson(membershipId);
   }
 
   private Memberships.Membership checkCanAdminister(UUID membershipId, String selfAction) {
