@@ -1,0 +1,209 @@
+package com.companybrain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.companybrain.support.IntegrationTest;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+/**
+ * The guarantee everything else rests on: one tenant can never see or change another's data,
+ * whether through the API, a replayed session, or the database itself.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class TenantIsolationIT extends IntegrationTest {
+  private static final List<String> TENANT_TABLES = List.of("memberships", "organisations", "departments", "teams",
+      "team_members", "employee_profiles", "roles", "role_permissions", "role_assignments", "resource_grants", "agents",
+      "invitations", "audit_log", "outbox_events", "support_grants");
+
+  private Workspace a;
+  private Workspace b;
+  private UUID tenantA;
+  private UUID tenantB;
+
+  @BeforeAll
+  void twoWorkspaces() {
+    a = signUp("iso-a");
+    b = signUp("iso-b");
+    a.owner().post("/api/v1/departments", Map.of("name", "A secret department"));
+    b.owner().post("/api/v1/departments", Map.of("name", "B secret department"));
+    a.owner().post("/api/v1/invitations", Map.of("email", "pending@a.example.com"));
+    tenantA = UUID.fromString(a.owner().get("/api/v1/auth/me").body().path("tenant").path("id").asString());
+    tenantB = UUID.fromString(b.owner().get("/api/v1/auth/me").body().path("tenant").path("id").asString());
+  }
+
+  // --- Through the API ---------------------------------------------------------------------------
+
+  @Test
+  void aSessionFromOneWorkspaceIsRejectedOnAnother() {
+    var replay = browser(a.host());
+    replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
+    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(200);
+    replay.on(b.host());
+    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(401);
+    assertThat(replay.get("/api/v1/members").status()).isIn(401, 403);
+    assertThat(replay.get("/api/v1/departments").status()).isIn(401, 403);
+    assertThat(replay.post("/api/v1/departments", Map.of("name", "Planted")).status()).isIn(401, 403);
+    assertThat(b.owner().get("/api/v1/departments").body().toString()).doesNotContain("Planted");
+  }
+
+  @Test
+  void aTenantSessionIsUselessOnThePlatformHost() {
+    var replay = browser(a.host());
+    replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
+    replay.on("admin.localhost:3000");
+    assertThat(replay.get("/api/v1/platform/tenants").status()).isIn(401, 403);
+  }
+
+  @Test
+  void aMemberOfOneWorkspaceCantSignInToAnother() {
+    var res = browser(b.host()).post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
+    assertThat(res.status()).isEqualTo(401);
+  }
+
+  @Test
+  void listsOnlyEverContainTheCurrentWorkspace() {
+    assertThat(a.owner().get("/api/v1/departments").body().toString())
+        .contains("A secret department").doesNotContain("B secret department");
+    assertThat(a.owner().get("/api/v1/members").body().toString()).doesNotContain(b.email());
+    assertThat(a.owner().get("/api/v1/audit").body().toString()).doesNotContain(b.slug());
+  }
+
+  @Test
+  void idsFromAnotherWorkspaceBehaveAsIfTheyDontExist() {
+    String bDept = b.owner().get("/api/v1/departments").body().get(0).path("id").asString();
+    var res = a.owner().post("/api/v1/departments", Map.of("name", "Child", "parentId", bDept));
+    assertThat(res.status()).isIn(400, 403, 404);
+    String bTeam = b.owner().post("/api/v1/teams", Map.of("name", "B team", "departmentId", bDept)).text("id");
+    String aMember = a.owner().get("/api/v1/auth/me").body().path("user").path("membershipId").asString();
+    assertThat(a.owner().post("/api/v1/teams/" + bTeam + "/members", Map.of("membershipId", aMember)).status())
+        .isIn(400, 403, 404);
+  }
+
+  @Test
+  void unknownAndMalformedHostsAreRefused() {
+    assertThat(browser("nobody-here.localhost").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browser("evil.example").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browser("x." + a.host()).get("/api/v1/auth/csrf").status()).isEqualTo(404);
+  }
+
+  // --- At the database ---------------------------------------------------------------------------
+
+  @Test
+  void withNoTenantSetTheAppRoleSeesNothing() throws SQLException {
+    try (var c = appConnection(); var s = c.createStatement()) {
+      for (String table : TENANT_TABLES) {
+        try (var rs = s.executeQuery("select count(*) from " + table)) {
+          rs.next();
+          assertThat(rs.getLong(1)).as(table).isZero();
+        }
+      }
+    }
+  }
+
+  @Test
+  void withTenantASetTheAppRoleSeesOnlyTenantA() throws SQLException {
+    try (var c = appConnection()) {
+      c.setAutoCommit(false);
+      try (var set = c.prepareStatement("select set_config('app.tenant_id', ?, true)")) {
+        set.setString(1, tenantA.toString());
+        set.execute();
+      }
+      try (var s = c.createStatement()) {
+        for (String table : TENANT_TABLES) {
+          try (var rs = s.executeQuery("select count(*) from " + table + " where tenant_id <> '" + tenantA + "'")) {
+            rs.next();
+            assertThat(rs.getLong(1)).as(table).isZero();
+          }
+        }
+        try (var rs = s.executeQuery("select count(*) from departments")) {
+          rs.next();
+          assertThat(rs.getLong(1)).isPositive();
+        }
+      }
+      c.rollback();
+    }
+  }
+
+  @Test
+  void theAppRoleCantWriteIntoAnotherTenant() throws SQLException {
+    try (var c = appConnection()) {
+      c.setAutoCommit(false);
+      try (var set = c.prepareStatement("select set_config('app.tenant_id', ?, true)")) {
+        set.setString(1, tenantA.toString());
+        set.execute();
+      }
+      try (var ins = c.prepareStatement("""
+          insert into departments (id, tenant_id, organisation_id, name)
+          select gen_random_uuid(), ?, organisation_id, 'Smuggled' from departments limit 1""")) {
+        ins.setObject(1, tenantB);
+        assertThatThrownBy(ins::executeUpdate).isInstanceOf(SQLException.class).hasMessageContaining("row-level security");
+      }
+      c.rollback();
+    }
+  }
+
+  @Test
+  void crossTenantReferencesAreRefusedEvenWhenRowsAreGuessed() throws SQLException {
+    // Foreign keys ignore row-level security; the composite (tenant_id, id) keys close that gap.
+    UUID bDept;
+    try (var c = ownerConnection(); var s = c.prepareStatement("select id from departments where tenant_id = ? limit 1")) {
+      s.setObject(1, tenantB);
+      try (var rs = s.executeQuery()) {
+        rs.next();
+        bDept = rs.getObject(1, UUID.class);
+      }
+    }
+    try (var c = appConnection()) {
+      c.setAutoCommit(false);
+      try (var set = c.prepareStatement("select set_config('app.tenant_id', ?, true)")) {
+        set.setString(1, tenantA.toString());
+        set.execute();
+      }
+      try (var ins = c.prepareStatement("""
+          insert into teams (id, tenant_id, department_id, name) values (gen_random_uuid(), ?, ?, 'Squatter')""")) {
+        ins.setObject(1, tenantA);
+        ins.setObject(2, bDept);
+        assertThatThrownBy(ins::executeUpdate).isInstanceOf(SQLException.class).hasMessageContaining("foreign key");
+      }
+      c.rollback();
+    }
+  }
+
+  @Test
+  void theAppRoleCantRewriteOrDeleteTheAuditLog() throws SQLException {
+    try (var c = appConnection()) {
+      c.setAutoCommit(false);
+      try (var set = c.prepareStatement("select set_config('app.tenant_id', ?, true)")) {
+        set.setString(1, tenantA.toString());
+        set.execute();
+      }
+      try (var s = c.createStatement()) {
+        assertThatThrownBy(() -> s.executeUpdate("update audit_log set action = 'nothing'"))
+            .isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
+      }
+      c.rollback();
+      try (var s = c.createStatement()) {
+        assertThatThrownBy(() -> s.executeUpdate("delete from audit_log"))
+            .isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
+      }
+      c.rollback();
+    }
+  }
+
+  @Test
+  void theAppRoleCantSwitchOffRowLevelSecurity() throws SQLException {
+    try (var c = appConnection(); var s = c.createStatement()) {
+      assertThatThrownBy(() -> s.execute("alter table departments disable row level security"))
+          .isInstanceOf(SQLException.class);
+      assertThatThrownBy(() -> s.execute("set row_security = off; select * from departments"))
+          .isInstanceOf(SQLException.class);
+    }
+  }
+}

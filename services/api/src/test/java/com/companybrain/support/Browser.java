@@ -1,0 +1,87 @@
+package com.companybrain.support;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * A minimal browser stand-in: keeps its own cookies, sends the CSRF header the way the web app
+ * does, and addresses a host via X-Forwarded-Host (as the web app's proxy does). Reusing one
+ * Browser on another host is how the tests replay a session where it doesn't belong.
+ */
+public class Browser {
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+  private final int port;
+  private String host;
+  private final Map<String, String> cookies = new LinkedHashMap<>();
+
+  public record Response(int status, JsonNode body) {
+    public String text(String field) {
+      return body.path(field).asString();
+    }
+  }
+
+  Browser(int port, String host) {
+    this.port = port;
+    this.host = host;
+  }
+
+  public Browser on(String newHost) {
+    this.host = newHost;
+    return this;
+  }
+
+  public String cookie(String name) {
+    return cookies.get(name);
+  }
+
+  public Response get(String path) {
+    return send("GET", path, null);
+  }
+
+  public Response post(String path, Object body) {
+    return send("POST", path, body);
+  }
+
+  public Response delete(String path) {
+    return send("DELETE", path, null);
+  }
+
+  private Response send(String method, String path, Object body) {
+    try {
+      if (!method.equals("GET") && !cookies.containsKey("XSRF-TOKEN")) send("GET", "/api/v1/auth/csrf", null);
+      var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+          .header("X-Forwarded-Host", host)
+          .header("Accept", "application/json");
+      if (!cookies.isEmpty()) {
+        builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
+      }
+      if (cookies.containsKey("XSRF-TOKEN")) builder.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
+      if (body != null) {
+        builder.header("Content-Type", "application/json");
+        builder.method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
+      } else {
+        builder.method(method, HttpRequest.BodyPublishers.noBody());
+      }
+      var res = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+      for (String setCookie : res.headers().allValues("Set-Cookie")) {
+        String pair = setCookie.split(";", 2)[0];
+        int eq = pair.indexOf('=');
+        String name = pair.substring(0, eq).trim();
+        String value = pair.substring(eq + 1).trim();
+        boolean expired = setCookie.toLowerCase().contains("max-age=0") || value.isEmpty();
+        if (expired) cookies.remove(name); else cookies.put(name, value);
+      }
+      JsonNode json = res.body() == null || res.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(res.body());
+      return new Response(res.statusCode(), json);
+    } catch (java.io.IOException | InterruptedException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}
