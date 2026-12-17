@@ -1,4 +1,4 @@
-import type { Department, Invitation, Location, Member, PlatformTenant, Team } from './api';
+import type { Department, Inbox, Invitation, Location, Member, NotificationPreference, PlatformTenant, Team } from './api';
 
 /* Invented sample data for preview mode (pnpm dev:preview) only. */
 
@@ -64,4 +64,22 @@ export const sampleTenants: PlatformTenant[] = [
 export const sampleLocations: Location[] = [
   { id: 'l-1', name: 'Nairobi office', timezone: 'Africa/Nairobi', members: 2 },
   { id: 'l-2', name: 'Remote', timezone: null, members: 2 },
+];
+
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+export const sampleInbox: Inbox = {
+  unread: 2,
+  items: [
+    { id: 'n-1', type: 'member.joined', title: 'Zainab Yusuf joined the workspace', body: 'Zainab Yusuf accepted an invitation as a member.', link: '/admin/members', actorId: 'm-7', actorName: 'Zainab Yusuf', createdAt: minutesAgo(4), readAt: null },
+    { id: 'n-2', type: 'reporting.changed', title: 'Kofi Mensah now reports to you', body: null, link: '/people/org-chart', actorId: 'm-2', actorName: 'Amara Okafor', createdAt: minutesAgo(95), readAt: null },
+    { id: 'n-3', type: 'team.added', title: 'You’ve been added to Platform', body: null, link: '/people/teams', actorId: 'm-3', actorName: 'Tomás Herrera', createdAt: minutesAgo(60 * 26), readAt: minutesAgo(60 * 20) },
+  ],
+};
+
+export const sampleNotificationPreferences: NotificationPreference[] = [
+  { type: 'team.added', label: 'Added to a team', description: 'When someone adds you to a team.', inApp: true, email: false },
+  { type: 'role.changed', label: 'Your role changed', description: 'When an admin changes your role in this workspace.', inApp: true, email: true },
+  { type: 'reporting.changed', label: 'Reporting lines', description: 'When you get a new manager, or someone starts reporting to you.', inApp: true, email: false },
+  { type: 'member.joined', label: 'New members', description: 'When someone accepts an invitation. Only for people who manage members.', inApp: true, email: false },
 ];

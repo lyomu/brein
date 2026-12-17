@@ -53,3 +53,6 @@ export type InvitationPreview = Schema<'Preview'>;
 export type Availability = Schema<'Availability'>;
 export type Location = Schema<'Location'>;
 export type Profile = Schema<'Profile'>;
+export type Inbox = Schema<'Inbox'>;
+export type AppNotification = Schema<'Notification'>;
+export type NotificationPreference = Schema<'Preference'>;

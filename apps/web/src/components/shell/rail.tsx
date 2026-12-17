@@ -15,6 +15,8 @@ import {
   TooltipTrigger,
 } from '@company-brain/design-system';
 
+import { NotificationBell } from '@/components/notifications/notification-bell';
+
 import { AccountMenu } from './account-menu';
 import { activeHref, navGroups } from './nav';
 
@@ -119,6 +121,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
           pressed={panelOpen}
         />
         <RailButton label="Invite people" icon="person_add" onClick={() => toast('Invitations arrive with identity in Step 1.')} />
+        <NotificationBell placement="rail" />
         <RailButton label="Help" icon="help" onClick={() => toast('Help centre: coming soon.')} />
         <div className="mt-1">
           <AccountMenu />

@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Icon, Sheet, SheetContent, SheetTitle, toast } from '@company-brain/design-system';
+import { Button, Icon, Sheet, SheetContent, SheetTitle } from '@company-brain/design-system';
+
+import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
 import { Brand, SidebarNav } from './sidebar-nav';
@@ -43,9 +45,7 @@ export function TopBar({ onOpenCommand }: { onOpenCommand: () => void }) {
       </button>
 
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label="Notifications" onClick={() => toast('No new notifications.')}>
-          <Icon name="notifications" size={20} />
-        </Button>
+        <NotificationBell />
         <div className="md:hidden">
           <AccountMenu side="bottom" />
         </div>

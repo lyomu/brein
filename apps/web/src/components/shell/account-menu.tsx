@@ -16,7 +16,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Icon,
-  toast,
   useTheme,
 } from '@company-brain/design-system';
 
@@ -57,8 +56,10 @@ export function AccountMenu({ side = 'right' }: { side?: 'right' | 'bottom' }) {
             <Icon name="person" size={18} /> Profile
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => toast('Preferences: coming soon.')}>
-          <Icon name="tune" size={18} /> Preferences
+        <DropdownMenuItem asChild>
+          <Link href="/account/preferences">
+            <Icon name="tune" size={18} /> Preferences
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account/security">
