@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-import { api, type Me } from './api';
+import { client, unwrap, type Me } from './api';
 import { PREVIEW } from './host';
 
 type SessionState = { status: 'loading' } | { status: 'signed-in'; me: Me } | { status: 'signed-out' };
@@ -34,7 +34,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     if (PREVIEW) return;
     try {
-      setState({ status: 'signed-in', me: await api<Me>('/auth/me') });
+      setState({ status: 'signed-in', me: await unwrap(client.GET('/api/v1/auth/me')) });
     } catch {
       // Not signed in here (401), or the workspace is suspended (403): either way, sign in.
       setState({ status: 'signed-out' });
@@ -42,7 +42,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!PREVIEW) await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    if (!PREVIEW) await unwrap(client.POST('/api/v1/auth/logout')).catch(() => undefined);
     window.location.assign('/signin');
   }, []);
 

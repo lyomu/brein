@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Badge, EmptyState, Input } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import type { Member } from '@/lib/api';
+import { client, unwrap } from '@/lib/api';
 import { useOnlineCount } from '@/lib/realtime';
 import { sampleMembers } from '@/lib/sample-data';
 import { useData } from '@/lib/use-data';
@@ -13,7 +13,7 @@ import { PersonAvatar } from './person-avatar';
 
 /** Everyone in the workspace, with who's online now. */
 export function Directory() {
-  const { data, error } = useData<Member[]>('/members', sampleMembers);
+  const { data, error } = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [query, setQuery] = useState('');
   const online = useOnlineCount();
 

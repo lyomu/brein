@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   // The design system ships TypeScript source; Next compiles it.
-  transpilePackages: ['@company-brain/design-system'],
+  transpilePackages: ['@company-brain/design-system', '@company-brain/api-client'],
   // Self-contained server bundle for the Docker image (apps/web/Dockerfile).
   output: 'standalone',
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),

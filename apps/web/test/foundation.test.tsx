@@ -68,8 +68,9 @@ describe('members administration', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
-        const body = url.endsWith('/members') ? members : [];
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const body = new URL(url, 'http://localhost').pathname.endsWith('/members') ? members : [];
         return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
       }),
     );

@@ -25,7 +25,7 @@ import { AuthCard, Field, FormError } from '@/components/auth/auth-card';
 import { CodeForm } from '@/components/auth/code-form';
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { api, errorMessage, type PlatformTenant } from '@/lib/api';
+import { client, errorMessage, unwrap, type PlatformTenant } from '@/lib/api';
 
 type Step = 'loading' | 'password' | 'mfa' | 'enrol' | 'console';
 
@@ -39,7 +39,7 @@ export function PlatformConsole() {
   const [step, setStep] = useState<Step>('loading');
 
   useEffect(() => {
-    api('/platform/auth/me')
+    unwrap(client.GET('/api/v1/platform/auth/me'))
       .then(() => setStep('console'))
       .catch(() => setStep('password'));
   }, []);
@@ -51,7 +51,7 @@ export function PlatformConsole() {
       <AuthCard title="Two-step verification" description="Enter the code from your authenticator app.">
         <CodeForm
           onSubmit={async (code) => {
-            await api('/platform/auth/mfa/verify', { body: { code } }).catch((e) => Promise.reject(asError(e)));
+            await unwrap(client.POST('/api/v1/platform/auth/mfa/verify', { body: { code } })).catch((e) => Promise.reject(asError(e)));
             setStep('console');
           }}
         />
@@ -62,9 +62,9 @@ export function PlatformConsole() {
     return (
       <AuthCard title="Set up two-step verification" description="Platform admins must use an authenticator app.">
         <MfaEnrol
-          start={() => api('/platform/auth/mfa/setup', { method: 'POST' })}
+          start={() => unwrap(client.POST('/api/v1/platform/auth/mfa/setup'))}
           confirm={async (code) => {
-            await api('/platform/auth/mfa/enable', { body: { code } }).catch((e) => Promise.reject(asError(e)));
+            await unwrap(client.POST('/api/v1/platform/auth/mfa/enable', { body: { code } })).catch((e) => Promise.reject(asError(e)));
             setStep('console');
           }}
         />
@@ -88,7 +88,7 @@ function PasswordStep({ onNext }: { onNext: (s: Step) => void }) {
           setBusy(true);
           setError(null);
           try {
-            const r = await api<{ next: 'mfa' | 'enrol' | 'done' }>('/platform/auth/login', { body: { email, password } });
+            const r = await unwrap(client.POST('/api/v1/platform/auth/login', { body: { email, password } }));
             onNext(r.next === 'done' ? 'console' : r.next);
           } catch (err) {
             setError(errorMessage(err));
@@ -118,7 +118,7 @@ function Tenants({ onSignOut }: { onSignOut: () => void }) {
 
   const load = useCallback(async () => {
     try {
-      setTenants(await api<PlatformTenant[]>('/platform/tenants'));
+      setTenants(await unwrap(client.GET('/api/v1/platform/tenants')));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -130,7 +130,12 @@ function Tenants({ onSignOut }: { onSignOut: () => void }) {
 
   async function setStatus(t: PlatformTenant, action: 'suspend' | 'reactivate') {
     try {
-      await api(`/platform/tenants/${t.id}/${action}`, { method: 'POST' });
+      const path = { params: { path: { id: t.id } } };
+      await unwrap(
+        action === 'suspend'
+          ? client.POST('/api/v1/platform/tenants/{id}/suspend', path)
+          : client.POST('/api/v1/platform/tenants/{id}/reactivate', path),
+      );
       toast(action === 'suspend' ? `${t.name} is suspended. Its members can’t sign in.` : `${t.name} is active again.`);
       void load();
     } catch (e) {
@@ -148,7 +153,7 @@ function Tenants({ onSignOut }: { onSignOut: () => void }) {
             <Button
               variant="ghost"
               onClick={async () => {
-                await api('/platform/auth/logout', { method: 'POST' }).catch(() => undefined);
+                await unwrap(client.POST('/api/v1/platform/auth/logout')).catch(() => undefined);
                 onSignOut();
               }}
             >
@@ -249,7 +254,7 @@ function CreateTenantDialog({ open, onOpenChange, onCreated }: { open: boolean; 
               setBusy(true);
               setError(null);
               try {
-                const r = await api<{ ownerInviteLink: string; mailed: boolean }>('/platform/tenants', { body: form });
+                const r = await unwrap(client.POST('/api/v1/platform/tenants', { body: { ...form, plan: null } }));
                 onCreated();
                 if (r.mailed) {
                   toast.success(`${form.name} created. Invitation sent to ${form.ownerEmail}.`);

@@ -5,8 +5,11 @@
 ## Decision
 The API is REST under `/api/v1`, documented by springdoc at `/v3/api-docs`. `OpenApiExportIT` writes it to `packages/api-client/openapi.json` on every integration-test run, and the TypeScript client is generated from that file with openapi-typescript and openapi-fetch.
 
-## Status in Step 1
-The contract can only be exported once the integration tests have run (they need Docker). Until then the web app uses a small hand-typed client, `apps/web/src/lib/api.ts`. Switching it to the generated client is the first follow-up after the first test run.
+## How it works
+- Every field in the contract is required unless marked `@Nullable` in the Java record, and fixed value sets are enums, so the generated types are strict.
+- `ApiTypeNamesTest` fails if two API types share a simple name. springdoc would otherwise merge them into one schema, which happened once: tenant and platform sign-in results were both called `LoginResult`.
+- The web app calls the API only through `createApiClient()` from `@company-brain/api-client`.
+- To regenerate after an API change: `./mvnw verify` in `services/api`, then `pnpm --filter @company-brain/api-client generate`.
 
 ## Consequences
 - A change to the API that breaks the web app shows up as a TypeScript error, not a runtime surprise.

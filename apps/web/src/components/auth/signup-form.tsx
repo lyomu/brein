@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Input } from '@company-brain/design-system';
 
-import { api, errorMessage } from '@/lib/api';
+import { client, errorMessage, unwrap, type Availability } from '@/lib/api';
 import { BASE_DOMAIN } from '@/lib/host';
 
 import { AuthCard, Field, FormError } from './auth-card';
@@ -16,8 +16,6 @@ function slugify(name: string) {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
 }
-
-type Availability = { subdomain: string; available: boolean; reason: string | null };
 
 /** Creates a workspace (tenant) with the person as its owner, then moves them to its subdomain. */
 export function SignupForm() {
@@ -40,7 +38,7 @@ export function SignupForm() {
   useEffect(() => {
     if (form.subdomain.length < 2) return setAvailability(null);
     const t = setTimeout(() => {
-      api<Availability>(`/auth/subdomains/${encodeURIComponent(form.subdomain)}`)
+      unwrap(client.GET('/api/v1/auth/subdomains/{slug}', { params: { path: { slug: form.subdomain } } }))
         .then(setAvailability)
         .catch(() => setAvailability(null));
     }, 300);
@@ -67,7 +65,7 @@ export function SignupForm() {
           setBusy(true);
           setError(null);
           try {
-            const { url } = await api<{ url: string }>('/auth/signup', { body: form });
+            const { url } = await unwrap(client.POST('/api/v1/auth/signup', { body: form }));
             window.location.assign(url);
           } catch (err) {
             setError(errorMessage(err));

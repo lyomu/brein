@@ -2,7 +2,7 @@
 
 import { toast } from '@company-brain/design-system';
 
-import { api, errorMessage } from './api';
+import { client, errorMessage, unwrap } from './api';
 import { PREVIEW } from './host';
 
 /** Moves to another of your workspaces: a different subdomain, signed in with a one-time hand-off. */
@@ -12,7 +12,7 @@ export async function switchWorkspace(slug: string, name: string) {
     return;
   }
   try {
-    const { url } = await api<{ url: string }>('/auth/switch', { body: { slug } });
+    const { url } = await unwrap(client.POST('/api/v1/auth/switch', { body: { slug } }));
     window.location.assign(url);
   } catch (e) {
     toast.error(errorMessage(e));

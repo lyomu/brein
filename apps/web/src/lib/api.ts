@@ -1,8 +1,11 @@
 /*
- * Talks to the Company Brain API through this app's own /api route (same origin, so the
- * session cookie and CSRF cookie just work). Types mirror the API's JSON; they will be
- * replaced by the generated client once packages/api-client has its OpenAPI file.
+ * The Company Brain API, through this app's own /api route (same origin, so the session and
+ * CSRF cookies just work). Every call goes through the generated client, so paths, request
+ * bodies and responses are checked against the API's OpenAPI contract at compile time.
  */
+import { createApiClient, type Schema } from '@company-brain/api-client';
+
+export const client = createApiClient(typeof window === 'undefined' ? 'http://localhost' : window.location.origin);
 
 export class ApiError extends Error {
   constructor(
@@ -14,113 +17,37 @@ export class ApiError extends Error {
   }
 }
 
-function readCookie(name: string): string | undefined {
-  if (typeof document === 'undefined') return undefined;
-  return document.cookie
-    .split('; ')
-    .find((c) => c.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
-}
-
-async function ensureCsrf() {
-  if (!readCookie('XSRF-TOKEN')) await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
-}
-
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const method = init.method ?? (init.body === undefined ? 'GET' : 'POST');
-  if (method !== 'GET') await ensureCsrf();
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = readCookie('XSRF-TOKEN');
-  if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
-  const res = await fetch(`/api/v1${path}`, {
-    method,
-    headers,
-    credentials: 'same-origin',
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : undefined;
-  if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      data?.code ?? 'error',
-      data?.detail ?? data?.message ?? 'Something went wrong. Try again.',
-    );
+/** Returns a call's data, or throws an ApiError carrying the API's problem `code` and `detail`. */
+export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  let result: Awaited<typeof call>;
+  try {
+    result = await call;
+  } catch {
+    throw new ApiError(0, 'network', 'Something went wrong. Check your connection and try again.');
   }
-  return data as T;
+  if (result.response.ok) return result.data as T;
+  const problem = (result.error ?? {}) as { code?: string; detail?: string; message?: string };
+  throw new ApiError(
+    result.response.status,
+    problem.code ?? 'error',
+    problem.detail ?? problem.message ?? 'Something went wrong. Try again.',
+  );
 }
 
-/** Message to show for any error thrown by api(). */
+/** Message to show for any error thrown by unwrap(). */
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;
   return 'Something went wrong. Check your connection and try again.';
 }
 
-// ---- Shapes returned by the API ----------------------------------------------------------------
+// ---- Shapes, from the generated contract -------------------------------------------------------
 
-export interface Workspace {
-  slug: string;
-  name: string;
-  kind: 'member' | 'guest';
-  url: string;
-  current: boolean;
-}
-
-export interface Me {
-  user: { id: string; membershipId: string; name: string; email: string; kind: 'member' | 'guest'; mfaEnabled: boolean };
-  tenant: { id: string; slug: string; name: string; plan: string };
-  roles: string[];
-  permissions: string[];
-  workspaces: Workspace[];
-}
-
-export interface Member {
-  membershipId: string;
-  userId: string;
-  name: string;
-  email: string;
-  kind: 'member' | 'guest';
-  status: 'active' | 'deactivated';
-  jobTitle: string | null;
-  departmentId: string | null;
-  roles: string[];
-}
-
-export interface Invitation {
-  id: string;
-  email: string;
-  kind: 'member' | 'guest';
-  roleKey: string | null;
-  invitedBy: string;
-  status: string;
-  expiresAt: string;
-  createdAt: string;
-}
-
-export interface Department {
-  id: string;
-  organisationId: string;
-  parentId: string | null;
-  name: string;
-  members: number;
-}
-
-export interface Team {
-  id: string;
-  departmentId: string;
-  name: string;
-  memberIds: string[];
-}
-
-export interface PlatformTenant {
-  id: string;
-  slug: string;
-  name: string;
-  plan: string;
-  status: 'active' | 'suspended';
-  members: number;
-  createdAt: string;
-  url: string;
-}
+export type Me = Schema<'Me'>;
+export type Workspace = Schema<'Workspace'>;
+export type Member = Schema<'Member'>;
+export type Invitation = Schema<'Invitation'>;
+export type Department = Schema<'Department'>;
+export type Team = Schema<'Team'>;
+export type PlatformTenant = Schema<'TenantRow'>;
+export type InvitationPreview = Schema<'Preview'>;
+export type Availability = Schema<'Availability'>;

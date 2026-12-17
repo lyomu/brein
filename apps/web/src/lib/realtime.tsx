@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Presence, Socket } from 'phoenix';
 
-import { api } from './api';
+import { client, unwrap } from './api';
 import { PREVIEW } from './host';
 import { useMe } from './session';
 
@@ -27,7 +27,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     const socket = new Socket(CHAT_URL, { params: () => ({ token }) });
     const refreshToken = async () => {
       try {
-        token = (await api<{ token: string }>('/realtime/token', { method: 'POST' })).token;
+        token = (await unwrap(client.POST('/api/v1/realtime/token'))).token;
       } catch {
         token = '';
       }

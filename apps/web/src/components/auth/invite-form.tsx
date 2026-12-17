@@ -3,18 +3,10 @@
 import { useEffect, useState } from 'react';
 import { Button, Input } from '@company-brain/design-system';
 
-import { api, errorMessage } from '@/lib/api';
+import { client, errorMessage, unwrap, type InvitationPreview as Preview } from '@/lib/api';
 
 import { AuthCard, Field, FormError } from './auth-card';
 import { CodeForm } from './code-form';
-
-interface Preview {
-  tenantName: string;
-  email: string;
-  kind: 'member' | 'guest';
-  invitedBy: string;
-  existingAccount: boolean;
-}
 
 export function InviteForm({ token }: { token: string }) {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -26,7 +18,7 @@ export function InviteForm({ token }: { token: string }) {
   const [needsCode, setNeedsCode] = useState(false);
 
   useEffect(() => {
-    api<Preview>(`/invitations/${encodeURIComponent(token)}/preview`)
+    unwrap(client.GET('/api/v1/invitations/{token}/preview', { params: { path: { token } } }))
       .then(setPreview)
       .catch((e) => setLoadError(errorMessage(e)));
   }, [token]);
@@ -53,7 +45,7 @@ export function InviteForm({ token }: { token: string }) {
         <CodeForm
           onSubmit={async (code) => {
             try {
-              await api('/auth/mfa/verify', { body: { code } });
+              await unwrap(client.POST('/api/v1/auth/mfa/verify', { body: { code } }));
               window.location.assign('/');
             } catch (e) {
               throw new Error(errorMessage(e));
@@ -81,9 +73,12 @@ export function InviteForm({ token }: { token: string }) {
           setBusy(true);
           setError(null);
           try {
-            const r = await api<{ mfaRequired: boolean }>(`/invitations/${encodeURIComponent(token)}/accept`, {
-              body: preview.existingAccount ? { password } : { name, password },
-            });
+            const r = await unwrap(
+              client.POST('/api/v1/invitations/{token}/accept', {
+                params: { path: { token } },
+                body: preview.existingAccount ? { password } : { name, password },
+              }),
+            );
             if (r.mfaRequired) setNeedsCode(true);
             else window.location.assign('/');
           } catch (err) {

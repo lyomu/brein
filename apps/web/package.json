@@ -11,6 +11,7 @@
     "dev:preview": "node scripts/dev-preview.mjs"
   },
   "dependencies": {
+    "@company-brain/api-client": "workspace:*",
     "@company-brain/design-system": "workspace:*",
     "next": "^16.5.3",
     "phoenix": "^1.8.19",

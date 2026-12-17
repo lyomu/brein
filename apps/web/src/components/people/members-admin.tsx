@@ -31,7 +31,7 @@ import {
 
 import { Field, FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { api, errorMessage, type Invitation, type Member } from '@/lib/api';
+import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleInvitations, sampleMembers } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
@@ -88,8 +88,9 @@ function InviteDialog({ open, onOpenChange, onInvited, canInviteOwner }: {
               setBusy(true);
               setError(null);
               try {
-                const body = access === 'guest' ? { email, kind: 'guest' } : { email, kind: 'member', role: access };
-                const r = await api<{ link: string; mailed: boolean }>('/invitations', { body });
+                const body =
+                  access === 'guest' ? { email, kind: 'guest' as const } : { email, kind: 'member' as const, role: access };
+                const r = await unwrap(client.POST('/api/v1/invitations', { body }));
                 onInvited();
                 if (r.mailed) {
                   toast.success(`Invitation sent to ${email}.`);
@@ -139,8 +140,12 @@ function InviteDialog({ open, onOpenChange, onInvited, canInviteOwner }: {
 export function MembersAdmin() {
   const me = useMe();
   const mayInvite = can(me, 'members.invite');
-  const members = useData<Member[]>('/members', sampleMembers);
-  const invitations = useData<Invitation[]>(mayInvite ? '/invitations' : null, sampleInvitations);
+  const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
+  const invitations = useData(
+    mayInvite ? 'invitations' : null,
+    () => unwrap(client.GET('/api/v1/invitations')),
+    sampleInvitations,
+  );
   const [inviting, setInviting] = useState(false);
   const pending = mayInvite ? (invitations.data ?? []) : [];
 
@@ -217,7 +222,7 @@ export function MembersAdmin() {
                   size="sm"
                   onClick={async () => {
                     try {
-                      await api(`/invitations/${inv.id}`, { method: 'DELETE' });
+                      await unwrap(client.DELETE('/api/v1/invitations/{id}', { params: { path: { id: inv.id } } }));
                       toast(`Invitation to ${inv.email} revoked.`);
                       void invitations.reload();
                     } catch (e) {

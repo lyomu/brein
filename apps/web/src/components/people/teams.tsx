@@ -22,7 +22,7 @@ import {
 
 import { Field, FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { api, errorMessage, type Department, type Member, type Team } from '@/lib/api';
+import { client, errorMessage, unwrap, type Department } from '@/lib/api';
 import { sampleDepartments, sampleMembers, sampleTeams } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
@@ -69,8 +69,10 @@ function CreateDialog({ creating, departments, onClose, onCreated }: {
             setError(null);
             const parentId = creating?.parentId ?? (parent === NONE ? undefined : parent);
             try {
-              if (isTeam) await api('/teams', { body: { name, departmentId: parentId } });
-              else await api('/departments', { body: { name, parentId } });
+              if (isTeam) {
+                if (!parentId) throw new Error('Choose a department.');
+                await unwrap(client.POST('/api/v1/teams', { body: { name, departmentId: parentId } }));
+              } else await unwrap(client.POST('/api/v1/departments', { body: { name, parentId: parentId ?? null } }));
               toast.success(`${isTeam ? 'Team' : 'Department'} “${name}” created.`);
               onCreated();
               onClose();
@@ -122,9 +124,13 @@ function CreateDialog({ creating, departments, onClose, onCreated }: {
 export function TeamsPage() {
   const me = useMe();
   const mayManage = can(me, 'org.manage');
-  const departments = useData<Department[]>('/departments', sampleDepartments);
-  const teams = useData<Team[]>('/teams', sampleTeams);
-  const members = useData<Member[]>(can(me, 'members.view') ? '/members' : null, sampleMembers);
+  const departments = useData('departments', () => unwrap(client.GET('/api/v1/departments')), sampleDepartments);
+  const teams = useData('teams', () => unwrap(client.GET('/api/v1/teams')), sampleTeams);
+  const members = useData(
+    can(me, 'members.view') ? 'members' : null,
+    () => unwrap(client.GET('/api/v1/members')),
+    sampleMembers,
+  );
   const [creating, setCreating] = useState<Creating>(null);
 
   const byId = new Map((members.data ?? []).map((m) => [m.membershipId, m]));

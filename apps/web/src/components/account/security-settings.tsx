@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Badge, Button, Card, CardDescription, CardHeader, toast } from '@company-brain/design-system';
 
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
-import { api, errorMessage } from '@/lib/api';
+import { client, errorMessage, unwrap } from '@/lib/api';
 import { useMe, useSession } from '@/lib/session';
 
 export function SecuritySettings() {
@@ -31,10 +31,10 @@ export function SecuritySettings() {
           <p className="text-sm text-muted-foreground">You’ll be asked for a code each time you sign in.</p>
         ) : enrolling ? (
           <MfaEnrol
-            start={() => api('/auth/mfa/setup', { method: 'POST' })}
+            start={() => unwrap(client.POST('/api/v1/auth/mfa/setup'))}
             confirm={async (code) => {
               try {
-                await api('/auth/mfa/enable', { body: { code } });
+                await unwrap(client.POST('/api/v1/auth/mfa/enable', { body: { code } }));
               } catch (e) {
                 throw new Error(errorMessage(e));
               }

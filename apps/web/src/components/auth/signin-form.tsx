@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Input } from '@company-brain/design-system';
 
-import { api, errorMessage } from '@/lib/api';
+import { client, errorMessage, unwrap } from '@/lib/api';
 import { safeNext } from '@/lib/host';
 
 import { AuthCard, Field, FormError } from './auth-card';
@@ -31,7 +31,7 @@ export function SigninForm() {
     if (!handoff || usedHandoff.current) return;
     usedHandoff.current = true;
     window.history.replaceState(null, '', '/signin');
-    api<{ mfaRequired: boolean }>('/auth/handoff', { body: { token: handoff } })
+    unwrap(client.POST('/api/v1/auth/handoff', { body: { token: handoff } }))
       .then((r) => (r.mfaRequired ? setStep('code') : window.location.assign(next)))
       .catch((e) => {
         setError(errorMessage(e));
@@ -55,7 +55,7 @@ export function SigninForm() {
         <CodeForm
           onSubmit={async (code) => {
             try {
-              await api('/auth/mfa/verify', { body: { code } });
+              await unwrap(client.POST('/api/v1/auth/mfa/verify', { body: { code } }));
               finish();
             } catch (e) {
               throw new Error(errorMessage(e));
@@ -75,7 +75,7 @@ export function SigninForm() {
           setBusy(true);
           setError(null);
           try {
-            const r = await api<{ mfaRequired: boolean }>('/auth/login', { body: { email, password } });
+            const r = await unwrap(client.POST('/api/v1/auth/login', { body: { email, password } }));
             if (r.mfaRequired) {
               setStep('code');
               setBusy(false);
