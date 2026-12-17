@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Input } from '@company-brain/design-system';
@@ -90,7 +91,15 @@ export function SigninForm() {
         <Field id="email" label="Email">
           <Input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field id="password" label="Password">
+        <Field
+          id="password"
+          label="Password"
+          hint={
+            <Link href="/forgot-password" className="underline">
+              Forgot your password?
+            </Link>
+          }
+        >
           <Input
             id="password"
             type="password"
