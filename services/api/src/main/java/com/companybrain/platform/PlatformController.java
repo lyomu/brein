@@ -39,13 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/platform")
 class PlatformController {
-  record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+  record PlatformLoginRequest(@NotBlank String email, @NotBlank String password) {}
 
-  record CodeRequest(@NotBlank String code) {}
+  record PlatformCodeRequest(@NotBlank String code) {}
 
-  record LoginResult(@Schema(allowableValues = {"mfa", "enrol", "done"}) String next) {}
+  record PlatformSignInStep(@Schema(allowableValues = {"mfa", "enrol", "done"}) String next) {}
 
-  record MfaSetup(String secret, String otpauthUri) {}
+  record PlatformMfaSetup(String secret, String otpauthUri) {}
 
   record AdminView(UUID id, String name, String email) {}
 
@@ -91,7 +91,7 @@ class PlatformController {
    * or "done" (signed in; only when PLATFORM_REQUIRE_MFA is off).
    */
   @PostMapping("/auth/login")
-  LoginResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
+  PlatformSignInStep login(@RequestBody PlatformLoginRequest req, HttpServletRequest http, HttpServletResponse res) {
     requirePlatformHost(http);
     throttle.check("platform", req.email());
     var admin = admins.findByEmail(req.email()).orElse(null);
@@ -103,20 +103,20 @@ class PlatformController {
     var principal = SessionUser.platformAdmin(admin.id(), admin.name(), admin.email());
     if (admin.mfaEnabled()) {
       sessions.signIn(http, res, principal, Authorities.MFA_PENDING);
-      return new LoginResult("mfa");
+      return new PlatformSignInStep("mfa");
     }
     if (!props.platform().mfaRequired()) {
       // Local development only (PLATFORM_REQUIRE_MFA=false): password alone signs in.
       sessions.signIn(http, res, principal, Authorities.PLATFORM_ADMIN);
       admins.touchLogin(admin.id());
-      return new LoginResult("done");
+      return new PlatformSignInStep("done");
     }
     sessions.signIn(http, res, principal, Authorities.MFA_SETUP_REQUIRED);
-    return new LoginResult("enrol");
+    return new PlatformSignInStep("enrol");
   }
 
   @PostMapping("/auth/mfa/verify")
-  LoginResult verify(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
+  PlatformSignInStep verify(@RequestBody PlatformCodeRequest req, HttpServletRequest http, HttpServletResponse res) {
     var me = CurrentUser.require();
     var admin = admins.findById(me.id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
     if (!admin.mfaEnabled() || !totp.verify(secrets.open(admin.mfaSecretEnc()), req.code())) {
@@ -128,20 +128,20 @@ class PlatformController {
     }
     sessions.signIn(http, res, me, Authorities.PLATFORM_ADMIN);
     admins.touchLogin(admin.id());
-    return new LoginResult("done");
+    return new PlatformSignInStep("done");
   }
 
   @PostMapping("/auth/mfa/setup")
-  MfaSetup setup() {
+  PlatformMfaSetup setup() {
     var me = CurrentUser.require();
     String secret = totp.newSecret();
     admins.setPendingSecret(me.id(), secrets.seal(secret));
-    return new MfaSetup(secret, totp.otpauthUri(me.email(), secret, "Company Brain admin"));
+    return new PlatformMfaSetup(secret, totp.otpauthUri(me.email(), secret, "Company Brain admin"));
   }
 
   /** Confirms enrolment with a first code, which also completes sign-in. */
   @PostMapping("/auth/mfa/enable")
-  LoginResult enable(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
+  PlatformSignInStep enable(@RequestBody PlatformCodeRequest req, HttpServletRequest http, HttpServletResponse res) {
     var me = CurrentUser.require();
     var admin = admins.findById(me.id()).orElseThrow();
     if (admin.mfaPendingSecretEnc() == null) throw ApiException.badRequest("no_setup", "Start setup first.");
@@ -151,7 +151,7 @@ class PlatformController {
     admins.enableMfa(admin.id(), admin.mfaPendingSecretEnc());
     sessions.signIn(http, res, me, Authorities.PLATFORM_ADMIN);
     admins.touchLogin(admin.id());
-    return new LoginResult("done");
+    return new PlatformSignInStep("done");
   }
 
   @PostMapping("/auth/logout")

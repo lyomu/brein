@@ -31,7 +31,7 @@ class PeopleController {
 
   record AcceptRequest(@Nullable String name, @NotBlank String password) {}
 
-  record Accepted(boolean mfaRequired) {}
+  record AcceptResult(boolean mfaRequired) {}
 
   private final Memberships memberships;
   private final Invitations invitations;
@@ -80,7 +80,7 @@ class PeopleController {
 
   /** Accepts and signs the person in to this workspace. */
   @PostMapping("/api/v1/invitations/{token}/accept")
-  Accepted accept(@PathVariable String token, @RequestBody AcceptRequest req, HttpServletRequest http,
+  AcceptResult accept(@PathVariable String token, @RequestBody AcceptRequest req, HttpServletRequest http,
       HttpServletResponse res) {
     AuthController.requireHost(http, com.companybrain.tenancy.RequestHost.Kind.TENANT);
     var a = invitations.accept(token, req.name(), req.password());
@@ -88,10 +88,10 @@ class PeopleController {
         com.companybrain.shared.TenantContext.require(), a.membershipId(), a.name(), a.email());
     if (a.mfaEnabled()) {
       sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.MFA_PENDING);
-      return new Accepted(true);
+      return new AcceptResult(true);
     }
     sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.TENANT_USER);
-    return new Accepted(false);
+    return new AcceptResult(false);
   }
 
   @GetMapping("/api/v1/audit")

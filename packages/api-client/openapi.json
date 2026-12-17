@@ -5,7 +5,7 @@
     "version" : "v0"
   },
   "servers" : [ {
-    "url" : "http://127.0.0.1:9672",
+    "url" : "http://127.0.0.1:56770",
     "description" : "Generated server url"
   } ],
   "paths" : {
@@ -213,7 +213,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/PlatformCodeRequest"
               }
             }
           },
@@ -225,7 +225,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
                 }
               }
             }
@@ -243,7 +243,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/MfaSetup"
+                  "$ref" : "#/components/schemas/PlatformMfaSetup"
                 }
               }
             }
@@ -259,7 +259,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
+                "$ref" : "#/components/schemas/PlatformCodeRequest"
               }
             }
           },
@@ -271,7 +271,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
                 }
               }
             }
@@ -298,7 +298,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/LoginRequest"
+                "$ref" : "#/components/schemas/PlatformLoginRequest"
               }
             }
           },
@@ -310,7 +310,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
                 }
               }
             }
@@ -393,7 +393,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Accepted"
+                  "$ref" : "#/components/schemas/AcceptResult"
                 }
               }
             }
@@ -524,7 +524,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/SignInResult"
                 }
               }
             }
@@ -602,7 +602,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/SignInResult"
                 }
               }
             }
@@ -630,7 +630,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LoginResult"
+                  "$ref" : "#/components/schemas/SignInResult"
                 }
               }
             }
@@ -962,7 +962,7 @@
         },
         "required" : [ "createdAt", "id", "members", "name", "plan", "slug", "status", "url" ]
       },
-      "CodeRequest" : {
+      "PlatformCodeRequest" : {
         "type" : "object",
         "properties" : {
           "code" : {
@@ -972,7 +972,7 @@
         },
         "required" : [ "code" ]
       },
-      "LoginResult" : {
+      "PlatformSignInStep" : {
         "type" : "object",
         "properties" : {
           "next" : {
@@ -982,7 +982,7 @@
         },
         "required" : [ "next" ]
       },
-      "MfaSetup" : {
+      "PlatformMfaSetup" : {
         "type" : "object",
         "properties" : {
           "secret" : {
@@ -994,7 +994,7 @@
         },
         "required" : [ "otpauthUri", "secret" ]
       },
-      "LoginRequest" : {
+      "PlatformLoginRequest" : {
         "type" : "object",
         "properties" : {
           "email" : {
@@ -1088,7 +1088,7 @@
         },
         "required" : [ "password" ]
       },
-      "Accepted" : {
+      "AcceptResult" : {
         "type" : "object",
         "properties" : {
           "mfaRequired" : {
@@ -1181,6 +1181,51 @@
           }
         },
         "required" : [ "email", "name", "organisationName", "password", "subdomain" ]
+      },
+      "CodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "SignInResult" : {
+        "type" : "object",
+        "properties" : {
+          "mfaRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mfaRequired" ]
+      },
+      "MfaSetup" : {
+        "type" : "object",
+        "properties" : {
+          "secret" : {
+            "type" : "string"
+          },
+          "otpauthUri" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "otpauthUri", "secret" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "email", "password" ]
       },
       "TokenRequest" : {
         "type" : "object",

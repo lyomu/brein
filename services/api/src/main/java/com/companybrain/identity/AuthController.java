@@ -57,7 +57,7 @@ class AuthController {
 
   record SwitchRequest(@NotBlank String slug) {}
 
-  record LoginResult(boolean mfaRequired) {}
+  record SignInResult(boolean mfaRequired) {}
 
   record Redirect(String url) {}
 
@@ -149,7 +149,7 @@ class AuthController {
   }
 
   @PostMapping("/login")
-  LoginResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
+  SignInResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
     requireHost(http, RequestHost.Kind.TENANT);
     String scope = TenantContext.require().toString();
     throttle.check(scope, req.email());
@@ -165,7 +165,7 @@ class AuthController {
   }
 
   @PostMapping("/mfa/verify")
-  LoginResult verifyMfa(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
+  SignInResult verifyMfa(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
     var pending = CurrentUser.require();
     var user = users.findById(pending.id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
     if (!user.mfaEnabled() || !totp.verify(secrets.open(user.mfaSecretEnc()), req.code())) {
@@ -177,7 +177,7 @@ class AuthController {
     }
     sessions.signIn(http, res, pending, Authorities.TENANT_USER);
     users.touchLogin(user.id());
-    return new LoginResult(false);
+    return new SignInResult(false);
   }
 
   /** Starts authenticator-app enrolment: returns a new secret, kept pending until a code confirms it. */
@@ -210,7 +210,7 @@ class AuthController {
 
   /** Completes a hand-off from sign-up or a workspace switch. */
   @PostMapping("/handoff")
-  LoginResult handoff(@RequestBody TokenRequest req, HttpServletRequest http, HttpServletResponse res) {
+  SignInResult handoff(@RequestBody TokenRequest req, HttpServletRequest http, HttpServletResponse res) {
     requireHost(http, RequestHost.Kind.TENANT);
     var h = handoffs.consume(req.token())
         .filter(x -> x.tenantId().equals(TenantContext.require()))
@@ -253,16 +253,16 @@ class AuthController {
         permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces);
   }
 
-  private LoginResult establish(Users.User user, UUID membershipId, boolean secondFactorDone, HttpServletRequest http,
+  private SignInResult establish(Users.User user, UUID membershipId, boolean secondFactorDone, HttpServletRequest http,
       HttpServletResponse res) {
     var principal = SessionUser.tenantUser(user.id(), TenantContext.require(), membershipId, user.name(), user.email());
     if (user.mfaEnabled() && !secondFactorDone) {
       sessions.signIn(http, res, principal, Authorities.MFA_PENDING);
-      return new LoginResult(true);
+      return new SignInResult(true);
     }
     sessions.signIn(http, res, principal, Authorities.TENANT_USER);
     users.touchLogin(user.id());
-    return new LoginResult(false);
+    return new SignInResult(false);
   }
 
   static void requireHost(HttpServletRequest http, RequestHost.Kind kind) {
