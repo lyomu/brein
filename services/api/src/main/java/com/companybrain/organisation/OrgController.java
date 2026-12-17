@@ -1,5 +1,6 @@
 package com.companybrain.organisation;
 
+import com.companybrain.shared.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,7 @@ class OrgController {
     this.org = org;
   }
 
-  record CreateDepartment(@NotBlank @Size(max = 120) String name, UUID parentId) {}
+  record CreateDepartment(@NotBlank @Size(max = 120) String name, @Nullable UUID parentId) {}
 
   record CreateTeam(@NotBlank @Size(max = 120) String name, @NotNull UUID departmentId) {}
 

@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.companybrain.shared.Nullable;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Principal;
 import com.companybrain.access.RoleAdministration;
@@ -59,15 +61,15 @@ class AuthController {
 
   record Redirect(String url) {}
 
-  record Availability(String subdomain, boolean available, String reason) {}
+  record Availability(String subdomain, boolean available, @Nullable String reason) {}
 
   record MfaSetup(String secret, String otpauthUri) {}
 
-  record Workspace(String slug, String name, String kind, String url, boolean current) {}
+  record Workspace(String slug, String name, @Schema(allowableValues = {"member", "guest"}) String kind, String url, boolean current) {}
 
   record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces) {}
 
-  record UserView(UUID id, UUID membershipId, String name, String email, String kind, boolean mfaEnabled) {}
+  record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind, boolean mfaEnabled) {}
 
   record TenantView(UUID id, String slug, String name, String plan) {}
 

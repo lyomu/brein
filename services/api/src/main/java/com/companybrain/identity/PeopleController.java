@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.companybrain.shared.Nullable;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Principal;
@@ -24,9 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Members, invitations and the audit trail of the current workspace. */
 @RestController
 class PeopleController {
-  record InviteRequest(@NotBlank String email, String kind, String role) {}
+  record InviteRequest(@NotBlank String email, @Nullable @Schema(allowableValues = {"member", "guest"}) String kind,
+      @Nullable String role) {}
 
-  record AcceptRequest(String name, @NotBlank String password) {}
+  record AcceptRequest(@Nullable String name, @NotBlank String password) {}
 
   record Accepted(boolean mfaRequired) {}
 

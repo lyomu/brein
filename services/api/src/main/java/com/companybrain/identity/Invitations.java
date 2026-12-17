@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.companybrain.shared.Nullable;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Principal;
@@ -32,12 +34,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class Invitations {
   static final Duration VALID_FOR = Duration.ofDays(7);
 
-  public record Invitation(UUID id, String email, String kind, String roleKey, String invitedBy, String status,
+  public record Invitation(UUID id, String email, @Schema(allowableValues = {"member", "guest"}) String kind, @Nullable String roleKey, String invitedBy,
+      @Schema(allowableValues = {"pending", "accepted", "revoked"}) String status,
       OffsetDateTime expiresAt, OffsetDateTime createdAt) {}
 
   public record Created(Invitation invitation, String link, boolean mailed) {}
 
-  public record Preview(String tenantName, String email, String kind, String invitedBy, boolean existingAccount) {}
+  public record Preview(String tenantName, String email, @Schema(allowableValues = {"member", "guest"}) String kind, String invitedBy, boolean existingAccount) {}
 
   public record Accepted(UUID userId, UUID membershipId, String name, String email, boolean mfaEnabled) {}
 

@@ -1,5 +1,6 @@
 package com.companybrain.audit;
 
+import com.companybrain.shared.Nullable;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.SessionUser;
 import com.companybrain.shared.TenantContext;
@@ -28,8 +29,8 @@ public class AuditLog {
   }
 
   public record Entry(
-      UUID id, OffsetDateTime occurredAt, String actorType, String actorName, String action,
-      String targetType, String targetId, String details) {}
+      UUID id, OffsetDateTime occurredAt, String actorType, @Nullable String actorName, String action,
+      @Nullable String targetType, @Nullable String targetId, String details) {}
 
   /** Records an action by whoever is signed in (a person or a platform admin), or the system. */
   @Transactional(propagation = Propagation.MANDATORY)

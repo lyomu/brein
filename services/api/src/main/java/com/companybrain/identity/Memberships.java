@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.companybrain.shared.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,8 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class Memberships {
   public record Membership(UUID id, UUID userId, String kind, String status) {}
 
-  public record Member(UUID membershipId, UUID userId, String name, String email, String kind, String status,
-      String jobTitle, UUID departmentId, List<String> roles) {}
+  public record Member(UUID membershipId, UUID userId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
+      @Schema(allowableValues = {"active", "deactivated"}) String status, @Nullable String jobTitle,
+      @Nullable UUID departmentId, List<String> roles) {}
 
   private final JdbcClient jdbc;
 

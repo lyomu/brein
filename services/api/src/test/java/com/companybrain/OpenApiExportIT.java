@@ -26,6 +26,12 @@ class OpenApiExportIT extends IntegrationTest {
     var json = JsonMapper.builder().build();
     var tree = json.readTree(res.body());
     assertThat(tree.path("paths").has("/api/v1/auth/me")).isTrue();
+    // Strict enough to generate a useful client: required by default, nullable only where marked.
+    var member = tree.path("components").path("schemas").path("Member");
+    assertThat(member.path("required").toString()).contains("\"name\"", "\"kind\"").doesNotContain("\"jobTitle\"");
+    assertThat(member.path("properties").path("jobTitle").path("type").toString()).contains("null");
+    assertThat(member.path("properties").path("kind").path("enum").toString()).contains("member", "guest");
+    assertThat(member.path("properties").path("jobTitle").has("x-cb-nullable")).isFalse();
     Path out = Path.of("..", "..", "packages", "api-client", "openapi.json").toAbsolutePath().normalize();
     if (Files.isDirectory(out.getParent())) {
       Files.writeString(out, json.writerWithDefaultPrettyPrinter().writeValueAsString(tree) + "\n");

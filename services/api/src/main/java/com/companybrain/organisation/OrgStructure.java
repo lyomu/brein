@@ -1,5 +1,6 @@
 package com.companybrain.organisation;
 
+import com.companybrain.shared.Nullable;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
@@ -32,7 +33,7 @@ public class OrgStructure {
     this.outbox = outbox;
   }
 
-  public record Department(UUID id, UUID organisationId, UUID parentId, String name, int members) {}
+  public record Department(UUID id, UUID organisationId, @Nullable UUID parentId, String name, int members) {}
 
   public record Team(UUID id, UUID departmentId, String name, List<UUID> memberIds) {}
 

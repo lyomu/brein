@@ -5,7 +5,7 @@
     "version" : "v0"
   },
   "servers" : [ {
-    "url" : "http://127.0.0.1:59584",
+    "url" : "http://127.0.0.1:9672",
     "description" : "Generated server url"
   } ],
   "paths" : {
@@ -866,7 +866,8 @@
               "format" : "uuid"
             }
           }
-        }
+        },
+        "required" : [ "departmentId", "id", "memberIds", "name" ]
       },
       "AddTeamMember" : {
         "type" : "object",
@@ -888,7 +889,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "expiresIn", "token" ]
       },
       "CreateTenant" : {
         "type" : "object",
@@ -906,7 +908,7 @@
             "minLength" : 1
           },
           "plan" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "name", "ownerEmail", "subdomain" ]
@@ -923,7 +925,8 @@
           "mailed" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "mailed", "ownerInviteLink", "tenant" ]
       },
       "TenantRow" : {
         "type" : "object",
@@ -942,7 +945,8 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "active", "suspended" ]
           },
           "members" : {
             "type" : "integer",
@@ -955,7 +959,8 @@
           "url" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "createdAt", "id", "members", "name", "plan", "slug", "status", "url" ]
       },
       "CodeRequest" : {
         "type" : "object",
@@ -971,9 +976,11 @@
         "type" : "object",
         "properties" : {
           "next" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "mfa", "enrol", "done" ]
           }
-        }
+        },
+        "required" : [ "next" ]
       },
       "MfaSetup" : {
         "type" : "object",
@@ -984,7 +991,8 @@
           "otpauthUri" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "otpauthUri", "secret" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1008,10 +1016,11 @@
             "minLength" : 1
           },
           "kind" : {
-            "type" : "string"
+            "type" : [ "string", "null" ],
+            "enum" : [ "member", "guest" ]
           },
           "role" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "email" ]
@@ -1028,7 +1037,8 @@
           "mailed" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "invitation", "link", "mailed" ]
       },
       "Invitation" : {
         "type" : "object",
@@ -1041,16 +1051,18 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "member", "guest" ]
           },
           "roleKey" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "invitedBy" : {
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "pending", "accepted", "revoked" ]
           },
           "expiresAt" : {
             "type" : "string",
@@ -1060,13 +1072,14 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "createdAt", "email", "expiresAt", "id", "invitedBy", "kind", "status" ]
       },
       "AcceptRequest" : {
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "password" : {
             "type" : "string",
@@ -1081,7 +1094,8 @@
           "mfaRequired" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "mfaRequired" ]
       },
       "CreateDepartment" : {
         "type" : "object",
@@ -1092,7 +1106,7 @@
             "minLength" : 0
           },
           "parentId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           }
         },
@@ -1110,7 +1124,7 @@
             "format" : "uuid"
           },
           "parentId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           },
           "name" : {
@@ -1120,7 +1134,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "id", "members", "name", "organisationId" ]
       },
       "SwitchRequest" : {
         "type" : "object",
@@ -1138,7 +1153,8 @@
           "url" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "url" ]
       },
       "SignupRequest" : {
         "type" : "object",
@@ -1189,7 +1205,8 @@
           "email" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "email", "id", "name" ]
       },
       "Member" : {
         "type" : "object",
@@ -1209,16 +1226,18 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "member", "guest" ]
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "active", "deactivated" ]
           },
           "jobTitle" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "departmentId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           },
           "roles" : {
@@ -1227,7 +1246,8 @@
               "type" : "string"
             }
           }
-        }
+        },
+        "required" : [ "email", "kind", "membershipId", "name", "roles", "status", "userId" ]
       },
       "Preview" : {
         "type" : "object",
@@ -1239,7 +1259,8 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "member", "guest" ]
           },
           "invitedBy" : {
             "type" : "string"
@@ -1247,7 +1268,8 @@
           "existingAccount" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "email", "existingAccount", "invitedBy", "kind", "tenantName" ]
       },
       "Availability" : {
         "type" : "object",
@@ -1259,9 +1281,10 @@
             "type" : "boolean"
           },
           "reason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "available", "subdomain" ]
       },
       "Me" : {
         "type" : "object",
@@ -1291,7 +1314,8 @@
               "$ref" : "#/components/schemas/Workspace"
             }
           }
-        }
+        },
+        "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ]
       },
       "TenantView" : {
         "type" : "object",
@@ -1309,7 +1333,8 @@
           "plan" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "name", "plan", "slug" ]
       },
       "UserView" : {
         "type" : "object",
@@ -1329,12 +1354,14 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "member", "guest" ]
           },
           "mfaEnabled" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name" ]
       },
       "Workspace" : {
         "type" : "object",
@@ -1346,7 +1373,8 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "member", "guest" ]
           },
           "url" : {
             "type" : "string"
@@ -1354,7 +1382,8 @@
           "current" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "current", "kind", "name", "slug", "url" ]
       },
       "CsrfToken" : {
         "type" : "object",
@@ -1368,7 +1397,8 @@
           "headerName" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "headerName", "parameterName", "token" ]
       },
       "Entry" : {
         "type" : "object",
@@ -1385,21 +1415,22 @@
             "type" : "string"
           },
           "actorName" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "action" : {
             "type" : "string"
           },
           "targetType" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "targetId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "details" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "action", "actorType", "details", "id", "occurredAt" ]
       }
     }
   }

@@ -1,5 +1,7 @@
 package com.companybrain.platform;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.companybrain.shared.Nullable;
 import com.companybrain.identity.Invitations;
 import com.companybrain.identity.LoginThrottle;
 import com.companybrain.identity.Passwords;
@@ -41,16 +43,18 @@ class PlatformController {
 
   record CodeRequest(@NotBlank String code) {}
 
-  record LoginResult(String next) {}
+  record LoginResult(@Schema(allowableValues = {"mfa", "enrol", "done"}) String next) {}
 
   record MfaSetup(String secret, String otpauthUri) {}
 
   record AdminView(UUID id, String name, String email) {}
 
-  record TenantRow(UUID id, String slug, String name, String plan, String status, long members, OffsetDateTime createdAt,
+  record TenantRow(UUID id, String slug, String name, String plan,
+      @Schema(allowableValues = {"active", "suspended"}) String status, long members, OffsetDateTime createdAt,
       String url) {}
 
-  record CreateTenant(@NotBlank String name, @NotBlank String subdomain, @NotBlank String ownerEmail, String plan) {}
+  record CreateTenant(@NotBlank String name, @NotBlank String subdomain, @NotBlank String ownerEmail,
+      @Nullable String plan) {}
 
   record CreatedTenant(TenantRow tenant, String ownerInviteLink, boolean mailed) {}
 
