@@ -51,3 +51,5 @@ export type Team = Schema<'Team'>;
 export type PlatformTenant = Schema<'TenantRow'>;
 export type InvitationPreview = Schema<'Preview'>;
 export type Availability = Schema<'Availability'>;
+export type Location = Schema<'Location'>;
+export type Profile = Schema<'Profile'>;

@@ -52,8 +52,10 @@ export function AccountMenu({ side = 'right' }: { side?: 'right' | 'bottom' }) {
           <span className="block truncate text-xs text-muted-foreground">{me.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => toast('Profile: coming soon.')}>
-          <Icon name="person" size={18} /> Profile
+        <DropdownMenuItem asChild>
+          <Link href="/account/profile">
+            <Icon name="person" size={18} /> Profile
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => toast('Preferences: coming soon.')}>
           <Icon name="tune" size={18} /> Preferences

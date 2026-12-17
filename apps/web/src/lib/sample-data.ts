@@ -1,8 +1,15 @@
-import type { Department, Invitation, Member, PlatformTenant, Team } from './api';
+import type { Department, Invitation, Location, Member, PlatformTenant, Team } from './api';
 
 /* Invented sample data for preview mode (pnpm dev:preview) only. */
 
-const person = (i: number, name: string, email: string, roles: string[], kind: 'member' | 'guest' = 'member'): Member => ({
+const person = (
+  i: number,
+  name: string,
+  email: string,
+  roles: string[],
+  kind: 'member' | 'guest' = 'member',
+  extra: Partial<Member> = {},
+): Member => ({
   membershipId: `m-${i}`,
   userId: `u-${i}`,
   name,
@@ -11,15 +18,18 @@ const person = (i: number, name: string, email: string, roles: string[], kind: '
   status: 'active',
   jobTitle: null,
   departmentId: null,
+  managerId: null,
+  locationId: null,
   roles,
+  ...extra,
 });
 
 export const sampleMembers: Member[] = [
   person(1, 'Alex Morgan', 'alex@acme.example', ['owner']),
-  person(2, 'Amara Okafor', 'amara@acme.example', ['admin']),
-  person(3, 'Tomás Herrera', 'tomas@acme.example', ['manager']),
-  person(4, 'Priya Raman', 'priya@acme.example', ['member']),
-  person(5, 'Kofi Mensah', 'kofi@acme.example', ['member']),
+  person(2, 'Amara Okafor', 'amara@acme.example', ['admin'], 'member', { jobTitle: 'Head of Operations', managerId: 'm-1', locationId: 'l-1' }),
+  person(3, 'Tomás Herrera', 'tomas@acme.example', ['manager'], 'member', { jobTitle: 'Engineering Lead', managerId: 'm-1', locationId: 'l-2' }),
+  person(4, 'Priya Raman', 'priya@acme.example', ['member'], 'member', { jobTitle: 'Engineer', managerId: 'm-3', locationId: 'l-2' }),
+  person(5, 'Kofi Mensah', 'kofi@acme.example', ['member'], 'member', { jobTitle: 'Operations Analyst', managerId: 'm-2', locationId: 'l-1' }),
   person(6, 'Elif Demir', 'elif@partner.example', [], 'guest'),
 ];
 
@@ -49,4 +59,9 @@ export const sampleTeams: Team[] = [
 
 export const sampleTenants: PlatformTenant[] = [
   { id: 'p-1', slug: 'acme', name: 'Acme Inc.', plan: 'trial', status: 'active', members: 6, createdAt: new Date().toISOString(), url: 'http://acme.localhost:3000' },
+];
+
+export const sampleLocations: Location[] = [
+  { id: 'l-1', name: 'Nairobi office', timezone: 'Africa/Nairobi', members: 2 },
+  { id: 'l-2', name: 'Remote', timezone: null, members: 2 },
 ];
