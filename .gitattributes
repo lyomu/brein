@@ -1,0 +1,6 @@
+# Scripts and configs run inside Linux containers: keep LF everywhere, CRLF only for Windows scripts.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.woff2 binary
+*.png binary
