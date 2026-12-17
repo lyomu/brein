@@ -34,14 +34,14 @@ public class Search {
   /** Cosine distance beyond which a vector match is too weak to show (similarity under 0.3). */
   static final double MAX_DISTANCE = 0.7;
 
-  public record Result(
+  public record SearchResult(
       UUID id,
       @Schema(allowableValues = {"person", "team", "department", "location"}) String type,
       String title,
       @Nullable String subtitle,
       String link) {}
 
-  public record Results(String query, List<Result> results, boolean semantic) {}
+  public record SearchResults(String query, List<SearchResult> results, boolean semantic) {}
 
   private final JdbcClient jdbc;
   private final PermissionService permissions;
@@ -57,16 +57,16 @@ public class Search {
     this.readOnly.setReadOnly(true);
   }
 
-  public Results search(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit) {
+  public SearchResults search(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit) {
     if (viewers.isEmpty()) throw new IllegalArgumentException("Search needs at least one viewer");
     String text = query == null ? "" : query.strip();
     String tsquery = QueryText.tsquery(text);
-    if (tsquery.isEmpty()) return new Results(text, List.of(), false);
+    if (tsquery.isEmpty()) return new SearchResults(text, List.of(), false);
     int max = Math.max(1, Math.min(limit, MAX_LIMIT));
     // No types asked for means every type, including ones added later; unknown types are ignored.
     Set<String> wanted = types == null || types.isEmpty() ? null
         : types.stream().filter(TYPES::contains).collect(Collectors.toSet());
-    if (wanted != null && wanted.isEmpty()) return new Results(text, List.of(), false);
+    if (wanted != null && wanted.isEmpty()) return new SearchResults(text, List.of(), false);
     String byType = wanted == null ? "" : " and d.source_type in (:types)";
 
     // Embed the question before opening a transaction: it may call an outside model.
@@ -114,7 +114,7 @@ public class Search {
         semantic = true;
       }
       ids = ids.subList(0, Math.min(max, ids.size()));
-      return new Results(text, load(ids), semantic);
+      return new SearchResults(text, load(ids), semantic);
     });
   }
 
@@ -148,12 +148,12 @@ public class Search {
     return "(" + byPermission + " or (d.access = 'grants' and " + String.join(" and ", grants) + "))";
   }
 
-  private List<Result> load(List<UUID> ids) {
+  private List<SearchResult> load(List<UUID> ids) {
     if (ids.isEmpty()) return List.of();
-    Map<UUID, Result> byId = jdbc.sql("""
+    Map<UUID, SearchResult> byId = jdbc.sql("""
             select id, source_id, source_type, title, subtitle, link from search_documents where id in (:ids)""")
         .param("ids", ids)
-        .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), new Result(rs.getObject(2, UUID.class),
+        .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), new SearchResult(rs.getObject(2, UUID.class),
             rs.getString(3), rs.getString(4), blankToNull(rs.getString(5)), rs.getString(6))))
         .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();

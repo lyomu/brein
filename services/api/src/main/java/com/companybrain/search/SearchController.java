@@ -19,7 +19,7 @@ class SearchController {
   }
 
   @GetMapping("/search")
-  Search.Results search(
+  Search.SearchResults search(
       @RequestParam(defaultValue = "") String q,
       @RequestParam(required = false) List<String> types,
       @RequestParam(defaultValue = "20") int limit) {

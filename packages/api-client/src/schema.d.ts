@@ -978,7 +978,7 @@ export interface components {
             password: string;
             token: string;
         };
-        Result: {
+        SearchResult: {
             /** Format: uuid */
             id: string;
             link: string;
@@ -987,9 +987,9 @@ export interface components {
             /** @enum {string} */
             type: "person" | "team" | "department" | "location";
         };
-        Results: {
+        SearchResults: {
             query: string;
-            results: components["schemas"]["Result"][];
+            results: components["schemas"]["SearchResult"][];
             semantic: boolean;
         };
         SignInResult: {
@@ -2143,7 +2143,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Results"];
+                    "*/*": components["schemas"]["SearchResults"];
                 };
             };
         };
