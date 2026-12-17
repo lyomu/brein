@@ -1,0 +1,13 @@
+/*
+ * Design system stylesheet. The app imports Tailwind first, then this:
+ *
+ *   @import 'tailwindcss';
+ *   @import '@company-brain/design-system/styles.css';
+ */
+@import 'tw-animate-css';
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+
+/* Let Tailwind see the class names used inside this package. */
+@source '../';

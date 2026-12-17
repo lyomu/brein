@@ -1,0 +1,234 @@
+/*
+ * Design tokens. Values come from content-engine (apps/web/src/index.css);
+ * names follow shadcn/ui so its components work unchanged. The comment on
+ * each group gives the content-engine token it maps from.
+ *
+ * Dark mode is class-based (`.dark` on <html>), as in content-engine, so a
+ * person can override the OS preference.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* avatars: one colour per person, chosen from their name. White initials meet AA on every colour, in both themes. */
+  --avatar-foreground: #ffffff;
+  --avatar-1: #b91c1c;
+  --avatar-2: #c2410c;
+  --avatar-3: #b45309;
+  --avatar-4: #4d7c0f;
+  --avatar-5: #15803d;
+  --avatar-6: #0f766e;
+  --avatar-7: #0e7490;
+  --avatar-8: #0369a1;
+  --avatar-9: #1d4ed8;
+  --avatar-10: #4f46e5;
+  --avatar-11: #7c3aed;
+  --avatar-12: #7e22ce;
+  --avatar-13: #a21caf;
+  --avatar-14: #be185d;
+  --avatar-15: #475569;
+
+  /* presence dots (paired with screen-reader text, so colour is not the only signal) */
+  --presence-online: #22c55e;
+  --presence-away: #eab308;
+  --presence-busy: #ef4444;
+  --presence-offline: #9ca3af;
+
+  /* background / surface / surface-subtle */
+  --background: #faf9f7;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+
+  /* text / text-body / text-secondary / text-tertiary */
+  --foreground: #000000;
+  --body: #374151;
+  --muted-foreground: #6b7280;
+  --faint-foreground: #9ca3af; /* decorative only: fails AA contrast for text */
+
+  /* primary */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #eff6ff; /* primary-bg */
+  --primary-subtle-foreground: #1e40af; /* primary-text */
+
+  /* surface-subtle: secondary fills and hover */
+  --secondary: #f3f4f6;
+  --secondary-foreground: #000000;
+  --accent: #f3f4f6;
+  --accent-foreground: #000000;
+  --muted: #f9fafb; /* muted-bg */
+
+  /* danger */
+  --destructive: #dc2626;
+  --destructive-hover: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-subtle: #fef2f2;
+  --destructive-subtle-foreground: #991b1b;
+
+  /* status colours (no shadcn equivalent) */
+  --success: #0d9488;
+  --success-subtle: #f0fdfa;
+  --success-subtle-foreground: #0f766e;
+  --warning: #d97706;
+  --warning-subtle: #fffbeb;
+  --warning-subtle-foreground: #92400e;
+  --info: #0369a1;
+  --info-subtle: #f0f9ff;
+  --info-subtle-foreground: #075985;
+
+  /* border / border-strong; focus ring = primary */
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #2563eb;
+
+  /* sidebar: the same surface as the page, so the shell reads as one panel
+     (content-engine used a navy sidebar; replaced at the product owner's request) */
+  --sidebar: #faf9f7;
+  --sidebar-foreground: #374151;
+  --sidebar-foreground-active: #000000;
+  --sidebar-muted: #6b7280;
+  --sidebar-accent: #ebeae6;
+  --sidebar-hover: #f1f0ed;
+  --sidebar-border: #e5e7eb;
+
+  /* shadows */
+  --elevation-card: 0 1px 3px rgb(0 0 0 / 0.06);
+  --elevation-card-hover: 0 4px 12px rgb(0 0 0 / 0.08);
+  --elevation-overlay: 0 10px 30px rgb(0 0 0 / 0.12);
+}
+
+.dark {
+  /* neutral greys (no blue tint) */
+  --background: #171717;
+  --card: #1f1f1f;
+  --card-foreground: #f5f5f5;
+  --popover: #1f1f1f;
+  --popover-foreground: #f5f5f5;
+
+  --foreground: #f5f5f5;
+  --body: #d4d4d4;
+  --muted-foreground: #a3a3a3;
+  --faint-foreground: #737373;
+
+  --primary: #4a8cf7; /* lifted from #3b82f6 so it meets AA on the grey card */
+  --primary-hover: #60a5fa;
+  --primary-foreground: #171717;
+  --primary-subtle: #172440;
+  --primary-subtle-foreground: #93c5fd;
+
+  --secondary: #262626;
+  --secondary-foreground: #f5f5f5;
+  --accent: #262626;
+  --accent-foreground: #f5f5f5;
+  --muted: #262626;
+
+  --destructive: #f87171;
+  --destructive-hover: #fca5a5;
+  --destructive-foreground: #171717;
+  --destructive-subtle: #450a0a;
+  --destructive-subtle-foreground: #fca5a5;
+
+  --success: #2dd4bf;
+  --success-subtle: #042f2b;
+  --success-subtle-foreground: #5eead4;
+  --warning: #fbbf24;
+  --warning-subtle: #3f2d07;
+  --warning-subtle-foreground: #fde68a;
+  --info: #38bdf8;
+  --info-subtle: #0c2533;
+  --info-subtle-foreground: #7dd3fc;
+
+  --border: #2e2e2e;
+  --input: #404040;
+  --ring: #4a8cf7;
+
+  --sidebar: #171717;
+  --sidebar-foreground: #d4d4d4;
+  --sidebar-foreground-active: #fafafa;
+  --sidebar-muted: #a3a3a3;
+  --sidebar-accent: #2a2a2a;
+  --sidebar-hover: #212121;
+  --sidebar-border: #2e2e2e;
+
+  --elevation-card: 0 1px 3px rgb(0 0 0 / 0.3);
+  --elevation-card-hover: 0 4px 12px rgb(0 0 0 / 0.4);
+  --elevation-overlay: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-display: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* Type scale: capped at 12px. Hierarchy comes from weight and colour, not size.
+     Resetting the scale removes the base size and everything larger. */
+  --text-*: initial;
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 11px;
+  --text-xs--line-height: 14px;
+  --text-sm: 12px;
+  --text-sm--line-height: 16px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-body: var(--body);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-subtle-foreground: var(--primary-subtle-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-subtle-foreground: var(--destructive-subtle-foreground);
+
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-foreground: var(--success-subtle-foreground);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-foreground: var(--warning-subtle-foreground);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-subtle-foreground: var(--info-subtle-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-foreground-active: var(--sidebar-foreground-active);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-border: var(--sidebar-border);
+
+  /* content-engine's exact radii, not shadcn's calc() scale */
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 10px;
+
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+  --shadow-overlay: var(--elevation-overlay);
+}

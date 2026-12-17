@@ -1,0 +1,33 @@
+/*
+ * All fonts are self-hosted: no Google Fonts CDN, so the CSP can keep
+ * `font-src 'self'` and self-hosted installs need no outbound requests.
+ */
+
+/* Instrument Sans (OFL-1.1), variable weight 400-700. Family: 'Instrument Sans Variable'. */
+@import '@fontsource-variable/instrument-sans';
+
+/* Material Symbols Sharp (Apache-2.0), copied from content-engine. */
+@font-face {
+  font-family: 'Material Symbols Sharp';
+  src: url('../fonts/material-symbols-sharp.woff2') format('woff2');
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: block;
+}
+
+.material-symbols-sharp {
+  font-family: 'Material Symbols Sharp';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+}
