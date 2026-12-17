@@ -82,7 +82,10 @@ class PlatformController {
     this.props = props;
   }
 
-  /** Password step. The answer says what comes next: "mfa" (enter a code) or "enrol" (set up an app). */
+  /**
+   * Password step. The answer says what comes next: "mfa" (enter a code), "enrol" (set up an app)
+   * or "done" (signed in; only when PLATFORM_REQUIRE_MFA is off).
+   */
   @PostMapping("/auth/login")
   LoginResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
     requirePlatformHost(http);
@@ -97,6 +100,12 @@ class PlatformController {
     if (admin.mfaEnabled()) {
       sessions.signIn(http, res, principal, Authorities.MFA_PENDING);
       return new LoginResult("mfa");
+    }
+    if (!props.platform().mfaRequired()) {
+      // Local development only (PLATFORM_REQUIRE_MFA=false): password alone signs in.
+      sessions.signIn(http, res, principal, Authorities.PLATFORM_ADMIN);
+      admins.touchLogin(admin.id());
+      return new LoginResult("done");
     }
     sessions.signIn(http, res, principal, Authorities.MFA_SETUP_REQUIRED);
     return new LoginResult("enrol");

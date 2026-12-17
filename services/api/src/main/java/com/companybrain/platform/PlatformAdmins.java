@@ -27,10 +27,6 @@ class PlatformAdmins {
     return jdbc.sql("select " + COLUMNS + " from platform_admins where id = ?").param(id).query(this::map).optional();
   }
 
-  long count() {
-    return jdbc.sql("select count(*) from platform_admins").query(Long.class).single();
-  }
-
   void create(String email, String name, String passwordHash) {
     jdbc.sql("insert into platform_admins (id, email, name, password_hash) values (?, ?, ?, ?)")
         .params(UUID.randomUUID(), email.strip(), name, passwordHash).update();

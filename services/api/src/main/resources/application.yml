@@ -79,3 +79,5 @@ cb:
     # Creates the first platform admin on startup if none exists. They enrol MFA at first sign-in.
     bootstrap-email: ${PLATFORM_ADMIN_EMAIL:}
     bootstrap-password: ${PLATFORM_ADMIN_PASSWORD:}
+    # Platform admins must use an authenticator app. Only turn this off for local development.
+    require-mfa: ${PLATFORM_REQUIRE_MFA:true}

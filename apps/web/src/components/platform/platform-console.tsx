@@ -88,8 +88,8 @@ function PasswordStep({ onNext }: { onNext: (s: Step) => void }) {
           setBusy(true);
           setError(null);
           try {
-            const r = await api<{ next: 'mfa' | 'enrol' }>('/platform/auth/login', { body: { email, password } });
-            onNext(r.next);
+            const r = await api<{ next: 'mfa' | 'enrol' | 'done' }>('/platform/auth/login', { body: { email, password } });
+            onNext(r.next === 'done' ? 'console' : r.next);
           } catch (err) {
             setError(errorMessage(err));
             setBusy(false);

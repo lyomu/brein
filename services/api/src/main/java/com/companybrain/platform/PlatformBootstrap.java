@@ -9,8 +9,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates the first platform admin from PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD when there
- * is none. They must enrol an authenticator app at first sign-in.
+ * Creates the platform admin named by PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD if that
+ * account doesn't exist yet. An existing account is never changed (its password stays as set).
  */
 @Component
 class PlatformBootstrap implements ApplicationRunner {
@@ -29,8 +29,8 @@ class PlatformBootstrap implements ApplicationRunner {
   public void run(ApplicationArguments args) {
     var p = props.platform();
     if (p == null || p.bootstrapEmail() == null || p.bootstrapEmail().isBlank()) return;
-    if (admins.count() > 0) return;
+    if (admins.findByEmail(p.bootstrapEmail()).isPresent()) return;
     admins.create(p.bootstrapEmail(), "Platform admin", passwords.hash(p.bootstrapPassword()));
-    log.info("Created the first platform admin ({}). MFA enrolment is required at first sign-in.", p.bootstrapEmail());
+    log.info("Created platform admin {}.", p.bootstrapEmail());
   }
 }

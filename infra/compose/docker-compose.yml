@@ -67,6 +67,7 @@ services:
       CHAT_TOKEN_SECRET: ${CHAT_TOKEN_SECRET:?set in .env}
       PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-}
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
+      PLATFORM_REQUIRE_MFA: ${PLATFORM_REQUIRE_MFA:-true}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     # Not published: only the web app talks to the API, and it sets X-Forwarded-Host.
     expose: ["8080"]

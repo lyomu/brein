@@ -21,7 +21,15 @@ public record CbProperties(
 
   public record Events(boolean publisherEnabled, String redisChannel, int maxAttempts) {}
 
-  public record Platform(String bootstrapEmail, String bootstrapPassword) {}
+  /**
+   * @param requireMfa whether platform admins must use an authenticator app. On by default; turn
+   *     off only for local development.
+   */
+  public record Platform(String bootstrapEmail, String bootstrapPassword, Boolean requireMfa) {
+    public boolean mfaRequired() {
+      return requireMfa == null || requireMfa;
+    }
+  }
 
   /** The browser URL of a tenant, e.g. http://acme.localhost:3000. */
   public String tenantUrl(String slug) {

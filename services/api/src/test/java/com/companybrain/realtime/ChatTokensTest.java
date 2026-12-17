@@ -14,7 +14,7 @@ class ChatTokensTest {
   private static CbProperties props(String secret) {
     return new CbProperties("localhost", "admin", "http://{slug}.localhost:3000", true, "x@y.z",
         new CbProperties.Secrets("k".repeat(32), "5c0744940b5c369b"), new CbProperties.Chat(secret, 60),
-        new CbProperties.Events(false, "cb:events", 8), new CbProperties.Platform(null, null));
+        new CbProperties.Events(false, "cb:events", 8), new CbProperties.Platform(null, null, null));
   }
 
   @Test
