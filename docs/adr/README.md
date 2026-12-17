@@ -12,3 +12,5 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0006](0006-self-host-ready.md) | One build that runs as SaaS or self-hosted | Accepted |
 | [0007](0007-generated-api-client.md) | REST with an OpenAPI contract; the web client is generated | Accepted |
 | [0008](0008-authentication.md) | Sign-in inside the API with Spring Security; Keycloak as fallback | Accepted |
+| [0009](0009-realtime-collaborative-editing.md) | Wiki pages are edited together in real time (CRDT) | Accepted |
+| [0010](0010-ai-model-gateway.md) | Claude first, behind a gateway that takes any API model | Accepted |

@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 24 of 102 items done. 16 decisions open, 7 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 24 of 102 items done. 15 decisions open, 6 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -89,8 +89,8 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p1-16 | Notifications and preferences | Not started | §14 |
 | [ ] | p1-17 | Search foundation: Postgres full-text + pgvector, tenant- and permission-scoped | Not started | §5.1, §19.1 |
 | [ ] | p1-18 | Wiki: nested pages, rich-text editor, versions, sharing, comments | Not started | §4.3 |
-| [ ] | p1-19 | Collaborative editing for the wiki | Not started | §19.3 |
-| [ ] | p1-20 | Provider-neutral AI gateway with usage metering | Not started | §5.6, §13.1 |
+| [ ] | p1-19 | Real-time collaborative editing for the wiki (CRDT, ADR 0009) | Not started | §19.3 |
+| [ ] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010) | Not started | §5.6, §13.1 |
 | [ ] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations | Not started | §5.1 |
 
 ## Phase 2: Work management
@@ -276,8 +276,7 @@ Open decisions from blueprint §19.3 and §19.2, with the phase that needs each 
 | [ ] | d-02 | Authentication provider and enterprise identity strategy | Phase 1: Platform foundation | Needed before p1-08 | Open |
 | [ ] | d-03 | Detailed permission model, including agent permissions | Phase 1: Platform foundation | Needed before p1-10; tracked as p1-03 | Open |
 | [ ] | d-04 | Repository and monorepo tooling for Java and Elixir | Phase 1: Platform foundation | pnpm already chosen for the web side in Phase 0 | Open |
-| [ ] | d-05 | Collaborative document editing approach | Phase 1: Platform foundation | Needed before p1-19 | Open |
-| [ ] | d-06 | AI provider contracts and data-processing requirements | Phase 1: Platform foundation | Needed before the first assistant, p1-21 | Open |
+| [ ] | d-06 | Verify Anthropic's data-processing and retention terms | Phase 1: Platform foundation | Provider decided: Claude first, any API model pluggable (ADR 0010). Needed before customer data reaches the assistant, p1-21 | Open |
 | [ ] | d-07 | Data retention and residency policies | Phase 1: Platform foundation | Built in Phase 5, but shapes the schema from Phase 1 | Open |
 | [ ] | d-08 | Exact integration priorities | Phase 2: Work management | Calendar sync in Phase 2, core integrations in Phase 3 | Open |
 | [ ] | d-09 | Design-partner profile: the first companies to use it | Phase 2: Work management | Early partners can test work management | Open |

@@ -1133,11 +1133,11 @@ The recommended direction is a company operating system where humans and AI work
 - Authentication provider and enterprise identity strategy.
 - Detailed permission model, including agent permissions.
 - Exact integration priorities.
-- AI provider contracts and data-processing requirements.
+- AI provider contracts and data-processing requirements. *Provider decided 2026-12-18: Claude first, behind a gateway that takes any API model (ADR 0010); Anthropic's data terms still to verify.*
 - AI usage and pricing model.
 - Data retention and residency policies.
 - Agent governance and approval matrix.
-- Collaborative document editing approach.
+- ~~Collaborative document editing approach.~~ *Decided 2026-12-18: real-time co-editing with a CRDT (ADR 0009).*
 - Mobile and desktop release priorities.
 - Product analytics and operational service-level objectives.
 
