@@ -1,5 +1,6 @@
 package com.companybrain.organisation;
 
+import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.Nullable;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
@@ -21,12 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class OrgStructure {
+  private final Notifications notifications;
   private final JdbcClient jdbc;
   private final PermissionService permissions;
   private final AuditLog audit;
   private final Outbox outbox;
 
-  OrgStructure(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox) {
+  OrgStructure(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications) {
+    this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.audit = audit;
@@ -120,6 +123,9 @@ public class OrgStructure {
     if (inserted > 0) {
       audit.record("team.member_added", "team", teamId, Map.of("membershipId", membershipId));
       outbox.publish("team.member_added", Map.of("teamId", teamId, "membershipId", membershipId));
+      String team = jdbc.sql("select name from teams where id = ?").param(teamId).query(String.class).single();
+      notifications.notify(membershipId, com.companybrain.notifications.NotificationType.TEAM_ADDED,
+          "You've been added to " + team, null, "/people/teams", user.membershipId());
     }
   }
 }

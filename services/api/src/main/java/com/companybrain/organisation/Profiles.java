@@ -1,5 +1,6 @@
 package com.companybrain.organisation;
 
+import com.companybrain.notifications.Notifications;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
@@ -31,12 +32,14 @@ public class Profiles {
 
   public record Location(UUID id, String name, @Nullable String timezone, int members) {}
 
+  private final Notifications notifications;
   private final JdbcClient jdbc;
   private final PermissionService permissions;
   private final AuditLog audit;
   private final Outbox outbox;
 
-  Profiles(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox) {
+  Profiles(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications) {
+    this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.audit = audit;
@@ -85,6 +88,13 @@ public class Profiles {
     if (!Objects.equals(current.departmentId(), saved.departmentId())) details.put("departmentId", String.valueOf(saved.departmentId()));
     if (!Objects.equals(current.managerId(), saved.managerId())) details.put("managerId", String.valueOf(saved.managerId()));
     if (!Objects.equals(current.locationId(), saved.locationId())) details.put("locationId", String.valueOf(saved.locationId()));
+    if (saved.managerId() != null && !Objects.equals(current.managerId(), saved.managerId())) {
+      String person = nameOf(membershipId);
+      String manager = nameOf(saved.managerId());
+      var type = com.companybrain.notifications.NotificationType.REPORTING_CHANGED;
+      notifications.notify(membershipId, type, "You now report to " + manager, null, "/people/org-chart", me.membershipId());
+      notifications.notify(saved.managerId(), type, person + " now reports to you", null, "/people/org-chart", me.membershipId());
+    }
     if (!details.isEmpty()) {
       audit.record("member.profile_updated", "membership", membershipId, details);
       outbox.publish("member.profile_updated", java.util.Map.of("membershipId", membershipId));
@@ -111,6 +121,11 @@ public class Profiles {
     if (loop) {
       throw ApiException.badRequest("reporting_loop", "That would make a reporting loop: this person already manages them, directly or further down.");
     }
+  }
+
+  private String nameOf(UUID membershipId) {
+    return jdbc.sql("select u.name from memberships m join users u on u.id = m.user_id where m.id = ?")
+        .param(membershipId).query(String.class).single();
   }
 
   private Profile current(UUID membershipId) {

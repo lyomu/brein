@@ -1,0 +1,35 @@
+package com.companybrain.notifications;
+
+import java.util.Arrays;
+import java.util.Optional;
+
+/**
+ * Every kind of notification, with its defaults. Modules add a constant here when they start
+ * notifying; members can change in-app and email delivery per type.
+ */
+public enum NotificationType {
+  TEAM_ADDED("team.added", "Added to a team", "When someone adds you to a team.", true, false),
+  ROLE_CHANGED("role.changed", "Your role changed", "When an admin changes your role in this workspace.", true, true),
+  REPORTING_CHANGED("reporting.changed", "Reporting lines",
+      "When you get a new manager, or someone starts reporting to you.", true, false),
+  MEMBER_JOINED("member.joined", "New members", "When someone accepts an invitation. Only for people who manage members.",
+      true, false);
+
+  public final String key;
+  public final String label;
+  public final String description;
+  public final boolean inAppByDefault;
+  public final boolean emailByDefault;
+
+  NotificationType(String key, String label, String description, boolean inAppByDefault, boolean emailByDefault) {
+    this.key = key;
+    this.label = label;
+    this.description = description;
+    this.inAppByDefault = inAppByDefault;
+    this.emailByDefault = emailByDefault;
+  }
+
+  public static Optional<NotificationType> byKey(String key) {
+    return Arrays.stream(values()).filter(t -> t.key.equals(key)).findFirst();
+  }
+}

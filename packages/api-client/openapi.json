@@ -276,6 +276,22 @@
         "required" : [ "email" ],
         "type" : "object"
       },
+      "Inbox" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Notification"
+            },
+            "type" : "array"
+          },
+          "unread" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "unread" ],
+        "type" : "object"
+      },
       "Invitation" : {
         "properties" : {
           "createdAt" : {
@@ -454,6 +470,43 @@
         "required" : [ "otpauthUri", "secret" ],
         "type" : "object"
       },
+      "Notification" : {
+        "properties" : {
+          "actorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "actorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "readAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "title", "type" ],
+        "type" : "object"
+      },
       "PlatformCodeRequest" : {
         "properties" : {
           "code" : {
@@ -498,6 +551,39 @@
           }
         },
         "required" : [ "next" ],
+        "type" : "object"
+      },
+      "Preference" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "boolean"
+          },
+          "inApp" : {
+            "type" : "boolean"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "email", "inApp", "label", "type" ],
+        "type" : "object"
+      },
+      "PreferenceUpdate" : {
+        "properties" : {
+          "email" : {
+            "type" : "boolean"
+          },
+          "inApp" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "email", "inApp" ],
         "type" : "object"
       },
       "Preview" : {
@@ -1564,6 +1650,122 @@
           }
         },
         "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/notification-preferences" : {
+      "get" : {
+        "operationId" : "preferences",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Preference"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notifications-controller" ]
+      }
+    },
+    "/api/v1/notification-preferences/{type}" : {
+      "put" : {
+        "operationId" : "setPreference",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreferenceUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Preference"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notifications-controller" ]
+      }
+    },
+    "/api/v1/notifications" : {
+      "get" : {
+        "operationId" : "inbox",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Inbox"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notifications-controller" ]
+      }
+    },
+    "/api/v1/notifications/read-all" : {
+      "post" : {
+        "operationId" : "markAllRead",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notifications-controller" ]
+      }
+    },
+    "/api/v1/notifications/{id}/read" : {
+      "post" : {
+        "operationId" : "markRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notifications-controller" ]
       }
     },
     "/api/v1/platform/auth/login" : {

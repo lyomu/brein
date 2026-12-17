@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import com.companybrain.notifications.Notifications;
+import com.companybrain.shared.Mailer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.companybrain.shared.Nullable;
 import com.companybrain.access.Permissions;
@@ -44,6 +46,7 @@ public class Invitations {
 
   public record Accepted(UUID userId, UUID membershipId, String name, String email, boolean mfaEnabled) {}
 
+  private final Notifications notifications;
   private final JdbcClient jdbc;
   private final PermissionService permissions;
   private final RoleAdministration roles;
@@ -59,7 +62,8 @@ public class Invitations {
 
   Invitations(JdbcClient jdbc, PermissionService permissions, RoleAdministration roles, OrgStructure org,
       Memberships memberships, Users users, Passwords passwords, TenantDirectory tenants, AuditLog audit,
-      Outbox outbox, Mailer mailer, CbProperties props) {
+      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications) {
+    this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.roles = roles;
@@ -199,6 +203,10 @@ public class Invitations {
     audit.recordAs("user", userId, displayName, "invitation.accepted", "membership", membershipId,
         Map.of("invitationId", row.id(), "kind", row.kind()));
     outbox.publish("member.joined", Map.of("membershipId", membershipId, "kind", row.kind()));
+    notifications.notify(permissions.membersWithTenantPermission(Permissions.MEMBERS_MANAGE),
+        com.companybrain.notifications.NotificationType.MEMBER_JOINED,
+        displayName + " joined the workspace", displayName + " accepted an invitation as a " + row.kind() + ".",
+        "/admin/members", membershipId);
     return new Accepted(userId, membershipId, displayName, row.email(), mfa);
   }
 

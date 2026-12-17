@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.notifications.Notifications;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class MemberAdministration {
+  private final Notifications notifications;
   private final Memberships memberships;
   private final PermissionService permissions;
   private final RoleAdministration roles;
@@ -30,7 +32,8 @@ public class MemberAdministration {
   private final Outbox outbox;
 
   MemberAdministration(Memberships memberships, PermissionService permissions, RoleAdministration roles, AuditLog audit,
-      Outbox outbox) {
+      Outbox outbox, Notifications notifications) {
+    this.notifications = notifications;
     this.memberships = memberships;
     this.permissions = permissions;
     this.roles = roles;
@@ -54,6 +57,11 @@ public class MemberAdministration {
     }
     audit.record("member.role_changed", "membership", membershipId, Map.of("from", String.join(",", current), "to", roleKey));
     outbox.publish("member.role_changed", Map.of("membershipId", membershipId, "role", roleKey));
+    String label = Permissions.BY_KEY.get(roleKey).name();
+    notifications.notify(membershipId, com.companybrain.notifications.NotificationType.ROLE_CHANGED,
+        "You're now " + (label.equals("Admin") ? "an " : "a ") + label,
+        "Your role in this workspace changed. What you can see and do changes with it.", "/account/profile",
+        CurrentUser.require().membershipId());
   }
 
   public void deactivate(UUID membershipId) {

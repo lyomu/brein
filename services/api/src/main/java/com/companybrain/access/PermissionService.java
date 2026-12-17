@@ -50,6 +50,16 @@ public class PermissionService {
     return PermissionEvaluator.effective(assignments(principal), List.of(Scope.TENANT));
   }
 
+  /** Active members who hold a permission across the whole workspace (for notifying admins). */
+  public List<UUID> membersWithTenantPermission(String permission) {
+    return jdbc.sql("""
+            select distinct a.principal_id from role_assignments a
+            join role_permissions rp on rp.role_id = a.role_id
+            join memberships m on m.id = a.principal_id
+            where a.principal_type = 'membership' and a.scope_type = 'tenant' and rp.permission = ? and m.status = 'active'""")
+        .param(permission).query(UUID.class).list();
+  }
+
   /** Role keys held at the tenant scope. */
   public List<String> tenantRoles(UUID membershipId) {
     return jdbc.sql("""
