@@ -59,6 +59,10 @@ public class Users {
         .optional().flatMap(x -> x);
   }
 
+  public void rename(UUID id, String name) {
+    jdbc.sql("update users set name = ? where id = ?").params(name, id).update();
+  }
+
   public void touchLogin(UUID id) {
     jdbc.sql("update users set last_login_at = now() where id = ?").param(id).update();
   }

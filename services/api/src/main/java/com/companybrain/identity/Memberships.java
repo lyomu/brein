@@ -17,7 +17,7 @@ public class Memberships {
 
   public record Member(UUID membershipId, UUID userId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
       @Schema(allowableValues = {"active", "deactivated"}) String status, @Nullable String jobTitle,
-      @Nullable UUID departmentId, List<String> roles) {}
+      @Nullable UUID departmentId, @Nullable UUID managerId, @Nullable UUID locationId, List<String> roles) {}
 
   private final JdbcClient jdbc;
 
@@ -47,6 +47,29 @@ public class Memberships {
     return id;
   }
 
+  /** Whether a session signed in at the given moment is still good: membership active, password unchanged since. */
+  public boolean sessionStillValid(UUID membershipId, java.time.Instant signedInAt) {
+    return jdbc.sql("""
+            select count(*) from memberships m join users u on u.id = m.user_id
+            where m.id = ? and m.status = 'active'
+              and (u.credentials_changed_at is null or u.credentials_changed_at <= ?)""")
+        .params(membershipId, java.time.OffsetDateTime.ofInstant(signedInAt, java.time.ZoneOffset.UTC))
+        .query(Integer.class).single() > 0;
+  }
+
+  /** The membership with this id in the current workspace, if any. */
+  public Optional<Membership> findById(UUID id) {
+    return jdbc.sql("select id, user_id, kind, status from memberships where id = ?")
+        .param(id)
+        .query((rs, n) -> new Membership(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)))
+        .optional();
+  }
+
+  @Transactional
+  public void setStatus(UUID id, String status) {
+    jdbc.sql("update memberships set status = ? where id = ?").params(status, id).update();
+  }
+
   public List<Member> list() {
     var roles = jdbc.sql("""
             select a.principal_id, r.key from role_assignments a join roles r on r.id = a.role_id
@@ -56,7 +79,8 @@ public class Memberships {
         .collect(java.util.stream.Collectors.groupingBy(java.util.Map.Entry::getKey,
             java.util.stream.Collectors.mapping(java.util.Map.Entry::getValue, java.util.stream.Collectors.toList())));
     return jdbc.sql("""
-            select m.id, u.id, u.name, u.email, m.kind, m.status, p.job_title, p.department_id
+            select m.id, u.id, u.name, u.email, m.kind, m.status, p.job_title, p.department_id,
+                   p.manager_membership_id, p.location_id
             from memberships m
             join users u on u.id = m.user_id
             left join employee_profiles p on p.membership_id = m.id
@@ -64,7 +88,8 @@ public class Memberships {
         .query((rs, n) -> {
           UUID id = rs.getObject(1, UUID.class);
           return new Member(id, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
-              rs.getString(6), rs.getString(7), rs.getObject(8, UUID.class), roles.getOrDefault(id, List.of()));
+              rs.getString(6), rs.getString(7), rs.getObject(8, UUID.class), rs.getObject(9, UUID.class),
+              rs.getObject(10, UUID.class), roles.getOrDefault(id, List.of()));
         })
         .list();
   }

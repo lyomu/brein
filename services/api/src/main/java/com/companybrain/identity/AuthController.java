@@ -19,6 +19,7 @@ import com.companybrain.tenancy.TenantDirectory;
 import com.companybrain.tenancy.TenantProvisioning;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,6 +58,8 @@ class AuthController {
   record TokenRequest(@NotBlank String token) {}
 
   record SwitchRequest(@NotBlank String slug) {}
+
+  record RenameRequest(@NotBlank @jakarta.validation.constraints.Size(max = 120) String name) {}
 
   record ForgotPasswordRequest(@NotBlank String email) {}
 
@@ -236,6 +240,15 @@ class AuthController {
     if (!user.mfaEnabled()) throw ApiException.badRequest("mfa_off", "Turn on two-step verification first.");
     events.record("user.mfa_recovery_codes_regenerated", user.id(), user.name(), Map.of());
     return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
+  }
+
+  /** Changes the signed-in person's display name, everywhere they're a member. */
+  @PatchMapping("/me")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void rename(@Valid @RequestBody RenameRequest req) {
+    var me = CurrentUser.require();
+    users.rename(me.id(), req.name().strip());
+    events.record("user.renamed", me.id(), req.name().strip(), Map.of());
   }
 
   /** Emails a reset link if the address has an account here. Always answers 202, so it reveals nothing. */

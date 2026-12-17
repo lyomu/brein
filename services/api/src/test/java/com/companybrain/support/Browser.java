@@ -49,6 +49,14 @@ public class Browser {
     return send("POST", path, body);
   }
 
+  public Response put(String path, Object body) {
+    return send("PUT", path, body);
+  }
+
+  public Response patch(String path, Object body) {
+    return send("PATCH", path, body);
+  }
+
   public Response delete(String path) {
     return send("DELETE", path, null);
   }
