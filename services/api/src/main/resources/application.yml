@@ -1,0 +1,81 @@
+# Everything is configured from the environment, so SaaS and self-hosted installs run the same build.
+spring:
+  application:
+    name: company-brain-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # The API connects as the non-owner app role, so row-level security always applies.
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/companybrain}
+    username: ${DATABASE_APP_USER:cb_app}
+    password: ${DATABASE_APP_PASSWORD:cb_app_dev_password}
+  flyway:
+    # Migrations run as the owner role.
+    user: ${DATABASE_OWNER_USER:cb_owner}
+    password: ${DATABASE_OWNER_PASSWORD:cb_owner_dev_password}
+    placeholders:
+      app_role: ${DATABASE_APP_USER:cb_app}
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+  session:
+    timeout: 12h
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: none
+  servlet:
+    session:
+      cookie:
+        name: CB_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_UI:false}
+
+cb:
+  # Tenants live on <slug>.<base-domain>; the platform admin on <platform-subdomain>.<base-domain>.
+  base-domain: ${BASE_DOMAIN:localhost}
+  platform-subdomain: ${PLATFORM_SUBDOMAIN:admin}
+  # Public URL pattern for links in emails, e.g. http://{slug}.localhost:3000
+  public-url-pattern: ${PUBLIC_URL_PATTERN:http://{slug}.localhost:3000}
+  # Only trust X-Forwarded-Host when the API sits behind our own proxy (the web app or ingress).
+  trust-forwarded-host: ${TRUST_FORWARDED_HOST:true}
+  mail-from: ${MAIL_FROM:Company Brain <no-reply@companybrain.local>}
+  secrets:
+    # Encrypts MFA secrets at rest. At least 32 characters; the salt is 16 hex characters.
+    key: ${SECRETS_KEY:dev-only-secrets-key-change-me-0123456789}
+    salt: ${SECRETS_SALT:5c0744940b5c369b}
+  chat:
+    # Shared with the chat service; signs its short-lived socket tokens.
+    token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}
+    token-ttl-seconds: 60
+  events:
+    publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
+    redis-channel: cb:events
+    max-attempts: 8
+  platform:
+    # Creates the first platform admin on startup if none exists. They enrol MFA at first sign-in.
+    bootstrap-email: ${PLATFORM_ADMIN_EMAIL:}
+    bootstrap-password: ${PLATFORM_ADMIN_PASSWORD:}
