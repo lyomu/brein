@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Presence, Socket } from 'phoenix';
 
 import { client, unwrap } from './api';
@@ -12,6 +12,11 @@ export type PresenceStatus = 'online' | 'away' | 'busy' | 'offline';
 const CHAT_URL = process.env.NEXT_PUBLIC_CHAT_URL ?? 'ws://localhost:4000/socket/member';
 const RealtimeContext = createContext<Map<string, PresenceStatus>>(new Map());
 
+/** A domain event relayed from the API's outbox (type, e.g. notification.created, and a small payload). */
+export type RealtimeEvent = { id: string; type: string; occurredAt: string; payload: Record<string, unknown> };
+type Listener = (event: RealtimeEvent) => void;
+const EventsContext = createContext<Set<Listener>>(new Set());
+
 /**
  * Connects to the chat gateway with a one-minute token from the API (fetched again before every
  * reconnect) and keeps who's-online for the current workspace. Live chat arrives in Phase 3.
@@ -19,6 +24,7 @@ const RealtimeContext = createContext<Map<string, PresenceStatus>>(new Map());
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const [online, setOnline] = useState<Map<string, PresenceStatus>>(new Map());
+  const listeners = useRef(new Set<Listener>()).current;
 
   useEffect(() => {
     if (PREVIEW) return;
@@ -47,6 +53,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         });
         setOnline(next);
       });
+      channel.on('event', (event: RealtimeEvent) => listeners.forEach((l) => l(event)));
       channel.join();
     });
 
@@ -54,9 +61,13 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       socket.disconnect();
     };
-  }, [me.tenant.id]);
+  }, [me.tenant.id, listeners]);
 
-  return <RealtimeContext.Provider value={online}>{children}</RealtimeContext.Provider>;
+  return (
+    <EventsContext.Provider value={listeners}>
+      <RealtimeContext.Provider value={online}>{children}</RealtimeContext.Provider>
+    </EventsContext.Provider>
+  );
 }
 
 /** online | away | busy for people connected now, offline otherwise. */
@@ -66,4 +77,18 @@ export function usePresence(membershipId: string): PresenceStatus {
 
 export function useOnlineCount(): number {
   return useContext(RealtimeContext).size;
+}
+
+/** Calls the handler for every live event in this workspace while the component is mounted. */
+export function useRealtimeEvent(handler: Listener) {
+  const listeners = useContext(EventsContext);
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => {
+    const l: Listener = (e) => latest.current(e);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, [listeners]);
 }
