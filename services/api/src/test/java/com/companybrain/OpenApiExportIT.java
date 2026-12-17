@@ -34,8 +34,11 @@ class OpenApiExportIT extends IntegrationTest {
     assertThat(member.path("properties").path("jobTitle").has("x-cb-nullable")).isFalse();
     Path out = Path.of("..", "..", "packages", "api-client", "openapi.json").toAbsolutePath().normalize();
     if (Files.isDirectory(out.getParent())) {
-      // Always LF, whatever the machine, so the file is identical everywhere.
-      String pretty = json.writerWithDefaultPrettyPrinter().writeValueAsString(tree).replace("\r\n", "\n");
+      // Identical on every run and machine: no test-server URL, keys sorted, LF line endings.
+      ((tools.jackson.databind.node.ObjectNode) tree).remove("servers");
+      Object sorted = json.treeToValue(tree, Object.class);
+      String pretty = json.writer().with(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+          .withDefaultPrettyPrinter().writeValueAsString(sorted).replace("\r\n", "\n");
       Files.writeString(out, pretty + "\n");
     }
   }

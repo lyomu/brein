@@ -1,32 +1,950 @@
 {
-  "openapi" : "3.1.0",
+  "components" : {
+    "schemas" : {
+      "AcceptRequest" : {
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password" ],
+        "type" : "object"
+      },
+      "AcceptResult" : {
+        "properties" : {
+          "mfaRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mfaRequired" ],
+        "type" : "object"
+      },
+      "AddTeamMember" : {
+        "properties" : {
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId" ],
+        "type" : "object"
+      },
+      "AdminView" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "name" ],
+        "type" : "object"
+      },
+      "Availability" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "subdomain" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "subdomain" ],
+        "type" : "object"
+      },
+      "ChangePasswordRequest" : {
+        "properties" : {
+          "currentPassword" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "ChangeRole" : {
+        "properties" : {
+          "role" : {
+            "enum" : [ "owner", "admin", "manager", "member" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "role" ],
+        "type" : "object"
+      },
+      "CodeRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "CreateDepartment" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CreateLocation" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CreateTeam" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "departmentId", "name" ],
+        "type" : "object"
+      },
+      "CreateTenant" : {
+        "properties" : {
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerEmail" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : [ "string", "null" ]
+          },
+          "subdomain" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "ownerEmail", "subdomain" ],
+        "type" : "object"
+      },
+      "Created" : {
+        "properties" : {
+          "invitation" : {
+            "$ref" : "#/components/schemas/Invitation"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "mailed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "invitation", "link", "mailed" ],
+        "type" : "object"
+      },
+      "CreatedTenant" : {
+        "properties" : {
+          "mailed" : {
+            "type" : "boolean"
+          },
+          "ownerInviteLink" : {
+            "type" : "string"
+          },
+          "tenant" : {
+            "$ref" : "#/components/schemas/TenantRow"
+          }
+        },
+        "required" : [ "mailed", "ownerInviteLink", "tenant" ],
+        "type" : "object"
+      },
+      "CsrfToken" : {
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "parameterName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "headerName", "parameterName", "token" ],
+        "type" : "object"
+      },
+      "Department" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "members" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "members", "name", "organisationId" ],
+        "type" : "object"
+      },
+      "Entry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "actorType" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : [ "string", "null" ]
+          },
+          "targetType" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actorType", "details", "id", "occurredAt" ],
+        "type" : "object"
+      },
+      "ForgotPasswordRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "Invitation" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invitedBy" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "roleKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "pending", "accepted", "revoked" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "email", "expiresAt", "id", "invitedBy", "kind", "status" ],
+        "type" : "object"
+      },
+      "InviteRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "Location" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "members" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "members", "name" ],
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "Me" : {
+        "properties" : {
+          "permissions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tenant" : {
+            "$ref" : "#/components/schemas/TenantView"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserView"
+          },
+          "workspaces" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Workspace"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ],
+        "type" : "object"
+      },
+      "Member" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "locationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "active", "deactivated" ],
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "kind", "membershipId", "name", "roles", "status", "userId" ],
+        "type" : "object"
+      },
+      "MfaSetup" : {
+        "properties" : {
+          "otpauthUri" : {
+            "type" : "string"
+          },
+          "secret" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "otpauthUri", "secret" ],
+        "type" : "object"
+      },
+      "PlatformCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "PlatformLoginRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "PlatformMfaSetup" : {
+        "properties" : {
+          "otpauthUri" : {
+            "type" : "string"
+          },
+          "secret" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "otpauthUri", "secret" ],
+        "type" : "object"
+      },
+      "PlatformSignInStep" : {
+        "properties" : {
+          "next" : {
+            "enum" : [ "mfa", "enrol", "done" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "next" ],
+        "type" : "object"
+      },
+      "Preview" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "existingAccount" : {
+            "type" : "boolean"
+          },
+          "invitedBy" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "tenantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "existingAccount", "invitedBy", "kind", "tenantName" ],
+        "type" : "object"
+      },
+      "Profile" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "locationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RecoveryCodeList" : {
+        "properties" : {
+          "recoveryCodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "recoveryCodes" ],
+        "type" : "object"
+      },
+      "Redirect" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
+        "type" : "object"
+      },
+      "RenameRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "ResetPasswordRequest" : {
+        "properties" : {
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password", "token" ],
+        "type" : "object"
+      },
+      "SignInResult" : {
+        "properties" : {
+          "mfaRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mfaRequired" ],
+        "type" : "object"
+      },
+      "SignupRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "organisationName" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "subdomain" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "organisationName", "password", "subdomain" ],
+        "type" : "object"
+      },
+      "SwitchRequest" : {
+        "properties" : {
+          "slug" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "slug" ],
+        "type" : "object"
+      },
+      "Team" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "departmentId", "id", "memberIds", "name" ],
+        "type" : "object"
+      },
+      "TenantRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "members" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "active", "suspended" ],
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "members", "name", "plan", "slug", "status", "url" ],
+        "type" : "object"
+      },
+      "TenantView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "plan", "slug" ],
+        "type" : "object"
+      },
+      "Token" : {
+        "properties" : {
+          "expiresIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresIn", "token" ],
+        "type" : "object"
+      },
+      "TokenRequest" : {
+        "properties" : {
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
+        "type" : "object"
+      },
+      "UserView" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mfaEnabled" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "recoveryCodesRemaining" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name", "recoveryCodesRemaining" ],
+        "type" : "object"
+      },
+      "Workspace" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "current", "kind", "name", "slug", "url" ],
+        "type" : "object"
+      }
+    }
+  },
   "info" : {
     "title" : "OpenAPI definition",
     "version" : "v0"
   },
-  "servers" : [ {
-    "url" : "http://127.0.0.1:14376",
-    "description" : "Generated server url"
-  } ],
+  "openapi" : "3.1.0",
   "paths" : {
-    "/api/v1/members/{membershipId}/role" : {
-      "put" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "changeRole",
+    "/api/v1/audit" : {
+      "get" : {
+        "operationId" : "audit",
         "parameters" : [ {
-          "name" : "membershipId",
-          "in" : "path",
-          "required" : true,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
           "schema" : {
-            "type" : "string",
-            "format" : "uuid"
+            "default" : 100,
+            "format" : "int32",
+            "type" : "integer"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Entry"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/auth/csrf" : {
+      "get" : {
+        "operationId" : "csrf",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/CsrfToken"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/handoff" : {
+      "post" : {
+        "operationId" : "handoff",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ChangeRole"
+                "$ref" : "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignInResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignInResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout_1",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      },
+      "patch" : {
+        "operationId" : "rename",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameRequest"
               }
             }
           },
@@ -36,27 +954,18 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "tags" : [ "auth-controller" ]
       }
     },
-    "/api/v1/members/{membershipId}/profile" : {
-      "put" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "updateProfile",
-        "parameters" : [ {
-          "name" : "membershipId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
+    "/api/v1/auth/mfa/enable" : {
+      "post" : {
+        "operationId" : "enableMfa",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Profile"
+                "$ref" : "#/components/schemas/CodeRequest"
               }
             }
           },
@@ -64,46 +973,154 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Profile"
+                  "$ref" : "#/components/schemas/RecoveryCodeList"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "auth-controller" ]
       }
     },
-    "/api/v1/teams" : {
-      "get" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "teams",
+    "/api/v1/auth/mfa/recovery-codes" : {
+      "post" : {
+        "operationId" : "regenerateRecoveryCodes",
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Team"
-                  }
+                  "$ref" : "#/components/schemas/RecoveryCodeList"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
-      },
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/mfa/setup" : {
       "post" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "createTeam",
+        "operationId" : "setupMfa",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MfaSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/mfa/verify" : {
+      "post" : {
+        "operationId" : "verifyMfa",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateTeam"
+                "$ref" : "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignInResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/password/change" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/password/forgot" : {
+      "post" : {
+        "operationId" : "forgotPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/password/reset" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/signup" : {
+      "post" : {
+        "operationId" : "signup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
               }
             }
           },
@@ -111,94 +1128,100 @@
         },
         "responses" : {
           "201" : {
-            "description" : "Created",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Team"
+                  "$ref" : "#/components/schemas/Redirect"
                 }
               }
-            }
+            },
+            "description" : "Created"
           }
-        }
+        },
+        "tags" : [ "auth-controller" ]
       }
     },
-    "/api/v1/teams/{teamId}/members" : {
-      "post" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "addTeamMember",
+    "/api/v1/auth/subdomains/{slug}" : {
+      "get" : {
+        "operationId" : "availability",
         "parameters" : [ {
-          "name" : "teamId",
           "in" : "path",
+          "name" : "slug",
           "required" : true,
           "schema" : {
-            "type" : "string",
-            "format" : "uuid"
+            "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/switch" : {
+      "post" : {
+        "operationId" : "switchWorkspace",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/AddTeamMember"
+                "$ref" : "#/components/schemas/SwitchRequest"
               }
             }
           },
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/realtime/token" : {
-      "post" : {
-        "tags" : [ "realtime-controller" ],
-        "operationId" : "token",
-        "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Token"
+                  "$ref" : "#/components/schemas/Redirect"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "auth-controller" ]
       }
     },
-    "/api/v1/platform/tenants" : {
+    "/api/v1/departments" : {
       "get" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "list",
+        "operationId" : "departments",
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/TenantRow"
-                  }
+                    "$ref" : "#/components/schemas/Department"
+                  },
+                  "type" : "array"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "org-controller" ]
       },
       "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "create",
+        "operationId" : "createDepartment",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateTenant"
+                "$ref" : "#/components/schemas/CreateDepartment"
               }
             }
           },
@@ -206,294 +1229,40 @@
         },
         "responses" : {
           "201" : {
-            "description" : "Created",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CreatedTenant"
+                  "$ref" : "#/components/schemas/Department"
                 }
               }
-            }
+            },
+            "description" : "Created"
           }
-        }
-      }
-    },
-    "/api/v1/platform/tenants/{id}/suspend" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "suspend",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TenantRow"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/platform/tenants/{id}/reactivate" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "reactivate",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TenantRow"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/mfa/verify" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "verify",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PlatformCodeRequest"
-              }
-            }
-          },
-          "required" : true
         },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlatformSignInStep"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/mfa/setup" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "setup",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlatformMfaSetup"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/mfa/enable" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "enable",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PlatformCodeRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlatformSignInStep"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/logout" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "logout",
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/login" : {
-      "post" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "login",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PlatformLoginRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PlatformSignInStep"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/members/{membershipId}/reactivate" : {
-      "post" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "reactivate_1",
-        "parameters" : [ {
-          "name" : "membershipId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/members/{membershipId}/deactivate" : {
-      "post" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "deactivate",
-        "parameters" : [ {
-          "name" : "membershipId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/locations" : {
-      "get" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "locations",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Location"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "createLocation",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CreateLocation"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Location"
-                }
-              }
-            }
-          }
-        }
+        "tags" : [ "org-controller" ]
       }
     },
     "/api/v1/invitations" : {
       "get" : {
-        "tags" : [ "people-controller" ],
         "operationId" : "pending",
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/Invitation"
-                  }
+                  },
+                  "type" : "array"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "people-controller" ]
       },
       "post" : {
-        "tags" : [ "people-controller" ],
         "operationId" : "invite",
         "requestBody" : {
           "content" : {
@@ -507,25 +1276,45 @@
         },
         "responses" : {
           "201" : {
-            "description" : "Created",
             "content" : {
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
-            }
+            },
+            "description" : "Created"
           }
-        }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/invitations/{id}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "people-controller" ]
       }
     },
     "/api/v1/invitations/{token}/accept" : {
       "post" : {
-        "tags" : [ "people-controller" ],
         "operationId" : "accept",
         "parameters" : [ {
-          "name" : "token",
           "in" : "path",
+          "name" : "token",
           "required" : true,
           "schema" : {
             "type" : "string"
@@ -543,426 +1332,25 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AcceptResult"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
-      }
-    },
-    "/api/v1/departments" : {
-      "get" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "departments",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Department"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post" : {
-        "tags" : [ "org-controller" ],
-        "operationId" : "createDepartment",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CreateDepartment"
-              }
-            }
-          },
-          "required" : true
         },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Department"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/switch" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "switchWorkspace",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SwitchRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Redirect"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/signup" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "signup",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SignupRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Redirect"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/password/reset" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "resetPassword",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ResetPasswordRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/auth/password/forgot" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "forgotPassword",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ForgotPasswordRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "202" : {
-            "description" : "Accepted"
-          }
-        }
-      }
-    },
-    "/api/v1/auth/password/change" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "changePassword",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ChangePasswordRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/auth/mfa/verify" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "verifyMfa",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignInResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/mfa/setup" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "setupMfa",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MfaSetup"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/mfa/recovery-codes" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "regenerateRecoveryCodes",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RecoveryCodeList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/mfa/enable" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "enableMfa",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CodeRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RecoveryCodeList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/logout" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "logout_1",
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/auth/login" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "login_1",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/LoginRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignInResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/handoff" : {
-      "post" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "handoff",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/TokenRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignInResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/me" : {
-      "get" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "me",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "rename",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RenameRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/v1/platform/auth/me" : {
-      "get" : {
-        "tags" : [ "platform-controller" ],
-        "operationId" : "me_1",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AdminView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/members" : {
-      "get" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "members",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Member"
-                  }
-                }
-              }
-            }
-          }
-        }
+        "tags" : [ "people-controller" ]
       }
     },
     "/api/v1/invitations/{token}/preview" : {
       "get" : {
-        "tags" : [ "people-controller" ],
         "operationId" : "preview",
         "parameters" : [ {
-          "name" : "token",
           "in" : "path",
+          "name" : "token",
           "required" : true,
           "schema" : {
             "type" : "string"
@@ -970,931 +1358,539 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Preview"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "people-controller" ]
       }
     },
-    "/api/v1/auth/subdomains/{slug}" : {
+    "/api/v1/locations" : {
       "get" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "availability",
-        "parameters" : [ {
-          "name" : "slug",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
+        "operationId" : "locations",
         "responses" : {
           "200" : {
-            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Availability"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/csrf" : {
-      "get" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "csrf",
-        "parameters" : [ {
-          "name" : "token",
-          "in" : "query",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CsrfToken"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/audit" : {
-      "get" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "audit",
-        "parameters" : [ {
-          "name" : "limit",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 100
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/Entry"
-                  }
+                    "$ref" : "#/components/schemas/Location"
+                  },
+                  "type" : "array"
                 }
               }
-            }
+            },
+            "description" : "OK"
           }
-        }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "post" : {
+        "operationId" : "createLocation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLocation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Location"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "org-controller" ]
       }
     },
     "/api/v1/locations/{id}" : {
       "delete" : {
-        "tags" : [ "org-controller" ],
         "operationId" : "deleteLocation",
         "parameters" : [ {
-          "name" : "id",
           "in" : "path",
+          "name" : "id",
           "required" : true,
           "schema" : {
-            "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "type" : "string"
           }
         } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "tags" : [ "org-controller" ]
       }
     },
-    "/api/v1/invitations/{id}" : {
-      "delete" : {
-        "tags" : [ "people-controller" ],
-        "operationId" : "revoke",
+    "/api/v1/members" : {
+      "get" : {
+        "operationId" : "members",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Member"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/members/{membershipId}/deactivate" : {
+      "post" : {
+        "operationId" : "deactivate",
         "parameters" : [ {
-          "name" : "id",
           "in" : "path",
+          "name" : "membershipId",
           "required" : true,
           "schema" : {
-            "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "type" : "string"
           }
         } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "tags" : [ "people-controller" ]
       }
-    }
-  },
-  "components" : {
-    "schemas" : {
-      "ChangeRole" : {
-        "type" : "object",
-        "properties" : {
-          "role" : {
-            "type" : "string",
-            "enum" : [ "owner", "admin", "manager", "member" ],
-            "minLength" : 1
-          }
-        },
-        "required" : [ "role" ]
-      },
-      "Profile" : {
-        "type" : "object",
-        "properties" : {
-          "jobTitle" : {
-            "type" : [ "string", "null" ]
-          },
-          "departmentId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "managerId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "locationId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          }
-        }
-      },
-      "CreateTeam" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "maxLength" : 120,
-            "minLength" : 0
-          },
-          "departmentId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "departmentId", "name" ]
-      },
-      "Team" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "departmentId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "memberIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          }
-        },
-        "required" : [ "departmentId", "id", "memberIds", "name" ]
-      },
-      "AddTeamMember" : {
-        "type" : "object",
-        "properties" : {
-          "membershipId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "membershipId" ]
-      },
-      "Token" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string"
-          },
-          "expiresIn" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "expiresIn", "token" ]
-      },
-      "CreateTenant" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "subdomain" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "ownerEmail" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "plan" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "name", "ownerEmail", "subdomain" ]
-      },
-      "CreatedTenant" : {
-        "type" : "object",
-        "properties" : {
-          "tenant" : {
-            "$ref" : "#/components/schemas/TenantRow"
-          },
-          "ownerInviteLink" : {
-            "type" : "string"
-          },
-          "mailed" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "mailed", "ownerInviteLink", "tenant" ]
-      },
-      "TenantRow" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "slug" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "plan" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "active", "suspended" ]
-          },
-          "members" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "url" : {
+    },
+    "/api/v1/members/{membershipId}/profile" : {
+      "put" : {
+        "operationId" : "updateProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
-        },
-        "required" : [ "createdAt", "id", "members", "name", "plan", "slug", "status", "url" ]
-      },
-      "PlatformCodeRequest" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "code" ]
-      },
-      "PlatformSignInStep" : {
-        "type" : "object",
-        "properties" : {
-          "next" : {
-            "type" : "string",
-            "enum" : [ "mfa", "enrol", "done" ]
-          }
-        },
-        "required" : [ "next" ]
-      },
-      "PlatformMfaSetup" : {
-        "type" : "object",
-        "properties" : {
-          "secret" : {
-            "type" : "string"
-          },
-          "otpauthUri" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "otpauthUri", "secret" ]
-      },
-      "PlatformLoginRequest" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "email", "password" ]
-      },
-      "CreateLocation" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "maxLength" : 120,
-            "minLength" : 0
-          },
-          "timezone" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "name" ]
-      },
-      "Location" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "timezone" : {
-            "type" : [ "string", "null" ]
-          },
-          "members" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "id", "members", "name" ]
-      },
-      "InviteRequest" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "kind" : {
-            "type" : [ "string", "null" ],
-            "enum" : [ "member", "guest" ]
-          },
-          "role" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "email" ]
-      },
-      "Created" : {
-        "type" : "object",
-        "properties" : {
-          "invitation" : {
-            "$ref" : "#/components/schemas/Invitation"
-          },
-          "link" : {
-            "type" : "string"
-          },
-          "mailed" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "invitation", "link", "mailed" ]
-      },
-      "Invitation" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "member", "guest" ]
-          },
-          "roleKey" : {
-            "type" : [ "string", "null" ]
-          },
-          "invitedBy" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "accepted", "revoked" ]
-          },
-          "expiresAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "createdAt", "email", "expiresAt", "id", "invitedBy", "kind", "status" ]
-      },
-      "AcceptRequest" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "password" ]
-      },
-      "AcceptResult" : {
-        "type" : "object",
-        "properties" : {
-          "mfaRequired" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "mfaRequired" ]
-      },
-      "CreateDepartment" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "maxLength" : 120,
-            "minLength" : 0
-          },
-          "parentId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "name" ]
-      },
-      "Department" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "organisationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "parentId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "members" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "id", "members", "name", "organisationId" ]
-      },
-      "SwitchRequest" : {
-        "type" : "object",
-        "properties" : {
-          "slug" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "slug" ]
-      },
-      "Redirect" : {
-        "type" : "object",
-        "properties" : {
-          "url" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "url" ]
-      },
-      "SignupRequest" : {
-        "type" : "object",
-        "properties" : {
-          "organisationName" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "subdomain" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "name" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "email", "name", "organisationName", "password", "subdomain" ]
-      },
-      "ResetPasswordRequest" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "password", "token" ]
-      },
-      "ForgotPasswordRequest" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "email" ]
-      },
-      "ChangePasswordRequest" : {
-        "type" : "object",
-        "properties" : {
-          "currentPassword" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "newPassword" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "currentPassword", "newPassword" ]
-      },
-      "CodeRequest" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "code" ]
-      },
-      "SignInResult" : {
-        "type" : "object",
-        "properties" : {
-          "mfaRequired" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "mfaRequired" ]
-      },
-      "MfaSetup" : {
-        "type" : "object",
-        "properties" : {
-          "secret" : {
-            "type" : "string"
-          },
-          "otpauthUri" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "otpauthUri", "secret" ]
-      },
-      "RecoveryCodeList" : {
-        "type" : "object",
-        "properties" : {
-          "recoveryCodes" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          }
-        },
-        "required" : [ "recoveryCodes" ]
-      },
-      "LoginRequest" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "password" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "email", "password" ]
-      },
-      "TokenRequest" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "token" ]
-      },
-      "RenameRequest" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "maxLength" : 120,
-            "minLength" : 0
-          }
-        },
-        "required" : [ "name" ]
-      },
-      "AdminView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "id", "name" ]
-      },
-      "Member" : {
-        "type" : "object",
-        "properties" : {
-          "membershipId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "userId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "member", "guest" ]
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "active", "deactivated" ]
-          },
-          "jobTitle" : {
-            "type" : [ "string", "null" ]
-          },
-          "departmentId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "managerId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "locationId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "roles" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          }
-        },
-        "required" : [ "email", "kind", "membershipId", "name", "roles", "status", "userId" ]
-      },
-      "Preview" : {
-        "type" : "object",
-        "properties" : {
-          "tenantName" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "member", "guest" ]
-          },
-          "invitedBy" : {
-            "type" : "string"
-          },
-          "existingAccount" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "email", "existingAccount", "invitedBy", "kind", "tenantName" ]
-      },
-      "Availability" : {
-        "type" : "object",
-        "properties" : {
-          "subdomain" : {
-            "type" : "string"
-          },
-          "available" : {
-            "type" : "boolean"
-          },
-          "reason" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "available", "subdomain" ]
-      },
-      "Me" : {
-        "type" : "object",
-        "properties" : {
-          "user" : {
-            "$ref" : "#/components/schemas/UserView"
-          },
-          "tenant" : {
-            "$ref" : "#/components/schemas/TenantView"
-          },
-          "roles" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Profile"
+              }
             }
           },
-          "permissions" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Profile"
+                }
+              }
             },
-            "uniqueItems" : true
-          },
-          "workspaces" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Workspace"
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/members/{membershipId}/reactivate" : {
+      "post" : {
+        "operationId" : "reactivate_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/members/{membershipId}/role" : {
+      "put" : {
+        "operationId" : "changeRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeRole"
+              }
             }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
-        "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ]
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformLoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/me" : {
+      "get" : {
+        "operationId" : "me_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/enable" : {
+      "post" : {
+        "operationId" : "enable",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/setup" : {
+      "post" : {
+        "operationId" : "setup",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformMfaSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/verify" : {
+      "post" : {
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TenantRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
       },
-      "TenantView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTenant"
+              }
+            }
           },
-          "slug" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "plan" : {
-            "type" : "string"
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedTenant"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
-        "required" : [ "id", "name", "plan", "slug" ]
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/reactivate" : {
+      "post" : {
+        "operationId" : "reactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/suspend" : {
+      "post" : {
+        "operationId" : "suspend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/realtime/token" : {
+      "post" : {
+        "operationId" : "token",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Token"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "realtime-controller" ]
+      }
+    },
+    "/api/v1/teams" : {
+      "get" : {
+        "operationId" : "teams",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Team"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
       },
-      "UserView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
+      "post" : {
+        "operationId" : "createTeam",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTeam"
+              }
+            }
           },
-          "membershipId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "member", "guest" ]
-          },
-          "mfaEnabled" : {
-            "type" : "boolean"
-          },
-          "recoveryCodesRemaining" : {
-            "type" : "integer",
-            "format" : "int32"
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Team"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
-        "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name", "recoveryCodesRemaining" ]
-      },
-      "Workspace" : {
-        "type" : "object",
-        "properties" : {
-          "slug" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "member", "guest" ]
-          },
-          "url" : {
-            "type" : "string"
-          },
-          "current" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "current", "kind", "name", "slug", "url" ]
-      },
-      "CsrfToken" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string"
-          },
-          "parameterName" : {
-            "type" : "string"
-          },
-          "headerName" : {
+        "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/teams/{teamId}/members" : {
+      "post" : {
+        "operationId" : "addTeamMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddTeamMember"
+              }
+            }
+          },
+          "required" : true
         },
-        "required" : [ "headerName", "parameterName", "token" ]
-      },
-      "Entry" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "occurredAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "actorType" : {
-            "type" : "string"
-          },
-          "actorName" : {
-            "type" : [ "string", "null" ]
-          },
-          "action" : {
-            "type" : "string"
-          },
-          "targetType" : {
-            "type" : [ "string", "null" ]
-          },
-          "targetId" : {
-            "type" : [ "string", "null" ]
-          },
-          "details" : {
-            "type" : "string"
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
-        "required" : [ "action", "actorType", "details", "id", "occurredAt" ]
+        "tags" : [ "org-controller" ]
       }
     }
   }
