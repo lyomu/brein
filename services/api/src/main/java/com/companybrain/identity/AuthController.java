@@ -57,6 +57,12 @@ class AuthController {
 
   record SwitchRequest(@NotBlank String slug) {}
 
+  record ForgotPasswordRequest(@NotBlank String email) {}
+
+  record ResetPasswordRequest(@NotBlank String token, @NotBlank String password) {}
+
+  record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
+
   record SignInResult(boolean mfaRequired) {}
 
   record Redirect(String url) {}
@@ -93,11 +99,12 @@ class AuthController {
   private final CbProperties props;
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
+  private final PasswordResets resets;
 
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
-      CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events) {
+      CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets) {
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -114,6 +121,7 @@ class AuthController {
     this.props = props;
     this.recoveryCodes = recoveryCodes;
     this.events = events;
+    this.resets = resets;
   }
 
   /** Makes sure the XSRF-TOKEN cookie is set; the web app calls this once on load. */
@@ -228,6 +236,37 @@ class AuthController {
     if (!user.mfaEnabled()) throw ApiException.badRequest("mfa_off", "Turn on two-step verification first.");
     events.record("user.mfa_recovery_codes_regenerated", user.id(), user.name(), Map.of());
     return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
+  }
+
+  /** Emails a reset link if the address has an account here. Always answers 202, so it reveals nothing. */
+  @PostMapping("/password/forgot")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void forgotPassword(@RequestBody ForgotPasswordRequest req, HttpServletRequest http) {
+    requireHost(http, RequestHost.Kind.TENANT);
+    resets.request(Invitations.normaliseEmail(req.email()));
+  }
+
+  /** Sets a new password from an emailed link. Every existing session ends; sign in afterwards. */
+  @PostMapping("/password/reset")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void resetPassword(@RequestBody ResetPasswordRequest req, HttpServletRequest http) {
+    requireHost(http, RequestHost.Kind.TENANT);
+    resets.reset(req.token(), req.password());
+  }
+
+  /** Changes the signed-in person's password. Their other sessions end; this one carries on. */
+  @PostMapping("/password/change")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changePassword(@RequestBody ChangePasswordRequest req, HttpServletRequest http, HttpServletResponse res) {
+    var me = CurrentUser.require();
+    var user = users.findById(me.id()).orElseThrow();
+    if (!passwords.matches(req.currentPassword(), user.passwordHash())) {
+      throw ApiException.badRequest("wrong_password", "Your current password isn't right.");
+    }
+    users.changePassword(user.id(), passwords.hash(req.newPassword()));
+    // Stamp this session after the change so it survives; older ones are ended by SessionFreshnessFilter.
+    sessions.signIn(http, res, me.resignedAt(users.credentialsChangedAt(user.id()).orElseThrow()), Authorities.TENANT_USER);
+    events.record("user.password_changed", user.id(), user.name(), Map.of());
   }
 
   @PostMapping("/logout")

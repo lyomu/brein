@@ -47,6 +47,18 @@ public class Users {
         .params(sealed, id).update();
   }
 
+  /** Sets a new password hash and records the change, which ends sessions signed in before it. */
+  public void changePassword(UUID id, String passwordHash) {
+    jdbc.sql("update users set password_hash = ?, credentials_changed_at = now() where id = ?").params(passwordHash, id).update();
+  }
+
+  public java.util.Optional<java.time.Instant> credentialsChangedAt(UUID id) {
+    return jdbc.sql("select credentials_changed_at from users where id = ?").param(id)
+        .query((rs, n) -> java.util.Optional.ofNullable(rs.getObject(1, java.time.OffsetDateTime.class))
+            .map(java.time.OffsetDateTime::toInstant))
+        .optional().flatMap(x -> x);
+  }
+
   public void touchLogin(UUID id) {
     jdbc.sql("update users set last_login_at = now() where id = ?").param(id).update();
   }

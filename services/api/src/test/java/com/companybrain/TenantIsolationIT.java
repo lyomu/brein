@@ -20,7 +20,7 @@ import org.junit.jupiter.api.TestInstance;
 class TenantIsolationIT extends IntegrationTest {
   private static final List<String> TENANT_TABLES = List.of("memberships", "organisations", "departments", "teams",
       "team_members", "employee_profiles", "roles", "role_permissions", "role_assignments", "resource_grants", "agents",
-      "invitations", "audit_log", "outbox_events", "support_grants");
+      "invitations", "audit_log", "outbox_events", "support_grants", "password_resets");
 
   private Workspace a;
   private Workspace b;
@@ -39,6 +39,21 @@ class TenantIsolationIT extends IntegrationTest {
   }
 
   // --- Through the API ---------------------------------------------------------------------------
+
+  @Test
+  void everyTableWithATenantIdIsCoveredByRowLevelSecurity() throws SQLException {
+    var missing = new java.util.ArrayList<String>();
+    try (var c = ownerConnection(); var s = c.createStatement(); var rs = s.executeQuery("""
+        select c.relname, c.relrowsecurity from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
+        where n.nspname = 'public' and c.relkind = 'r'""")) {
+      while (rs.next()) {
+        if (!rs.getBoolean(2) || !TENANT_TABLES.contains(rs.getString(1))) missing.add(rs.getString(1));
+      }
+    }
+    assertThat(missing).as("tables with tenant_id lacking RLS or missing from TENANT_TABLES").isEmpty();
+  }
 
   @Test
   void aSessionFromOneWorkspaceIsRejectedOnAnother() {
