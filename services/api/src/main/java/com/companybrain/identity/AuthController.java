@@ -1,0 +1,276 @@
+package com.companybrain.identity;
+
+import com.companybrain.access.PermissionService;
+import com.companybrain.access.Principal;
+import com.companybrain.access.RoleAdministration;
+import com.companybrain.access.Scope;
+import com.companybrain.organisation.OrgStructure;
+import com.companybrain.shared.ApiException;
+import com.companybrain.shared.Authorities;
+import com.companybrain.shared.CbProperties;
+import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.SessionUser;
+import com.companybrain.shared.TenantContext;
+import com.companybrain.tenancy.RequestHost;
+import com.companybrain.tenancy.SlugRules;
+import com.companybrain.tenancy.TenantDirectory;
+import com.companybrain.tenancy.TenantProvisioning;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Tenant sign-up and sign-in.
+ *
+ * <p>Sign-up happens on the bare domain and creates a tenant; the browser is then handed to the
+ * tenant's subdomain with a one-time token, because session cookies never cross subdomains.
+ * Sign-in happens on the tenant's subdomain and only admits its members.
+ */
+@RestController
+@RequestMapping("/api/v1/auth")
+class AuthController {
+
+  record SignupRequest(@NotBlank String organisationName, @NotBlank String subdomain, @NotBlank String name,
+      @NotBlank String email, @NotBlank String password) {}
+
+  record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+
+  record CodeRequest(@NotBlank String code) {}
+
+  record TokenRequest(@NotBlank String token) {}
+
+  record SwitchRequest(@NotBlank String slug) {}
+
+  record LoginResult(boolean mfaRequired) {}
+
+  record Redirect(String url) {}
+
+  record Availability(String subdomain, boolean available, String reason) {}
+
+  record MfaSetup(String secret, String otpauthUri) {}
+
+  record Workspace(String slug, String name, String kind, String url, boolean current) {}
+
+  record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces) {}
+
+  record UserView(UUID id, UUID membershipId, String name, String email, String kind, boolean mfaEnabled) {}
+
+  record TenantView(UUID id, String slug, String name, String plan) {}
+
+  private final Users users;
+  private final Memberships memberships;
+  private final Passwords passwords;
+  private final Totp totp;
+  private final SecretBox secrets;
+  private final SessionAuth sessions;
+  private final LoginThrottle throttle;
+  private final HandoffTokens handoffs;
+  private final TenantProvisioning provisioning;
+  private final TenantDirectory tenants;
+  private final RoleAdministration roles;
+  private final PermissionService permissions;
+  private final OrgStructure org;
+  private final CbProperties props;
+
+  AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
+      SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
+      TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
+      CbProperties props) {
+    this.users = users;
+    this.memberships = memberships;
+    this.passwords = passwords;
+    this.totp = totp;
+    this.secrets = secrets;
+    this.sessions = sessions;
+    this.throttle = throttle;
+    this.handoffs = handoffs;
+    this.provisioning = provisioning;
+    this.tenants = tenants;
+    this.roles = roles;
+    this.permissions = permissions;
+    this.org = org;
+    this.props = props;
+  }
+
+  /** Makes sure the XSRF-TOKEN cookie is set; the web app calls this once on load. */
+  @GetMapping("/csrf")
+  Map<String, String> csrf(CsrfToken token) {
+    return Map.of("headerName", token.getHeaderName());
+  }
+
+  @GetMapping("/subdomains/{slug}")
+  Availability availability(@PathVariable String slug) {
+    try {
+      String s = SlugRules.normalise(slug);
+      boolean taken = tenants.slugTaken(s);
+      return new Availability(s, !taken, taken ? "taken" : null);
+    } catch (ApiException e) {
+      return new Availability(slug, false, e.getMessage());
+    }
+  }
+
+  /** Creates a tenant with the caller as its owner, then hands the browser to the new subdomain. */
+  @PostMapping("/signup")
+  @ResponseStatus(HttpStatus.CREATED)
+  Redirect signup(@RequestBody SignupRequest req, HttpServletRequest http) {
+    requireHost(http, RequestHost.Kind.ROOT);
+    String email = Invitations.normaliseEmail(req.email());
+    var existing = users.findByEmail(email);
+    if (existing.isPresent() && !passwords.matches(req.password(), existing.get().passwordHash())) {
+      // Same answer whether or not the email exists would be ideal, but sign-up must say something.
+      throw ApiException.conflict("email_in_use", "That email already has an account. Enter its password to add a workspace.");
+    }
+    String hash = existing.isPresent() ? null : passwords.hash(req.password());
+    UUID[] userId = new UUID[1];
+    var created = provisioning.provision(req.organisationName(), req.subdomain(), "trial", p -> {
+      userId[0] = existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash));
+      UUID membershipId = memberships.create(p.tenantId(), userId[0], "member");
+      roles.assign(p.tenantId(), Principal.membership(membershipId), "owner", Scope.TENANT);
+      org.createEmployeeProfile(p.tenantId(), membershipId, null);
+    });
+    String token = handoffs.issue(userId[0], created.tenantId(), false);
+    return new Redirect(props.tenantUrl(created.slug()) + "/signin?handoff=" + token);
+  }
+
+  @PostMapping("/login")
+  LoginResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
+    requireHost(http, RequestHost.Kind.TENANT);
+    String scope = TenantContext.require().toString();
+    throttle.check(scope, req.email());
+    var user = users.findByEmail(req.email()).orElse(null);
+    boolean ok = passwords.matches(req.password(), user == null ? null : user.passwordHash());
+    var membership = ok ? memberships.findActiveByUser(user.id()).orElse(null) : null;
+    if (membership == null) {
+      throttle.failed(scope, req.email());
+      throw ApiException.unauthorized("That email and password don't match an account in this workspace.");
+    }
+    throttle.succeeded(scope, req.email());
+    return establish(user, membership.id(), false, http, res);
+  }
+
+  @PostMapping("/mfa/verify")
+  LoginResult verifyMfa(@RequestBody CodeRequest req, HttpServletRequest http, HttpServletResponse res) {
+    var pending = CurrentUser.require();
+    var user = users.findById(pending.id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
+    if (!user.mfaEnabled() || !totp.verify(secrets.open(user.mfaSecretEnc()), req.code())) {
+      if (sessions.tooManyFailures(http)) {
+        sessions.signOut(http);
+        throw ApiException.unauthorized("Too many wrong codes. Sign in again.");
+      }
+      throw ApiException.badRequest("invalid_code", "That code isn't right. Check your authenticator app and try again.");
+    }
+    sessions.signIn(http, res, pending, Authorities.TENANT_USER);
+    users.touchLogin(user.id());
+    return new LoginResult(false);
+  }
+
+  /** Starts authenticator-app enrolment: returns a new secret, kept pending until a code confirms it. */
+  @PostMapping("/mfa/setup")
+  MfaSetup setupMfa() {
+    var me = CurrentUser.require();
+    String secret = totp.newSecret();
+    users.setPendingMfaSecret(me.id(), secrets.seal(secret));
+    return new MfaSetup(secret, totp.otpauthUri(me.email(), secret, "Company Brain"));
+  }
+
+  @PostMapping("/mfa/enable")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void enableMfa(@RequestBody CodeRequest req) {
+    var me = CurrentUser.require();
+    var user = users.findById(me.id()).orElseThrow();
+    if (user.mfaPendingSecretEnc() == null) throw ApiException.badRequest("no_setup", "Start setup first.");
+    String secret = secrets.open(user.mfaPendingSecretEnc());
+    if (!totp.verify(secret, req.code())) {
+      throw ApiException.badRequest("invalid_code", "That code isn't right. Check your authenticator app and try again.");
+    }
+    users.enableMfa(user.id(), user.mfaPendingSecretEnc());
+  }
+
+  @PostMapping("/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void logout(HttpServletRequest http) {
+    sessions.signOut(http);
+  }
+
+  /** Completes a hand-off from sign-up or a workspace switch. */
+  @PostMapping("/handoff")
+  LoginResult handoff(@RequestBody TokenRequest req, HttpServletRequest http, HttpServletResponse res) {
+    requireHost(http, RequestHost.Kind.TENANT);
+    var h = handoffs.consume(req.token())
+        .filter(x -> x.tenantId().equals(TenantContext.require()))
+        .orElseThrow(() -> ApiException.unauthorized("This sign-in link has expired. Sign in with your password."));
+    var user = users.findById(h.userId()).orElseThrow(() -> ApiException.unauthorized("Sign in with your password."));
+    var membership = memberships.findActiveByUser(user.id())
+        .orElseThrow(() -> ApiException.unauthorized("You're not a member of this workspace."));
+    return establish(user, membership.id(), h.secondFactorDone(), http, res);
+  }
+
+  /** Moves a signed-in person to another of their workspaces (a new subdomain, so a new session). */
+  @PostMapping("/switch")
+  Redirect switchWorkspace(@RequestBody SwitchRequest req) {
+    var me = CurrentUser.require();
+    var target = users.tenantsOf(me.id()).stream().filter(t -> t.slug().equals(req.slug())).findFirst()
+        .orElseThrow(() -> ApiException.notFound("You're not a member of that workspace."));
+    var user = users.findById(me.id()).orElseThrow();
+    String token = handoffs.issue(me.id(), target.tenantId(), user.mfaEnabled());
+    return new Redirect(props.tenantUrl(target.slug()) + "/signin?handoff=" + token);
+  }
+
+  /** The signed-in person in this workspace, or 401. */
+  @GetMapping("/me")
+  Me me() {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    var me = CurrentUser.get().filter(SessionUser::isTenantUser)
+        .filter(u -> auth.getAuthorities().stream().anyMatch(a -> Authorities.TENANT_USER.equals(a.getAuthority())))
+        .filter(u -> u.tenantId().equals(TenantContext.current().orElse(null)))
+        .orElseThrow(() -> ApiException.unauthorized("Not signed in."));
+    var user = users.findById(me.id()).orElseThrow(() -> ApiException.unauthorized("Not signed in."));
+    var membership = memberships.findActiveByUser(me.id()).orElseThrow(() -> ApiException.unauthorized("Not signed in."));
+    var tenant = tenants.findById(me.tenantId()).orElseThrow();
+    var principal = Principal.membership(me.membershipId());
+    var workspaces = users.tenantsOf(me.id()).stream()
+        .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.tenantUrl(t.slug()), t.tenantId().equals(tenant.id())))
+        .toList();
+    return new Me(
+        new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled()),
+        new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
+        permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces);
+  }
+
+  private LoginResult establish(Users.User user, UUID membershipId, boolean secondFactorDone, HttpServletRequest http,
+      HttpServletResponse res) {
+    var principal = SessionUser.tenantUser(user.id(), TenantContext.require(), membershipId, user.name(), user.email());
+    if (user.mfaEnabled() && !secondFactorDone) {
+      sessions.signIn(http, res, principal, Authorities.MFA_PENDING);
+      return new LoginResult(true);
+    }
+    sessions.signIn(http, res, principal, Authorities.TENANT_USER);
+    users.touchLogin(user.id());
+    return new LoginResult(false);
+  }
+
+  static void requireHost(HttpServletRequest http, RequestHost.Kind kind) {
+    if (RequestHost.of(http).kind() != kind) {
+      throw ApiException.badRequest("wrong_host", switch (kind) {
+        case ROOT -> "Create workspaces from the main site.";
+        case TENANT -> "Sign in from your workspace's address.";
+        case PLATFORM -> "Use the platform admin address.";
+        default -> "Wrong address.";
+      });
+    }
+  }
+}

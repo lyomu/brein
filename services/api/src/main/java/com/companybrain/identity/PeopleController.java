@@ -1,0 +1,100 @@
+package com.companybrain.identity;
+
+import com.companybrain.access.Permissions;
+import com.companybrain.access.PermissionService;
+import com.companybrain.access.Principal;
+import com.companybrain.access.Scope;
+import com.companybrain.audit.AuditLog;
+import com.companybrain.shared.CurrentUser;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Members, invitations and the audit trail of the current workspace. */
+@RestController
+class PeopleController {
+  record InviteRequest(@NotBlank String email, String kind, String role) {}
+
+  record AcceptRequest(String name, @NotBlank String password) {}
+
+  record Accepted(boolean mfaRequired) {}
+
+  private final Memberships memberships;
+  private final Invitations invitations;
+  private final PermissionService permissions;
+  private final AuditLog audit;
+  private final SessionAuth sessions;
+
+  PeopleController(Memberships memberships, Invitations invitations, PermissionService permissions, AuditLog audit,
+      SessionAuth sessions) {
+    this.memberships = memberships;
+    this.invitations = invitations;
+    this.permissions = permissions;
+    this.audit = audit;
+    this.sessions = sessions;
+  }
+
+  @GetMapping("/api/v1/members")
+  List<Memberships.Member> members() {
+    var me = CurrentUser.require();
+    permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_VIEW, Scope.TENANT);
+    return memberships.list();
+  }
+
+  @GetMapping("/api/v1/invitations")
+  List<Invitations.Invitation> pending() {
+    return invitations.pending();
+  }
+
+  @PostMapping("/api/v1/invitations")
+  @ResponseStatus(HttpStatus.CREATED)
+  Invitations.Created invite(@RequestBody InviteRequest req) {
+    return invitations.invite(req.email(), req.kind(), req.role());
+  }
+
+  @DeleteMapping("/api/v1/invitations/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void revoke(@PathVariable UUID id) {
+    invitations.revoke(id);
+  }
+
+  @GetMapping("/api/v1/invitations/{token}/preview")
+  Invitations.Preview preview(@PathVariable String token, HttpServletRequest http) {
+    AuthController.requireHost(http, com.companybrain.tenancy.RequestHost.Kind.TENANT);
+    return invitations.preview(token);
+  }
+
+  /** Accepts and signs the person in to this workspace. */
+  @PostMapping("/api/v1/invitations/{token}/accept")
+  Accepted accept(@PathVariable String token, @RequestBody AcceptRequest req, HttpServletRequest http,
+      HttpServletResponse res) {
+    AuthController.requireHost(http, com.companybrain.tenancy.RequestHost.Kind.TENANT);
+    var a = invitations.accept(token, req.name(), req.password());
+    var principal = com.companybrain.shared.SessionUser.tenantUser(a.userId(),
+        com.companybrain.shared.TenantContext.require(), a.membershipId(), a.name(), a.email());
+    if (a.mfaEnabled()) {
+      sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.MFA_PENDING);
+      return new Accepted(true);
+    }
+    sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.TENANT_USER);
+    return new Accepted(false);
+  }
+
+  @GetMapping("/api/v1/audit")
+  List<AuditLog.Entry> audit(@RequestParam(defaultValue = "100") int limit) {
+    var me = CurrentUser.require();
+    permissions.require(Principal.membership(me.membershipId()), Permissions.AUDIT_READ, Scope.TENANT);
+    return audit.recent(limit);
+  }
+}

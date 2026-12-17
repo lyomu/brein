@@ -1,0 +1,68 @@
+package com.companybrain.identity;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** A login's relationship with the current tenant (row-level security scopes every query). */
+@Repository
+@Transactional(readOnly = true)
+public class Memberships {
+  public record Membership(UUID id, UUID userId, String kind, String status) {}
+
+  public record Member(UUID membershipId, UUID userId, String name, String email, String kind, String status,
+      String jobTitle, UUID departmentId, List<String> roles) {}
+
+  private final JdbcClient jdbc;
+
+  Memberships(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  public Optional<Membership> findActiveByUser(UUID userId) {
+    return jdbc.sql("select id, user_id, kind, status from memberships where user_id = ? and status = 'active'")
+        .param(userId)
+        .query((rs, n) -> new Membership(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)))
+        .optional();
+  }
+
+  public Optional<Membership> findByUser(UUID userId) {
+    return jdbc.sql("select id, user_id, kind, status from memberships where user_id = ?")
+        .param(userId)
+        .query((rs, n) -> new Membership(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)))
+        .optional();
+  }
+
+  @Transactional
+  public UUID create(UUID tenantId, UUID userId, String kind) {
+    UUID id = UUID.randomUUID();
+    jdbc.sql("insert into memberships (id, tenant_id, user_id, kind) values (?, ?, ?, ?)")
+        .params(id, tenantId, userId, kind).update();
+    return id;
+  }
+
+  public List<Member> list() {
+    var roles = jdbc.sql("""
+            select a.principal_id, r.key from role_assignments a join roles r on r.id = a.role_id
+            where a.principal_type = 'membership' and a.scope_type = 'tenant'""")
+        .query((rs, n) -> java.util.Map.entry(rs.getObject(1, UUID.class), rs.getString(2)))
+        .list().stream()
+        .collect(java.util.stream.Collectors.groupingBy(java.util.Map.Entry::getKey,
+            java.util.stream.Collectors.mapping(java.util.Map.Entry::getValue, java.util.stream.Collectors.toList())));
+    return jdbc.sql("""
+            select m.id, u.id, u.name, u.email, m.kind, m.status, p.job_title, p.department_id
+            from memberships m
+            join users u on u.id = m.user_id
+            left join employee_profiles p on p.membership_id = m.id
+            order by lower(u.name)""")
+        .query((rs, n) -> {
+          UUID id = rs.getObject(1, UUID.class);
+          return new Member(id, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
+              rs.getString(6), rs.getString(7), rs.getObject(8, UUID.class), roles.getOrDefault(id, List.of()));
+        })
+        .list();
+  }
+}

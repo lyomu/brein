@@ -1,0 +1,120 @@
+package com.companybrain.identity;
+
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.POST;
+
+import com.companybrain.shared.Authorities;
+import com.companybrain.shared.SessionUser;
+import com.companybrain.shared.TenantContext;
+import com.companybrain.tenancy.RequestHost;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Objects;
+import java.util.function.Predicate;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+
+/**
+ * Session-cookie security for the API.
+ *
+ * <ul>
+ *   <li>Sessions live in Redis (Spring Session); the cookie is HttpOnly, SameSite=Lax and has no
+ *       Domain attribute, so it belongs to one subdomain only.
+ *   <li>CSRF uses the SPA pattern: a readable XSRF-TOKEN cookie echoed in the X-XSRF-TOKEN header.
+ *   <li>A tenant session is only valid on the subdomain of the tenant it was created for, and a
+ *       platform-admin session only on the platform host.
+ * </ul>
+ */
+@Configuration(proxyBeanMethods = false)
+class SecurityConfig {
+
+  @Bean
+  SecurityContextRepository securityContextRepository() {
+    return new HttpSessionSecurityContextRepository();
+  }
+
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    var encoders = new java.util.HashMap<String, PasswordEncoder>();
+    encoders.put("argon2", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
+    // Keeps older formats verifiable if hashes are ever imported.
+    var legacy = (DelegatingPasswordEncoder) PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    var delegating = new DelegatingPasswordEncoder("argon2", encoders);
+    delegating.setDefaultPasswordEncoderForMatches(legacy);
+    return delegating;
+  }
+
+  @Bean
+  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
+    http
+        .csrf(csrf -> csrf.spa())
+        .securityContext(c -> c.securityContextRepository(contexts))
+        .formLogin(AbstractHttpConfigurer::disable)
+        .httpBasic(AbstractHttpConfigurer::disable)
+        .logout(AbstractHttpConfigurer::disable)
+        .requestCache(AbstractHttpConfigurer::disable)
+        .exceptionHandling(e -> e
+            .authenticationEntryPoint((req, res, ex) -> problem(res, 401, "unauthorized", "Sign in to continue."))
+            .accessDeniedHandler((req, res, ex) -> problem(res, 403, "forbidden", "You don't have access to this.")))
+        .authorizeHttpRequests(a -> a
+            .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+            // Tenant sign-in and invitations
+            .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/*").permitAll()
+            .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
+                "/api/v1/auth/logout").permitAll()
+            .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
+            .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
+            // Platform admin
+            .requestMatchers(GET, "/api/v1/platform/auth/me").permitAll()
+            .requestMatchers(POST, "/api/v1/platform/auth/login", "/api/v1/platform/auth/logout").permitAll()
+            .requestMatchers(POST, "/api/v1/platform/auth/mfa/verify").access(platformSession(Authorities.MFA_PENDING))
+            .requestMatchers(POST, "/api/v1/platform/auth/mfa/setup", "/api/v1/platform/auth/mfa/enable")
+                .access(platformSession(Authorities.MFA_SETUP_REQUIRED))
+            .requestMatchers("/api/v1/platform/**").access(platformSession(Authorities.PLATFORM_ADMIN))
+            // Everything else is tenant content
+            .requestMatchers("/api/v1/**").access(tenantSession(Authorities.TENANT_USER))
+            .anyRequest().denyAll());
+    return http.build();
+  }
+
+  /** Signed in to this tenant (the one the subdomain resolved to) with the given authority. */
+  static AuthorizationManager<RequestAuthorizationContext> tenantSession(String authority) {
+    return (authentication, context) -> decide(authentication.get(), authority, user ->
+        user.isTenantUser()
+            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
+            && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
+  }
+
+  /** Signed in as a platform admin, on the platform host. */
+  static AuthorizationManager<RequestAuthorizationContext> platformSession(String authority) {
+    return (authentication, context) -> decide(authentication.get(), authority, user ->
+        user.kind() == SessionUser.Kind.PLATFORM_ADMIN
+            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.PLATFORM);
+  }
+
+  private static AuthorizationDecision decide(Authentication auth, String authority, Predicate<SessionUser> bound) {
+    if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof SessionUser user)) {
+      return new AuthorizationDecision(false);
+    }
+    boolean has = auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
+    return new AuthorizationDecision(has && bound.test(user));
+  }
+
+  static void problem(HttpServletResponse res, int status, String code, String detail) throws java.io.IOException {
+    res.setStatus(status);
+    res.setContentType("application/problem+json");
+    res.getWriter().write("{\"status\":" + status + ",\"code\":\"" + code + "\",\"detail\":\"" + detail + "\"}");
+  }
+}
