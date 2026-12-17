@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 24 of 102 items done. 15 decisions open, 6 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 25 of 102 items done. 15 decisions open, 6 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -13,7 +13,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | Phase | Goal | Estimate | Progress |
 | --- | --- | --- | --- |
 | 0. Design system | A reusable component library and app shell, so every later screen is assembled, not designed from scratch. | Built; awaiting your review | 12/13 |
-| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 12/21 |
+| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 13/21 |
 | 2. Work management | Projects, tasks, calendar and meetings on the shared model: the Jira/Linear/Asana half of the core goal. | 6–8 wks (team estimate) | 0/14 |
 | 3. Collaboration and operations | Native chat on the Elixir service, plus the operational modules that run a company day to day. | 6–10 wks (team estimate) | 0/12 |
 | 4. Intelligence and AI workforce | The brain proper: company memory, a context engine that enforces permissions, and governed agents that act. | 6–10 wks (team estimate) | 0/13 |
@@ -79,14 +79,14 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-11 | Audit log, transactional outbox, Redis-backed workers | Done | §11 |
 | [x] | p1-12 | Platform admin (minimal): create and suspend organisations, MFA-only login | Done | §10.6 |
 | [x] | p1-13 | Shell wired to real sign-in and workspaces; generated, strictly typed OpenAPI client | Done | §8.5 |
-| [x] | p1-14 | Tenant-isolation and permission test suites: 97 API, 7 chat and 110 web and design-system tests passing | Done | §15.1 |
+| [x] | p1-14 | Tenant-isolation and permission test suites: 102 API, 7 chat and 114 web and design-system tests passing | Done | §15.1 |
 
 ### Core modules
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
 | [x] | p1-15 | People: directory with live presence, employee profiles, role changes, deactivation | Done | §4.1 |
-| [ ] | p1-16 | Notifications and preferences | Not started | §14 |
+| [x] | p1-16 | Notifications: in-app bell with live updates, email, per-type preferences | Done | §14 |
 | [ ] | p1-17 | Search foundation: Postgres full-text + pgvector, tenant- and permission-scoped | Not started | §5.1, §19.1 |
 | [ ] | p1-18 | Wiki: nested pages, rich-text editor, versions, sharing, comments | Not started | §4.3 |
 | [ ] | p1-19 | Real-time collaborative editing for the wiki (CRDT, ADR 0009) | Not started | §19.3 |
