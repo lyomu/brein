@@ -38,6 +38,23 @@ public class RoleAdministration {
         .update();
   }
 
+  /** Replaces a member's workspace-wide role. Scoped roles (department, team) are left alone. */
+  public void replaceTenantRole(UUID tenantId, UUID membershipId, String roleKey) {
+    jdbc.sql("delete from role_assignments where principal_type = 'membership' and principal_id = ? and scope_type = 'tenant'")
+        .param(membershipId).update();
+    assign(tenantId, Principal.membership(membershipId), roleKey, Scope.TENANT);
+  }
+
+  /** Active members holding the owner role across the whole workspace. */
+  public int activeOwners() {
+    return jdbc.sql("""
+            select count(distinct a.principal_id) from role_assignments a
+            join roles r on r.id = a.role_id
+            join memberships m on m.id = a.principal_id
+            where a.principal_type = 'membership' and a.scope_type = 'tenant' and r.key = 'owner' and m.status = 'active'""")
+        .query(Integer.class).single();
+  }
+
   public boolean roleExists(String roleKey) {
     return jdbc.sql("select count(*) from roles where key = ?").param(roleKey).query(Integer.class).single() > 0;
   }

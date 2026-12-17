@@ -57,11 +57,11 @@ class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Users users) throws Exception {
+  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships) throws Exception {
     http
         .csrf(csrf -> csrf.spa())
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(users),
+        .addFilterAfter(new SessionFreshnessFilter(memberships),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)

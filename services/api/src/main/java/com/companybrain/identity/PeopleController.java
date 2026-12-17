@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,14 +35,18 @@ class PeopleController {
 
   record AcceptResult(boolean mfaRequired) {}
 
+  record ChangeRole(@NotBlank @Schema(allowableValues = {"owner", "admin", "manager", "member"}) String role) {}
+
   private final Memberships memberships;
   private final Invitations invitations;
   private final PermissionService permissions;
   private final AuditLog audit;
   private final SessionAuth sessions;
+  private final MemberAdministration admin;
 
   PeopleController(Memberships memberships, Invitations invitations, PermissionService permissions, AuditLog audit,
-      SessionAuth sessions) {
+      SessionAuth sessions, MemberAdministration admin) {
+    this.admin = admin;
     this.memberships = memberships;
     this.invitations = invitations;
     this.permissions = permissions;
@@ -53,6 +59,24 @@ class PeopleController {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_VIEW, Scope.TENANT);
     return memberships.list();
+  }
+
+  @PutMapping("/api/v1/members/{membershipId}/role")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changeRole(@PathVariable UUID membershipId, @Valid @RequestBody ChangeRole body) {
+    admin.changeRole(membershipId, body.role());
+  }
+
+  @PostMapping("/api/v1/members/{membershipId}/deactivate")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deactivate(@PathVariable UUID membershipId) {
+    admin.deactivate(membershipId);
+  }
+
+  @PostMapping("/api/v1/members/{membershipId}/reactivate")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void reactivate(@PathVariable UUID membershipId) {
+    admin.reactivate(membershipId);
   }
 
   @GetMapping("/api/v1/invitations")

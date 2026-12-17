@@ -5,10 +5,77 @@
     "version" : "v0"
   },
   "servers" : [ {
-    "url" : "http://127.0.0.1:49151",
+    "url" : "http://127.0.0.1:14376",
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/v1/members/{membershipId}/role" : {
+      "put" : {
+        "tags" : [ "people-controller" ],
+        "operationId" : "changeRole",
+        "parameters" : [ {
+          "name" : "membershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeRole"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/members/{membershipId}/profile" : {
+      "put" : {
+        "tags" : [ "org-controller" ],
+        "operationId" : "updateProfile",
+        "parameters" : [ {
+          "name" : "membershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Profile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Profile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams" : {
       "get" : {
         "tags" : [ "org-controller" ],
@@ -311,6 +378,93 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlatformSignInStep"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{membershipId}/reactivate" : {
+      "post" : {
+        "tags" : [ "people-controller" ],
+        "operationId" : "reactivate_1",
+        "parameters" : [ {
+          "name" : "membershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/members/{membershipId}/deactivate" : {
+      "post" : {
+        "tags" : [ "people-controller" ],
+        "operationId" : "deactivate",
+        "parameters" : [ {
+          "name" : "membershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/locations" : {
+      "get" : {
+        "tags" : [ "org-controller" ],
+        "operationId" : "locations",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Location"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "org-controller" ],
+        "operationId" : "createLocation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLocation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Location"
                 }
               }
             }
@@ -726,10 +880,47 @@
         }
       }
     },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "rename",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/platform/auth/me" : {
       "get" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "me",
+        "operationId" : "me_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -817,24 +1008,6 @@
         }
       }
     },
-    "/api/v1/auth/me" : {
-      "get" : {
-        "tags" : [ "auth-controller" ],
-        "operationId" : "me_1",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/auth/csrf" : {
       "get" : {
         "tags" : [ "auth-controller" ],
@@ -895,6 +1068,26 @@
         }
       }
     },
+    "/api/v1/locations/{id}" : {
+      "delete" : {
+        "tags" : [ "org-controller" ],
+        "operationId" : "deleteLocation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/invitations/{id}" : {
       "delete" : {
         "tags" : [ "people-controller" ],
@@ -918,6 +1111,37 @@
   },
   "components" : {
     "schemas" : {
+      "ChangeRole" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "owner", "admin", "manager", "member" ],
+            "minLength" : 1
+          }
+        },
+        "required" : [ "role" ]
+      },
+      "Profile" : {
+        "type" : "object",
+        "properties" : {
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "departmentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "managerId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "locationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
       "CreateTeam" : {
         "type" : "object",
         "properties" : {
@@ -1095,6 +1319,40 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "CreateLocation" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "timezone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "Location" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : [ "string", "null" ]
+          },
+          "members" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "members", "name" ]
       },
       "InviteRequest" : {
         "type" : "object",
@@ -1375,6 +1633,17 @@
         },
         "required" : [ "token" ]
       },
+      "RenameRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "AdminView" : {
         "type" : "object",
         "properties" : {
@@ -1420,6 +1689,14 @@
             "type" : [ "string", "null" ]
           },
           "departmentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "managerId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "locationId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },

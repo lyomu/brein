@@ -11,15 +11,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Ends a session signed in before the person's password last changed (by a reset or by them),
- * so a new password locks out anyone using an old session. Runs inside the security chain,
- * after the session's sign-in has been loaded.
+ * Ends a workspace session when the person has been deactivated, or when their password changed
+ * (by a reset or by them) after the session signed in. Runs inside the security chain, after the
+ * session's sign-in has been loaded and the workspace has been resolved.
  */
 class SessionFreshnessFilter extends OncePerRequestFilter {
-  private final Users users;
+  private final Memberships memberships;
 
-  SessionFreshnessFilter(Users users) {
-    this.users = users;
+  SessionFreshnessFilter(Memberships memberships) {
+    this.memberships = memberships;
   }
 
   @Override
@@ -28,8 +28,7 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
     var user = CurrentUser.get().filter(u -> u.isTenantUser()).orElse(null);
     if (user != null) {
       Instant signedIn = user.signedInAt() == null ? Instant.EPOCH : user.signedInAt();
-      boolean stale = users.credentialsChangedAt(user.id()).map(changed -> changed.isAfter(signedIn)).orElse(false);
-      if (stale) {
+      if (!memberships.sessionStillValid(user.membershipId(), signedIn)) {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) session.invalidate();
