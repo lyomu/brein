@@ -13,6 +13,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
   Icon,
   Input,
   Select,
@@ -31,12 +42,13 @@ import {
 
 import { Field, FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { client, errorMessage, unwrap } from '@/lib/api';
-import { sampleInvitations, sampleMembers } from '@/lib/sample-data';
+import { client, errorMessage, unwrap, type Member } from '@/lib/api';
+import { sampleDepartments, sampleInvitations, sampleLocations, sampleMembers } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { PersonAvatar } from './person-avatar';
+import { EditProfileDialog } from './profile-dialog';
 
 const roleLabels: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager: 'Manager', member: 'Member' };
 
@@ -136,6 +148,141 @@ function InviteDialog({ open, onOpenChange, onInvited, canInviteOwner }: {
   );
 }
 
+function ConfirmDeactivate({ member, onClose, onDone }: { member: Member | null; onClose: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Deactivate {member?.name}?</DialogTitle>
+          <DialogDescription>
+            They’re signed out straight away and can’t sign in to this workspace. Their work stays where it is, and you
+            can reactivate them later.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={async () => {
+              if (!member) return;
+              setBusy(true);
+              try {
+                await unwrap(
+                  client.POST('/api/v1/members/{membershipId}/deactivate', { params: { path: { membershipId: member.membershipId } } }),
+                );
+                toast(`${member.name} has been deactivated.`);
+                onDone();
+                onClose();
+              } catch (e) {
+                toast.error(errorMessage(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Deactivating…' : 'Deactivate'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MemberActions({
+  member,
+  isOwner,
+  onEdit,
+  onDeactivate,
+  onChanged,
+}: {
+  member: Member;
+  isOwner: boolean;
+  onEdit: () => void;
+  onDeactivate: () => void;
+  onChanged: () => void;
+}) {
+  const role = member.roles[0] ?? 'member';
+  const ownerLocked = member.roles.includes('owner') && !isOwner;
+
+  async function changeRole(next: string) {
+    if (next === role) return;
+    try {
+      await unwrap(
+        client.PUT('/api/v1/members/{membershipId}/role', {
+          params: { path: { membershipId: member.membershipId } },
+          body: { role: next as 'owner' | 'admin' | 'manager' | 'member' },
+        }),
+      );
+      toast.success(`${member.name} is now ${roleLabels[next] ?? next}.`);
+      onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  async function reactivate() {
+    try {
+      await unwrap(client.POST('/api/v1/members/{membershipId}/reactivate', { params: { path: { membershipId: member.membershipId } } }));
+      toast.success(`${member.name} can sign in again.`);
+      onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${member.name}`}>
+          <Icon name="more_horiz" size={18} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>{member.name}</DropdownMenuLabel>
+        {member.kind === 'member' && (
+          <DropdownMenuItem onSelect={onEdit}>
+            <Icon name="edit" size={18} /> Edit profile
+          </DropdownMenuItem>
+        )}
+        {member.kind === 'member' && member.status === 'active' && !ownerLocked && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Icon name="shield_person" size={18} /> Change role
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-40">
+              <DropdownMenuRadioGroup value={role} onValueChange={(v) => void changeRole(v)}>
+                {(isOwner ? ['owner', 'admin', 'manager', 'member'] : ['admin', 'manager', 'member']).map((r) => (
+                  <DropdownMenuRadioItem key={r} value={r}>
+                    {roleLabels[r]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
+        {!ownerLocked && (
+          <>
+            <DropdownMenuSeparator />
+            {member.status === 'active' ? (
+              <DropdownMenuItem variant="danger" onSelect={onDeactivate}>
+                <Icon name="person_off" size={18} /> Deactivate
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={() => void reactivate()}>
+                <Icon name="person_check" size={18} /> Reactivate
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /** Administration → Members: who's in the workspace and pending invitations. */
 export function MembersAdmin() {
   const me = useMe();
@@ -146,7 +293,13 @@ export function MembersAdmin() {
     () => unwrap(client.GET('/api/v1/invitations')),
     sampleInvitations,
   );
+  const mayManage = can(me, 'members.manage');
+  const isOwner = me.roles.includes('owner');
+  const departments = useData(mayManage ? 'departments' : null, () => unwrap(client.GET('/api/v1/departments')), sampleDepartments);
+  const locations = useData(mayManage ? 'locations' : null, () => unwrap(client.GET('/api/v1/locations')), sampleLocations);
   const [inviting, setInviting] = useState(false);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const [deactivating, setDeactivating] = useState<Member | null>(null);
   const pending = mayInvite ? (invitations.data ?? []) : [];
 
   return (
@@ -175,11 +328,12 @@ export function MembersAdmin() {
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Access</TableHead>
+              {mayManage && <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {(members.data ?? []).map((m) => (
-              <TableRow key={m.membershipId}>
+              <TableRow key={m.membershipId} className={m.status === 'deactivated' ? 'text-muted-foreground' : undefined}>
                 <TableCell>
                   <span className="flex items-center gap-2">
                     <PersonAvatar membershipId={m.membershipId} name={m.name} size="sm" />
@@ -198,7 +352,25 @@ export function MembersAdmin() {
                       </Badge>
                     ))
                   )}
+                  {m.status === 'deactivated' && (
+                    <Badge variant="warning" className="ml-1">
+                      Deactivated
+                    </Badge>
+                  )}
                 </TableCell>
+                {mayManage && (
+                  <TableCell>
+                    {m.membershipId !== me.user.membershipId && (
+                      <MemberActions
+                        member={m}
+                        isOwner={isOwner}
+                        onEdit={() => setEditing(m)}
+                        onDeactivate={() => setDeactivating(m)}
+                        onChanged={() => void members.reload()}
+                      />
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -238,6 +410,15 @@ export function MembersAdmin() {
         </Card>
       )}
 
+      <EditProfileDialog
+        member={editing}
+        members={members.data ?? []}
+        departments={departments.data ?? []}
+        locations={locations.data ?? []}
+        onClose={() => setEditing(null)}
+        onSaved={() => void members.reload()}
+      />
+      <ConfirmDeactivate member={deactivating} onClose={() => setDeactivating(null)} onDone={() => void members.reload()} />
       <InviteDialog
         open={inviting}
         onOpenChange={setInviting}
