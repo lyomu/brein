@@ -34,7 +34,9 @@ class OpenApiExportIT extends IntegrationTest {
     assertThat(member.path("properties").path("jobTitle").has("x-cb-nullable")).isFalse();
     Path out = Path.of("..", "..", "packages", "api-client", "openapi.json").toAbsolutePath().normalize();
     if (Files.isDirectory(out.getParent())) {
-      Files.writeString(out, json.writerWithDefaultPrettyPrinter().writeValueAsString(tree) + "\n");
+      // Always LF, whatever the machine, so the file is identical everywhere.
+      String pretty = json.writerWithDefaultPrettyPrinter().writeValueAsString(tree).replace("\r\n", "\n");
+      Files.writeString(out, pretty + "\n");
     }
   }
 }
