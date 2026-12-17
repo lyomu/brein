@@ -1,4 +1,15 @@
-import type { Department, Inbox, Invitation, Location, Member, NotificationPreference, PlatformTenant, Team } from './api';
+import type {
+  Department,
+  Inbox,
+  Invitation,
+  Location,
+  Member,
+  NotificationPreference,
+  PlatformTenant,
+  SearchResult,
+  SearchType,
+  Team,
+} from './api';
 
 /* Invented sample data for preview mode (pnpm dev:preview) only. */
 
@@ -83,3 +94,46 @@ export const sampleNotificationPreferences: NotificationPreference[] = [
   { type: 'reporting.changed', label: 'Reporting lines', description: 'When you get a new manager, or someone starts reporting to you.', inApp: true, email: false },
   { type: 'member.joined', label: 'New members', description: 'When someone accepts an invitation. Only for people who manage members.', inApp: true, email: false },
 ];
+
+/** Preview-mode search over the sample data: every word must start a word in the title or subtitle. */
+export function sampleSearch(query: string, types?: SearchType[], limit = 20): SearchResult[] {
+  const words = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const deptName = new Map(sampleDepartments.map((d) => [d.id, d.name]));
+  const all: SearchResult[] = [
+    ...sampleMembers.map((m) => ({
+      id: m.membershipId,
+      type: 'person' as const,
+      title: m.name,
+      subtitle: [m.jobTitle, m.departmentId ? deptName.get(m.departmentId) : null].filter(Boolean).join(' · ') || null,
+      link: `/people/directory?q=${encodeURIComponent(m.name)}`,
+    })),
+    ...sampleTeams.map((t) => ({
+      id: t.id,
+      type: 'team' as const,
+      title: t.name,
+      subtitle: deptName.get(t.departmentId) ?? null,
+      link: `/people/teams#team-${t.id}`,
+    })),
+    ...sampleDepartments.map((d) => ({
+      id: d.id,
+      type: 'department' as const,
+      title: d.name,
+      subtitle: d.parentId ? `Part of ${deptName.get(d.parentId)}` : 'Department',
+      link: `/people/teams#department-${d.id}`,
+    })),
+    ...sampleLocations.map((l) => ({
+      id: l.id,
+      type: 'location' as const,
+      title: l.name,
+      subtitle: l.timezone,
+      link: `/people/directory?q=${encodeURIComponent(l.name)}`,
+    })),
+  ];
+  return all
+    .filter((r) => !types?.length || types.includes(r.type))
+    .filter((r) => {
+      const have = `${r.title} ${r.subtitle ?? ''}`.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+      return words.length > 0 && words.every((w) => have.some((h) => h.startsWith(w)));
+    })
+    .slice(0, limit);
+}

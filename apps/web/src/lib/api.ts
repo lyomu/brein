@@ -56,3 +56,6 @@ export type Profile = Schema<'Profile'>;
 export type Inbox = Schema<'Inbox'>;
 export type AppNotification = Schema<'Notification'>;
 export type NotificationPreference = Schema<'Preference'>;
+export type SearchResult = Schema<'SearchResult'>;
+export type SearchResults = Schema<'SearchResults'>;
+export type SearchType = SearchResult['type'];
