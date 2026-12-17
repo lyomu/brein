@@ -1,0 +1,20 @@
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Java and Elixir builds
+target/
+_build/
+services/chat/deps/
+
+# Editor extension runtime files
+.github/modernize/
