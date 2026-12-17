@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams": {
         parameters: {
             query?: never;
@@ -961,6 +977,20 @@ export interface components {
         ResetPasswordRequest: {
             password: string;
             token: string;
+        };
+        Result: {
+            /** Format: uuid */
+            id: string;
+            link: string;
+            subtitle?: string | null;
+            title: string;
+            /** @enum {string} */
+            type: "person" | "team" | "department" | "location";
+        };
+        Results: {
+            query: string;
+            results: components["schemas"]["Result"][];
+            semantic: boolean;
         };
         SignInResult: {
             mfaRequired: boolean;
@@ -2090,6 +2120,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Token"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                q?: string;
+                types?: string[];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Results"];
                 };
             };
         };

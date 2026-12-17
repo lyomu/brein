@@ -674,6 +674,47 @@
         "required" : [ "password", "token" ],
         "type" : "object"
       },
+      "Result" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "subtitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "person", "team", "department", "location" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "link", "title", "type" ],
+        "type" : "object"
+      },
+      "Results" : {
+        "properties" : {
+          "query" : {
+            "type" : "string"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Result"
+            },
+            "type" : "array"
+          },
+          "semantic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "query", "results", "semantic" ],
+        "type" : "object"
+      },
       "SignInResult" : {
         "properties" : {
           "mfaRequired" : {
@@ -2016,6 +2057,52 @@
           }
         },
         "tags" : [ "realtime-controller" ]
+      }
+    },
+    "/api/v1/search" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Results"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "search-controller" ]
       }
     },
     "/api/v1/teams" : {
