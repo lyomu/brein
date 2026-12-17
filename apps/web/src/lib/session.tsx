@@ -1,0 +1,98 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+
+import { api, type Me } from './api';
+import { PREVIEW } from './host';
+
+type SessionState = { status: 'loading' } | { status: 'signed-in'; me: Me } | { status: 'signed-out' };
+
+interface SessionContextValue {
+  state: SessionState;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+/** Sample person for preview mode and component tests (invented names only). */
+export const previewMe: Me = {
+  user: { id: 'preview', membershipId: 'preview', name: 'Alex Morgan', email: 'alex@acme.example', kind: 'member', mfaEnabled: false },
+  tenant: { id: 'preview', slug: 'acme', name: 'Acme Inc.', plan: 'trial' },
+  roles: ['owner'],
+  permissions: ['members.view', 'members.invite', 'members.manage', 'org.manage', 'roles.manage', 'audit.read', 'agents.manage'],
+  workspaces: [
+    { slug: 'acme', name: 'Acme Inc.', kind: 'member', url: 'http://acme.localhost:3000', current: true },
+    { slug: 'globex', name: 'Globex', kind: 'member', url: 'http://globex.localhost:3000', current: false },
+  ],
+};
+
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<SessionState>(PREVIEW ? { status: 'signed-in', me: previewMe } : { status: 'loading' });
+
+  const refresh = useCallback(async () => {
+    if (PREVIEW) return;
+    try {
+      setState({ status: 'signed-in', me: await api<Me>('/auth/me') });
+    } catch {
+      // Not signed in here (401), or the workspace is suspended (403): either way, sign in.
+      setState({ status: 'signed-out' });
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (!PREVIEW) await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    window.location.assign('/signin');
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return <SessionContext.Provider value={{ state, refresh, signOut }}>{children}</SessionContext.Provider>;
+}
+
+export function useSession() {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error('useSession needs a SessionProvider');
+  return ctx;
+}
+
+/**
+ * The signed-in person, or the preview sample when rendered outside a session (component
+ * tests, the gallery). Shell components use this so they render anywhere.
+ */
+export function useMe(): Me {
+  const ctx = useContext(SessionContext);
+  return ctx?.state.status === 'signed-in' ? ctx.state.me : previewMe;
+}
+
+export function useSignOut() {
+  const ctx = useContext(SessionContext);
+  return ctx?.signOut ?? (async () => undefined);
+}
+
+export function can(me: Me, permission: string) {
+  return me.permissions.includes(permission);
+}
+
+/** Renders the app only for a signed-in member; sends everyone else to sign in. */
+export function SessionGate({ children }: { children: React.ReactNode }) {
+  const { state } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (state.status === 'signed-out') router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+  }, [state.status, router, pathname]);
+
+  if (state.status !== 'signed-in') {
+    return (
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground" role="status">
+        Loading your workspace…
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
