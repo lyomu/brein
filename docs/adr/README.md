@@ -1,0 +1,14 @@
+# Architecture decision records
+
+One file per decision that would be expensive to reverse. To change one, write a new ADR that supersedes it; don't edit an accepted one.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-modular-monolith.md) | One API, split into enforced modules | Accepted |
+| [0002](0002-java-spring-boot-api.md) | Java 25 and Spring Boot 4 for the API | Accepted |
+| [0003](0003-elixir-realtime-gateway.md) | A separate Elixir/Phoenix service holds the sockets | Accepted |
+| [0004](0004-postgres-rls-tenant-isolation.md) | Postgres with row-level security isolates tenants; plain JDBC, not JPA | Accepted |
+| [0005](0005-subdomain-tenancy.md) | Each tenant on its own subdomain; organisations inside a tenant | Accepted |
+| [0006](0006-self-host-ready.md) | One build that runs as SaaS or self-hosted | Accepted |
+| [0007](0007-generated-api-client.md) | REST with an OpenAPI contract; the web client is generated | Accepted |
+| [0008](0008-authentication.md) | Sign-in inside the API with Spring Security; Keycloak as fallback | Accepted |
