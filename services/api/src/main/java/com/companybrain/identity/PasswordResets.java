@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.shared.Mailer;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CbProperties;
 import com.companybrain.shared.TenantContext;

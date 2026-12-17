@@ -1,6 +1,5 @@
-package com.companybrain.identity;
+package com.companybrain.shared;
 
-import com.companybrain.shared.CbProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
@@ -15,7 +14,7 @@ public class Mailer {
   private final JavaMailSender sender;
   private final CbProperties props;
 
-  Mailer(JavaMailSender sender, CbProperties props) {
+  public Mailer(JavaMailSender sender, CbProperties props) {
     this.sender = sender;
     this.props = props;
   }
