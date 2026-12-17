@@ -1,0 +1,109 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Button, Input } from '@company-brain/design-system';
+
+import { api, errorMessage } from '@/lib/api';
+import { safeNext } from '@/lib/host';
+
+import { AuthCard, Field, FormError } from './auth-card';
+import { CodeForm } from './code-form';
+
+export function SigninForm() {
+  const params = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const handoff = params.get('handoff');
+  const [step, setStep] = useState<'password' | 'code' | 'handoff'>(handoff ? 'handoff' : 'password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const usedHandoff = useRef(false);
+  const [host, setHost] = useState<string>();
+
+  const finish = () => window.location.assign(next);
+
+  useEffect(() => setHost(window.location.host), []);
+
+  // Arriving from sign-up or a workspace switch: trade the one-time token for a session.
+  useEffect(() => {
+    if (!handoff || usedHandoff.current) return;
+    usedHandoff.current = true;
+    window.history.replaceState(null, '', '/signin');
+    api<{ mfaRequired: boolean }>('/auth/handoff', { body: { token: handoff } })
+      .then((r) => (r.mfaRequired ? setStep('code') : window.location.assign(next)))
+      .catch((e) => {
+        setError(errorMessage(e));
+        setStep('password');
+      });
+  }, [handoff, next]);
+
+  if (step === 'handoff') {
+    return (
+      <AuthCard title="Signing you in…">
+        <p role="status" className="text-sm text-muted-foreground">
+          One moment.
+        </p>
+      </AuthCard>
+    );
+  }
+
+  if (step === 'code') {
+    return (
+      <AuthCard title="Two-step verification" description="Enter the code from your authenticator app.">
+        <CodeForm
+          onSubmit={async (code) => {
+            try {
+              await api('/auth/mfa/verify', { body: { code } });
+              finish();
+            } catch (e) {
+              throw new Error(errorMessage(e));
+            }
+          }}
+        />
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title="Sign in" description={host ? `to ${host}` : undefined}>
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            const r = await api<{ mfaRequired: boolean }>('/auth/login', { body: { email, password } });
+            if (r.mfaRequired) {
+              setStep('code');
+              setBusy(false);
+            } else finish();
+          } catch (err) {
+            setError(errorMessage(err));
+            setBusy(false);
+          }
+        }}
+      >
+        <Field id="email" label="Email">
+          <Input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field id="password" label="Password">
+          <Input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        <FormError message={error} />
+        <Button type="submit" className="w-full" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
+    </AuthCard>
+  );
+}
