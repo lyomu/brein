@@ -1,0 +1,113 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn, Icon, toast, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
+
+import { activeSection, moduleNav, type PanelLink } from './nav';
+import { WorkspaceMenu } from './workspace-menu';
+
+function PanelItem({ link, active, indent = false }: { link: PanelLink; active: boolean; indent?: boolean }) {
+  return (
+    <li>
+      <Link
+        href={link.href}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+          indent && 'pl-8',
+          active
+            ? 'bg-sidebar-accent font-medium text-sidebar-foreground-active'
+            : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground-active',
+        )}
+      >
+        <Icon name={link.icon} size={18} filled={active} />
+        <span className="flex-1 truncate">{link.label}</span>
+        {link.count !== undefined && <span className="text-xs text-sidebar-muted">{link.count}</span>}
+      </Link>
+    </li>
+  );
+}
+
+function TeamGroup({ group, pathname }: { group: { label: string; icon: string; links: PanelLink[] }; pathname: string }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground-active focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Icon name={group.icon} size={18} />
+        <span className="flex-1 truncate text-left">{group.label}</span>
+        <Icon name={open ? 'expand_more' : 'chevron_right'} size={18} className="text-sidebar-muted" />
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-1">
+          {group.links.map((l) => (
+            <PanelItem key={l.href} link={l} active={pathname === l.href} indent />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Linear-style contextual panel beside the rail: the workspace menu on top,
+ * then the current area's own navigation (blueprint §7.2).
+ */
+export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
+  const pathname = usePathname() ?? '/';
+  const section = activeSection(pathname);
+  const sections = (section && moduleNav[section.id]) || [];
+
+  return (
+    <div className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      <div className="flex h-14 items-center gap-1 px-3">
+        <WorkspaceMenu />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              aria-label="Search"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Icon name="search" size={18} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>Search (⌘K)</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={() => toast('New task: coming soon.')}
+              aria-label="New task"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Icon name="edit_square" size={18} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>New task</TooltipContent>
+        </Tooltip>
+      </div>
+
+      <nav aria-label={section ? `${section.label} navigation` : 'Section navigation'} className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+        {section && <p className="mb-2 px-2.5 text-xs font-semibold text-sidebar-muted">{section.label}</p>}
+        {sections.map((s, i) => (
+          <div key={i} className={cn(i > 0 && 'mt-6')}>
+            {s.label && <p className="mb-2 px-2.5 text-xs font-medium text-sidebar-muted">{s.label}</p>}
+            <ul className="space-y-1">
+              {s.links?.map((l) => <PanelItem key={l.href} link={l} active={pathname === l.href} />)}
+              {s.groups?.map((g) => <TeamGroup key={g.label} group={g} pathname={pathname} />)}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+}
