@@ -62,8 +62,8 @@ describe('org chart', () => {
   it('nests reports under their manager and leaves out guests and deactivated people', () => {
     const tree = buildOrgTree(people);
     expect(tree.map((n) => n.member.name)).toEqual(['Alex Morgan', 'Tomás Herrera']);
-    expect(tree[0].reports.map((n) => n.member.name)).toEqual(['Amara Okafor']);
-    expect(tree[0].reports[0].reports.map((n) => n.member.name)).toEqual(['Kofi Mensah']);
+    expect(tree[0]?.reports.map((n) => n.member.name)).toEqual(['Amara Okafor']);
+    expect(tree[0]?.reports[0]?.reports.map((n) => n.member.name)).toEqual(['Kofi Mensah']);
   });
 
   it('shows the tree, collapses a team, and is accessible', async () => {
