@@ -71,7 +71,7 @@ function countBy(list: Task[], by: Breakdown): Map<string, number> {
  * buttons rather than tabs, because it filters one list instead of showing
  * separate tab panels.
  */
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   label,
   value,
   options,

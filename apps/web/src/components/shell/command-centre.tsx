@@ -15,15 +15,19 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { hasWords, searchType, useSearch } from '@/lib/search';
+
 import { navItems } from './nav';
 
 /**
- * The universal command centre (blueprint §7.5). Placeholder actions for now:
- * "Ask" and "Create" toast instead of acting, until the API exists.
+ * The universal command centre (blueprint §7.5). Typing searches the workspace; "Ask" and
+ * "Create" are placeholders that toast until Company AI and the wiki exist.
  */
 export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const search = useSearch(query, { limit: 8 });
+  const q = query.trim();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -47,6 +51,36 @@ export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenCha
       <CommandInput placeholder="Search, create, or ask Company AI…" value={query} onValueChange={setQuery} />
       <CommandList>
         <CommandEmpty>No matches.</CommandEmpty>
+        {hasWords(q) && (
+          <>
+            <CommandGroup heading={search.loading ? 'Searching…' : 'Results'}>
+              {search.results.map((r) => {
+                const kind = searchType(r.type);
+                return (
+                  // The query is in each value so the menu's own filter never hides a server result.
+                  <CommandItem
+                    key={`${r.type}-${r.id}`}
+                    value={`result ${q} ${r.type} ${r.id}`}
+                    onSelect={() => run(() => router.push(r.link))}
+                  >
+                    <Icon name={kind.icon} size={18} />
+                    <span className="truncate">{r.title}</span>
+                    {r.subtitle && <span className="truncate text-muted-foreground">{r.subtitle}</span>}
+                    <CommandShortcut>{kind.label}</CommandShortcut>
+                  </CommandItem>
+                );
+              })}
+              <CommandItem
+                value={`all results ${q}`}
+                onSelect={() => run(() => router.push(`/search?q=${encodeURIComponent(q)}`))}
+              >
+                <Icon name="search" size={18} />
+                <span className="truncate">See all results for “{q}”</span>
+              </CommandItem>
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
         <CommandGroup heading="Company AI">
           <CommandItem
             value={`ask ${query}`}
