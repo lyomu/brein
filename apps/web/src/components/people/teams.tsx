@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Button,
   Card,
+  cn,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -132,6 +133,7 @@ export function TeamsPage() {
     sampleMembers,
   );
   const [creating, setCreating] = useState<Creating>(null);
+  const highlighted = useLinkedItem(Boolean(departments.data && teams.data));
 
   const byId = new Map((members.data ?? []).map((m) => [m.membershipId, m]));
   const depts = departments.data ?? [];
@@ -145,7 +147,13 @@ export function TeamsPage() {
     const deptTeams = (teams.data ?? []).filter((t) => t.departmentId === d.id);
     return (
       <li key={d.id} className="space-y-2" style={{ marginLeft: depth * 20 }}>
-        <div className="flex items-center gap-2">
+        <div
+          id={`department-${d.id}`}
+          className={cn(
+            'flex scroll-mt-24 items-center gap-2 rounded-md',
+            highlighted === `department-${d.id}` && 'ring-2 ring-ring ring-offset-4 ring-offset-background',
+          )}
+        >
           <Icon name="corporate_fare" size={18} className="text-muted-foreground" />
           <h3 className="flex-1 text-sm font-semibold text-foreground">{d.name}</h3>
           {mayManage && (
@@ -162,7 +170,14 @@ export function TeamsPage() {
         {deptTeams.length > 0 && (
           <ul className="ml-6 space-y-1">
             {deptTeams.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2">
+              <li
+                key={t.id}
+                id={`team-${t.id}`}
+                className={cn(
+                  'flex scroll-mt-24 items-center gap-3 rounded-md border border-border bg-card px-3 py-2',
+                  highlighted === `team-${t.id}` && 'ring-2 ring-ring',
+                )}
+              >
                 <Icon name="groups" size={18} className="text-muted-foreground" />
                 <span className="flex-1 text-sm text-foreground">{t.name}</span>
                 <span className="flex -space-x-1.5">
@@ -220,4 +235,17 @@ export function TeamsPage() {
       <CreateDialog creating={creating} departments={depts} onClose={() => setCreating(null)} onCreated={reload} />
     </PageContainer>
   );
+}
+
+/** The team or department named in the address (#team-…, #department-…), scrolled into view once loaded. */
+function useLinkedItem(loaded: boolean) {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    if (!hash) return;
+    setId(hash);
+    document.getElementById(hash)?.scrollIntoView({ block: 'center' });
+  }, [loaded]);
+  return id;
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Badge, EmptyState, Icon, Input } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
@@ -14,15 +15,22 @@ import { PersonAvatar } from './person-avatar';
 /** Everyone in the workspace, with who's online now. */
 export function Directory() {
   const { data, error } = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
-  const [query, setQuery] = useState('');
+  // Search results link here with ?q=, so the list opens already narrowed.
+  const linked = useSearchParams().get('q') ?? '';
+  const [query, setQuery] = useState(linked);
+  useEffect(() => setQuery(linked), [linked]);
   const online = useOnlineCount();
   const locations = useData('locations', () => unwrap(client.GET('/api/v1/locations')), sampleLocations);
   const placeName = useMemo(() => new Map((locations.data ?? []).map((l) => [l.id, l.name])), [locations.data]);
 
   const people = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (data ?? []).filter((m) => !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q));
-  }, [data, query]);
+    return (data ?? []).filter((m) => {
+      if (!q) return true;
+      const place = m.locationId ? placeName.get(m.locationId) : undefined;
+      return [m.name, m.email, m.jobTitle, place].some((v) => v?.toLowerCase().includes(q));
+    });
+  }, [data, query, placeName]);
 
   return (
     <PageContainer>
@@ -45,7 +53,7 @@ export function Directory() {
           {error}
         </p>
       )}
-      {data && people.length === 0 && <EmptyState icon="group" title="No one matches" description="Try another name or email." />}
+      {data && people.length === 0 && <EmptyState icon="group" title="No one matches" description="Try a name, email, job title or place." />}
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="People">
         {people.map((m) => (
           <li key={m.membershipId} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
