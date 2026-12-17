@@ -21,7 +21,7 @@ class TenantIsolationIT extends IntegrationTest {
   private static final List<String> TENANT_TABLES = List.of("memberships", "organisations", "departments", "teams",
       "team_members", "employee_profiles", "roles", "role_permissions", "role_assignments", "resource_grants", "agents",
       "invitations", "audit_log", "outbox_events", "support_grants", "password_resets", "locations", "notifications",
-      "notification_preferences");
+      "notification_preferences", "search_documents", "search_embeddings", "search_index_state");
 
   private Workspace a;
   private Workspace b;

@@ -1,0 +1,174 @@
+package com.companybrain.search;
+
+import com.companybrain.access.PermissionService;
+import com.companybrain.access.Principal;
+import com.companybrain.shared.Nullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Finds what the viewers may see. The permission filter is part of every query, so nothing a viewer
+ * can't open is ever ranked, counted or returned. Several viewers (an AI agent and the person it
+ * acts for) see only what every one of them may see.
+ */
+@Service
+public class Search {
+  private static final Logger log = LoggerFactory.getLogger(Search.class);
+  static final Set<String> TYPES = Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION);
+  static final int MAX_LIMIT = 50;
+  /** Cosine distance beyond which a vector match is too weak to show (similarity under 0.3). */
+  static final double MAX_DISTANCE = 0.7;
+
+  public record Result(
+      UUID id,
+      @Schema(allowableValues = {"person", "team", "department", "location"}) String type,
+      String title,
+      @Nullable String subtitle,
+      String link) {}
+
+  public record Results(String query, List<Result> results, boolean semantic) {}
+
+  private final JdbcClient jdbc;
+  private final PermissionService permissions;
+  private final ObjectProvider<TextEmbedder> embedder;
+  private final TransactionTemplate readOnly;
+
+  Search(JdbcClient jdbc, PermissionService permissions, ObjectProvider<TextEmbedder> embedder,
+      PlatformTransactionManager tx) {
+    this.jdbc = jdbc;
+    this.permissions = permissions;
+    this.embedder = embedder;
+    this.readOnly = new TransactionTemplate(tx);
+    this.readOnly.setReadOnly(true);
+  }
+
+  public Results search(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit) {
+    if (viewers.isEmpty()) throw new IllegalArgumentException("Search needs at least one viewer");
+    String text = query == null ? "" : query.strip();
+    String tsquery = QueryText.tsquery(text);
+    if (tsquery.isEmpty()) return new Results(text, List.of(), false);
+    int max = Math.max(1, Math.min(limit, MAX_LIMIT));
+    // No types asked for means every type, including ones added later; unknown types are ignored.
+    Set<String> wanted = types == null || types.isEmpty() ? null
+        : types.stream().filter(TYPES::contains).collect(Collectors.toSet());
+    if (wanted != null && wanted.isEmpty()) return new Results(text, List.of(), false);
+    String byType = wanted == null ? "" : " and d.source_type in (:types)";
+
+    // Embed the question before opening a transaction: it may call an outside model.
+    TextEmbedder model = embedder.getIfAvailable();
+    float[] vector = null;
+    if (model != null) {
+      try {
+        vector = model.embed(List.of(text)).getFirst();
+      } catch (RuntimeException e) {
+        log.warn("Query embedding failed, using full-text only: {}", e.getMessage());
+      }
+    }
+    float[] queryVector = vector;
+
+    return readOnly.execute(status -> {
+      var params = new HashMap<String, Object>();
+      params.put("q", tsquery);
+      params.put("raw", String.join(" ", QueryText.words(text)));
+      params.put("prefix", String.join(" ", QueryText.words(text)) + "%");
+      if (wanted != null) params.put("types", wanted);
+      String visible = visibility(viewers, params);
+      List<UUID> fullText = jdbc.sql("""
+              select d.id from search_documents d, to_tsquery('simple', :q) q
+              where d.document @@ q%s and %s
+              order by ts_rank_cd(d.document, q)
+                       + case when lower(d.title) = :raw then 1 when lower(d.title) like :prefix then 0.5 else 0 end desc,
+                       lower(d.title)
+              limit 50""".formatted(byType, visible))
+          .params(params).query(UUID.class).list();
+
+      List<UUID> ids = fullText;
+      boolean semantic = false;
+      if (queryVector != null) {
+        params.put("model", model.model());
+        params.put("vector", vectorLiteral(queryVector));
+        params.put("maxDistance", MAX_DISTANCE);
+        List<UUID> nearest = jdbc.sql("""
+                select d.id from search_embeddings e join search_documents d on d.id = e.document_id
+                where e.model = :model and e.content_hash = d.content_hash%s and %s
+                  and (e.embedding <=> cast(:vector as vector)) < :maxDistance
+                order by e.embedding <=> cast(:vector as vector)
+                limit 50""".formatted(byType, visible))
+            .params(params).query(UUID.class).list();
+        ids = RankFusion.fuse(MAX_LIMIT, fullText, nearest);
+        semantic = true;
+      }
+      ids = ids.subList(0, Math.min(max, ids.size()));
+      return new Results(text, load(ids), semantic);
+    });
+  }
+
+  /**
+   * SQL that is true when every viewer may see document d: through a permission each one holds
+   * across the workspace, or through a resource grant each one has (directly or via a team).
+   */
+  private String visibility(List<Principal> viewers, Map<String, Object> params) {
+    Set<String> shared = null;
+    var grants = new ArrayList<String>();
+    for (int i = 0; i < viewers.size(); i++) {
+      Principal viewer = viewers.get(i);
+      Set<String> held = new HashSet<>(permissions.tenantPermissions(viewer));
+      if (shared == null) shared = held;
+      else shared.retainAll(held);
+      String p = "v" + i;
+      params.put(p, viewer.id());
+      String subject = viewer.type() == Principal.Type.AGENT
+          ? "g.subject_type = 'agent' and g.subject_id = :" + p
+          : "(g.subject_type = 'membership' and g.subject_id = :" + p + ")"
+            + " or (g.subject_type = 'team' and g.subject_id in"
+            + " (select tm.team_id from team_members tm where tm.membership_id = :" + p + "))";
+      grants.add("exists (select 1 from resource_grants g where g.resource_type = d.source_type"
+          + " and g.resource_id = d.source_id and (" + subject + "))");
+    }
+    String byPermission = "false";
+    if (shared != null && !shared.isEmpty()) {
+      params.put("perms", shared);
+      byPermission = "(d.access = 'permission' and d.required_permission in (:perms))";
+    }
+    return "(" + byPermission + " or (d.access = 'grants' and " + String.join(" and ", grants) + "))";
+  }
+
+  private List<Result> load(List<UUID> ids) {
+    if (ids.isEmpty()) return List.of();
+    Map<UUID, Result> byId = jdbc.sql("""
+            select id, source_id, source_type, title, subtitle, link from search_documents where id in (:ids)""")
+        .param("ids", ids)
+        .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), new Result(rs.getObject(2, UUID.class),
+            rs.getString(3), rs.getString(4), blankToNull(rs.getString(5)), rs.getString(6))))
+        .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+  }
+
+  static String vectorLiteral(float[] v) {
+    var sb = new StringBuilder("[");
+    for (int i = 0; i < v.length; i++) {
+      if (i > 0) sb.append(',');
+      sb.append(v[i]);
+    }
+    return sb.append(']').toString();
+  }
+
+  private static String blankToNull(String s) {
+    return s == null || s.isBlank() ? null : s;
+  }
+}
