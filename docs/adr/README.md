@@ -15,3 +15,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0009](0009-realtime-collaborative-editing.md) | Wiki pages are edited together in real time (CRDT) | Accepted |
 | [0010](0010-ai-model-gateway.md) | Claude first, behind a gateway that takes any API model | Accepted |
 | [0011](0011-search-index.md) | One permission-aware search index in Postgres | Accepted |
+| [0012](0012-wiki-live-editing.md) | Live wiki editing: the API numbers edits, the gateway relays them | Accepted |

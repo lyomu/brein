@@ -13,11 +13,21 @@
   "dependencies": {
     "@company-brain/api-client": "workspace:*",
     "@company-brain/design-system": "workspace:*",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-collaboration": "3.35.2",
+    "@tiptap/extension-collaboration-caret": "3.35.2",
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/y-tiptap": "3.3.2",
     "next": "^16.5.3",
     "phoenix": "^1.8.19",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
