@@ -61,10 +61,10 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p1-01 | Product requirements with acceptance criteria for foundation modules | Not started | §20.2 |
-| [ ] | p1-02 | Canonical domain model and entity relationship diagram | Not started | §9, §20.3 |
+| [~] | p1-01 | Product requirements with acceptance criteria for foundation modules | In review: written, docs/spec/01-foundation-requirements.md | §20.2 |
+| [~] | p1-02 | Canonical domain model and entity relationship diagram | In review: written, docs/spec/02-domain-model.md | §9, §20.3 |
 | [x] | p1-03 | Permission model: hybrid roles + item grants, incl. guests and agents (ADR 0008) | Done | §10.2, §20.4 |
-| [ ] | p1-04 | Core user journeys: executive, manager, employee, administrator | Not started | §20.5 |
+| [~] | p1-04 | Core user journeys: executive, manager, employee, administrator | In review: written, docs/spec/03-user-journeys.md | §20.5 |
 
 ### Foundation slice
 
