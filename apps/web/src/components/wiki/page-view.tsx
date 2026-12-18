@@ -278,7 +278,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
                 editorRef.current?.commands.focus('start');
               }
             }}
-            className="w-full bg-transparent text-sm font-bold text-foreground outline-none placeholder:text-muted-foreground"
+            className="w-full bg-transparent text-page-title font-bold text-foreground outline-none placeholder:text-muted-foreground/50"
           />
           <p className="text-xs text-muted-foreground">
             {page.updatedBy ? `Edited by ${page.updatedBy}` : `Created by ${page.createdBy}`} ·{' '}

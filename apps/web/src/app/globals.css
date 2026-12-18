@@ -2,8 +2,17 @@
 @import '@company-brain/design-system/styles.css';
 
 /* ---- Wiki editor content ---------------------------------------------------------------------
- * Text is capped at 12px across the product, so headings stand apart by weight, case and space,
- * not size. */
+ * Text is capped at 12px across the product. The wiki's page title and in-page headings are the
+ * one exception (ADR 0013); body text stays 12px (11px with "Small text"). */
+.wiki-page[data-font='serif'] {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.wiki-page[data-font='mono'] {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+.wiki-page[data-small='true'] .wiki-content {
+  @apply text-xs;
+}
 .wiki-content {
   @apply text-sm text-foreground outline-none;
   line-height: 20px;
@@ -12,23 +21,25 @@
   margin-top: 8px;
 }
 .wiki-content h1 {
-  @apply text-sm font-bold text-foreground;
-  @apply border-b border-border;
+  @apply text-h1 font-bold text-foreground;
   margin-top: 28px;
-  padding-bottom: 4px;
 }
 .wiki-content h2 {
-  @apply text-sm font-semibold text-foreground;
+  @apply text-h2 font-bold text-foreground;
   margin-top: 22px;
 }
 .wiki-content h3 {
-  @apply text-xs font-semibold tracking-wide text-muted-foreground uppercase;
+  @apply text-h3 font-semibold text-foreground;
   margin-top: 18px;
+}
+.wiki-content h4 {
+  @apply text-h4 font-semibold text-foreground;
+  margin-top: 14px;
 }
 .wiki-content > :first-child {
   margin-top: 0;
 }
-.wiki-content ul {
+.wiki-content ul:not([data-type='taskList']) {
   @apply list-disc pl-5;
 }
 .wiki-content ol {
@@ -38,7 +49,7 @@
   margin: 0;
 }
 .wiki-content blockquote {
-  @apply border-l-2 border-border pl-3 text-body;
+  @apply border-l-2 border-foreground pl-3 text-body;
 }
 .wiki-content code {
   @apply rounded bg-secondary px-1 py-0.5 font-mono text-xs;
@@ -58,6 +69,141 @@
 .wiki-content p.is-editor-empty:first-child::before {
   @apply pointer-events-none float-left h-0 text-muted-foreground;
   content: attr(data-placeholder);
+}
+
+/* To-do lists */
+.wiki-content ul[data-type='taskList'] {
+  @apply list-none pl-0;
+}
+.wiki-content ul[data-type='taskList'] li {
+  @apply flex items-start gap-2;
+}
+.wiki-content ul[data-type='taskList'] li > label {
+  @apply mt-0.5 flex shrink-0 select-none;
+}
+.wiki-content ul[data-type='taskList'] li > label input {
+  @apply size-3.5 cursor-pointer accent-[var(--primary)];
+}
+.wiki-content ul[data-type='taskList'] li > div {
+  @apply min-w-0 flex-1;
+}
+.wiki-content ul[data-type='taskList'] li[data-checked='true'] > div {
+  @apply text-muted-foreground line-through;
+}
+
+/* Toggles (and toggle headings): a button to open and close, then the summary and its content. */
+.wiki-content [data-type='details'] {
+  @apply flex gap-1;
+}
+.wiki-content [data-type='details'] > button {
+  @apply mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-secondary;
+}
+.wiki-content [data-type='details'] > button::before {
+  content: '';
+  border: solid transparent;
+  border-width: 4px 0 4px 6px;
+  border-left-color: currentColor;
+  transition: transform 120ms;
+}
+.wiki-content [data-type='details'].is-open > button::before {
+  transform: rotate(90deg);
+}
+.wiki-content [data-type='details'] > div {
+  @apply min-w-0 flex-1;
+}
+.wiki-content [data-type='detailsContent'] {
+  @apply pl-1;
+}
+.wiki-content [data-type='detailsContent'] > * + * {
+  margin-top: 8px;
+}
+.wiki-content [data-type='detailsContent']:not(:has(*)) {
+  display: none;
+}
+.wiki-content [data-type='detailsSummary'][data-level='1'] {
+  @apply text-h1 font-bold;
+}
+.wiki-content [data-type='detailsSummary'][data-level='2'] {
+  @apply text-h2 font-bold;
+}
+.wiki-content [data-type='detailsSummary'][data-level='3'] {
+  @apply text-h3 font-semibold;
+}
+.wiki-content [data-type='detailsSummary'][data-level='4'] {
+  @apply text-h4 font-semibold;
+}
+
+/* Callouts */
+.wiki-content [data-type='callout'] {
+  @apply flex gap-2 rounded-lg border border-border bg-secondary px-3 py-2.5;
+}
+.wiki-content [data-type='callout'] > .callout-icon {
+  @apply shrink-0 select-none;
+}
+.wiki-content [data-type='callout'] > .callout-body {
+  @apply min-w-0 flex-1;
+}
+.wiki-content [data-type='callout'] > .callout-body > * + * {
+  margin-top: 6px;
+}
+
+/* Columns */
+.wiki-content [data-type='columns'] {
+  @apply grid gap-4;
+  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+}
+.wiki-content [data-type='column'] {
+  @apply min-w-0 rounded-md border border-dashed border-border p-2;
+}
+.wiki-content [data-type='column'] > * + * {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .wiki-content [data-type='columns'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Equations (KaTeX renders its own sizes; keep the box calm) */
+.wiki-content .tiptap-mathematics-render {
+  @apply rounded px-0.5;
+}
+.wiki-content .tiptap-mathematics-render--editable {
+  @apply cursor-pointer hover:bg-secondary;
+}
+.wiki-content .katex {
+  font-size: 1em;
+}
+
+/* Code colours (highlight.js classes from lowlight), from the wiki palette so both themes work. */
+.wiki-content .hljs-keyword,
+.wiki-content .hljs-selector-tag,
+.wiki-content .hljs-literal {
+  color: var(--wiki-purple);
+}
+.wiki-content .hljs-string,
+.wiki-content .hljs-regexp,
+.wiki-content .hljs-addition {
+  color: var(--wiki-green);
+}
+.wiki-content .hljs-number,
+.wiki-content .hljs-built_in,
+.wiki-content .hljs-type {
+  color: var(--wiki-orange);
+}
+.wiki-content .hljs-title,
+.wiki-content .hljs-function,
+.wiki-content .hljs-attr,
+.wiki-content .hljs-attribute {
+  color: var(--wiki-blue);
+}
+.wiki-content .hljs-comment,
+.wiki-content .hljs-quote {
+  color: var(--wiki-grey);
+  font-style: italic;
+}
+.wiki-content .hljs-deletion {
+  color: var(--wiki-red);
 }
 
 /* Other people's cursors and selections (TipTap collaboration caret). */
