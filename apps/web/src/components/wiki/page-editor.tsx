@@ -32,6 +32,7 @@ export function PageEditor({
   canComment,
   actions,
   onAi,
+  onSuggest,
   onReady,
 }: {
   live: LivePage;
@@ -39,6 +40,7 @@ export function PageEditor({
   canComment: boolean;
   actions: Omit<EditorActions, 'editMath'>;
   onAi?: (task: WikiAiTask) => void;
+  onSuggest?: (original: string) => void;
   onReady?: (editor: Editor) => void;
 }) {
   const router = useRouter();
@@ -129,6 +131,7 @@ export function PageEditor({
           canEdit={live.canEdit}
           canComment={canComment}
           onAi={onAi}
+          onSuggest={canComment ? onSuggest : undefined}
           actions={{ ...actions, editMath }}
         />
       )}

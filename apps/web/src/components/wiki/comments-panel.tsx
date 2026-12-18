@@ -20,6 +20,10 @@ import { timeAgo } from '@/components/notifications/notification-bell';
 import { client, errorMessage, unwrap, type WikiComment } from '@/lib/api';
 import { PREVIEW } from '@/lib/host';
 import { useMe } from '@/lib/session';
+import type { Reaction, Suggestion } from '@/lib/wiki/social';
+
+import { ReactionBar } from './reactions';
+import { SuggestionList } from './suggestions';
 
 /** Comment threads on a page. Select text first to comment on it. */
 export function CommentsPanel({
@@ -30,6 +34,12 @@ export function CommentsPanel({
   isOwner,
   version,
   quote,
+  reactions = [],
+  onReactionsChanged = () => {},
+  suggestions = [],
+  canDecide = false,
+  onAcceptSuggestion = () => false,
+  onSuggestionsChanged = () => {},
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,6 +50,13 @@ export function CommentsPanel({
   version: number;
   /** The text selected in the page right now. */
   quote: () => string;
+  reactions?: Reaction[];
+  onReactionsChanged?: () => void;
+  suggestions?: Suggestion[];
+  /** Editors of an unlocked page may accept or reject suggestions. */
+  canDecide?: boolean;
+  onAcceptSuggestion?: (s: Suggestion) => boolean;
+  onSuggestionsChanged?: () => void;
 }) {
   const me = useMe();
   const [comments, setComments] = useState<WikiComment[] | null>(null);
@@ -125,6 +142,7 @@ export function CommentsPanel({
           )}
         </div>
       ))}
+      <ReactionBar pageId={pageId} commentId={t.id} reactions={reactions} canReact={canComment} onChanged={onReactionsChanged} />
       {t.resolvedAt && <p className="text-xs text-muted-foreground">Resolved by {t.resolvedBy}</p>}
       {canComment && (
         <div className="flex items-center gap-2">
@@ -183,7 +201,14 @@ export function CommentsPanel({
               </Button>
             </form>
           )}
-          {comments && threads.length === 0 && (
+          <SuggestionList
+            suggestions={suggestions}
+            canDecide={canDecide}
+            meId={me.user.membershipId}
+            onAccept={onAcceptSuggestion}
+            onChanged={onSuggestionsChanged}
+          />
+          {comments && threads.length === 0 && suggestions.every((s) => s.status !== 'open') && (
             <EmptyState icon="chat_bubble" title="No comments yet" description="Questions and suggestions about this page go here." />
           )}
           <ul aria-label="Open comments" className="space-y-2">

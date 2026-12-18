@@ -14,6 +14,7 @@ import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
+import { applySuggestion, listReactions, listSuggestions, type Reaction, type Suggestion } from '@/lib/wiki/social';
 import { atLeast, livePageApi, pageTitle } from '@/lib/wiki/api';
 import { useAppearance } from '@/lib/wiki/appearance';
 import { exportPage, pageMarkdown } from '@/lib/wiki/export';
@@ -25,6 +26,8 @@ import { CommentsPanel } from './comments-panel';
 import { HistorySheet } from './history-sheet';
 import { PageEditor } from './page-editor';
 import { AiCard } from './ai-card';
+import { ReactionBar } from './reactions';
+import { SuggestCard } from './suggestions';
 import { PageMenu } from './page-menu';
 import { PagePicker, type PickedPage } from './page-picker';
 import { ShareDialog } from './share-dialog';
@@ -131,6 +134,8 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
       void reloadTree();
     }
     if (type === 'wiki.comments_changed') setCommentsVersion((v) => v + 1);
+    if (type === 'wiki.reactions_changed') setSocialVersion((v) => v + 1);
+    if (type === 'wiki.suggestions_changed') setSocialVersion((v) => v + 1);
   };
   useEffect(() => {
     if (!live) return;
@@ -249,6 +254,22 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
   );
 
   const [aiTask, setAiTask] = useState<WikiAiTask | null>(null);
+  const [suggesting, setSuggesting] = useState<string | null>(null);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [socialVersion, setSocialVersion] = useState(0);
+  const loadSocial = useCallback(async () => {
+    try {
+      const [r, s] = await Promise.all([listReactions(page.id), listSuggestions(page.id)]);
+      setReactions(r);
+      setSuggestions(s);
+    } catch {
+      /* reactions and suggestions are extras; the page works without them */
+    }
+  }, [page.id]);
+  useEffect(() => {
+    void loadSocial();
+  }, [loadSocial, socialVersion]);
   // Page-wide skills read the page on the server; edits to the page go through the editor.
   const pageAi = (skill: WikiAiSkill) => {
     const e = editorRef.current;
@@ -427,6 +448,8 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           )}
         </header>
 
+        <ReactionBar pageId={page.id} reactions={reactions} canReact={canComment && !page.archived} onChanged={() => void loadSocial()} />
+
         {live && (
           <PageEditor
             live={live}
@@ -434,6 +457,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             canComment={canComment && !page.archived}
             actions={editorActions}
             onAi={setAiTask}
+            onSuggest={setSuggesting}
             onReady={(e) => (editorRef.current = e)}
           />
         )}
@@ -463,7 +487,14 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
         isOwner={page.access === 'owner'}
         version={commentsVersion}
         quote={quote}
+        reactions={reactions}
+        onReactionsChanged={() => void loadSocial()}
+        suggestions={suggestions}
+        canDecide={canEdit}
+        onAcceptSuggestion={(s) => (editorRef.current ? applySuggestion(editorRef.current, s.original, s.proposed) : false)}
+        onSuggestionsChanged={() => void loadSocial()}
       />
+      {suggesting && <SuggestCard pageId={page.id} original={suggesting} onDone={() => void loadSocial()} onClose={() => setSuggesting(null)} />}
       <HistorySheet
         open={panel === 'history'}
         onClose={() => setPanel(null)}

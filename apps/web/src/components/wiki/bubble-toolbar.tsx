@@ -37,6 +37,7 @@ export function BubbleToolbar({
   canEdit,
   canComment,
   onAi,
+  onSuggest,
   updateDelay = 100,
 }: {
   editor: Editor;
@@ -45,6 +46,8 @@ export function BubbleToolbar({
   canComment: boolean;
   /** Runs an AI skill on the selection; when absent the toolbar has no AI button. */
   onAi?: (task: WikiAiTask) => void;
+  /** Opens the suggest-an-edit card for the selected text; people who can comment may use it. */
+  onSuggest?: (original: string) => void;
   /** How long a selection must settle before the toolbar shows (tests use 0). */
   updateDelay?: number;
 }) {
@@ -84,6 +87,23 @@ export function BubbleToolbar({
     setPanel(null);
     onAi?.({ skill, scope: 'selection', text, range: { from, to } });
   }
+
+  function startSuggest() {
+    const { from, to } = editor.state.selection;
+    const text = editor.state.doc.textBetween(from, to, '\n').trim();
+    if (text) onSuggest?.(text);
+  }
+
+  const suggestButton = onSuggest && (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={startSuggest}
+      className="flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-body hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <Icon name="edit_note" size={18} /> Suggest edit
+    </button>
+  );
 
   function inlineEquation() {
     const { from, to } = editor.state.selection;
@@ -188,6 +208,7 @@ export function BubbleToolbar({
         ) : !canEdit ? (
           <>
             {commentButton}
+            {suggestButton}
             {onAi && (
               <button
                 type="button"
@@ -257,6 +278,7 @@ export function BubbleToolbar({
               <>
                 <Divider />
                 {commentButton}
+                {suggestButton}
               </>
             )}
           </>
