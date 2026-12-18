@@ -244,6 +244,85 @@
         "required" : [ "available", "subdomain" ],
         "type" : "object"
       },
+      "CalendarEvent" : {
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "attendeeCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "calendarId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "calendarKind" : {
+            "enum" : [ "personal", "team", "department", "organisation" ],
+            "type" : "string"
+          },
+          "calendarName" : {
+            "type" : "string"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "myResponse" : {
+            "enum" : [ "pending", "accepted", "tentative", "declined" ],
+            "type" : [ "string", "null" ]
+          },
+          "organizerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "organizerName" : {
+            "type" : "string"
+          },
+          "recurring" : {
+            "type" : "boolean"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allDay", "attendeeCount", "calendarId", "calendarKind", "calendarName", "canEdit", "endsAt", "eventId", "location", "organizerId", "organizerName", "recurring", "startsAt", "title" ],
+        "type" : "object"
+      },
+      "CalendarInfo" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "personal", "team", "department", "organisation" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "canEdit", "id", "kind", "name" ],
+        "type" : "object"
+      },
       "ChangePasswordRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -277,6 +356,27 @@
           }
         },
         "required" : [ "code" ],
+        "type" : "object"
+      },
+      "CreateCalendar" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "team", "department" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "kind" ],
         "type" : "object"
       },
       "CreateDepartment" : {
@@ -621,6 +721,126 @@
           }
         },
         "required" : [ "action", "actorType", "details", "id", "occurredAt" ],
+        "type" : "object"
+      },
+      "EventAttendee" : {
+        "properties" : {
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "response" : {
+            "enum" : [ "pending", "accepted", "tentative", "declined" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId", "name", "response" ],
+        "type" : "object"
+      },
+      "EventDetail" : {
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "attendees" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EventAttendee"
+            },
+            "type" : "array"
+          },
+          "calendarId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "calendarKind" : {
+            "enum" : [ "personal", "team", "department", "organisation" ],
+            "type" : "string"
+          },
+          "calendarName" : {
+            "type" : "string"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "myResponse" : {
+            "enum" : [ "pending", "accepted", "tentative", "declined" ],
+            "type" : [ "string", "null" ]
+          },
+          "organizerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "organizerName" : {
+            "type" : "string"
+          },
+          "recurrence" : {
+            "$ref" : "#/components/schemas/RecurrenceRule"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allDay", "attendees", "calendarId", "calendarKind", "calendarName", "canEdit", "description", "endsAt", "id", "location", "organizerId", "organizerName", "recurrence", "startsAt", "title" ],
+        "type" : "object"
+      },
+      "EventInput" : {
+        "properties" : {
+          "allDay" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "attendeeIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "calendarId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "location" : {
+            "type" : [ "string", "null" ]
+          },
+          "recurrence" : {
+            "$ref" : "#/components/schemas/RecurrenceRule"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "ForgotPasswordRequest" : {
@@ -1070,6 +1290,24 @@
         "required" : [ "recoveryCodes" ],
         "type" : "object"
       },
+      "RecurrenceRule" : {
+        "properties" : {
+          "freq" : {
+            "enum" : [ "none", "daily", "weekly", "monthly", "yearly" ],
+            "type" : "string"
+          },
+          "interval" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "until" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "freq", "interval" ],
+        "type" : "object"
+      },
       "Redirect" : {
         "properties" : {
           "url" : {
@@ -1102,6 +1340,17 @@
           }
         },
         "required" : [ "password", "token" ],
+        "type" : "object"
+      },
+      "Respond" : {
+        "properties" : {
+          "response" : {
+            "enum" : [ "accepted", "tentative", "declined" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "response" ],
         "type" : "object"
       },
       "SaveWorkflow" : {
@@ -1218,6 +1467,16 @@
           }
         },
         "required" : [ "email", "name", "organisationName", "password", "subdomain" ],
+        "type" : "object"
+      },
+      "Skip" : {
+        "properties" : {
+          "occursAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "occursAt" ],
         "type" : "object"
       },
       "StatusInput" : {
@@ -3042,6 +3301,264 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/calendar/calendars" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalendarInfo"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCalendar"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarInfo"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/events" : {
+      "get" : {
+        "operationId" : "between",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalendarEvent"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "post" : {
+        "operationId" : "createEvent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/events/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "get" : {
+        "operationId" : "event",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "patch" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/events/{id}/response" : {
+      "put" : {
+        "operationId" : "respond",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Respond"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/events/{id}/skip" : {
+      "post" : {
+        "operationId" : "skip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Skip"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
       }
     },
     "/api/v1/departments" : {

@@ -340,6 +340,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["between"];
+        put?: never;
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["event"];
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["respond"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departments": {
         parameters: {
             query?: never;
@@ -1689,6 +1769,39 @@ export interface components {
             reason?: string | null;
             subdomain: string;
         };
+        CalendarEvent: {
+            allDay: boolean;
+            /** Format: int32 */
+            attendeeCount: number;
+            /** Format: uuid */
+            calendarId: string;
+            /** @enum {string} */
+            calendarKind: "personal" | "team" | "department" | "organisation";
+            calendarName: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            eventId: string;
+            location: string;
+            /** @enum {string|null} */
+            myResponse?: "pending" | "accepted" | "tentative" | "declined" | null;
+            /** Format: uuid */
+            organizerId: string;
+            organizerName: string;
+            recurring: boolean;
+            /** Format: date-time */
+            startsAt: string;
+            title: string;
+        };
+        CalendarInfo: {
+            canEdit: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "personal" | "team" | "department" | "organisation";
+            name: string;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -1699,6 +1812,15 @@ export interface components {
         };
         CodeRequest: {
             code: string;
+        };
+        CreateCalendar: {
+            /** Format: uuid */
+            departmentId?: string | null;
+            /** @enum {string} */
+            kind: "team" | "department";
+            name?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
         };
         CreateDepartment: {
             name: string;
@@ -1816,6 +1938,52 @@ export interface components {
             occurredAt: string;
             targetId?: string | null;
             targetType?: string | null;
+        };
+        EventAttendee: {
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+            /** @enum {string} */
+            response: "pending" | "accepted" | "tentative" | "declined";
+        };
+        EventDetail: {
+            allDay: boolean;
+            attendees: components["schemas"]["EventAttendee"][];
+            /** Format: uuid */
+            calendarId: string;
+            /** @enum {string} */
+            calendarKind: "personal" | "team" | "department" | "organisation";
+            calendarName: string;
+            canEdit: boolean;
+            description: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            id: string;
+            location: string;
+            /** @enum {string|null} */
+            myResponse?: "pending" | "accepted" | "tentative" | "declined" | null;
+            /** Format: uuid */
+            organizerId: string;
+            organizerName: string;
+            recurrence: components["schemas"]["RecurrenceRule"];
+            /** Format: date-time */
+            startsAt: string;
+            title: string;
+        };
+        EventInput: {
+            allDay?: boolean | null;
+            attendeeIds?: string[] | null;
+            /** Format: uuid */
+            calendarId?: string | null;
+            description?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            location?: string | null;
+            recurrence?: components["schemas"]["RecurrenceRule"];
+            /** Format: date-time */
+            startsAt?: string | null;
+            title?: string | null;
         };
         ForgotPasswordRequest: {
             email: string;
@@ -1980,6 +2148,14 @@ export interface components {
         RecoveryCodeList: {
             recoveryCodes: string[];
         };
+        RecurrenceRule: {
+            /** @enum {string} */
+            freq: "none" | "daily" | "weekly" | "monthly" | "yearly";
+            /** Format: int32 */
+            interval: number;
+            /** Format: date */
+            until?: string | null;
+        };
         Redirect: {
             url: string;
         };
@@ -1989,6 +2165,10 @@ export interface components {
         ResetPasswordRequest: {
             password: string;
             token: string;
+        };
+        Respond: {
+            /** @enum {string} */
+            response: "accepted" | "tentative" | "declined";
         };
         SaveWorkflow: {
             moves?: components["schemas"]["StatusMove"][] | null;
@@ -2023,6 +2203,10 @@ export interface components {
             organisationName: string;
             password: string;
             subdomain: string;
+        };
+        Skip: {
+            /** Format: date-time */
+            occursAt: string;
         };
         StatusInput: {
             key?: string | null;
@@ -3038,6 +3222,215 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Redirect"];
                 };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarInfo"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCalendar"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarInfo"];
+                };
+            };
+        };
+    };
+    between: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarEvent"][];
+                };
+            };
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"];
+                };
+            };
+        };
+    };
+    event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"];
+                };
+            };
+        };
+    };
+    respond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Respond"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"];
+                };
+            };
+        };
+    };
+    skip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Skip"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

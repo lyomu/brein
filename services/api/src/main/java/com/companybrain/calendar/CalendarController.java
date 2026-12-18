@@ -1,0 +1,93 @@
+package com.companybrain.calendar;
+
+import com.companybrain.shared.Nullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/calendar")
+class CalendarController {
+  private final Calendars calendars;
+  private final Events events;
+
+  CalendarController(Calendars calendars, Events events) {
+    this.calendars = calendars;
+    this.events = events;
+  }
+
+  record CreateCalendar(
+      @NotNull @Schema(allowableValues = {"team", "department"}) String kind,
+      @Nullable UUID teamId,
+      @Nullable UUID departmentId,
+      @Nullable String name) {}
+
+  record Respond(@NotBlank @Schema(allowableValues = {"accepted", "tentative", "declined"}) String response) {}
+
+  record Skip(@NotNull Instant occursAt) {}
+
+  @GetMapping("/calendars")
+  List<Calendars.CalendarInfo> list() {
+    return calendars.list();
+  }
+
+  @PostMapping("/calendars")
+  @ResponseStatus(HttpStatus.CREATED)
+  Calendars.CalendarInfo create(@Valid @RequestBody CreateCalendar req) {
+    return calendars.create(req.kind(), req.teamId(), req.departmentId(), req.name());
+  }
+
+  @GetMapping("/events")
+  List<Events.CalendarEvent> between(@RequestParam Instant from, @RequestParam Instant to) {
+    return events.between(from, to);
+  }
+
+  @PostMapping("/events")
+  @ResponseStatus(HttpStatus.CREATED)
+  Events.EventDetail createEvent(@RequestBody Events.EventInput req) {
+    return events.create(req);
+  }
+
+  @GetMapping("/events/{id}")
+  Events.EventDetail event(@PathVariable UUID id) {
+    return events.get(id);
+  }
+
+  @PatchMapping("/events/{id}")
+  Events.EventDetail update(@PathVariable UUID id, @RequestBody Events.EventInput req) {
+    return events.update(id, req);
+  }
+
+  @DeleteMapping("/events/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void delete(@PathVariable UUID id) {
+    events.delete(id);
+  }
+
+  @PostMapping("/events/{id}/skip")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void skip(@PathVariable UUID id, @Valid @RequestBody Skip req) {
+    events.skip(id, req.occursAt());
+  }
+
+  @PutMapping("/events/{id}/response")
+  Events.EventDetail respond(@PathVariable UUID id, @Valid @RequestBody Respond req) {
+    return events.respond(id, req.response());
+  }
+}
