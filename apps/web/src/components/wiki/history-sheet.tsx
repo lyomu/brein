@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import {
   Button,
   EmptyState,
@@ -18,6 +17,7 @@ import {
 
 import { client, errorMessage, unwrap, type WikiVersion, type WikiVersionSummary } from '@/lib/api';
 import { PREVIEW } from '@/lib/host';
+import { wikiExtensions } from '@/lib/wiki/extensions';
 
 /**
  * Earlier versions of the page, saved automatically as people edit (at most every ten minutes)
@@ -140,7 +140,7 @@ function VersionPreview({ content }: { content: JSONContent }) {
     {
       immediatelyRender: false,
       editable: false,
-      extensions: [StarterKit],
+      extensions: wikiExtensions({ editable: false }),
       content,
       editorProps: { attributes: { class: 'wiki-content', 'aria-label': 'Version content' } },
     },

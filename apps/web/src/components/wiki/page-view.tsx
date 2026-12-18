@@ -4,18 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Editor } from '@tiptap/react';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  EmptyState,
-  Icon,
-  avatarColourIndex,
-  cn,
-  toast,
-} from '@company-brain/design-system';
+import { Button, EmptyState, Icon, avatarColourIndex, cn, toast } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { client, errorMessage, unwrap, type WikiPage } from '@/lib/api';
@@ -25,11 +14,16 @@ import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { atLeast, livePageApi, pageTitle } from '@/lib/wiki/api';
+import { useAppearance } from '@/lib/wiki/appearance';
+import { exportPage, pageMarkdown } from '@/lib/wiki/export';
+import { importAsPage } from '@/lib/wiki/import';
 import { LivePage, type SaveStatus, type Viewer } from '@/lib/wiki/live-page';
 
+import { AnalyticsSheet } from './analytics-sheet';
 import { CommentsPanel } from './comments-panel';
 import { HistorySheet } from './history-sheet';
 import { PageEditor } from './page-editor';
+import { PageMenu } from './page-menu';
 import { PagePicker, type PickedPage } from './page-picker';
 import { ShareDialog } from './share-dialog';
 import { useCreatePage } from './wiki-home';
@@ -76,15 +70,28 @@ export function PageView({ pageId }: { pageId: string }) {
     );
   }
   if (!page) return <p className="p-8 text-sm text-muted-foreground">Opening page…</p>;
-  // A fresh live session per page and access level, so nothing leaks between them.
-  return <OpenPage key={`${page.id}:${page.access}:${page.archived}`} page={page} reload={load} />;
+  // A fresh live session per page, access level and lock state, so nothing leaks between them.
+  return <OpenPage key={`${page.id}:${page.access}:${page.archived}:${page.locked}`} page={page} reload={load} />;
+}
+
+/** "Edited just now", "Edited 5 min ago", "Edited today at 11:53", or the date. */
+export function editedLabel(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000);
+  if (minutes < 1) return 'Edited just now';
+  if (minutes < 60) return `Edited ${minutes} min ago`;
+  const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  if (at.toDateString() === now.toDateString()) return `Edited today at ${time}`;
+  return `Edited ${at.toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
 }
 
 function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void> }) {
   const me = useMe();
   const router = useRouter();
   const socket = useRealtimeSocket();
-  const canEdit = atLeast(page.access, 'editor') && !page.archived;
+  const isMember = me.user.kind !== 'guest';
+  const editable = atLeast(page.access, 'editor') && !page.archived;
+  const canEdit = editable && !page.locked;
   const canComment = atLeast(page.access, 'commenter');
   const color = `var(--avatar-${avatarColourIndex(me.user.name)})`;
   // The live session lives exactly as long as this effect (React may mount twice in development).
@@ -103,12 +110,15 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [viewers, setViewers] = useState<Viewer[]>([]);
   const [title, setTitle] = useState(page.title);
-  const [panel, setPanel] = useState<'comments' | 'history' | null>(null);
+  const [panel, setPanel] = useState<'comments' | 'history' | 'analytics' | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [commentsVersion, setCommentsVersion] = useState(0);
+  const [appearance, setAppearance] = useAppearance();
   const editorRef = useRef<Editor | null>(null);
   const [picker, setPicker] = useState<{ resolve: (page: PickedPage | null) => void } | null>(null);
   const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
+  const favourites = useData('wiki-favourites', () => unwrap(client.GET('/api/v1/wiki/favourites')), []);
   const { create } = useCreatePage();
 
   const reloadTree = tree.reload;
@@ -131,6 +141,11 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     if (socket && live) live.connect(socket, { name: me.user.name, color });
   }, [socket, live, me.user.name, color]);
 
+  // Count this visit once per time the page is opened.
+  useEffect(() => {
+    if (!PREVIEW) void client.POST('/api/v1/wiki/pages/{id}/view', { params: { path: { id: page.id } } });
+  }, [page.id]);
+
   // Someone else renamed the page: follow, unless you're typing in the title.
   const titleFocused = useRef(false);
   useEffect(() => {
@@ -150,6 +165,66 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     }, 500);
     return () => clearTimeout(t);
   }, [title, page.title, page.id, canEdit, reloadTree]);
+
+  const others = viewers.filter((v) => v.membershipId !== me.user.membershipId);
+
+  /** Runs an API call for a page action, showing why it failed. */
+  const attempt = useCallback(async (fn: () => Promise<unknown>, done?: () => void) => {
+    try {
+      await fn();
+      done?.();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }, []);
+
+  const path = { params: { path: { id: page.id } } };
+  const remove = () =>
+    attempt(
+      () => unwrap(client.DELETE('/api/v1/wiki/pages/{id}', path)),
+      () => {
+        toast.success('Moved to the trash.', { description: 'You can restore it from the wiki home.' });
+        router.push(page.parentId ? `/knowledge/wiki/${page.parentId}` : '/knowledge/wiki');
+      },
+    );
+  const restore = () => attempt(() => unwrap(client.POST('/api/v1/wiki/pages/{id}/restore', path)), () => void reload());
+  const setLocked = (locked: boolean) =>
+    attempt(
+      () => unwrap(locked ? client.PUT('/api/v1/wiki/pages/{id}/lock', path) : client.DELETE('/api/v1/wiki/pages/{id}/lock', path)),
+      () => {
+        toast.success(locked ? 'Page locked.' : 'Page unlocked.');
+        void reload();
+      },
+    );
+  const toggleFavourite = () =>
+    attempt(
+      () => unwrap(page.favourite ? client.DELETE('/api/v1/wiki/pages/{id}/favourite', path) : client.PUT('/api/v1/wiki/pages/{id}/favourite', path)),
+      () => {
+        void reload();
+        void favourites.reload();
+      },
+    );
+  const copy = (text: string, done: string) =>
+    attempt(
+      () => navigator.clipboard.writeText(text),
+      () => toast.success(done),
+    );
+
+  // Everything inside this page, so "Move to" can't put a page inside itself.
+  const descendants = useMemo(() => {
+    const ids = new Set([page.id]);
+    const all = tree.data ?? [];
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const p of all) {
+        if (p.parentId && ids.has(p.parentId) && !ids.has(p.id)) {
+          ids.add(p.id);
+          grew = true;
+        }
+      }
+    }
+    return ids;
+  }, [tree.data, page.id]);
 
   // What the "/" menu and selection toolbar can ask of the page around the editor.
   const editorActions = useMemo(
@@ -171,27 +246,6 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     [page.id, reloadTree],
   );
 
-  const others = viewers.filter((v) => v.membershipId !== me.user.membershipId);
-
-  async function remove() {
-    try {
-      await unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: page.id } } }));
-      toast.success('Moved to the trash.', { description: 'You can restore it from the wiki home.' });
-      router.push(page.parentId ? `/knowledge/wiki/${page.parentId}` : '/knowledge/wiki');
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }
-
-  async function restore() {
-    try {
-      await unwrap(client.POST('/api/v1/wiki/pages/{id}/restore', { params: { path: { id: page.id } } }));
-      await reload();
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }
-
   const quote = () => {
     const e = editorRef.current;
     if (!e) return '';
@@ -199,20 +253,30 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     return e.state.doc.textBetween(from, to, ' ').trim().slice(0, 500);
   };
 
+  const pageUrl = `${typeof window === 'undefined' ? '' : window.location.origin}/knowledge/wiki/${page.id}`;
+
   return (
     <div className="flex min-h-full">
-      <aside aria-label="Wiki pages" className="hidden w-60 shrink-0 border-r border-border p-2 xl:block">
-        <Link href="/knowledge/wiki" className="mb-1 flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+      <aside aria-label="Wiki pages" className="hidden w-60 shrink-0 space-y-3 border-r border-border p-2 xl:block">
+        <Link href="/knowledge/wiki" className="flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
           <Icon name="menu_book" size={16} /> Wiki
         </Link>
+        {favourites.data && favourites.data.length > 0 && (
+          <WikiTree pages={favourites.data.map((f) => ({ ...f, parentId: null }))} currentId={page.id} label="Favourites" />
+        )}
         {tree.data && (
-          <WikiTree pages={tree.data} currentId={page.id} onAddChild={me.user.kind === 'guest' ? undefined : (id) => void create(id)} />
+          <WikiTree pages={tree.data} currentId={page.id} onAddChild={isMember ? (id) => void create(id) : undefined} />
         )}
       </aside>
 
-      <article className="mx-auto w-full max-w-3xl min-w-0 flex-1 space-y-4 p-4 md:p-8">
+      <article
+        className={cn('wiki-page mx-auto w-full min-w-0 flex-1 space-y-4 p-4 md:p-8', appearance.wide ? 'max-w-none' : 'max-w-3xl')}
+        data-font={appearance.font}
+        data-small={appearance.small}
+        data-wide={appearance.wide}
+      >
         <header className="space-y-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
               <ol className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                 <li>
@@ -230,6 +294,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
                 ))}
               </ol>
             </nav>
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{editedLabel(page.updatedAt)}</span>
             <SaveState status={status} canEdit={canEdit} />
             {others.length > 0 && (
               <div className="flex -space-x-1.5" aria-label={`Also here: ${others.map((v) => v.name).join(', ')}`} role="img">
@@ -241,6 +306,18 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
               <Icon name={page.workspaceAccess === 'none' ? 'lock' : 'group'} size={16} /> Share
             </Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={() => void copy(pageUrl, 'Link copied.')}>
+              <Icon name="link" size={18} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={page.favourite ? 'Remove from favourites' : 'Add to favourites'}
+              aria-pressed={page.favourite}
+              onClick={() => void toggleFavourite()}
+            >
+              <Icon name="star" size={18} filled={page.favourite} className={page.favourite ? 'text-warning' : undefined} />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -250,28 +327,47 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             >
               <Icon name="chat_bubble" size={18} />
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="More page actions">
-                  <Icon name="more_horiz" size={18} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setPanel('history')}>
-                  <Icon name="history" size={16} /> Version history
-                </DropdownMenuItem>
-                {canEdit && (
-                  <DropdownMenuItem onSelect={() => void create(page.id)}>
-                    <Icon name="note_add" size={16} /> Add a page inside
-                  </DropdownMenuItem>
-                )}
-                {canEdit && (
-                  <DropdownMenuItem onSelect={() => void remove()} className="text-destructive">
-                    <Icon name="delete" size={16} /> Move to trash
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <PageMenu
+              page={page}
+              appearance={appearance}
+              flags={{ canEdit, canLock: editable, canDuplicate: isMember }}
+              handlers={{
+                copyLink: () => void copy(pageUrl, 'Link copied.'),
+                copyContents: () => {
+                  const e = editorRef.current;
+                  if (e) void copy(pageMarkdown(e, title), 'Page contents copied as Markdown.');
+                },
+                duplicate: () =>
+                  void attempt(
+                    () => unwrap(client.POST('/api/v1/wiki/pages/{id}/duplicate', path)).then((c) => router.push(`/knowledge/wiki/${c.id}`)),
+                    () => toast.success('Page duplicated.'),
+                  ),
+                move: () => setMoving(true),
+                history: () => setPanel('history'),
+                analytics: () => setPanel('analytics'),
+                notify: (mode) =>
+                  void attempt(
+                    () => unwrap(client.PUT('/api/v1/wiki/pages/{id}/notifications', { ...path, body: { mode } })),
+                    () => void reload(),
+                  ),
+                lock: (locked) => void setLocked(locked),
+                trash: () => void remove(),
+                exportAs: (format) => {
+                  const e = editorRef.current;
+                  if (e) exportPage(e, title, format);
+                },
+                importFile: (file) =>
+                  void attempt(
+                    async () => {
+                      const made = await importAsPage(file, page.id);
+                      toast.success(`Imported “${pageTitle(made.title)}” inside this page.`);
+                      void reloadTree();
+                      router.push(`/knowledge/wiki/${made.id}`);
+                    },
+                  ),
+                appearance: setAppearance,
+              }}
+            />
           </div>
 
           {page.archived && (
@@ -284,12 +380,22 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
               )}
             </div>
           )}
+          {page.locked && !page.archived && (
+            <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground">
+              <Icon name="lock" size={16} /> This page is locked{page.lockedBy ? ` by ${page.lockedBy}` : ''}, so nobody can change it.
+              {editable && (
+                <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void setLocked(false)}>
+                  Unlock
+                </Button>
+              )}
+            </div>
+          )}
 
           <input
             aria-label="Page title"
             value={title}
             readOnly={!canEdit}
-            placeholder="Untitled"
+            placeholder="New page"
             maxLength={300}
             onFocus={() => (titleFocused.current = true)}
             onBlur={() => (titleFocused.current = false)}
@@ -302,11 +408,9 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             }}
             className="w-full bg-transparent text-page-title font-bold text-foreground outline-none placeholder:text-muted-foreground/50"
           />
-          <p className="text-xs text-muted-foreground">
-            {page.updatedBy ? `Edited by ${page.updatedBy}` : `Created by ${page.createdBy}`} ·{' '}
-            {new Date(page.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-            {!canEdit && !page.archived && ` · You can ${canComment ? 'comment' : 'view'}`}
-          </p>
+          {!canEdit && !page.archived && !page.locked && (
+            <p className="text-xs text-muted-foreground">You can {canComment ? 'comment' : 'view'} this page.</p>
+          )}
         </header>
 
         {live && (
@@ -360,6 +464,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           setPanel(null);
         }}
       />
+      <AnalyticsSheet open={panel === 'analytics'} onClose={() => setPanel(null)} pageId={page.id} />
       <PagePicker
         open={picker !== null}
         title="Link to a page"
@@ -371,6 +476,23 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           }
         }}
         onPick={(p) => picker?.resolve(p)}
+      />
+      <PagePicker
+        open={moving}
+        title="Move to"
+        allowTopLevel={isMember}
+        exclude={descendants}
+        onOpenChange={setMoving}
+        onPick={(target) =>
+          void attempt(
+            () => unwrap(client.POST('/api/v1/wiki/pages/{id}/move', { ...path, body: { parentId: target?.id ?? null } })),
+            () => {
+              toast.success(target ? `Moved inside “${pageTitle(target.title)}”.` : 'Moved to the top level.');
+              void reload();
+              void reloadTree();
+            },
+          )
+        }
       />
       <ShareDialog open={sharing} onOpenChange={setSharing} pageId={page.id} onSaved={() => void reload()} />
     </div>
