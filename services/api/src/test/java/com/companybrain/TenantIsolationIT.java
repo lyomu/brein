@@ -23,7 +23,7 @@ class TenantIsolationIT extends IntegrationTest {
       "invitations", "audit_log", "outbox_events", "support_grants", "password_resets", "locations", "notifications",
       "notification_preferences", "search_documents", "search_embeddings", "search_index_state",
       "wiki_pages", "wiki_page_updates", "wiki_page_versions", "wiki_comments", "wiki_favourites",
-      "wiki_subscriptions", "wiki_page_views");
+      "wiki_subscriptions", "wiki_page_views", "ai_policy", "ai_usage");
 
   private Workspace a;
   private Workspace b;
