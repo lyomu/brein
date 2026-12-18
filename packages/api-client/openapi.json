@@ -34,6 +34,16 @@
         "required" : [ "body" ],
         "type" : "object"
       },
+      "AddDependency" : {
+        "properties" : {
+          "blockedByTaskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "blockedByTaskId" ],
+        "type" : "object"
+      },
       "AddTeamMember" : {
         "properties" : {
           "membershipId" : {
@@ -288,6 +298,26 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "CreateMilestone" : {
+        "properties" : {
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "CreateProject" : {
         "properties" : {
           "departmentId" : {
@@ -454,6 +484,36 @@
         "required" : [ "headerName", "parameterName", "token" ],
         "type" : "object"
       },
+      "DepLink" : {
+        "properties" : {
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "projectName" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
+            "type" : [ "string", "null" ]
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "taskId", "visible" ],
+        "type" : "object"
+      },
       "Department" : {
         "properties" : {
           "id" : {
@@ -477,6 +537,24 @@
           }
         },
         "required" : [ "id", "members", "name", "organisationId" ],
+        "type" : "object"
+      },
+      "Dependencies" : {
+        "properties" : {
+          "blockedBy" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DepLink"
+            },
+            "type" : "array"
+          },
+          "blocks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DepLink"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "blockedBy", "blocks" ],
         "type" : "object"
       },
       "Entry" : {
@@ -713,6 +791,49 @@
           }
         },
         "required" : [ "otpauthUri", "secret" ],
+        "type" : "object"
+      },
+      "Milestone" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "doneCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reachedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "open", "reached" ],
+            "type" : "string"
+          },
+          "taskCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "doneCount", "id", "name", "overdue", "projectId", "status", "taskCount" ],
         "type" : "object"
       },
       "MoveTask" : {
@@ -1137,6 +1258,32 @@
         "required" : [ "token" ],
         "type" : "object"
       },
+      "UpdateMilestone" : {
+        "properties" : {
+          "clearDueDate" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "open", "reached" ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "UpdateProject" : {
         "properties" : {
           "clearDepartment" : {
@@ -1193,6 +1340,9 @@
           "clearDueDate" : {
             "type" : [ "boolean", "null" ]
           },
+          "clearMilestone" : {
+            "type" : [ "boolean", "null" ]
+          },
           "description" : {
             "maxLength" : 20000,
             "minLength" : 0,
@@ -1207,6 +1357,10 @@
               "type" : "string"
             },
             "type" : [ "array", "null" ]
+          },
+          "milestoneId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
           },
           "priority" : {
             "format" : "int32",
@@ -2035,6 +2189,10 @@
             "enum" : [ "membership", "agent" ],
             "type" : [ "string", "null" ]
           },
+          "blockedByCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "completedAt" : {
             "format" : "date-time",
             "type" : [ "string", "null" ]
@@ -2069,6 +2227,13 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "milestoneId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "milestoneName" : {
+            "type" : [ "string", "null" ]
           },
           "number" : {
             "format" : "int32",
@@ -2116,7 +2281,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "createdAt", "createdBy", "createdByName", "description", "id", "key", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
+        "required" : [ "access", "blockedByCount", "createdAt", "createdBy", "createdByName", "description", "id", "key", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
         "type" : "object"
       },
       "WorkTaskEvent" : {
@@ -4656,6 +4821,61 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/work/milestones/{id}" : {
+      "delete" : {
+        "operationId" : "deleteMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateMilestone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Milestone"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/my-tasks" : {
       "get" : {
         "operationId" : "myTasks",
@@ -4827,6 +5047,71 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/milestones" : {
+      "get" : {
+        "operationId" : "milestones",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Milestone"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "createMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMilestone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Milestone"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "work-controller" ]
@@ -5157,6 +5442,89 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/dependencies" : {
+      "get" : {
+        "operationId" : "dependencies",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dependencies"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "addDependency",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddDependency"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/dependencies/{blockerId}" : {
+      "delete" : {
+        "operationId" : "removeDependency",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "blockerId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "work-controller" ]

@@ -1268,6 +1268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/milestones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteMilestone"];
+        options?: never;
+        head?: never;
+        patch: operations["updateMilestone"];
+        trace?: never;
+    };
     "/api/v1/work/my-tasks": {
         parameters: {
             query?: never;
@@ -1326,6 +1342,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["milestones"];
+        put?: never;
+        post: operations["createMilestone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1412,6 +1444,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/tasks/{id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dependencies"];
+        put?: never;
+        post: operations["addDependency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/dependencies/{blockerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeDependency"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/tasks/{id}/events": {
         parameters: {
             query?: never;
@@ -1457,6 +1521,10 @@ export interface components {
         };
         AddComment: {
             body: string;
+        };
+        AddDependency: {
+            /** Format: uuid */
+            blockedByTaskId: string;
         };
         AddTeamMember: {
             /** Format: uuid */
@@ -1541,6 +1609,12 @@ export interface components {
             name: string;
             timezone?: string | null;
         };
+        CreateMilestone: {
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            name: string;
+        };
         CreateProject: {
             /** Format: uuid */
             departmentId?: string | null;
@@ -1596,6 +1670,18 @@ export interface components {
             parameterName: string;
             token: string;
         };
+        DepLink: {
+            key?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            projectName?: string | null;
+            /** @enum {string|null} */
+            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            /** Format: uuid */
+            taskId: string;
+            title?: string | null;
+            visible: boolean;
+        };
         Department: {
             /** Format: uuid */
             id: string;
@@ -1606,6 +1692,10 @@ export interface components {
             organisationId: string;
             /** Format: uuid */
             parentId?: string | null;
+        };
+        Dependencies: {
+            blockedBy: components["schemas"]["DepLink"][];
+            blocks: components["schemas"]["DepLink"][];
         };
         Entry: {
             action: string;
@@ -1690,6 +1780,25 @@ export interface components {
         MfaSetup: {
             otpauthUri: string;
             secret: string;
+        };
+        Milestone: {
+            description: string;
+            /** Format: int32 */
+            doneCount: number;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            overdue: boolean;
+            /** Format: uuid */
+            projectId: string;
+            /** Format: date-time */
+            reachedAt?: string | null;
+            /** @enum {string} */
+            status: "open" | "reached";
+            /** Format: int32 */
+            taskCount: number;
         };
         MoveTask: {
             /** Format: double */
@@ -1837,6 +1946,15 @@ export interface components {
         TokenRequest: {
             token: string;
         };
+        UpdateMilestone: {
+            clearDueDate?: boolean | null;
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            name?: string | null;
+            /** @enum {string|null} */
+            status?: "open" | "reached" | null;
+        };
         UpdateProject: {
             clearDepartment?: boolean | null;
             /** Format: uuid */
@@ -1858,10 +1976,13 @@ export interface components {
             assigneeId?: string | null;
             clearAssignee?: boolean | null;
             clearDueDate?: boolean | null;
+            clearMilestone?: boolean | null;
             description?: string | null;
             /** Format: date */
             dueDate?: string | null;
             labels?: string[] | null;
+            /** Format: uuid */
+            milestoneId?: string | null;
             /** Format: int32 */
             priority?: number | null;
             /** @enum {string|null} */
@@ -2179,6 +2300,8 @@ export interface components {
             assigneeName?: string | null;
             /** @enum {string|null} */
             assigneeType?: "membership" | "agent" | null;
+            /** Format: int32 */
+            blockedByCount: number;
             /** Format: date-time */
             completedAt?: string | null;
             /** Format: date-time */
@@ -2193,6 +2316,9 @@ export interface components {
             id: string;
             key: string;
             labels: string[];
+            /** Format: uuid */
+            milestoneId?: string | null;
+            milestoneName?: string | null;
             /** Format: int32 */
             number: number;
             /** Format: uuid */
@@ -4427,6 +4553,52 @@ export interface operations {
             };
         };
     };
+    deleteMilestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMilestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMilestone"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Milestone"];
+                };
+            };
+        };
+    };
     myTasks: {
         parameters: {
             query?: {
@@ -4562,6 +4734,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    milestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Milestone"][];
+                };
+            };
+        };
+    };
+    createMilestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMilestone"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Milestone"];
+                };
             };
         };
     };
@@ -4801,6 +5021,73 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["WorkComment"];
                 };
+            };
+        };
+    };
+    dependencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dependencies"];
+                };
+            };
+        };
+    };
+    addDependency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDependency"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeDependency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                blockerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

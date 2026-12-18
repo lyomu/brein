@@ -110,11 +110,11 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p2-01 | Projects and portfolios: templates, owners, milestones, risks, status reports | Slice 1 in review: projects with owner, description, tags, sharing and archive; automated tests pass, not tried by eye. Portfolios, templates, milestones, risks, reports remain | §4.2 |
+| [ ] | p2-01 | Projects and portfolios: templates, owners, milestones, risks, status reports | Slices 1 and 2 in review: projects with owner, description, tags, sharing, archive and milestones; automated tests pass, not tried by eye. Portfolios, templates, risks, reports remain | §4.2 |
 | [ ] | p2-02 | Tasks and subtasks: assignment to people or agents, recurring, checklists, custom fields, bulk actions | Slice 1 in review: tasks, nested subtasks, people assignment, comments, history, my tasks; automated tests pass, not tried by eye. Agents, recurring, checklists, custom fields, bulk remain | §4.2 |
 | [ ] | p2-03 | Configurable statuses and workflows per department | Not started | §4.2 |
-| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slice 1 in review: list and board with a status menu; automated tests pass, not tried by eye. Calendar, timeline, table, gallery, embedding remain | §4.2 |
-| [ ] | p2-05 | Dependencies, blockers and critical path | Not started | §4.2 |
+| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slices 1 and 2 in review: list, board and table; automated tests pass, not tried by eye. Calendar, timeline, table, gallery, embedding remain | §4.2 |
+| [ ] | p2-05 | Dependencies, blockers and critical path | Dependencies and blockers built (across projects, loops refused, warn not forbid, unblocked notification); in review, not tried by eye. Critical path remains | §4.2 |
 | [ ] | p2-06 | Engineering: epics, backlogs, sprints, bugs, releases; GitHub and GitLab links | Not started | §4.2 |
 | [ ] | p2-07 | Project documents linked to the wiki | Not started | §4.2 |
 
