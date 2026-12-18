@@ -89,6 +89,27 @@ cb:
       model: ${SELF_HOSTED_EMBEDDINGS_MODEL:BAAI/bge-m3}
       query-prefix: ${SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX:}
       document-prefix: ${SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX:}
+  ai:
+    # AI gateway (ADR 0010, 0015). Every AI call goes through it; features ask for a capability.
+    max-tokens: ${AI_MAX_TOKENS:16000}
+    anthropic:
+      base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+      # Empty turns Claude off. Never commit a key. Read Anthropic's data terms first (d-06).
+      api-key: ${ANTHROPIC_API_KEY:}
+      # Models whose safety refusals Anthropic retries on a fallback model in the same call.
+      refusal-fallback-models: ${ANTHROPIC_REFUSAL_FALLBACK_MODELS:claude-sonnet-5-5,claude-opus-5-5,claude-fable-5-2}
+    # Per capability, provider:model entries tried in order. Confirm current model ids on the provider's site.
+    routes:
+      default: ${AI_ROUTE_DEFAULT:anthropic:claude-sonnet-5-5}
+      chat: ${AI_ROUTE_CHAT:anthropic:claude-sonnet-5-5}
+      summarise: ${AI_ROUTE_SUMMARISE:anthropic:claude-haiku-5-5}
+      write: ${AI_ROUTE_WRITE:anthropic:claude-sonnet-5-5}
+    # US dollars per million tokens (Anthropic list prices, November 2026). Confirm before relying on cost figures.
+    prices:
+      "[claude-fable-5-2]": { input: 8.00, output: 40.00 }
+      "[claude-opus-5-5]": { input: 4.00, output: 20.00 }
+      "[claude-sonnet-5-5]": { input: 2.00, output: 10.00 }
+      "[claude-haiku-5-5]": { input: 0.10, output: 0.50 }
   platform:
     # Creates the first platform admin on startup if none exists. They enrol MFA at first sign-in.
     bootstrap-email: ${PLATFORM_ADMIN_EMAIL:}

@@ -88,6 +88,12 @@ services:
       SELF_HOSTED_EMBEDDINGS_KEY: ${SELF_HOSTED_EMBEDDINGS_KEY:-}
       SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX: ${SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX:-}
       SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX: ${SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX:-}
+      # AI gateway (ADR 0010, 0015): empty key turns AI features off. Routes are provider:model lists.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_ROUTE_DEFAULT: ${AI_ROUTE_DEFAULT:-anthropic:claude-sonnet-5-5}
+      AI_ROUTE_CHAT: ${AI_ROUTE_CHAT:-anthropic:claude-sonnet-5-5}
+      AI_ROUTE_SUMMARISE: ${AI_ROUTE_SUMMARISE:-anthropic:claude-haiku-5-5}
+      AI_ROUTE_WRITE: ${AI_ROUTE_WRITE:-anthropic:claude-sonnet-5-5}
     # Not published: only the web app talks to the API, and it sets X-Forwarded-Host.
     expose: ["8080"]
 
