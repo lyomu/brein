@@ -52,6 +52,30 @@ public class ChatTokens {
     }
   }
 
+  public static final String PAGE_AUDIENCE = "cb-page";
+
+  /** A token to join one wiki page's live channel; issue only after checking the person may open it. */
+  public String issuePage(SessionUser user, UUID pageId, boolean canEdit) {
+    Instant now = Instant.now();
+    var claims = new JWTClaimsSet.Builder()
+        .subject(user.membershipId().toString())
+        .audience(PAGE_AUDIENCE)
+        .claim("tenant", user.tenantId().toString())
+        .claim("page", pageId.toString())
+        .claim("edit", canEdit)
+        .issueTime(Date.from(now))
+        .expirationTime(Date.from(now.plusSeconds(ttlSeconds)))
+        .jwtID(UUID.randomUUID().toString())
+        .build();
+    try {
+      var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+      jwt.sign(new MACSigner(secret));
+      return jwt.serialize();
+    } catch (JOSEException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   public int ttlSeconds() {
     return ttlSeconds;
   }

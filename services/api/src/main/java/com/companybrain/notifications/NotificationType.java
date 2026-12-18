@@ -13,6 +13,9 @@ public enum NotificationType {
   REPORTING_CHANGED("reporting.changed", "Reporting lines",
       "When you get a new manager, or someone starts reporting to you.", true, false),
   MEMBER_JOINED("member.joined", "New members", "When someone accepts an invitation. Only for people who manage members.",
+      true, false),
+  WIKI_SHARED("wiki.shared", "Pages shared with you", "When someone gives you access to a wiki page.", true, true),
+  WIKI_COMMENT("wiki.comment", "Comments on pages", "When someone comments on a page you own or a thread you're in.",
       true, false);
 
   public final String key;

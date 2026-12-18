@@ -23,12 +23,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class SearchIndex {
   /** Bump when what a document holds changes; every workspace is then rebuilt on start-up. */
-  static final int VERSION = 1;
+  static final int VERSION = 2;
 
   static final String PERSON = "person";
   static final String TEAM = "team";
   static final String DEPARTMENT = "department";
   static final String LOCATION = "location";
+  static final String PAGE = "page";
 
   private final JdbcClient jdbc;
   private final TransactionTemplate eachTenant;
@@ -40,6 +41,12 @@ public class SearchIndex {
   }
 
   record Doc(String type, UUID sourceId, String title, String subtitle, String body, String link) {}
+
+  /** Who may find a document: holders of a workspace permission, and anyone with a grant on it. */
+  record Visibility(String access, String requiredPermission) {
+    static final Visibility DIRECTORY = new Visibility("permission", Permissions.MEMBERS_VIEW);
+    static final Visibility GRANTS_ONLY = new Visibility("grants", null);
+  }
 
   @Transactional(propagation = Propagation.MANDATORY)
   public void refreshPerson(UUID membershipId) {
@@ -64,7 +71,7 @@ public class SearchIndex {
           return new Doc(PERSON, membershipId, name, subtitle, body, "/people/directory?q=" + encode(name));
         })
         .optional();
-    save(PERSON, membershipId, doc.orElse(null));
+    save(PERSON, membershipId, doc.orElse(null), Visibility.DIRECTORY);
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -74,7 +81,7 @@ public class SearchIndex {
         .param(teamId)
         .query((rs, n) -> new Doc(TEAM, teamId, rs.getString(1), rs.getString(2), "", "/people/teams#team-" + teamId))
         .optional();
-    save(TEAM, teamId, doc.orElse(null));
+    save(TEAM, teamId, doc.orElse(null), Visibility.DIRECTORY);
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -88,7 +95,7 @@ public class SearchIndex {
             rs.getString(2) == null ? "Department" : "Part of " + rs.getString(2), join("\n", rs.getString(3)),
             "/people/teams#department-" + departmentId))
         .optional();
-    save(DEPARTMENT, departmentId, doc.orElse(null));
+    save(DEPARTMENT, departmentId, doc.orElse(null), Visibility.DIRECTORY);
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
@@ -99,7 +106,34 @@ public class SearchIndex {
         .query((rs, n) -> new Doc(LOCATION, locationId, rs.getString(1), rs.getString(2), "",
             "/people/directory?q=" + encode(rs.getString(1))))
         .optional();
-    save(LOCATION, locationId, doc.orElse(null));
+    save(LOCATION, locationId, doc.orElse(null), Visibility.DIRECTORY);
+  }
+
+  /**
+   * A wiki page: its title and text. Pages open to the workspace are found by every member;
+   * private ones only by people with a grant (directly or through a team).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void refreshPage(UUID pageId) {
+    record Row(Doc doc, boolean open) {}
+    var row = jdbc.sql("""
+            select p.title, p.content_text, p.workspace_access, parent.title
+            from wiki_pages p left join wiki_pages parent on parent.id = p.parent_id
+            where p.id = ? and p.archived_at is null""")
+        .param(pageId)
+        .query((rs, n) -> {
+          String title = rs.getString(1).isBlank() ? "Untitled" : rs.getString(1);
+          String parent = rs.getString(4);
+          String subtitle = parent == null ? "Wiki" : "Wiki · " + (parent.isBlank() ? "Untitled" : parent);
+          return new Row(new Doc(PAGE, pageId, title, subtitle, rs.getString(2), "/knowledge/wiki/" + pageId),
+              !"none".equals(rs.getString(3)));
+        })
+        .optional();
+    if (row.isEmpty()) {
+      save(PAGE, pageId, null, null);
+      return;
+    }
+    save(PAGE, pageId, row.get().doc(), row.get().open() ? Visibility.DIRECTORY : Visibility.GRANTS_ONLY);
   }
 
   /** A person's name lives on their login, shared by every workspace they belong to: refresh each one. */
@@ -118,33 +152,31 @@ public class SearchIndex {
   @Transactional(propagation = Propagation.MANDATORY)
   public void rebuild() {
     jdbc.sql("delete from search_documents where source_type in (:types)")
-        .param("types", List.of(PERSON, TEAM, DEPARTMENT, LOCATION)).update();
+        .param("types", List.of(PERSON, TEAM, DEPARTMENT, LOCATION, PAGE)).update();
     jdbc.sql("select id from memberships").query(UUID.class).list().forEach(this::refreshPerson);
     jdbc.sql("select id from departments").query(UUID.class).list().forEach(this::refreshDepartment);
     jdbc.sql("select id from teams").query(UUID.class).list().forEach(this::refreshTeam);
     jdbc.sql("select id from locations").query(UUID.class).list().forEach(this::refreshLocation);
+    jdbc.sql("select id from wiki_pages where archived_at is null").query(UUID.class).list().forEach(this::refreshPage);
     jdbc.sql("""
             insert into search_index_state (tenant_id, version) values (?, ?)
             on conflict (tenant_id) do update set version = excluded.version, rebuilt_at = now()""")
         .params(TenantContext.require(), VERSION).update();
   }
 
-  private void save(String type, UUID sourceId, Doc doc) {
+  private void save(String type, UUID sourceId, Doc doc, Visibility visibility) {
     if (doc == null) {
       jdbc.sql("delete from search_documents where source_type = ? and source_id = ?").params(type, sourceId).update();
       return;
     }
-    // Directory items are visible to anyone who may view members; guests can't.
     jdbc.sql("""
             insert into search_documents
               (id, tenant_id, source_type, source_id, title, subtitle, body, link, access, required_permission)
-            values (:id, :tenant, :type, :source, :title, :subtitle, :body, :link, 'permission', :permission)
+            values (:id, :tenant, :type, :source, :title, :subtitle, :body, :link, :access, :permission)
             on conflict (tenant_id, source_type, source_id) do update set
               title = excluded.title, subtitle = excluded.subtitle, body = excluded.body, link = excluded.link,
               access = excluded.access, required_permission = excluded.required_permission, updated_at = now()""")
-        .params(Map.of("id", UUID.randomUUID(), "tenant", TenantContext.require(), "type", type,
-            "source", sourceId, "title", doc.title(), "subtitle", doc.subtitle() == null ? "" : doc.subtitle(),
-            "body", doc.body() == null ? "" : doc.body(), "link", doc.link(), "permission", Permissions.MEMBERS_VIEW))
+        .params(params(doc, type, sourceId, visibility))
         .update();
   }
 
@@ -156,5 +188,20 @@ public class SearchIndex {
 
   private static String encode(String value) {
     return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
+  }
+
+  private static Map<String, Object> params(Doc doc, String type, UUID sourceId, Visibility visibility) {
+    var p = new java.util.HashMap<String, Object>();
+    p.put("id", UUID.randomUUID());
+    p.put("tenant", TenantContext.require());
+    p.put("type", type);
+    p.put("source", sourceId);
+    p.put("title", doc.title());
+    p.put("subtitle", doc.subtitle() == null ? "" : doc.subtitle());
+    p.put("body", doc.body() == null ? "" : doc.body());
+    p.put("link", doc.link());
+    p.put("access", visibility.access());
+    p.put("permission", visibility.requiredPermission());
+    return p;
   }
 }

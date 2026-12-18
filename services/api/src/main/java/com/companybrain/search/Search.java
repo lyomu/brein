@@ -29,14 +29,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class Search {
   private static final Logger log = LoggerFactory.getLogger(Search.class);
-  static final Set<String> TYPES = Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION);
+  static final Set<String> TYPES =
+      Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION, SearchIndex.PAGE);
   static final int MAX_LIMIT = 50;
   /** Cosine distance beyond which a vector match is too weak to show (similarity under 0.3). */
   static final double MAX_DISTANCE = 0.7;
 
   public record SearchResult(
       UUID id,
-      @Schema(allowableValues = {"person", "team", "department", "location"}) String type,
+      @Schema(allowableValues = {"person", "team", "department", "location", "page"}) String type,
       String title,
       @Nullable String subtitle,
       String link) {}
@@ -119,8 +120,9 @@ public class Search {
   }
 
   /**
-   * SQL that is true when every viewer may see document d: through a permission each one holds
-   * across the workspace, or through a resource grant each one has (directly or via a team).
+   * SQL that is true when every viewer may see document d: through a workspace permission they all
+   * hold (for documents open to it), or through a resource grant each one has (directly or via a
+   * team).
    */
   private String visibility(List<Principal> viewers, Map<String, Object> params) {
     Set<String> shared = null;
@@ -145,7 +147,8 @@ public class Search {
       params.put("perms", shared);
       byPermission = "(d.access = 'permission' and d.required_permission in (:perms))";
     }
-    return "(" + byPermission + " or (d.access = 'grants' and " + String.join(" and ", grants) + "))";
+    // A grant opens a document whatever its access mode (a guest given one workspace page).
+    return "(" + byPermission + " or (" + String.join(" and ", grants) + "))";
   }
 
   private List<SearchResult> load(List<UUID> ids) {
