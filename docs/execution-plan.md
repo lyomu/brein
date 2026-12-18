@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 35 of 108 items done. 16 decisions open, 7 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 38 of 108 items done. 16 decisions open, 7 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -13,7 +13,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | Phase | Goal | Estimate | Progress |
 | --- | --- | --- | --- |
 | 0. Design system | A reusable component library and app shell, so every later screen is assembled, not designed from scratch. | Built; awaiting your review | 12/13 |
-| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation, people, search, wiki, AI gateway, assistant and wiki AI built and tested; only the offline app (p1-27) left | 24/27 |
+| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation, people, search, wiki, AI gateway, assistant and wiki AI built and tested; only the offline app (p1-27) left | 27/28 |
 | 2. Work management | Projects, tasks, calendar and meetings on the shared model: the Jira/Linear/Asana half of the core goal. | 6–8 wks (team estimate) | 0/14 |
 | 3. Collaboration and operations | Native chat on the Elixir service, plus the operational modules that run a company day to day. | 6–10 wks (team estimate) | 0/12 |
 | 4. Intelligence and AI workforce | The brain proper: company memory, a context engine that enforces permissions, and governed agents that act. | 6–10 wks (team estimate) | 0/13 |
@@ -61,10 +61,10 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [~] | p1-01 | Product requirements with acceptance criteria for foundation modules | In review: written, docs/spec/01-foundation-requirements.md | §20.2 |
-| [~] | p1-02 | Canonical domain model and entity relationship diagram | In review: written, docs/spec/02-domain-model.md | §9, §20.3 |
+| [x] | p1-01 | Product requirements with acceptance criteria for foundation modules | Done: accepted by the owner, docs/spec/01-foundation-requirements.md | §20.2 |
+| [x] | p1-02 | Canonical domain model and entity relationship diagram | Done: accepted by the owner, docs/spec/02-domain-model.md | §9, §20.3 |
 | [x] | p1-03 | Permission model: hybrid roles + item grants, incl. guests and agents (ADR 0008) | Done | §10.2, §20.4 |
-| [~] | p1-04 | Core user journeys: executive, manager, employee, administrator | In review: written, docs/spec/03-user-journeys.md | §20.5 |
+| [x] | p1-04 | Core user journeys: executive, manager, employee, administrator | Done: accepted by the owner, docs/spec/03-user-journeys.md | §20.5 |
 
 ### Foundation slice
 
