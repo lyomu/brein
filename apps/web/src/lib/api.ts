@@ -66,5 +66,6 @@ export type WikiVersion = Schema<'WikiVersion'>;
 export type WikiPageSharing = Schema<'WikiPageSharing'>;
 export type WikiGrant = Schema<'WikiGrant'>;
 export type WikiComment = Schema<'WikiComment'>;
+export type WikiAnalytics = Schema<'WikiAnalytics'>;
 export type WikiAccessLevel = WikiPage['access'];
 export type WikiWorkspaceAccess = WikiPage['workspaceAccess'];
