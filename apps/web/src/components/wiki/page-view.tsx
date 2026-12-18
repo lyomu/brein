@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Editor } from '@tiptap/react';
@@ -30,6 +30,7 @@ import { LivePage, type SaveStatus, type Viewer } from '@/lib/wiki/live-page';
 import { CommentsPanel } from './comments-panel';
 import { HistorySheet } from './history-sheet';
 import { PageEditor } from './page-editor';
+import { PagePicker, type PickedPage } from './page-picker';
 import { ShareDialog } from './share-dialog';
 import { useCreatePage } from './wiki-home';
 import { WikiTree } from './wiki-tree';
@@ -106,6 +107,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
   const [sharing, setSharing] = useState(false);
   const [commentsVersion, setCommentsVersion] = useState(0);
   const editorRef = useRef<Editor | null>(null);
+  const [picker, setPicker] = useState<{ resolve: (page: PickedPage | null) => void } | null>(null);
   const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
   const { create } = useCreatePage();
 
@@ -148,6 +150,26 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     }, 500);
     return () => clearTimeout(t);
   }, [title, page.title, page.id, canEdit, reloadTree]);
+
+  // What the "/" menu and selection toolbar can ask of the page around the editor.
+  const editorActions = useMemo(
+    () => ({
+      createSubpage: async (): Promise<PickedPage | null> => {
+        if (PREVIEW) return { id: 'preview-new', title: '' };
+        try {
+          const made = await unwrap(client.POST('/api/v1/wiki/pages', { body: { parentId: page.id, title: '' } }));
+          void reloadTree();
+          return { id: made.id, title: made.title };
+        } catch (e) {
+          toast.error(errorMessage(e));
+          return null;
+        }
+      },
+      pickPage: () => new Promise<PickedPage | null>((resolve) => setPicker({ resolve })),
+      comment: () => setPanel('comments'),
+    }),
+    [page.id, reloadTree],
+  );
 
   const others = viewers.filter((v) => v.membershipId !== me.user.membershipId);
 
@@ -287,7 +309,15 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           </p>
         </header>
 
-        {live && <PageEditor live={live} me={{ name: me.user.name, color }} onReady={(e) => (editorRef.current = e)} />}
+        {live && (
+          <PageEditor
+            live={live}
+            me={{ name: me.user.name, color }}
+            canComment={canComment && !page.archived}
+            actions={editorActions}
+            onReady={(e) => (editorRef.current = e)}
+          />
+        )}
 
         {page.children.length > 0 && (
           <section aria-label="Pages inside" className="space-y-1 border-t border-border pt-4">
@@ -329,6 +359,18 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           toast.success('Version restored.', { description: 'Undo with Ctrl+Z if you change your mind.' });
           setPanel(null);
         }}
+      />
+      <PagePicker
+        open={picker !== null}
+        title="Link to a page"
+        exclude={new Set([page.id])}
+        onOpenChange={(open) => {
+          if (!open) {
+            picker?.resolve(null);
+            setPicker(null);
+          }
+        }}
+        onPick={(p) => picker?.resolve(p)}
       />
       <ShareDialog open={sharing} onOpenChange={setSharing} pageId={page.id} onSaved={() => void reload()} />
     </div>
