@@ -110,10 +110,10 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p2-01 | Projects and portfolios: templates, owners, milestones, risks, status reports | Not started | §4.2 |
-| [ ] | p2-02 | Tasks and subtasks: assignment to people or agents, recurring, checklists, custom fields, bulk actions | Not started | §4.2 |
+| [ ] | p2-01 | Projects and portfolios: templates, owners, milestones, risks, status reports | Slice 1 written (projects, owners, sharing, archive); not yet compiled or run. Portfolios, templates, milestones, risks, reports remain | §4.2 |
+| [ ] | p2-02 | Tasks and subtasks: assignment to people or agents, recurring, checklists, custom fields, bulk actions | Slice 1 written (tasks, subtasks, people assignment, comments, history, my tasks); not yet compiled or run. Agents, recurring, checklists, custom fields, bulk remain | §4.2 |
 | [ ] | p2-03 | Configurable statuses and workflows per department | Not started | §4.2 |
-| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Not started | §4.2 |
+| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slice 1 written (list and board with status menu); not yet compiled or run. Calendar, timeline, table, gallery, embedding remain | §4.2 |
 | [ ] | p2-05 | Dependencies, blockers and critical path | Not started | §4.2 |
 | [ ] | p2-06 | Engineering: epics, backlogs, sprints, bugs, releases; GitHub and GitLab links | Not started | §4.2 |
 | [ ] | p2-07 | Project documents linked to the wiki | Not started | §4.2 |
