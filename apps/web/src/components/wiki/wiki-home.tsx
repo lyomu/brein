@@ -12,6 +12,7 @@ import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { pageTitle } from '@/lib/wiki/api';
 import { IMPORT_ACCEPT, importAsPage } from '@/lib/wiki/import';
+import { useMovePage } from '@/lib/wiki/use-move-page';
 
 import { WikiTree } from './wiki-tree';
 
@@ -41,6 +42,7 @@ export function WikiHome() {
   const trash = useData('wiki-trash', () => unwrap(client.GET('/api/v1/wiki/trash')), []);
   const favourites = useData('wiki-favourites', () => unwrap(client.GET('/api/v1/wiki/favourites')), []);
   const { create, busy } = useCreatePage();
+  const move = useMovePage(pages.reload);
   const [showTrash, setShowTrash] = useState(false);
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -138,7 +140,7 @@ export function WikiHome() {
               </section>
             )}
             <Card className="p-2">
-              <WikiTree pages={pages.data} onAddChild={isGuest ? undefined : (id) => void create(id)} />
+              <WikiTree pages={pages.data} onMove={isGuest ? undefined : (id, plan) => void move(id, plan)} onAddChild={isGuest ? undefined : (id) => void create(id)} />
             </Card>
           </>
         )

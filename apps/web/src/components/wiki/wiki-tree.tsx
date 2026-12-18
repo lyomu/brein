@@ -1,32 +1,53 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Icon, cn } from '@company-brain/design-system';
 
 import type { WikiPageNode } from '@/lib/api';
 import { pageTitle } from '@/lib/wiki/api';
+import { planMove, siblings, type DropZone, type MovePlan } from '@/lib/wiki/tree-move';
 
 /** Pages as a collapsible tree. Pages under the current one open by default. */
 export function WikiTree({
   pages,
   currentId,
   onAddChild,
+  onMove,
   label = 'Pages',
 }: {
   pages: WikiPageNode[];
   currentId?: string;
   onAddChild?: (parentId: string) => void;
+  /** When given, rows can be dragged to reorder them or to drop one inside another. */
+  onMove?: (id: string, plan: MovePlan) => void;
   label?: string;
 }) {
   const children = useMemo(() => {
     const map = new Map<string | null, WikiPageNode[]>();
-    for (const p of pages) {
-      const key = p.parentId ?? null;
-      map.set(key, [...(map.get(key) ?? []), p]);
-    }
+    for (const key of new Set(pages.map((p) => p.parentId ?? null))) map.set(key, siblings(pages, key));
     return map;
   }, [pages]);
+
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [over, setOver] = useState<{ id: string; zone: DropZone } | null>(null);
+
+  function zoneAt(e: React.DragEvent<HTMLElement>): DropZone {
+    const box = e.currentTarget.getBoundingClientRect();
+    const y = (e.clientY - box.top) / (box.height || 1);
+    return y < 0.25 ? 'before' : y > 0.75 ? 'after' : 'inside';
+  }
+
+  function drop(targetId: string, zone: DropZone) {
+    const id = dragId;
+    setDragId(null);
+    setOver(null);
+    if (!id || !onMove) return;
+    const plan = planMove(pages, id, targetId, zone);
+    if (!plan) return;
+    if (plan.parentId) setOpen((prev) => new Set(prev).add(plan.parentId as string));
+    onMove(id, plan);
+  }
 
   // Open the branch that leads to the current page.
   const [open, setOpen] = useState<Set<string>>(() => {
@@ -39,6 +60,15 @@ export function WikiTree({
     }
     return ids;
   });
+
+  // Navigating to a page opens the branch that leads to it, and keeps whatever else was open.
+  useEffect(() => {
+    if (!currentId) return;
+    const byId = new Map(pages.map((p) => [p.id, p]));
+    const ids: string[] = [];
+    for (let at = byId.get(currentId)?.parentId; at; at = byId.get(at)?.parentId) ids.push(at);
+    if (ids.length) setOpen((prev) => (ids.every((i) => prev.has(i)) ? prev : new Set([...prev, ...ids])));
+  }, [currentId, pages]);
 
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -59,9 +89,34 @@ export function WikiTree({
           return (
             <li key={p.id} role="treeitem" aria-expanded={kids ? expanded : undefined} aria-selected={p.id === currentId}>
               <div
+                draggable={!!onMove}
+                onDragStart={(e) => {
+                  setDragId(p.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', p.id);
+                }}
+                onDragEnd={() => {
+                  setDragId(null);
+                  setOver(null);
+                }}
+                onDragOver={(e) => {
+                  if (!dragId || !planMove(pages, dragId, p.id, zoneAt(e))) return;
+                  e.preventDefault();
+                  const zone = zoneAt(e);
+                  if (over?.id !== p.id || over.zone !== zone) setOver({ id: p.id, zone });
+                }}
+                onDragLeave={() => setOver((o) => (o?.id === p.id ? null : o))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  drop(p.id, zoneAt(e));
+                }}
                 className={cn(
-                  'group flex h-8 items-center gap-1 rounded-md pr-1 text-sm hover:bg-secondary',
+                  'group relative flex h-8 items-center gap-1 rounded-md pr-1 text-sm hover:bg-secondary',
                   p.id === currentId && 'bg-secondary font-semibold text-foreground',
+                  dragId === p.id && 'opacity-50',
+                  over?.id === p.id && over.zone === 'inside' && 'bg-primary/10 ring-1 ring-primary',
+                  over?.id === p.id && over.zone === 'before' && 'before:absolute before:inset-x-1 before:-top-px before:h-0.5 before:rounded before:bg-primary',
+                  over?.id === p.id && over.zone === 'after' && 'after:absolute after:inset-x-1 after:-bottom-px after:h-0.5 after:rounded after:bg-primary',
                 )}
                 style={{ paddingLeft: 4 + depth * 14 }}
               >
