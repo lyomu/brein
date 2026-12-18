@@ -72,6 +72,52 @@ function StatusMenu({ task, onPick }: { task: WorkTask; onPick: (s: StatusKey) =
   );
 }
 
+/** A task row, then its subtasks indented beneath it, however deep they go. */
+function TaskTree({
+  task: t,
+  childrenOf,
+  depth,
+  onOpen,
+  onMove,
+}: {
+  task: WorkTask;
+  childrenOf: Map<string, WorkTask[]>;
+  depth: number;
+  onOpen: (id: string) => void;
+  onMove: (task: WorkTask, status: StatusKey) => void;
+}) {
+  const kids = childrenOf.get(t.id) ?? [];
+  const p = priorityOf(t.priority);
+  return (
+    <>
+      <li className="flex h-10 items-center gap-3 border-b border-border px-3 text-sm hover:bg-secondary/60" style={{ paddingLeft: 12 + depth * 28 }}>
+        {depth > 0 && <Icon name="subdirectory_arrow_right" size={16} className="shrink-0 text-faint-foreground" />}
+        <StatusMenu task={t} onPick={(st) => onMove(t, st)} />
+        <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring">
+          <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
+          <span className="w-16 shrink-0 text-xs text-muted-foreground">{t.key}</span>
+          <span className={cn('min-w-0 flex-1 truncate', t.status === 'done' || t.status === 'cancelled' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+            {t.title}
+          </span>
+          {t.subtaskCount > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {t.subtasksDone}/{t.subtaskCount}
+            </span>
+          )}
+          <span title={t.assigneeName ?? 'No assignee'}>
+            <Person name={t.assigneeName} />
+            <span className="sr-only">Assignee: {t.assigneeName ?? 'none'}</span>
+          </span>
+          <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{t.dueDate ?? ''}</span>
+        </button>
+      </li>
+      {kids.map((k) => (
+        <TaskTree key={k.id} task={k} childrenOf={childrenOf} depth={depth + 1} onOpen={onOpen} onMove={onMove} />
+      ))}
+    </>
+  );
+}
+
 function QuickAdd({ status, onAdd }: { status: StatusKey; onAdd: (title: string, status: StatusKey) => Promise<void> }) {
   const [title, setTitle] = useState('');
   return (
@@ -110,6 +156,11 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
   const all = tasks.data ?? [];
   const top = useMemo(() => all.filter((t) => t.parentId === null), [all]);
+  const childrenOf = useMemo(() => {
+    const m = new Map<string, WorkTask[]>();
+    for (const t of all) if (t.parentId) m.set(t.parentId, [...(m.get(t.parentId) ?? []), t].sort((a, b) => a.number - b.number));
+    return m;
+  }, [all]);
   const openId = params.get('task');
   const open = all.find((t) => t.id === openId) ?? null;
   const editable = project.data ? canEdit(project.data.access) && !project.data.archived : false;
@@ -189,28 +240,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                 </div>
                 <ul>
                   {items.map((t) => (
-                    <li key={t.id} className="flex h-10 items-center gap-3 border-b border-border px-3 text-sm hover:bg-secondary/60">
-                      <StatusMenu task={t} onPick={(st) => void move(t, st)} />
-                      <button
-                        type="button"
-                        onClick={() => select(t.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Icon name={priorityOf(t.priority).icon} size={16} label={`Priority: ${priorityOf(t.priority).label}`} className={priorityOf(t.priority).className} />
-                        <span className="w-16 shrink-0 text-xs text-muted-foreground">{t.key}</span>
-                        <span className="min-w-0 flex-1 truncate text-foreground">{t.title}</span>
-                        {t.subtaskCount > 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            {t.subtasksDone}/{t.subtaskCount}
-                          </span>
-                        )}
-                        <span title={t.assigneeName ?? 'No assignee'}>
-                          <Person name={t.assigneeName} />
-                          <span className="sr-only">Assignee: {t.assigneeName ?? 'none'}</span>
-                        </span>
-                        <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{t.dueDate ?? ''}</span>
-                      </button>
-                    </li>
+                    <TaskTree key={t.id} task={t} childrenOf={childrenOf} depth={0} onOpen={select} onMove={(task, st) => void move(task, st)} />
                   ))}
                 </ul>
                 {editable && <QuickAdd status={s.key} onAdd={add} />}
