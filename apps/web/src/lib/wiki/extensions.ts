@@ -122,6 +122,16 @@ const ToggleSummary = DetailsSummary.extend({
   },
 });
 
+/** A toggle. Markdown has no toggle, so it is written as a <details> block that Markdown viewers show. */
+const Toggle = Details.extend({
+  renderMarkdown(node, h) {
+    const [summary, content] = node.content ?? [];
+    const title = h.renderChildren(summary?.content ?? [], '');
+    const body = h.renderChildren(content?.content ?? [], '\n\n');
+    return `<details>\n<summary>${title}</summary>\n\n${body}\n\n</details>`;
+  },
+});
+
 export type MathEditor = (kind: 'inline' | 'block', latex: string, pos: number) => void;
 
 /**
@@ -147,7 +157,7 @@ export function wikiExtensions({
     BackgroundColor,
     TaskList,
     TaskItem.configure({ nested: true }),
-    Details.configure({ persist: false }),
+    Toggle.configure({ persist: false }),
     ToggleSummary,
     DetailsContent,
     Callout,
