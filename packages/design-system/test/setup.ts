@@ -32,6 +32,21 @@ if (typeof window !== 'undefined') {
   Range.prototype.getClientRects ??= () => noRects;
   Element.prototype.getClientRects ??= () => noRects;
 
+  // jsdom's File and Blob can't be read as text or bytes yet; every browser's can.
+  const read = (blob: Blob, how: 'readAsText' | 'readAsArrayBuffer') =>
+    new Promise<never>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as never);
+      reader.onerror = () => reject(reader.error);
+      reader[how](blob);
+    });
+  Blob.prototype.text ??= function text(this: Blob) {
+    return read(this, 'readAsText');
+  };
+  Blob.prototype.arrayBuffer ??= function arrayBuffer(this: Blob) {
+    return read(this, 'readAsArrayBuffer');
+  };
+
   // jsdom has no canvas. axe probes it for icon-font detection; returning null
   // is what a browser without canvas support does, and avoids a noisy warning.
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
