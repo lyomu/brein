@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -1171,6 +1187,15 @@ export interface components {
         AiStatus: {
             available: boolean;
         };
+        AskRequest: {
+            history?: components["schemas"]["AskTurn"][] | null;
+            question: string;
+        };
+        AskTurn: {
+            /** @enum {string} */
+            role: "user" | "assistant";
+            text: string;
+        };
         Availability: {
             available: boolean;
             reason?: string | null;
@@ -1724,6 +1749,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AiStatus"];
                 };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

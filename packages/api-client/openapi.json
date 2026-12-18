@@ -87,6 +87,34 @@
         "required" : [ "available" ],
         "type" : "object"
       },
+      "AskRequest" : {
+        "properties" : {
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AskTurn"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "question" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "question" ],
+        "type" : "object"
+      },
+      "AskTurn" : {
+        "properties" : {
+          "role" : {
+            "enum" : [ "user", "assistant" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "role", "text" ],
+        "type" : "object"
+      },
       "Availability" : {
         "properties" : {
           "available" : {
@@ -1504,6 +1532,27 @@
           }
         },
         "tags" : [ "ai-controller" ]
+      }
+    },
+    "/api/v1/assistant/ask" : {
+      "post" : {
+        "operationId" : "ask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assistant-controller" ]
       }
     },
     "/api/v1/audit" : {
