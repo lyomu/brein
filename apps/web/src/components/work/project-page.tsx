@@ -45,6 +45,7 @@ import {
   type WorkTask,
 } from '@/lib/work';
 import { ProjectDetails } from './project-details';
+import { ProjectDocuments } from './project-documents';
 import { ProjectMilestones } from './project-milestones';
 import { TaskTable } from './task-table';
 import { ProjectShare } from './project-share';
@@ -281,6 +282,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       </div>
       {p && <ProjectDetails project={p} onSaved={refresh} />}
       {p && <ProjectMilestones project={p} milestones={milestones.data ?? []} onChanged={() => void milestones.reload()} />}
+      {p && <ProjectDocuments project={p} />}
       {(project.error || tasks.error) && (
         <p role="alert" className="p-4 text-sm text-destructive">
           {project.error ?? tasks.error}

@@ -27,6 +27,7 @@ import { CommentsPanel } from './comments-panel';
 import { HistorySheet } from './history-sheet';
 import { PageEditor } from './page-editor';
 import { AiCard } from './ai-card';
+import { PageProjects } from './page-projects';
 import { ReactionBar } from './reactions';
 import { SuggestCard } from './suggestions';
 import { PageMenu } from './page-menu';
@@ -480,6 +481,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
           {!canEdit && !page.archived && !page.locked && (
             <p className="text-xs text-muted-foreground">You can {canComment ? 'comment' : 'view'} this page.</p>
           )}
+          <PageProjects pageId={page.id} />
         </header>
 
         <ReactionBar pageId={page.id} reactions={reactions} canReact={canComment && !page.archived} onChanged={() => void loadSocial()} />

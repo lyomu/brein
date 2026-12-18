@@ -116,7 +116,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slices 1 and 2 in review: list, board and table; automated tests pass, not tried by eye. Calendar, timeline, table, gallery, embedding remain | §4.2 |
 | [ ] | p2-05 | Dependencies, blockers and critical path | Dependencies and blockers built (across projects, loops refused, warn not forbid, unblocked notification); in review, not tried by eye. Critical path remains | §4.2 |
 | [ ] | p2-06 | Engineering: epics, backlogs, sprints, bugs, releases; GitHub and GitLab links | Not started | §4.2 |
-| [ ] | p2-07 | Project documents linked to the wiki | Not started | §4.2 |
+| [ ] | p2-07 | Project documents linked to the wiki | In review: built and tested. Attach wiki pages to a project and see the projects a page is used in; each side shows only what the viewer can open (V17). Not tried by eye in a browser. | §4.2 |
 
 ### Time
 

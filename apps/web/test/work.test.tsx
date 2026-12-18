@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   deps: { blockedBy: [], blocks: [] } as unknown,
   milestones: [] as unknown[],
   openTask: null as string | null,
+  documents: [] as unknown[],
   statuses: [
     { key: 'backlog', name: 'Backlog', kind: 'backlog' },
     { key: 'todo', name: 'To do', kind: 'unstarted' },
@@ -37,6 +38,7 @@ vi.hoisted(() => {
     if (/\/work\/projects\/[^/]+$/.test(url)) return json(state.project);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
     if (url.endsWith('/statuses')) return json(state.statuses);
+    if (url.endsWith('/documents') && method === 'GET') return json(state.documents);
     if (url.includes('/work/projects?archived')) return json([]);
     if (url.endsWith('/dependencies') && method === 'GET') return json(state.deps);
     if (url.endsWith('/milestones') && method === 'GET') return json(state.milestones);
@@ -74,6 +76,7 @@ describe('work', () => {
     state.deps = { blockedBy: [], blocks: [] };
     state.milestones = [];
     state.openTask = null;
+    state.documents = [];
   });
 
   it('shows a project\'s tasks grouped by status in the list', async () => {
@@ -214,6 +217,24 @@ describe('work', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/milestones'))).toBe(true));
     expect(state.calls.find((c) => c.url.endsWith('/projects/p-1/milestones') && c.method === 'POST')!.body).toMatchObject({ name: 'Launch' });
+  });
+
+  it('lists attached wiki pages and lets an editor detach one', async () => {
+    state.documents = [{ pageId: 'pg-1', title: 'Launch brief' }];
+    mount(<ProjectPage projectId="p-1" />);
+    const link = await screen.findByRole('link', { name: 'Launch brief' });
+    expect(link).toHaveAttribute('href', '/knowledge/wiki/pg-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Detach Launch brief' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/projects/p-1/documents/pg-1'))).toBe(true));
+  });
+
+  it('hides attaching and detaching from someone who can only view', async () => {
+    state.project = project('viewer');
+    state.documents = [{ pageId: 'pg-1', title: 'Launch brief' }];
+    mount(<ProjectPage projectId="p-1" />);
+    await screen.findByRole('link', { name: 'Launch brief' });
+    expect(screen.queryByRole('button', { name: /Attach a page/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Detach Launch brief' })).toBeNull();
   });
 
   it('lists what is assigned to me', async () => {

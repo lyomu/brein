@@ -247,3 +247,18 @@ export const saveWorkflow = (
   body: { name?: string; statuses: { key?: string; name: string; kind: Kind }[]; moves?: { key: string; moveTo: string }[] },
 ) => call<Workflow>('PUT', `/workflows/${id}`, body);
 export const deleteWorkflow = (id: string) => call<void>('DELETE', `/workflows/${id}`);
+
+/** Wiki pages attached to a project, and the projects a page belongs to. */
+export interface ProjectDocument {
+  pageId: string;
+  title: string;
+}
+export interface LinkedProject {
+  projectId: string;
+  key: string;
+  name: string;
+}
+export const listDocuments = (projectId: string) => preview<ProjectDocument[]>([], () => call('GET', `/projects/${projectId}/documents`));
+export const attachDocument = (projectId: string, pageId: string) => call<ProjectDocument>('POST', `/projects/${projectId}/documents`, { pageId });
+export const detachDocument = (projectId: string, pageId: string) => call<void>('DELETE', `/projects/${projectId}/documents/${pageId}`);
+export const projectsOfPage = (pageId: string) => preview<LinkedProject[]>([], () => call('GET', `/pages/${pageId}/projects`));
