@@ -29,8 +29,10 @@ class WorkController {
   private final Tasks tasks;
   private final Plan plan;
   private final Workflows workflows;
+  private final ProjectDocuments documents;
 
-  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows) {
+  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents) {
+    this.documents = documents;
     this.workflows = workflows;
     this.projects = projects;
     this.tasks = tasks;
@@ -103,6 +105,8 @@ class WorkController {
   record CreateWorkflow(@jakarta.validation.constraints.NotNull UUID departmentId) {}
 
   record SaveWorkflow(@Nullable @Size(max = 80) String name, @Valid List<Workflows.StatusInput> statuses, @Valid @Nullable List<Workflows.StatusMove> moves) {}
+
+  record AttachPage(@jakarta.validation.constraints.NotNull UUID pageId) {}
 
   record AddComment(@NotBlank @Size(max = 4000) String body) {}
 
@@ -283,5 +287,29 @@ class WorkController {
   @GetMapping("/projects/{id}/statuses")
   List<Workflows.WorkflowStatus> statuses(@PathVariable UUID id) {
     return workflows.statusesOfProject(id);
+  }
+
+  // ---- Documents (wiki pages attached to a project) ----
+
+  @GetMapping("/projects/{id}/documents")
+  List<ProjectDocuments.Document> documents(@PathVariable UUID id) {
+    return documents.list(id);
+  }
+
+  @PostMapping("/projects/{id}/documents")
+  @ResponseStatus(HttpStatus.CREATED)
+  ProjectDocuments.Document attach(@PathVariable UUID id, @Valid @RequestBody AttachPage req) {
+    return documents.add(id, req.pageId());
+  }
+
+  @DeleteMapping("/projects/{id}/documents/{pageId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void detach(@PathVariable UUID id, @PathVariable UUID pageId) {
+    documents.remove(id, pageId);
+  }
+
+  @GetMapping("/pages/{pageId}/projects")
+  List<ProjectDocuments.LinkedProject> projectsOfPage(@PathVariable UUID pageId) {
+    return documents.projectsOf(pageId);
   }
 }

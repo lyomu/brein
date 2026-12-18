@@ -219,6 +219,16 @@
         "required" : [ "grounded", "role", "sources", "text" ],
         "type" : "object"
       },
+      "AttachPage" : {
+        "properties" : {
+          "pageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "pageId" ],
+        "type" : "object"
+      },
       "Availability" : {
         "properties" : {
           "available" : {
@@ -568,6 +578,19 @@
         "required" : [ "blockedBy", "blocks" ],
         "type" : "object"
       },
+      "Document" : {
+        "properties" : {
+          "pageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "pageId", "title" ],
+        "type" : "object"
+      },
       "Entry" : {
         "properties" : {
           "action" : {
@@ -676,6 +699,22 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "LinkedProject" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "name", "projectId" ],
         "type" : "object"
       },
       "Location" : {
@@ -5021,6 +5060,36 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/pages/{pageId}/projects" : {
+      "get" : {
+        "operationId" : "projectsOfPage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pageId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LinkedProject"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/projects" : {
       "get" : {
         "operationId" : "listProjects",
@@ -5153,6 +5222,99 @@
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/documents" : {
+      "get" : {
+        "operationId" : "documents",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Document"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "attach",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AttachPage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Document"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/documents/{pageId}" : {
+      "delete" : {
+        "operationId" : "detach",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "pageId",
           "required" : true,
           "schema" : {
             "format" : "uuid",

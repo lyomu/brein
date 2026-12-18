@@ -1300,6 +1300,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/pages/{pageId}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectsOfPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects": {
         parameters: {
             query?: never;
@@ -1343,6 +1359,38 @@ export interface paths {
         put?: never;
         post: operations["archiveProject"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents"];
+        put?: never;
+        post: operations["attach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/documents/{pageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["detach"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1632,6 +1680,10 @@ export interface components {
             sources: components["schemas"]["AnswerSource"][];
             text: string;
         };
+        AttachPage: {
+            /** Format: uuid */
+            pageId: string;
+        };
         Availability: {
             available: boolean;
             reason?: string | null;
@@ -1748,6 +1800,11 @@ export interface components {
             blockedBy: components["schemas"]["DepLink"][];
             blocks: components["schemas"]["DepLink"][];
         };
+        Document: {
+            /** Format: uuid */
+            pageId: string;
+            title: string;
+        };
         Entry: {
             action: string;
             actorName?: string | null;
@@ -1788,6 +1845,12 @@ export interface components {
             /** @enum {string|null} */
             kind?: "member" | "guest" | null;
             role?: string | null;
+        };
+        LinkedProject: {
+            key: string;
+            name: string;
+            /** Format: uuid */
+            projectId: string;
         };
         Location: {
             /** Format: uuid */
@@ -4705,6 +4768,28 @@ export interface operations {
             };
         };
     };
+    projectsOfPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkedProject"][];
+                };
+            };
+        };
+    };
     listProjects: {
         parameters: {
             query?: {
@@ -4807,6 +4892,75 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    documents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    attach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachPage"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
+    detach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pageId: string;
             };
             cookie?: never;
         };
