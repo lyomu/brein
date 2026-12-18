@@ -22,7 +22,7 @@ import { navItems } from './nav';
 
 /**
  * The universal command centre (blueprint §7.5). Typing searches the workspace and "New page"
- * starts a wiki page; "Ask" and the other "Create" items toast until Company AI and tasks exist.
+ * starts a wiki page; "Ask" opens Company AI with the question; the "Create" items other than a page toast until tasks exist.
  */
 export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
@@ -86,7 +86,7 @@ export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenCha
         <CommandGroup heading="Company AI">
           <CommandItem
             value={`ask ${query}`}
-            onSelect={() => run(() => toast.info('Company AI is not connected yet.'))}
+            onSelect={() => run(() => router.push(query.trim() ? `/ai?q=${encodeURIComponent(query.trim())}` : '/ai'))}
           >
             <Icon name="auto_awesome" size={18} />
             {query ? <span className="truncate">Ask: “{query}”</span> : 'Ask Company AI'}

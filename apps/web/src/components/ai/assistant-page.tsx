@@ -1,0 +1,295 @@
+'use client';
+
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Button, EmptyState, Icon, Textarea, cn } from '@company-brain/design-system';
+
+import { PageContainer, PageHeader } from '@/components/shell/page-header';
+import { client, errorMessage, unwrap } from '@/lib/api';
+import { askAssistant, type AssistantSource, type AssistantTurn } from '@/lib/assistant';
+import { PREVIEW } from '@/lib/host';
+import { searchType } from '@/lib/search';
+import { useData } from '@/lib/use-data';
+
+/** One exchange: the question, and the answer as far as it has arrived. */
+interface Exchange {
+  id: number;
+  question: string;
+  sources: AssistantSource[];
+  answer: string;
+  cited: number[];
+  status: 'working' | 'done' | 'stopped' | 'error';
+  error?: string;
+}
+
+const EXAMPLES = ['What is our leave policy?', 'Who works in the Platform team?', 'Where is the Nairobi office?'];
+
+/** Company AI: ask in plain words, get an answer drawn only from what you may read, with its sources. */
+export function AssistantPage() {
+  const status = useData('ai-status', () => unwrap(client.GET('/api/v1/ai/status')), { available: true });
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [draft, setDraft] = useState('');
+  const abort = useRef<AbortController | null>(null);
+  const nextId = useRef(1);
+  const endRef = useRef<HTMLDivElement>(null);
+  const exchangesRef = useRef<Exchange[]>([]);
+  exchangesRef.current = exchanges;
+  const busy = exchanges.some((e) => e.status === 'working');
+
+  const patch = useCallback((id: number, change: Partial<Exchange> | ((e: Exchange) => Partial<Exchange>)) => {
+    setExchanges((all) => all.map((e) => (e.id === id ? { ...e, ...(typeof change === 'function' ? change(e) : change) } : e)));
+  }, []);
+
+  const ask = useCallback(
+    async (raw: string) => {
+      const question = raw.trim();
+      if (!question || exchangesRef.current.some((e) => e.status === 'working')) return;
+      const history: AssistantTurn[] = exchangesRef.current
+        .filter((e) => e.status === 'done' && e.answer)
+        .slice(-4)
+        .flatMap((e) => [
+          { role: 'user' as const, text: e.question },
+          { role: 'assistant' as const, text: e.answer },
+        ]);
+      const id = nextId.current++;
+      setExchanges((all) => [...all, { id, question, sources: [], answer: '', cited: [], status: 'working' }]);
+      setDraft('');
+      const controller = new AbortController();
+      abort.current = controller;
+      try {
+        for await (const event of askAssistant(question, history, controller.signal)) {
+          if (event.type === 'sources') patch(id, { sources: event.sources });
+          else if (event.type === 'delta') patch(id, (e) => ({ answer: e.answer + event.text }));
+          else if (event.type === 'done') patch(id, { answer: event.text, cited: event.cited, status: 'done' });
+          else if (event.type === 'error') patch(id, { status: 'error', error: event.message });
+        }
+        // An aborted stream ends without a done event.
+        patch(id, (e) => (e.status === 'working' ? { status: controller.signal.aborted ? 'stopped' : 'error', error: controller.signal.aborted ? undefined : 'The answer was cut off. Try again.' } : {}));
+      } catch (e) {
+        patch(id, { status: 'error', error: errorMessage(e) });
+      } finally {
+        abort.current = null;
+      }
+    },
+    [patch],
+  );
+
+  // A question carried in the address (from the command centre) is asked once, on arrival.
+  const initial = useSearchParams().get('q');
+  const asked = useRef(false);
+  useEffect(() => {
+    if (initial && !asked.current && status.data?.available) {
+      asked.current = true;
+      void ask(initial);
+    }
+  }, [initial, status.data?.available, ask]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end' });
+  }, [exchanges]);
+
+  const available = PREVIEW || status.data?.available !== false;
+
+  return (
+    <PageContainer className="flex min-h-[calc(100dvh-3.5rem)] max-w-3xl flex-col">
+      <PageHeader
+        title="Company AI"
+        description="Ask in plain words. Answers come only from what you can open, and show where they came from."
+        actions={
+          exchanges.length > 0 && (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setExchanges([])}>
+              <Icon name="add" size={16} />
+              New chat
+            </Button>
+          )
+        }
+      />
+
+      {status.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {status.error}
+        </p>
+      )}
+
+      {!available ? (
+        <EmptyState
+          icon="auto_awesome"
+          title="Company AI isn’t set up yet"
+          description="An admin needs to connect a model, or this workspace has turned AI off."
+        />
+      ) : (
+        <>
+          <p role="status" className="sr-only">
+            {exchanges.at(-1)?.status === 'done' ? 'Company AI has answered.' : ''}
+          </p>
+          <div role="log" aria-live="off" aria-label="Conversation" className="flex-1 space-y-6">
+            {exchanges.length === 0 ? (
+              <EmptyState
+                icon="auto_awesome"
+                title="Ask about your company"
+                description="Pages, people, teams and places you have access to. If it can’t find an answer, it says so."
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {EXAMPLES.map((example) => (
+                      <Button key={example} variant="secondary" size="sm" onClick={() => void ask(example)}>
+                        {example}
+                      </Button>
+                    ))}
+                  </div>
+                }
+              />
+            ) : (
+              exchanges.map((exchange) => <ExchangeView key={exchange.id} exchange={exchange} />)
+            )}
+            <div ref={endRef} />
+          </div>
+
+          <form
+            className="sticky bottom-0 -mx-1 space-y-2 bg-background px-1 pt-2 pb-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(draft);
+            }}
+          >
+            <div className="flex items-end gap-2">
+              <Textarea
+                aria-label="Ask Company AI"
+                placeholder="Ask a question…"
+                rows={2}
+                maxLength={2000}
+                className="min-h-10 resize-none"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void ask(draft);
+                  }
+                }}
+              />
+              {busy ? (
+                <Button type="button" variant="secondary" onClick={() => abort.current?.abort()}>
+                  <Icon name="stop_circle" size={18} />
+                  Stop
+                </Button>
+              ) : (
+                <Button type="submit" disabled={!draft.trim()}>
+                  <Icon name="arrow_upward" size={18} />
+                  Ask
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Company AI can make mistakes. Check the sources for anything important.
+            </p>
+          </form>
+        </>
+      )}
+    </PageContainer>
+  );
+}
+
+function ExchangeView({ exchange }: { exchange: Exchange }) {
+  const { question, answer, sources, cited, status, error } = exchange;
+  const shown = sources.filter((s) => cited.includes(s.number));
+  return (
+    <article aria-label={`Question: ${question}`} aria-busy={status === 'working'} className="space-y-3">
+      <div className="flex justify-end">
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-secondary px-3 py-2 text-sm text-foreground">{question}</p>
+      </div>
+
+      <div className="flex gap-3">
+        <span
+          aria-hidden="true"
+          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary"
+        >
+          <Icon name="auto_awesome" size={16} filled />
+        </span>
+        <div className="min-w-0 flex-1 space-y-3">
+          {status === 'working' && !answer && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {sources.length > 0 ? `Reading ${sources.length} ${sources.length === 1 ? 'source' : 'sources'}…` : 'Searching what you can access…'}
+            </p>
+          )}
+          {answer && (
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+              <CitedText text={answer} sources={sources} />
+            </p>
+          )}
+          {status === 'stopped' && <p className="text-xs text-muted-foreground">Stopped.</p>}
+          {status === 'error' && (
+            <p role="alert" className="text-sm text-destructive">
+              {error ?? 'Company AI could not answer this. Try again.'}
+            </p>
+          )}
+          {shown.length > 0 && status === 'done' && (
+            <section aria-label="Sources">
+              <h2 className="mb-1 text-xs font-semibold text-muted-foreground">Sources</h2>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {shown.map((source) => (
+                  <li key={source.number}>
+                    <SourceCard source={source} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** The answer text, with each [n] made a link to the source it names. */
+function CitedText({ text, sources }: { text: string; sources: AssistantSource[] }) {
+  const parts = text.split(/(\[\d+(?:\s*,\s*\d+)*])/g);
+  return (
+    <>
+      {parts.map((part, i) => {
+        const numbers = /^\[(\d+(?:\s*,\s*\d+)*)]$/.exec(part)?.[1]?.split(',').map((n) => Number(n.trim()));
+        if (!numbers) return <Fragment key={i}>{part}</Fragment>;
+        return (
+          <span key={i} className="whitespace-nowrap">
+            {numbers.map((n) => {
+              const source = sources.find((s) => s.number === n);
+              return source ? (
+                <Link
+                  key={n}
+                  href={source.link}
+                  aria-label={`Source ${n}: ${source.title}`}
+                  title={source.title}
+                  className={cn(
+                    'mx-px inline-flex min-w-4 items-center justify-center rounded bg-primary-subtle px-1 align-baseline text-xs font-semibold text-primary',
+                    'hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                  )}
+                >
+                  {n}
+                </Link>
+              ) : null;
+            })}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function SourceCard({ source }: { source: AssistantSource }) {
+  const kind = searchType(source.type);
+  return (
+    <Link
+      href={source.link}
+      className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex size-6 shrink-0 items-center justify-center rounded bg-primary-subtle text-xs font-semibold text-primary">
+        {source.number}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-semibold text-foreground">{source.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{source.subtitle ?? kind.label}</span>
+      </span>
+      <Icon name={kind.icon} size={16} className="shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
