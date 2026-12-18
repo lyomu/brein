@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 29 of 105 items done. 16 decisions open, 7 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 31 of 107 items done. 16 decisions open, 7 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -13,7 +13,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | Phase | Goal | Estimate | Progress |
 | --- | --- | --- | --- |
 | 0. Design system | A reusable component library and app shell, so every later screen is assembled, not designed from scratch. | Built; awaiting your review | 12/13 |
-| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 17/24 |
+| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 19/26 |
 | 2. Work management | Projects, tasks, calendar and meetings on the shared model: the Jira/Linear/Asana half of the core goal. | 6–8 wks (team estimate) | 0/14 |
 | 3. Collaboration and operations | Native chat on the Elixir service, plus the operational modules that run a company day to day. | 6–10 wks (team estimate) | 0/12 |
 | 4. Intelligence and AI workforce | The brain proper: company memory, a context engine that enforces permissions, and governed agents that act. | 6–10 wks (team estimate) | 0/13 |
@@ -79,7 +79,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-11 | Audit log, transactional outbox, Redis-backed workers | Done | §11 |
 | [x] | p1-12 | Platform admin (minimal): create and suspend organisations, MFA-only login | Done | §10.6 |
 | [x] | p1-13 | Shell wired to real sign-in and workspaces; generated, strictly typed OpenAPI client | Done | §8.5 |
-| [x] | p1-14 | Tenant-isolation and permission test suites: 125 API, 10 chat and 240 web and design-system tests passing | Done | §15.1 |
+| [x] | p1-14 | Tenant-isolation and permission test suites: 135 API, 10 chat and 255 web and design-system tests passing | Done | §15.1 |
 
 ### Core modules
 
@@ -91,6 +91,8 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-18 | Wiki: nested pages, rich-text editor, versions, sharing, comments; pages in search, limited to who they are shared with | Done | §4.3 |
 | [x] | p1-19 | Real-time collaborative editing for the wiki: Yjs edits checked and numbered by the API, relayed by the gateway, live cursors (ADR 0009, 0012) | Done | §19.3 |
 | [x] | p1-22 | Wiki round 2: 40px page title and stepped headings (ADR 0013); "/" insert menu and selection toolbar with text colour and highlight; callouts, columns, toggles and toggle headings, to-dos, equations, coloured code, page links; page menu with lock, duplicate, move, favourites, notify me, analytics and appearance; export to Markdown, HTML and PDF; import from Markdown, HTML and Word | Done | §4.3 |
+| [x] | p1-25 | Wiki page tree in the Knowledge side panel, like Notion: pages nest like folders, drag to reorder or drop one inside another, + to add a subpage | Done | §4.3 |
+| [x] | p1-26 | Meaning-based search: Voyage AI or any self-hosted OpenAI-style embeddings server, chosen by setting; optional bundled server (ADR 0014) | Done | §5.1, §19.1 |
 | [ ] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010) | Not started | §5.6, §13.1 |
 | [ ] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations | Not started | §5.1 |
 | [ ] | p1-23 | Wiki AI skills on selected text (improve writing, proofread, explain, reformat, edit with AI) and "Use with AI" in the page menu; needs the AI gateway | Not started | §5.6 |
@@ -280,7 +282,7 @@ Open decisions from blueprint §19.3 and §19.2, with the phase that needs each 
 | [ ] | d-03 | Detailed permission model, including agent permissions | Phase 1: Platform foundation | Needed before p1-10; tracked as p1-03 | Open |
 | [ ] | d-04 | Repository and monorepo tooling for Java and Elixir | Phase 1: Platform foundation | pnpm already chosen for the web side in Phase 0 | Open |
 | [ ] | d-06 | Verify Anthropic's data-processing and retention terms | Phase 1: Platform foundation | Provider decided: Claude first, any API model pluggable (ADR 0010). Needed before customer data reaches the assistant, p1-21 | Open |
-| [ ] | d-17 | Embeddings provider for meaning-based search | Phase 1: Platform foundation | Claude has no embeddings model: Voyage AI, OpenAI or a self-hosted model through the gateway (ADR 0011). Search is full-text only until chosen | Open |
+| [ ] | d-17 | Embeddings provider for meaning-based search | Phase 1: Platform foundation | Decided: Voyage AI hosted, plus a self-hosted option (ADR 0014). Still to do: supply a Voyage key, and read their data terms with d-06 before real customer data goes through | Open |
 | [ ] | d-07 | Data retention and residency policies | Phase 1: Platform foundation | Built in Phase 5, but shapes the schema from Phase 1 | Open |
 | [ ] | d-08 | Exact integration priorities | Phase 2: Work management | Calendar sync in Phase 2, core integrations in Phase 3 | Open |
 | [ ] | d-09 | Design-partner profile: the first companies to use it | Phase 2: Work management | Early partners can test work management | Open |
