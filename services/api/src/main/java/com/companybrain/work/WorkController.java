@@ -47,7 +47,7 @@ class WorkController {
       @Nullable @Size(max = 5000) String description,
       @Nullable @Schema(allowableValues = {"planned", "active", "paused", "done", "cancelled"}) String status,
       @Nullable UUID departmentId,
-      boolean clearDepartment,
+      @Nullable Boolean clearDepartment,
       @Nullable LocalDate startDate,
       @Nullable LocalDate targetDate,
       @Nullable UUID ownerId) {}
@@ -72,9 +72,9 @@ class WorkController {
       @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
       @Nullable Integer priority,
       @Nullable UUID assigneeId,
-      boolean clearAssignee,
+      @Nullable Boolean clearAssignee,
       @Nullable LocalDate dueDate,
-      boolean clearDueDate,
+      @Nullable Boolean clearDueDate,
       @Nullable List<String> labels) {}
 
   record MoveTask(
@@ -105,7 +105,7 @@ class WorkController {
 
   @PatchMapping("/projects/{id}")
   Projects.WorkProject updateProject(@PathVariable UUID id, @Valid @RequestBody UpdateProject req) {
-    return projects.update(id, req.name(), req.description(), req.status(), req.departmentId(), req.clearDepartment(),
+    return projects.update(id, req.name(), req.description(), req.status(), req.departmentId(), Boolean.TRUE.equals(req.clearDepartment()),
         req.startDate(), req.targetDate(), req.ownerId());
   }
 
@@ -156,7 +156,7 @@ class WorkController {
   @PatchMapping("/tasks/{id}")
   Tasks.WorkTask updateTask(@PathVariable UUID id, @Valid @RequestBody UpdateTask req) {
     return tasks.update(id, new Tasks.Patch(req.title(), req.description(), req.status(), req.priority(), req.assigneeId(),
-        req.clearAssignee(), req.dueDate(), req.clearDueDate(), req.labels()));
+        Boolean.TRUE.equals(req.clearAssignee()), req.dueDate(), Boolean.TRUE.equals(req.clearDueDate()), req.labels()));
   }
 
   @PostMapping("/tasks/{id}/move")

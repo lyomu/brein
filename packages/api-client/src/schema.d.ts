@@ -955,7 +955,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["comments"];
+        get: operations["comments_1"];
         put?: never;
         post: operations["comment"];
         delete?: never;
@@ -1099,8 +1099,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["sharing"];
-        put: operations["share"];
+        get: operations["sharing_1"];
+        put: operations["share_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1268,6 +1268,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/my-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["myTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProjects"];
+        put?: never;
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sharing"];
+        put: operations["share"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTasks"];
+        put?: never;
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        patch: operations["updateTask"];
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comments"];
+        put?: never;
+        post: operations["addComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1278,6 +1454,9 @@ export interface components {
         };
         AcceptResult: {
             mfaRequired: boolean;
+        };
+        AddComment: {
+            body: string;
         };
         AddTeamMember: {
             /** Format: uuid */
@@ -1361,6 +1540,34 @@ export interface components {
         CreateLocation: {
             name: string;
             timezone?: string | null;
+        };
+        CreateProject: {
+            /** Format: uuid */
+            departmentId?: string | null;
+            description?: string | null;
+            key: string;
+            name: string;
+            /** Format: date */
+            startDate?: string | null;
+            /** Format: date */
+            targetDate?: string | null;
+            /** @enum {string|null} */
+            workspaceAccess?: "none" | "viewer" | "commenter" | "editor" | null;
+        };
+        CreateTask: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            labels?: string[] | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            priority?: number | null;
+            /** @enum {string|null} */
+            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            title: string;
         };
         CreateTeam: {
             /** Format: uuid */
@@ -1483,6 +1690,12 @@ export interface components {
             otpauthUri: string;
             secret: string;
         };
+        MoveTask: {
+            /** Format: double */
+            position: number;
+            /** @enum {string} */
+            status: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled";
+        };
         Notification: {
             /** Format: uuid */
             actorId?: string | null;
@@ -1561,12 +1774,17 @@ export interface components {
             subtitle?: string | null;
             title: string;
             /** @enum {string} */
-            type: "person" | "team" | "department" | "location" | "page";
+            type: "person" | "team" | "department" | "location" | "page" | "project" | "task";
         };
         SearchResults: {
             query: string;
             results: components["schemas"]["SearchResult"][];
             semantic: boolean;
+        };
+        ShareProject: {
+            grants: components["schemas"]["WorkGrantRequest"][];
+            /** @enum {string} */
+            workspaceAccess: "none" | "viewer" | "commenter" | "editor";
         };
         SignInResult: {
             mfaRequired: boolean;
@@ -1617,6 +1835,36 @@ export interface components {
         };
         TokenRequest: {
             token: string;
+        };
+        UpdateProject: {
+            clearDepartment?: boolean | null;
+            /** Format: uuid */
+            departmentId?: string | null;
+            description?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            /** Format: date */
+            startDate?: string | null;
+            /** @enum {string|null} */
+            status?: "planned" | "active" | "paused" | "done" | "cancelled" | null;
+            /** Format: date */
+            targetDate?: string | null;
+        };
+        UpdateTask: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            clearAssignee?: boolean | null;
+            clearDueDate?: boolean | null;
+            description?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            labels?: string[] | null;
+            /** Format: int32 */
+            priority?: number | null;
+            /** @enum {string|null} */
+            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            title?: string | null;
         };
         UserView: {
             email: string;
@@ -1854,6 +2102,125 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+        };
+        WorkComment: {
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+        };
+        WorkGrant: {
+            name: string;
+            /** @enum {string} */
+            relation: "viewer" | "commenter" | "editor" | "owner";
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            subjectType: "membership" | "team";
+        };
+        WorkGrantRequest: {
+            /** @enum {string} */
+            relation: "viewer" | "commenter" | "editor" | "owner";
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            subjectType: "membership" | "team";
+        };
+        WorkProject: {
+            /** @enum {string} */
+            access: "viewer" | "commenter" | "editor" | "owner";
+            archived: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            departmentId?: string | null;
+            description: string;
+            /** Format: int32 */
+            doneCount: number;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            ownerName: string;
+            /** Format: date */
+            startDate?: string | null;
+            /** @enum {string} */
+            status: "planned" | "active" | "paused" | "done" | "cancelled";
+            /** Format: date */
+            targetDate?: string | null;
+            /** Format: int32 */
+            taskCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @enum {string} */
+            workspaceAccess: "none" | "viewer" | "commenter" | "editor";
+        };
+        WorkProjectSharing: {
+            /** @enum {string} */
+            access: "viewer" | "commenter" | "editor" | "owner";
+            grants: components["schemas"]["WorkGrant"][];
+            /** @enum {string} */
+            workspaceAccess: "none" | "viewer" | "commenter" | "editor";
+        };
+        WorkTask: {
+            /** @enum {string} */
+            access: "viewer" | "commenter" | "editor" | "owner";
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeName?: string | null;
+            /** @enum {string|null} */
+            assigneeType?: "membership" | "agent" | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string;
+            createdByName: string;
+            description: string;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            labels: string[];
+            /** Format: int32 */
+            number: number;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: double */
+            position: number;
+            /** Format: int32 */
+            priority: number;
+            /** Format: uuid */
+            projectId: string;
+            projectKey: string;
+            projectName: string;
+            /** @enum {string} */
+            status: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled";
+            /** Format: int32 */
+            subtaskCount: number;
+            /** Format: int32 */
+            subtasksDone: number;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WorkTaskEvent: {
+            actorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            field: string;
+            /** Format: uuid */
+            id: string;
+            newValue?: string | null;
+            oldValue?: string | null;
         };
         Workspace: {
             current: boolean;
@@ -3376,7 +3743,7 @@ export interface operations {
             };
         };
     };
-    comments: {
+    comments_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3710,7 +4077,7 @@ export interface operations {
             };
         };
     };
-    sharing: {
+    sharing_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3732,7 +4099,7 @@ export interface operations {
             };
         };
     };
-    share: {
+    share_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4053,6 +4420,431 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WikiPageNode"][];
+                };
+            };
+        };
+    };
+    myTasks: {
+        parameters: {
+            query?: {
+                includeDone?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"][];
+                };
+            };
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"][];
+                };
+            };
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProject"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
+    archiveProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    restoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProjectSharing"];
+                };
+            };
+        };
+    };
+    share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProjectSharing"];
+                };
+            };
+        };
+    };
+    listTasks: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                assigneeId?: string | null;
+                parentId?: string | null;
+                topLevel?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"][];
+                };
+            };
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTask"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"];
+                };
+            };
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"];
+                };
+            };
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTask"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"];
+                };
+            };
+        };
+    };
+    comments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkComment"][];
+                };
+            };
+        };
+    };
+    addComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddComment"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkComment"];
+                };
+            };
+        };
+    };
+    events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTaskEvent"][];
+                };
+            };
+        };
+    };
+    moveTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTask"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"];
                 };
             };
         };

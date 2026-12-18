@@ -184,7 +184,7 @@ class WorkIT extends IntegrationTest {
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
     assertThat(kofi.get("/api/v1/search?q=Zebracrossing").body().toString()).contains("Zebracrossing");
     share(ws.owner(), p, "none");
-    assertThat(kofi.get("/api/v1/search?q=Zebracrossing").body().toString()).doesNotContain("Zebracrossing");
+    assertThat(kofi.get("/api/v1/search?q=Zebracrossing").body().path("results")).isEmpty();
     assertThat(ws.owner().get("/api/v1/search?q=Zebracrossing").body().toString()).contains("Zebracrossing");
   }
 }

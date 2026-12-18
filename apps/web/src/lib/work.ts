@@ -127,7 +127,7 @@ export const PRIORITIES: { key: number; label: string; icon: string; className: 
 ];
 
 export const statusOf = (k: StatusKey) => STATUSES.find((s) => s.key === k)!;
-export const priorityOf = (k: number) => PRIORITIES.find((p) => p.key === k) ?? PRIORITIES[4];
+export const priorityOf = (k: number) => PRIORITIES.find((p) => p.key === k) ?? PRIORITIES[4]!;
 export const canEdit = (a: Access) => a === 'editor' || a === 'owner';
 
 /** A position between two neighbours (either may be absent) for a card dropped between them. */

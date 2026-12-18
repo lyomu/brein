@@ -13,6 +13,8 @@ export const SEARCH_TYPES: { type: SearchType; label: string; plural: string; ic
   { type: 'department', label: 'Department', plural: 'Departments', icon: 'corporate_fare' },
   { type: 'location', label: 'Place', plural: 'Places', icon: 'location_on' },
   { type: 'page', label: 'Page', plural: 'Pages', icon: 'description' },
+  { type: 'project', label: 'Project', plural: 'Projects', icon: 'deployed_code' },
+  { type: 'task', label: 'Task', plural: 'Tasks', icon: 'task_alt' },
 ];
 
 export function searchType(type: SearchType) {

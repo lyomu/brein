@@ -9,7 +9,7 @@ import { PREVIEW } from './host';
 /** A page or record the answer was drawn from. `number` is what [1] in the answer refers to. */
 export interface AssistantSource {
   number: number;
-  type: 'person' | 'team' | 'department' | 'location' | 'page';
+  type: 'person' | 'team' | 'department' | 'location' | 'page' | 'project' | 'task';
   title: string;
   subtitle?: string | null;
   link: string;
