@@ -21,7 +21,8 @@ public enum NotificationType {
       true, false),
   TASK_ASSIGNED("task.assigned", "Tasks assigned to you", "When someone assigns a task to you.", true, true),
   TASK_COMMENT("task.comment", "Comments on your tasks", "When someone comments on a task you created or are assigned.",
-      true, false);
+      true, false),
+  TASK_UNBLOCKED("task.unblocked", "Tasks no longer blocked", "When the last task blocking one of yours is finished.", true, false);
 
   public final String key;
   public final String label;

@@ -76,7 +76,10 @@ public class Tasks {
       @Schema(allowableValues = {"viewer", "commenter", "editor", "owner"}) String access,
       Instant createdAt,
       Instant updatedAt,
-      @Nullable Instant completedAt) {}
+      @Nullable Instant completedAt,
+      @Nullable UUID milestoneId,
+      @Nullable String milestoneName,
+      int blockedByCount) {}
 
   public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
@@ -84,15 +87,20 @@ public class Tasks {
 
   /** What to change on a task; absent fields stay as they are. */
   public record Patch(@Nullable String title, @Nullable String description, @Nullable String status, @Nullable Integer priority,
-      @Nullable UUID assigneeId, boolean clearAssignee, @Nullable LocalDate dueDate, boolean clearDueDate, @Nullable List<String> labels) {}
+      @Nullable UUID assigneeId, boolean clearAssignee, @Nullable LocalDate dueDate, boolean clearDueDate, @Nullable List<String> labels,
+      @Nullable UUID milestoneId, boolean clearMilestone) {}
 
   private static final String SELECT = """
       select t.id, t.project_id, p.key, p.name, t.number, t.parent_id, t.title, t.description, t.status, t.priority,
              t.assignee_type, t.assignee_id, coalesce(au.name, ag.name), t.due_date, t.position, t.labels,
              t.created_by, cu.name, t.created_at, t.updated_at, t.completed_at,
              (select count(*) from tasks s where s.parent_id = t.id),
-             (select count(*) from tasks s where s.parent_id = t.id and s.status = 'done')
+             (select count(*) from tasks s where s.parent_id = t.id and s.status = 'done'),
+             t.milestone_id, ml.name,
+             (select count(*) from task_dependencies d join tasks b on b.id = d.blocker_id
+               where d.blocked_id = t.id and b.status not in ('done', 'cancelled'))
       from tasks t
+      left join milestones ml on ml.id = t.milestone_id
       join projects p on p.id = t.project_id
       join memberships cm on cm.id = t.created_by join users cu on cu.id = cm.user_id
       left join memberships am on t.assignee_type = 'membership' and am.id = t.assignee_id left join users au on au.id = am.user_id
@@ -108,7 +116,8 @@ public class Tasks {
         rs.getObject(12, UUID.class), rs.getString(13), rs.getObject(14, LocalDate.class), rs.getDouble(15), labels,
         rs.getObject(17, UUID.class), rs.getString(18), rs.getInt(22), rs.getInt(23), level,
         rs.getObject(19, OffsetDateTime.class).toInstant(), rs.getObject(20, OffsetDateTime.class).toInstant(),
-        rs.getObject(21, OffsetDateTime.class) == null ? null : rs.getObject(21, OffsetDateTime.class).toInstant());
+        rs.getObject(21, OffsetDateTime.class) == null ? null : rs.getObject(21, OffsetDateTime.class).toInstant(),
+        rs.getObject(24, UUID.class), rs.getString(25), rs.getInt(26));
   }
 
   private UUID projectOf(UUID taskId) {
@@ -262,6 +271,15 @@ public class Tasks {
       jdbc.sql("update tasks set due_date = ? where id = ?").params(p.dueDate(), taskId).update();
       event(taskId, "due date", before.dueDate() == null ? null : String.valueOf(before.dueDate()), String.valueOf(p.dueDate()));
     }
+    if (p.clearMilestone() && before.milestoneId() != null) {
+      jdbc.sql("update tasks set milestone_id = null where id = ?").param(taskId).update();
+      event(taskId, "milestone", before.milestoneName(), null);
+    } else if (p.milestoneId() != null && !p.milestoneId().equals(before.milestoneId())) {
+      String name = jdbc.sql("select name from milestones where id = ? and project_id = ?").params(p.milestoneId(), projectId)
+          .query(String.class).optional().orElseThrow(() -> ApiException.badRequest("bad_milestone", "That milestone isn't in this project."));
+      jdbc.sql("update tasks set milestone_id = ? where id = ?").params(p.milestoneId(), taskId).update();
+      event(taskId, "milestone", before.milestoneName(), name);
+    }
     if (p.labels() != null) {
       jdbc.sql("update tasks set labels = ? where id = ?").params(cleanLabels(p.labels()).toArray(new String[0]), taskId).update();
     }
@@ -339,6 +357,28 @@ public class Tasks {
     jdbc.sql("update tasks set status = ?, completed_at = ? where id = ?")
         .params(to, "done".equals(to) ? OffsetDateTime.now() : null, taskId).update();
     event(taskId, "status", from, to);
+    boolean wasOpen = !"done".equals(from) && !"cancelled".equals(from);
+    if (wasOpen && ("done".equals(to) || "cancelled".equals(to))) notifyUnblocked(taskId);
+  }
+
+  /** Tells the assignee of each task whose last open blocker has just finished. */
+  private void notifyUnblocked(UUID blockerId) {
+    var me = CurrentUser.require();
+    var freed = jdbc.sql("""
+            select t.id, t.assignee_id, t.project_id from task_dependencies d join tasks t on t.id = d.blocked_id
+            where d.blocker_id = ? and t.assignee_type = 'membership' and not exists (
+              select 1 from task_dependencies d2 join tasks b on b.id = d2.blocker_id
+              where d2.blocked_id = t.id and b.status not in ('done', 'cancelled'))""")
+        .param(blockerId).query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class)}).list();
+    if (freed.isEmpty()) return;
+    String blockerKey = load(blockerId, me.membershipId()).key();
+    for (UUID[] f : freed) {
+      if (f[1].equals(me.membershipId()) || access.of(f[2], f[1]).isEmpty()) continue;
+      String key = jdbc.sql("select p.key || '-' || t.number from tasks t join projects p on p.id = t.project_id where t.id = ?")
+          .param(f[0]).query(String.class).single();
+      notifications.notify(List.of(f[1]), NotificationType.TASK_UNBLOCKED, blockerKey + " is finished, so " + key + " is no longer blocked",
+          null, link(f[2], f[0]), me.membershipId());
+    }
   }
 
   private int depth(UUID taskId) {
@@ -360,7 +400,7 @@ public class Tasks {
         .query(String.class).optional().orElse("Someone");
   }
 
-  private void event(UUID taskId, String field, @Nullable String oldValue, @Nullable String newValue) {
+  void event(UUID taskId, String field, @Nullable String oldValue, @Nullable String newValue) {
     jdbc.sql("insert into task_events (id, tenant_id, task_id, actor_id, field, old_value, new_value) values (?, ?, ?, ?, ?, ?, ?)")
         .params(UUID.randomUUID(), TenantContext.require(), taskId, CurrentUser.require().membershipId(), field, oldValue, newValue).update();
   }
@@ -374,7 +414,7 @@ public class Tasks {
         null, link(task.projectId(), taskId), me.membershipId());
   }
 
-  private void changed(UUID projectId, UUID taskId) {
+  void changed(UUID projectId, UUID taskId) {
     search.refreshTask(taskId);
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
   }

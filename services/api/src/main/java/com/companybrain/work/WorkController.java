@@ -27,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 class WorkController {
   private final Projects projects;
   private final Tasks tasks;
+  private final Plan plan;
 
-  WorkController(Projects projects, Tasks tasks) {
+  WorkController(Projects projects, Tasks tasks, Plan plan) {
     this.projects = projects;
     this.tasks = tasks;
+    this.plan = plan;
   }
 
   record CreateProject(
@@ -77,11 +79,24 @@ class WorkController {
       @Nullable Boolean clearAssignee,
       @Nullable LocalDate dueDate,
       @Nullable Boolean clearDueDate,
-      @Nullable List<String> labels) {}
+      @Nullable List<String> labels,
+      @Nullable UUID milestoneId,
+      @Nullable Boolean clearMilestone) {}
 
   record MoveTask(
       @NotBlank @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
       double position) {}
+
+  record AddDependency(@jakarta.validation.constraints.NotNull UUID blockedByTaskId) {}
+
+  record CreateMilestone(@NotBlank @Size(max = 120) String name, @Nullable @Size(max = 2000) String description, @Nullable LocalDate dueDate) {}
+
+  record UpdateMilestone(
+      @Nullable @Size(max = 120) String name,
+      @Nullable @Size(max = 2000) String description,
+      @Nullable LocalDate dueDate,
+      @Nullable Boolean clearDueDate,
+      @Nullable @Schema(allowableValues = {"open", "reached"}) String status) {}
 
   record AddComment(@NotBlank @Size(max = 4000) String body) {}
 
@@ -158,7 +173,8 @@ class WorkController {
   @PatchMapping("/tasks/{id}")
   Tasks.WorkTask updateTask(@PathVariable UUID id, @Valid @RequestBody UpdateTask req) {
     return tasks.update(id, new Tasks.Patch(req.title(), req.description(), req.status(), req.priority(), req.assigneeId(),
-        Boolean.TRUE.equals(req.clearAssignee()), req.dueDate(), Boolean.TRUE.equals(req.clearDueDate()), req.labels()));
+        Boolean.TRUE.equals(req.clearAssignee()), req.dueDate(), Boolean.TRUE.equals(req.clearDueDate()), req.labels(),
+        req.milestoneId(), Boolean.TRUE.equals(req.clearMilestone())));
   }
 
   @PostMapping("/tasks/{id}/move")
@@ -191,5 +207,46 @@ class WorkController {
   @GetMapping("/my-tasks")
   List<Tasks.WorkTask> myTasks(@RequestParam(defaultValue = "false") boolean includeDone) {
     return tasks.mine(includeDone);
+  }
+
+  // ---- Dependencies and milestones ----
+
+  @GetMapping("/tasks/{id}/dependencies")
+  Plan.Dependencies dependencies(@PathVariable UUID id) {
+    return plan.dependencies(id);
+  }
+
+  @PostMapping("/tasks/{id}/dependencies")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void addDependency(@PathVariable UUID id, @Valid @RequestBody AddDependency req) {
+    plan.addBlocker(id, req.blockedByTaskId());
+  }
+
+  @DeleteMapping("/tasks/{id}/dependencies/{blockerId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeDependency(@PathVariable UUID id, @PathVariable UUID blockerId) {
+    plan.removeBlocker(id, blockerId);
+  }
+
+  @GetMapping("/projects/{id}/milestones")
+  List<Plan.Milestone> milestones(@PathVariable UUID id) {
+    return plan.milestones(id);
+  }
+
+  @PostMapping("/projects/{id}/milestones")
+  @ResponseStatus(HttpStatus.CREATED)
+  Plan.Milestone createMilestone(@PathVariable UUID id, @Valid @RequestBody CreateMilestone req) {
+    return plan.createMilestone(id, req.name(), req.description(), req.dueDate());
+  }
+
+  @PatchMapping("/milestones/{id}")
+  Plan.Milestone updateMilestone(@PathVariable UUID id, @Valid @RequestBody UpdateMilestone req) {
+    return plan.updateMilestone(id, req.name(), req.description(), req.dueDate(), Boolean.TRUE.equals(req.clearDueDate()), req.status());
+  }
+
+  @DeleteMapping("/milestones/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteMilestone(@PathVariable UUID id) {
+    plan.deleteMilestone(id);
   }
 }
