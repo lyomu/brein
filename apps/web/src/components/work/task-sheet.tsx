@@ -1,5 +1,6 @@
 'use client';
 
+import { EffortPanel } from '@/components/planning/effort-panel';
 import { useEffect, useState } from 'react';
 import {
   Button,
@@ -368,6 +369,8 @@ export function TaskSheet({
                   </form>
                 )}
               </section>
+
+              <EffortPanel taskId={task.id} editable={editable} />
 
               <section aria-label="Comments">
                 <h3 className="mb-1 text-xs font-semibold text-foreground">Comments</h3>
