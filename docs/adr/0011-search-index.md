@@ -16,4 +16,4 @@ The blueprint asks for full-text and semantic search across the workspace (§4.3
 ## Consequences
 - A new searchable kind (wiki page, task) needs a refresh call where it changes and a projection in `SearchIndex`, nothing else.
 - Exact vector search per workspace is fine at 5–250 people. An approximate index (HNSW) per model, or a dedicated search cluster, can be added if large workspaces need it, without changing the API.
-- **Open:** Claude has no embeddings model, so meaning-based search needs a second provider through the AI gateway (ADR 0010), for example Voyage AI, OpenAI, or a self-hosted model. Choosing it adds to the data-terms check in d-06.
+- **Decided in ADR 0014:** Claude has no embeddings model, so meaning-based search uses Voyage AI or a self-hosted model through the same plug-in point.

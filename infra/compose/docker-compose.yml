@@ -45,6 +45,16 @@ services:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]
 
+  # Optional self-hosted embeddings: `docker compose --profile embeddings up`, then set
+  # EMBEDDINGS_PROVIDER=self-hosted and SELF_HOSTED_EMBEDDINGS_URL=http://embeddings:80/v1 (ADR 0014).
+  # Downloads the model on first start; runs on the CPU, slowly. Use a GPU image for large workspaces.
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-latest
+    profiles: ["embeddings"]
+    command: ["--model-id", "${SELF_HOSTED_EMBEDDINGS_MODEL:-BAAI/bge-m3}"]
+    volumes: ["embeddingsdata:/data"]
+    expose: ["80"]
+
   api:
     build: ../../services/api
     depends_on:
@@ -69,6 +79,15 @@ services:
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       PLATFORM_REQUIRE_MFA: ${PLATFORM_REQUIRE_MFA:-true}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Meaning-based search (ADR 0014): voyage, self-hosted, or empty for full-text only.
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      VOYAGE_MODEL: ${VOYAGE_MODEL:-voyage-3.5}
+      SELF_HOSTED_EMBEDDINGS_URL: ${SELF_HOSTED_EMBEDDINGS_URL:-}
+      SELF_HOSTED_EMBEDDINGS_MODEL: ${SELF_HOSTED_EMBEDDINGS_MODEL:-BAAI/bge-m3}
+      SELF_HOSTED_EMBEDDINGS_KEY: ${SELF_HOSTED_EMBEDDINGS_KEY:-}
+      SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX: ${SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX:-}
+      SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX: ${SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX:-}
     # Not published: only the web app talks to the API, and it sets X-Forwarded-Host.
     expose: ["8080"]
 
@@ -97,3 +116,4 @@ services:
 volumes:
   pgdata:
   miniodata:
+  embeddingsdata:
