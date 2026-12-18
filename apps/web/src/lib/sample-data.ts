@@ -9,6 +9,7 @@ import type {
   SearchResult,
   SearchType,
   Team,
+  WikiPageNode,
 } from './api';
 
 /* Invented sample data for preview mode (pnpm dev:preview) only. */
@@ -137,3 +138,12 @@ export function sampleSearch(query: string, types?: SearchType[], limit = 20): S
     })
     .slice(0, limit);
 }
+
+export const sampleWikiPages: WikiPageNode[] = [
+  { id: 'w-1', parentId: null, title: 'Company handbook', position: 1, visibility: 'workspace', updatedAt: minutesAgo(40) },
+  { id: 'w-2', parentId: 'w-1', title: 'Time off', position: 1, visibility: 'workspace', updatedAt: minutesAgo(90) },
+  { id: 'w-3', parentId: 'w-1', title: 'Expenses', position: 2, visibility: 'workspace', updatedAt: minutesAgo(200) },
+  { id: 'w-4', parentId: null, title: 'Engineering', position: 2, visibility: 'workspace', updatedAt: minutesAgo(15) },
+  { id: 'w-5', parentId: 'w-4', title: 'On-call runbook', position: 1, visibility: 'workspace', updatedAt: minutesAgo(5) },
+  { id: 'w-6', parentId: null, title: 'Leadership notes', position: 3, visibility: 'private', updatedAt: minutesAgo(300) },
+];

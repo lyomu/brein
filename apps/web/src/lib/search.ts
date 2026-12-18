@@ -12,6 +12,7 @@ export const SEARCH_TYPES: { type: SearchType; label: string; plural: string; ic
   { type: 'team', label: 'Team', plural: 'Teams', icon: 'groups' },
   { type: 'department', label: 'Department', plural: 'Departments', icon: 'corporate_fare' },
   { type: 'location', label: 'Place', plural: 'Places', icon: 'location_on' },
+  { type: 'page', label: 'Page', plural: 'Pages', icon: 'description' },
 ];
 
 export function searchType(type: SearchType) {

@@ -36,7 +36,7 @@ export function SearchPage() {
 
   return (
     <PageContainer className="max-w-3xl">
-      <PageHeader title="Search" description="People, teams, departments and places you can see." />
+      <PageHeader title="Search" description="Pages, people, teams, departments and places you can see." />
       <div className="space-y-3">
         <div className="relative">
           <Icon
@@ -71,7 +71,7 @@ export function SearchPage() {
         <EmptyState
           icon="search"
           title="Search your workspace"
-          description="Find people by name, job title, email or place, and teams and departments by name."
+          description="Find wiki pages by their words, people by name, job title, email or place, and teams by name."
         />
       ) : !search.loading && count === 0 && !search.error ? (
         <EmptyState icon="search_off" title={`Nothing matches “${q}”`} description="Check the spelling, or try fewer words." />
