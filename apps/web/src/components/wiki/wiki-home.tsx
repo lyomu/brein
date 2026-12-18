@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, EmptyState, Icon, toast } from '@company-brain/design-system';
 
@@ -11,6 +11,7 @@ import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { pageTitle } from '@/lib/wiki/api';
+import { IMPORT_ACCEPT, importAsPage } from '@/lib/wiki/import';
 
 import { WikiTree } from './wiki-tree';
 
@@ -38,15 +39,33 @@ export function WikiHome() {
   const isGuest = me.user.kind === 'guest';
   const pages = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
   const trash = useData('wiki-trash', () => unwrap(client.GET('/api/v1/wiki/trash')), []);
+  const favourites = useData('wiki-favourites', () => unwrap(client.GET('/api/v1/wiki/favourites')), []);
   const { create, busy } = useCreatePage();
   const [showTrash, setShowTrash] = useState(false);
+  const router = useRouter();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
 
   useRealtimeEvent((e) => {
     if (e.type.startsWith('wiki.page')) {
       void pages.reload();
       void trash.reload();
+      void favourites.reload();
     }
   });
+
+  async function importFile(file: File) {
+    setImporting(true);
+    try {
+      const made = await importAsPage(file, null);
+      toast.success(`Imported “${pageTitle(made.title)}”.`);
+      router.push(`/knowledge/wiki/${made.id}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setImporting(false);
+    }
+  }
 
   async function restore(id: string) {
     try {
@@ -66,9 +85,26 @@ export function WikiHome() {
         description="Your company's pages: policies, how-tos and team spaces. Everyone can edit together."
         actions={
           !isGuest && (
-            <Button onClick={() => void create()} loading={busy}>
-              <Icon name="add" size={18} /> New page
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={importing}>
+                <Icon name="upload_file" size={18} /> Import
+              </Button>
+              <Button onClick={() => void create()} loading={busy}>
+                <Icon name="add" size={18} /> New page
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept={IMPORT_ACCEPT}
+                hidden
+                aria-label="Choose a file to import"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void importFile(file);
+                }}
+              />
+            </div>
           )
         }
       />
@@ -92,9 +128,19 @@ export function WikiHome() {
         />
       ) : (
         pages.data && (
-          <Card className="p-2">
-            <WikiTree pages={pages.data} onAddChild={isGuest ? undefined : (id) => void create(id)} />
-          </Card>
+          <>
+            {(favourites.data?.length ?? 0) > 0 && (
+              <section className="space-y-1">
+                <h2 className="text-xs font-semibold text-muted-foreground">Favourites</h2>
+                <Card className="p-2">
+                  <WikiTree pages={(favourites.data ?? []).map((f) => ({ ...f, parentId: null }))} label="Favourites" />
+                </Card>
+              </section>
+            )}
+            <Card className="p-2">
+              <WikiTree pages={pages.data} onAddChild={isGuest ? undefined : (id) => void create(id)} />
+            </Card>
+          </>
         )
       )}
 

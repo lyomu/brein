@@ -36,7 +36,8 @@ export function PagePicker({
   /** Offers "Top level" as a choice (picks null), for moving a page out to the top. */
   allowTopLevel?: boolean;
 }) {
-  const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
+  // Load the pages only while the picker is open.
+  const tree = useData(open ? 'wiki-pages' : null, () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
   const pages = (tree.data ?? []).filter((p) => !exclude?.has(p.id));
   const byId = new Map((tree.data ?? []).map((p) => [p.id, p]));
 
