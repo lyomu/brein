@@ -37,7 +37,7 @@ function readCookie(name: string): string | undefined {
   return raw === undefined ? undefined : decodeURIComponent(raw);
 }
 
-async function csrfToken(): Promise<string | undefined> {
+export async function csrfToken(): Promise<string | undefined> {
   if (!readCookie('XSRF-TOKEN')) await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
   return readCookie('XSRF-TOKEN');
 }

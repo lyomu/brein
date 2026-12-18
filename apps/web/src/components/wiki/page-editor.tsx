@@ -13,6 +13,8 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { wikiExtensions, type MathEditor } from '@/lib/wiki/extensions';
 import type { LivePage } from '@/lib/wiki/live-page';
 
+import type { WikiAiTask } from '@/lib/wiki/ai';
+
 import { BubbleToolbar } from './bubble-toolbar';
 import { MathDialog } from './math-dialog';
 import { SlashCommand, SlashMenu, type EditorActions, type SlashItem } from './slash-menu';
@@ -29,12 +31,14 @@ export function PageEditor({
   me,
   canComment,
   actions,
+  onAi,
   onReady,
 }: {
   live: LivePage;
   me: { name: string; color: string };
   canComment: boolean;
   actions: Omit<EditorActions, 'editMath'>;
+  onAi?: (task: WikiAiTask) => void;
   onReady?: (editor: Editor) => void;
 }) {
   const router = useRouter();
@@ -124,6 +128,7 @@ export function PageEditor({
           editor={editor}
           canEdit={live.canEdit}
           canComment={canComment}
+          onAi={onAi}
           actions={{ ...actions, editMath }}
         />
       )}

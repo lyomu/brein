@@ -8,9 +8,11 @@ import { Icon, Input, Tooltip, TooltipContent, TooltipTrigger, cn } from '@compa
 import { ALL_BLOCKS, applyBlock, blockKindOf } from '@/lib/wiki/blocks';
 import { WIKI_COLOURS } from '@/lib/wiki/extensions';
 
+import { SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
+
 import type { EditorActions } from './slash-menu';
 
-type Panel = null | 'block' | 'colour' | 'link';
+type Panel = null | 'block' | 'colour' | 'link' | 'ai';
 
 /** Makes what someone typed into a safe link target. */
 export function normaliseLink(input: string): string | null {
@@ -34,12 +36,15 @@ export function BubbleToolbar({
   actions,
   canEdit,
   canComment,
+  onAi,
   updateDelay = 100,
 }: {
   editor: Editor;
   actions: EditorActions;
   canEdit: boolean;
   canComment: boolean;
+  /** Runs an AI skill on the selection; when absent the toolbar has no AI button. */
+  onAi?: (task: WikiAiTask) => void;
   /** How long a selection must settle before the toolbar shows (tests use 0). */
   updateDelay?: number;
 }) {
@@ -70,6 +75,14 @@ export function BubbleToolbar({
     if (!href) return;
     run((c) => c.extendMarkRange('link').setLink({ href }));
     setPanel(null);
+  }
+
+  function startAi(skill: WikiAiSkill) {
+    const { from, to } = editor.state.selection;
+    const text = editor.state.doc.textBetween(from, to, '\n').trim();
+    if (!text) return;
+    setPanel(null);
+    onAi?.({ skill, scope: 'selection', text, range: { from, to } });
   }
 
   function inlineEquation() {
@@ -173,7 +186,19 @@ export function BubbleToolbar({
             )}
           </form>
         ) : !canEdit ? (
-          commentButton
+          <>
+            {commentButton}
+            {onAi && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => startAi('explain')}
+                className="flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-body hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Icon name="auto_awesome" size={18} /> Explain
+              </button>
+            )}
+          </>
         ) : (
           <>
             <button
@@ -213,6 +238,21 @@ export function BubbleToolbar({
               setPanel('link');
             }, { pressed: s.link })}
             {button('Inline equation', 'function', inlineEquation)}
+            {onAi && (
+              <>
+                <Divider />
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={panel === 'ai'}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => toggle('ai')}
+                  className="flex h-7 items-center gap-1 rounded-md px-2 text-sm text-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <Icon name="auto_awesome" size={18} /> AI
+                </button>
+              </>
+            )}
             {canComment && (
               <>
                 <Divider />
@@ -241,6 +281,26 @@ export function BubbleToolbar({
                     <Icon name={b.icon} size={18} className="text-muted-foreground" />
                     {b.label}
                     {b.kind === s.kind && <Icon name="check" size={16} className="ml-auto" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </PanelBox>
+        )}
+
+        {panel === 'ai' && (
+          <PanelBox>
+            <ul role="menu" aria-label="AI skills" className="w-48">
+              {(['improve', 'proofread', 'reformat', 'edit', 'explain'] as const).map((k) => (
+                <li key={k} role="presentation">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => startAi(k)}
+                    className="flex h-8 w-full items-center rounded-md px-2 text-left text-sm text-foreground hover:bg-secondary"
+                  >
+                    {SKILLS[k].label}
                   </button>
                 </li>
               ))}

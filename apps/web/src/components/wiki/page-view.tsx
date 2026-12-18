@@ -13,6 +13,7 @@ import { useRealtimeSocket } from '@/lib/realtime';
 import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+import { SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
 import { atLeast, livePageApi, pageTitle } from '@/lib/wiki/api';
 import { useAppearance } from '@/lib/wiki/appearance';
 import { exportPage, pageMarkdown } from '@/lib/wiki/export';
@@ -23,6 +24,7 @@ import { AnalyticsSheet } from './analytics-sheet';
 import { CommentsPanel } from './comments-panel';
 import { HistorySheet } from './history-sheet';
 import { PageEditor } from './page-editor';
+import { AiCard } from './ai-card';
 import { PageMenu } from './page-menu';
 import { PagePicker, type PickedPage } from './page-picker';
 import { ShareDialog } from './share-dialog';
@@ -246,6 +248,17 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
     [page.id, reloadTree],
   );
 
+  const [aiTask, setAiTask] = useState<WikiAiTask | null>(null);
+  // Page-wide skills read the page on the server; edits to the page go through the editor.
+  const pageAi = (skill: WikiAiSkill) => {
+    const e = editorRef.current;
+    // A skill that changes the page works on the body as text, so the result can replace it.
+    if (SKILLS[skill].changes && e) {
+      const text = e.state.doc.textBetween(0, e.state.doc.content.size, '\n').trim();
+      setAiTask({ skill, scope: 'selection', text, range: { from: 0, to: e.state.doc.content.size } });
+    } else setAiTask({ skill, scope: 'page' });
+  };
+
   const quote = () => {
     const e = editorRef.current;
     if (!e) return '';
@@ -343,6 +356,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
                     () => toast.success('Page duplicated.'),
                   ),
                 move: () => setMoving(true),
+                ai: pageAi,
                 history: () => setPanel('history'),
                 analytics: () => setPanel('analytics'),
                 notify: (mode) =>
@@ -419,6 +433,7 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             me={{ name: me.user.name, color }}
             canComment={canComment && !page.archived}
             actions={editorActions}
+            onAi={setAiTask}
             onReady={(e) => (editorRef.current = e)}
           />
         )}
@@ -494,6 +509,16 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
           )
         }
       />
+      {aiTask && (
+        <AiCard
+          key={`${aiTask.skill}-${aiTask.range?.from ?? 'page'}`}
+          pageId={page.id}
+          editor={editorRef.current}
+          task={aiTask}
+          canEdit={canEdit}
+          onClose={() => setAiTask(null)}
+        />
+      )}
       <ShareDialog open={sharing} onOpenChange={setSharing} pageId={page.id} onSaved={() => void reload()} />
     </div>
   );

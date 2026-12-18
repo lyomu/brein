@@ -1,5 +1,6 @@
 'use client';
 
+import { SKILLS, type WikiAiSkill } from '@/lib/wiki/ai';
 import { useRef, useState } from 'react';
 import {
   Button,
@@ -36,6 +37,8 @@ export type PageMenuHandlers = {
   exportAs: (format: ExportFormat) => void;
   importFile: (file: File) => void;
   appearance: (patch: Partial<Appearance>) => void;
+  /** Runs an AI skill on the whole page; when absent the menu has no AI entry. */
+  ai?: (skill: WikiAiSkill) => void;
 };
 
 export type PageMenuFlags = {
@@ -59,7 +62,7 @@ type Item = {
   /** A check mark on the right (the chosen option). */
   selected?: boolean;
   /** Opens a sub-view instead of acting. */
-  view?: 'appearance' | 'notify' | 'more';
+  view?: 'appearance' | 'notify' | 'more' | 'ai';
   run?: () => void;
   /** Keep the menu open after choosing (switches and options). */
   stay?: boolean;
@@ -88,7 +91,7 @@ export function PageMenu({
   handlers: PageMenuHandlers;
 }) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<'main' | 'appearance' | 'notify' | 'more'>('main');
+  const [view, setView] = useState<'main' | 'appearance' | 'notify' | 'more' | 'ai'>('main');
   const [query, setQuery] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const mode = page.notifyMode as NotifyMode;
@@ -111,6 +114,9 @@ export function PageMenu({
         ? [{ id: 'analytics', label: 'Updates & analytics', icon: 'monitoring', keywords: 'views viewers editors who', run: handlers.analytics }]
         : []),
     ],
+    ...(handlers.ai
+      ? [[{ id: 'ai', label: 'Use with AI', icon: 'auto_awesome', keywords: 'summarise summary action items proofread ask assistant', view: 'ai' as const }]]
+      : []),
     [{ id: 'appearance', label: 'Appearance & layout', icon: 'text_format', keywords: 'font small text full width', view: 'appearance' }],
     [
       { id: 'notify', label: 'Notify me', icon: 'notifications', keywords: 'follow comments changes', hint: NOTIFY_LABEL[mode], view: 'notify' },
@@ -172,9 +178,19 @@ export function PageMenu({
     run: () => handlers.notify(m),
   }));
 
+  const aiItems: Item[] = (['summarise', 'actions', 'proofread', 'ask'] as const)
+    .filter((k) => !SKILLS[k].changes || flags.canEdit)
+    .map((k) => ({
+      id: `ai-${k}`,
+      label: k === 'proofread' ? 'Proofread page' : SKILLS[k].label,
+      icon: { summarise: 'summarize', actions: 'checklist', proofread: 'spellcheck', ask: 'forum' }[k],
+      keywords: 'ai',
+      run: () => handlers.ai?.(k),
+    }));
+
   const searching = query.trim().length > 0;
   // While searching, look through everything, including actions that live in sub-views.
-  const flat: Item[] = [...main.flat().filter((i) => !i.view), ...exports, ...imports, ...appearanceItems, ...notifyItems];
+  const flat: Item[] = [...main.flat().filter((i) => !i.view), ...exports, ...imports, ...appearanceItems, ...notifyItems, ...(handlers.ai ? aiItems : [])];
 
   function row(item: Item) {
     return (
@@ -227,6 +243,7 @@ export function PageMenu({
         <PopoverContent align="end" className="w-72 p-0" aria-label="Page actions">
           {view === 'appearance' && subView('Appearance & layout', appearanceItems)}
           {view === 'notify' && subView('Notify me', notifyItems)}
+          {view === 'ai' && subView('Use with AI', aiItems)}
           {view === 'more' && subView('More', [...exports, ...imports])}
           {view === 'main' && (
             <Command label="Page actions" shouldFilter={searching}>
