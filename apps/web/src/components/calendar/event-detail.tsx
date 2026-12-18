@@ -15,6 +15,7 @@ import {
 
 import { errorMessage } from '@/lib/api';
 import { deleteEvent, getEvent, KIND_LABEL, respondToEvent, RESPONSE_LABEL, skipOccurrence, type CalendarEvent, type EventDetail as Detail } from '@/lib/calendar';
+import { MeetingPanel } from '@/components/planning/meeting-panel';
 import { useData } from '@/lib/use-data';
 
 const when = (e: Detail, o: CalendarEvent) => {
@@ -112,6 +113,7 @@ export function EventView({
             )}
           </div>
         )}
+        {e && <MeetingPanel eventId={e.id} canEdit={e.canEdit} />}
         <DialogFooter>
           {e?.canEdit && occurrence?.recurring && (
             <Button variant="ghost" disabled={busy} onClick={() => void act(() => skipOccurrence(e.id, occurrence.startsAt), true)}>

@@ -113,8 +113,8 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p2-01 | Projects and portfolios: templates, owners, milestones, risks, status reports | Slices 1 and 2 in review: projects with owner, description, tags, sharing, archive and milestones; automated tests pass, not tried by eye. Portfolios, templates, risks, reports remain | §4.2 |
 | [ ] | p2-02 | Tasks and subtasks: assignment to people or agents, recurring, checklists, custom fields, bulk actions | Slice 1 in review: tasks, nested subtasks, people assignment, comments, history, my tasks; automated tests pass, not tried by eye. Agents, recurring, checklists, custom fields, bulk remain | §4.2 |
 | [ ] | p2-03 | Configurable statuses and workflows per department | In review: built and tested (ADR 0018). A default workflow plus one per department; five kinds (backlog, not started, in progress, done, cancelled) keep progress, blockers and My tasks working; admins edit under Administration → Workflows; projects that change department map tasks by kind. Not tried by eye in a browser. | §4.2 |
-| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slices 1 and 2 in review: list, board and table; automated tests pass, not tried by eye. Calendar, timeline, table, gallery, embedding remain | §4.2 |
-| [ ] | p2-05 | Dependencies, blockers and critical path | Dependencies and blockers built (across projects, loops refused, warn not forbid, unblocked notification); in review, not tried by eye. Critical path remains | §4.2 |
+| [ ] | p2-04 | Views: list, board, calendar, timeline, table and gallery, also embeddable inside wiki pages | Slices 1 to 3 in review: list, board, table, timeline (bars and arrows) and a by-due-date view, per project at /work/projects/{id}/timeline. Gallery and wiki embedding remain. Not tried by eye in a browser. | §4.2 |
+| [ ] | p2-05 | Dependencies, blockers and critical path | In review: dependencies, blockers and the critical path (highlighted on the timeline; ADR 0021). Not tried by eye in a browser. | §4.2 |
 | [ ] | p2-06 | Engineering: epics, backlogs, sprints, bugs, releases; GitHub and GitLab links | Not started | §4.2 |
 | [ ] | p2-07 | Project documents linked to the wiki | In review: built and tested. Attach wiki pages to a project and see the projects a page is used in; each side shows only what the viewer can open (V17). Not tried by eye in a browser. | §4.2 |
 
@@ -124,14 +124,14 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | --- | --- | --- | --- | --- |
 | [ ] | p2-08 | Native calendar | In review: built and tested (ADR 0019, V18 and V19). Personal, team, department and company calendars; events with invitations and answers, simple repeats, month and week views, your task due dates on the grid; busy times and a find-a-time suggestion; rooms with double-booking checks. Leave calendars, AI time-blocking and full iCalendar repeat rules remain. Not tried by eye in a browser. | §4.4 |
 | [ ] | p2-09 | Two-way sync with Google Calendar and Outlook | Not started | §19.1 |
-| [ ] | p2-10 | Meetings: agendas, notes, action items that become tasks | Not started | §4.3 |
-| [ ] | p2-11 | Workload and capacity views; estimates versus actual time | Not started | §4.4 |
+| [ ] | p2-10 | Meetings: agendas, notes, action items that become tasks | In review: built and tested (ADR 0021, V20). An event becomes a meeting with an agenda, a notes page in the wiki shared with attendees, and actions that become tasks. Meetings list page and AI summaries remain. Not tried by eye in a browser. | §4.3 |
+| [ ] | p2-11 | Workload and capacity views; estimates versus actual time | In review: built and tested (ADR 0021). Estimates, start dates and manual time entries; weekly workload against calendar busy time with overload flagged (Work → Workload). Per-person capacity and time zones remain. Not tried by eye in a browser. | §4.4 |
 
 ### Goals and AI
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p2-12 | Goals and OKRs aligned to projects and tasks | Not started | §4.2 |
+| [ ] | p2-12 | Goals and OKRs aligned to projects and tasks | In review: built and tested (ADR 0021). Company, department and team goals; key results linked to projects, tasks and milestones with calculated progress and a manual override (Work → Goals). Not tried by eye in a browser. | §4.2 |
 | [ ] | p2-13 | AI project manager | In review: built and tested (ADR 0020). On a project page, "AI" writes a summary, a status update or a stand-up from the project's own tasks, and proposes tasks from a brief that you tick and create. It reads and drafts only. Scheduled digests and acting on tasks remain. Not tried against a real model by eye; use demo data until d-06 is settled. | §5.2 |
 | [ ] | p2-14 | Usability test of the two navigation designs with design partners; keep the winner, delete the other | Not started | §7.2 |
 
@@ -150,7 +150,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p3-02 | Native chat: DMs, groups, channels, threads, reactions, files, announcements, search | Not started | §4.3 |
 | [ ] | p3-03 | Optional Slack and Teams integration: connect, sync, index | Not started | §4.3, §19.1 |
 | [ ] | p3-04 | Meeting transcription and summaries, where permitted | Not started | §5.5 |
-| [ ] | p3-05 | Decision register: what, who, when, why, and the work that followed | Not started | §4.3 |
+| [ ] | p3-05 | Decision register: what, who, when, why, and the work that followed | In review: built and tested (ADR 0021). Decision register: what, who, when, why, status, linked meeting and the tasks that followed; permission-aware (Knowledge → Decisions). Not tried by eye in a browser. | §4.3 |
 
 ### Operations
 

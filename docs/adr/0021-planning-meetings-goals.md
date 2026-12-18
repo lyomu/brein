@@ -1,0 +1,16 @@
+# 0021. Planning, meetings, decisions and goals (bundle A)
+
+**Status:** Accepted · 2026-12-19 (decided while the owner was away; to be reviewed together)
+
+## Decisions
+- **Estimates and time live beside tasks, not inside them.** Tasks gain a start date and an estimate in minutes (V20). They are changed through their own endpoints (`PATCH /tasks/{id}/schedule`) so the existing task update contract is untouched. Time is logged by hand as entries (minutes, day, note); there is no timer. Editors log time; you can remove your own entries, project owners can remove anyone's.
+- **Timeline and critical path are computed on the server.** A task's length is its start-to-due span, or its estimate in 8-hour days, or one day. The critical path is the longest chain of open linked tasks; a task with no links is never critical. Finished tasks leave the path. The API returns the bars, the arrows and a `critical` flag; the browser only draws.
+- **Workload counts open tasks by due week** against a 40-hour week minus calendar busy time (working hours 09:00 to 17:00 UTC, weekdays). Someone is "overloaded" when their estimates exceed their free time. Per-person capacity, time zones and part-time are not modelled yet. Only tasks the asker can open are counted, so a private project never leaks through someone's load.
+- **A meeting is a calendar event.** `meetings` links one event to an agenda, action items and a notes page. Whoever can see the event sees the meeting; the organiser and calendar editors change it. Notes are a real wiki page created on demand, owned by the organiser and shared as editor with the attendees, so the wiki's own access rules decide who opens it. An action item becomes a task in a project the person can edit, keeping its assignee and due date, once.
+- **Decision register** (p3-05): what, who, when, why, status (proposed, decided, superseded) and the tasks that followed. A decision from a meeting is as visible as that meeting; one from outside a meeting is visible to every member (guests see none). A task you cannot open shows only as a count. Superseding marks the older decision.
+- **Goals** (p2-12): a company, department or team tree; key results hold progress. Progress is calculated from linked projects (done share of top-level tasks), tasks (done or not) and milestones (reached, or done share), and a goal averages its key results and sub-goals. Anyone can override a key result or goal by hand if they own it (or manage the organisation), and can switch back to calculated. Everyone sees the numbers, but a link to work you cannot open shows as "Private work" with no name, and you can only link work you can open. Company goals need the organisation-manage permission.
+- **Cross-module rule kept:** meetings use the calendar, wiki and work modules through their public services only. New non-throwing lookups (`Events.find`, `Tasks.find`) were added because catching an exception from another transactional service would poison the caller's transaction.
+
+## Consequences
+- The meeting list screen and AI meeting summaries come with p3-04. Full time-zone-aware capacity is a later slice.
+- Goal progress counts all linked work, even private, as an aggregate number. Reviewers who dislike that can restrict it later.

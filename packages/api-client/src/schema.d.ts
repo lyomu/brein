@@ -381,7 +381,7 @@ export interface paths {
         };
         get: operations["list_3"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -607,6 +607,198 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteLocation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recent"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteAction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/actions/{actionId}/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makeTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/agenda/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteAgenda"];
+        options?: never;
+        head?: never;
+        patch: operations["updateAgenda"];
+        trace?: never;
+    };
+    "/api/v1/meetings/by-event/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["decisions"];
+        put?: never;
+        post: operations["createDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/decisions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["decision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateDecision"];
+        trace?: never;
+    };
+    "/api/v1/meetings/decisions/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/decisions/{id}/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{id}/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAgenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startNotes"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1428,6 +1620,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goals"];
+        put?: never;
+        post: operations["createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goal"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteGoal"];
+        options?: never;
+        head?: never;
+        patch: operations["updateGoal"];
+        trace?: never;
+    };
+    "/api/v1/work/goals/{id}/key-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addKeyResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/key-results/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteKeyResult"];
+        options?: never;
+        head?: never;
+        patch: operations["updateKeyResult"];
+        trace?: never;
+    };
+    "/api/v1/work/key-results/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/key-results/{id}/links/{type}/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/milestones/{id}": {
         parameters: {
             query?: never;
@@ -1668,6 +1956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/tasks/{id}": {
         parameters: {
             query?: never;
@@ -1732,6 +2036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/tasks/{id}/effort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEffort"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/tasks/{id}/events": {
         parameters: {
             query?: never;
@@ -1759,6 +2079,54 @@ export interface paths {
         put?: never;
         post: operations["moveTask"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["schedule"];
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logTime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/time/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteTime"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1796,6 +2164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1806,6 +2190,26 @@ export interface components {
         };
         AcceptResult: {
             mfaRequired: boolean;
+        };
+        Action: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeName?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            taskId?: string | null;
+            taskKey?: string | null;
+            title: string;
+        };
+        ActionRequest: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            title: string;
         };
         AddComment: {
             body: string;
@@ -1823,6 +2227,28 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        AgendaItem: {
+            done: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            minutes?: number | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            ownerName?: string | null;
+            title: string;
+        };
+        AgendaPatch: {
+            done?: boolean | null;
+            title?: string | null;
+        };
+        AgendaRequest: {
+            /** Format: int32 */
+            minutes?: number | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            title: string;
         };
         AiPolicyUpdate: {
             allowedProviders?: string[] | null;
@@ -1961,14 +2387,46 @@ export interface components {
             /** Format: uuid */
             teamId?: string | null;
         };
+        CreateDecision: {
+            /** Format: date */
+            decidedOn?: string | null;
+            /** Format: uuid */
+            meetingId?: string | null;
+            rationale?: string | null;
+            status?: string | null;
+            /** Format: uuid */
+            supersedes?: string | null;
+            taskIds?: string[] | null;
+            title: string;
+        };
         CreateDepartment: {
             name: string;
             /** Format: uuid */
             parentId?: string | null;
         };
+        CreateGoal: {
+            /** Format: uuid */
+            departmentId?: string | null;
+            description?: string | null;
+            /** @enum {string} */
+            level: "company" | "department" | "team";
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: date */
+            periodEnd?: string | null;
+            /** Format: date */
+            periodStart?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
+            title: string;
+        };
         CreateLocation: {
             name: string;
             timezone?: string | null;
+        };
+        CreateMeeting: {
+            /** Format: uuid */
+            eventId: string;
         };
         CreateMilestone: {
             description?: string | null;
@@ -2038,6 +2496,28 @@ export interface components {
             headerName: string;
             parameterName: string;
             token: string;
+        };
+        Decision: {
+            canEdit: boolean;
+            /** Format: uuid */
+            decidedById: string;
+            decidedByName: string;
+            /** Format: date */
+            decidedOn: string;
+            followedBy: components["schemas"]["FollowedBy"][];
+            /** Format: int32 */
+            hiddenTaskCount: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            meetingId?: string | null;
+            meetingTitle?: string | null;
+            rationale: string;
+            /** @enum {string} */
+            status: "proposed" | "decided" | "superseded";
+            /** Format: uuid */
+            supersedes?: string | null;
+            title: string;
         };
         DepLink: {
             finished: boolean;
@@ -2142,8 +2622,45 @@ export interface components {
             startsAt?: string | null;
             title?: string | null;
         };
+        FollowedBy: {
+            key: string;
+            status: string;
+            /** Format: uuid */
+            taskId: string;
+            title: string;
+        };
         ForgotPasswordRequest: {
             email: string;
+        };
+        GoalDetail: {
+            canEdit: boolean;
+            description: string;
+            goal: components["schemas"]["GoalSummary"];
+            keyResults: components["schemas"]["KeyResult"][];
+        };
+        GoalSummary: {
+            archived: boolean;
+            /** Format: uuid */
+            departmentId?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            level: "company" | "department" | "team";
+            overridden: boolean;
+            /** Format: uuid */
+            ownerId: string;
+            ownerName: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: date */
+            periodEnd?: string | null;
+            /** Format: date */
+            periodStart?: string | null;
+            /** Format: int32 */
+            progress: number;
+            /** Format: uuid */
+            teamId?: string | null;
+            title: string;
         };
         Inbox: {
             items: components["schemas"]["Notification"][];
@@ -2171,6 +2688,34 @@ export interface components {
             kind?: "member" | "guest" | null;
             role?: string | null;
         };
+        KeyLink: {
+            /** Format: uuid */
+            id: string;
+            label?: string | null;
+            /** Format: int32 */
+            progress: number;
+            /** @enum {string} */
+            type: "project" | "task" | "milestone";
+            visible: boolean;
+        };
+        KeyResult: {
+            /** Format: uuid */
+            id: string;
+            links: components["schemas"]["KeyLink"][];
+            overridden: boolean;
+            /** Format: int32 */
+            progress: number;
+            title: string;
+        };
+        KeyResultRequest: {
+            title: string;
+        };
+        LinkRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "project" | "task" | "milestone";
+        };
         LinkedProject: {
             key: string;
             name: string;
@@ -2185,9 +2730,20 @@ export interface components {
             name: string;
             timezone?: string | null;
         };
+        LogTimeRequest: {
+            /** Format: int32 */
+            minutes: number;
+            note?: string | null;
+            /** Format: date */
+            workedOn?: string | null;
+        };
         LoginRequest: {
             email: string;
             password: string;
+        };
+        MakeTask: {
+            /** Format: uuid */
+            projectId: string;
         };
         Me: {
             permissions: string[];
@@ -2195,6 +2751,40 @@ export interface components {
             tenant: components["schemas"]["TenantView"];
             user: components["schemas"]["UserView"];
             workspaces: components["schemas"]["Workspace"][];
+        };
+        MeetingDecision: {
+            /** Format: date */
+            decidedOn: string;
+            /** Format: uuid */
+            id: string;
+            status: string;
+            title: string;
+        };
+        MeetingDetail: {
+            actions: components["schemas"]["Action"][];
+            agenda: components["schemas"]["AgendaItem"][];
+            canEdit: boolean;
+            decisions: components["schemas"]["MeetingDecision"][];
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            notesPageId?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            title: string;
+        };
+        MeetingRef: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            title: string;
         };
         Member: {
             /** Format: uuid */
@@ -2264,6 +2854,24 @@ export interface components {
             /** Format: uuid */
             membershipId: string;
             name: string;
+        };
+        PersonLoad: {
+            /** Format: int32 */
+            availableMinutes: number;
+            /** Format: int32 */
+            busyMinutes: number;
+            /** Format: int32 */
+            capacityMinutes: number;
+            /** Format: int32 */
+            estimatedMinutes: number;
+            /** Format: int32 */
+            loggedMinutes: number;
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+            overloaded: boolean;
+            /** Format: int32 */
+            unestimatedTasks: number;
         };
         Plan: {
             tasks: components["schemas"]["ProposedTask"][];
@@ -2362,6 +2970,14 @@ export interface components {
             name?: string | null;
             statuses: components["schemas"]["StatusInput"][];
         };
+        ScheduleRequest: {
+            clearEstimate?: boolean | null;
+            clearStart?: boolean | null;
+            /** Format: int32 */
+            estimateMinutes?: number | null;
+            /** Format: date */
+            startDate?: string | null;
+        };
         SearchResult: {
             /** Format: uuid */
             id: string;
@@ -2423,6 +3039,21 @@ export interface components {
         SwitchRequest: {
             slug: string;
         };
+        TaskEffort: {
+            /** Format: date */
+            dueDate?: string | null;
+            entries: components["schemas"]["TimeEntry"][];
+            /** Format: int32 */
+            estimateMinutes?: number | null;
+            /** Format: int32 */
+            loggedMinutes: number;
+            /** Format: date */
+            startDate?: string | null;
+        };
+        TaskLink: {
+            /** Format: uuid */
+            taskId: string;
+        };
         Team: {
             /** Format: uuid */
             departmentId: string;
@@ -2452,6 +3083,47 @@ export interface components {
             plan: string;
             slug: string;
         };
+        TimeEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            membershipId: string;
+            /** Format: int32 */
+            minutes: number;
+            note: string;
+            personName: string;
+            /** Format: date */
+            workedOn: string;
+        };
+        Timeline: {
+            /** Format: int32 */
+            criticalDays: number;
+            edges: components["schemas"]["TimelineEdge"][];
+            tasks: components["schemas"]["TimelineTask"][];
+        };
+        TimelineEdge: {
+            /** Format: uuid */
+            blockedId: string;
+            /** Format: uuid */
+            blockerId: string;
+        };
+        TimelineTask: {
+            assigneeName?: string | null;
+            critical: boolean;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: int32 */
+            estimateMinutes?: number | null;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: date */
+            startDate?: string | null;
+            statusKind: string;
+            title: string;
+        };
         Token: {
             /** Format: int32 */
             expiresIn: number;
@@ -2459,6 +3131,28 @@ export interface components {
         };
         TokenRequest: {
             token: string;
+        };
+        UpdateDecision: {
+            rationale?: string | null;
+            status?: string | null;
+            title?: string | null;
+        };
+        UpdateGoal: {
+            archived?: boolean | null;
+            clearManual?: boolean | null;
+            clearParent?: boolean | null;
+            description?: string | null;
+            /** Format: int32 */
+            manualProgress?: number | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            title?: string | null;
+        };
+        UpdateKeyResult: {
+            clearManual?: boolean | null;
+            /** Format: int32 */
+            manualProgress?: number | null;
+            title?: string | null;
         };
         UpdateMilestone: {
             clearDueDate?: boolean | null;
@@ -2521,6 +3215,11 @@ export interface components {
             name: string;
             /** Format: int32 */
             recoveryCodesRemaining: number;
+        };
+        WeekLoad: {
+            people: components["schemas"]["PersonLoad"][];
+            /** Format: date */
+            weekStart: string;
         };
         WikiAddComment: {
             body: string;
@@ -3501,7 +4200,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4001,6 +4700,389 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingRef"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMeeting"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    deleteAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    makeTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeTask"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    deleteAgenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    updateAgenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    forEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    decisions: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                meetingId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"][];
+                };
+            };
+        };
+    };
+    createDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDecision"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"];
+                };
+            };
+        };
+    };
+    decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"];
+                };
+            };
+        };
+    };
+    updateDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"];
+                };
+            };
+        };
+    };
+    addTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskLink"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"];
+                };
+            };
+        };
+    };
+    removeTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Decision"];
+                };
+            };
+        };
+    };
+    addAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    addAgenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
+            };
+        };
+    };
+    startNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingDetail"];
+                };
             };
         };
     };
@@ -5443,6 +6525,244 @@ export interface operations {
             };
         };
     };
+    goals: {
+        parameters: {
+            query?: {
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalSummary"][];
+                };
+            };
+        };
+    };
+    createGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoal"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    deleteGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    addKeyResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyResultRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    deleteKeyResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    updateKeyResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateKeyResult"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                type: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
     deleteMilestone: {
         parameters: {
             query?: never;
@@ -5963,6 +7283,28 @@ export interface operations {
             };
         };
     };
+    timeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Timeline"];
+                };
+            };
+        };
+    };
     getTask: {
         parameters: {
             query?: never;
@@ -6146,6 +7488,28 @@ export interface operations {
             };
         };
     };
+    getEffort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskEffort"];
+                };
+            };
+        };
+    };
     events: {
         parameters: {
             query?: never;
@@ -6191,6 +7555,78 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["WorkTask"];
                 };
+            };
+        };
+    };
+    schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskEffort"];
+                };
+            };
+        };
+    };
+    logTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogTimeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskEffort"];
+                };
+            };
+        };
+    };
+    deleteTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6281,6 +7717,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    workload: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeekLoad"][];
+                };
             };
         };
     };

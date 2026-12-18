@@ -23,6 +23,55 @@
         "required" : [ "mfaRequired" ],
         "type" : "object"
       },
+      "Action" : {
+        "properties" : {
+          "assigneeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "assigneeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "taskKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ],
+        "type" : "object"
+      },
+      "ActionRequest" : {
+        "properties" : {
+          "assigneeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
       "AddComment" : {
         "properties" : {
           "body" : {
@@ -68,6 +117,62 @@
           }
         },
         "required" : [ "email", "id", "name" ],
+        "type" : "object"
+      },
+      "AgendaItem" : {
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "minutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "ownerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "id", "title" ],
+        "type" : "object"
+      },
+      "AgendaPatch" : {
+        "properties" : {
+          "done" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AgendaRequest" : {
+        "properties" : {
+          "minutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
         "type" : "object"
       },
       "AiPolicyUpdate" : {
@@ -446,6 +551,41 @@
         "required" : [ "kind" ],
         "type" : "object"
       },
+      "CreateDecision" : {
+        "properties" : {
+          "decidedOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "meetingId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "supersedes" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "taskIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
       "CreateDepartment" : {
         "properties" : {
           "name" : {
@@ -461,6 +601,43 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "CreateGoal" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "level" : {
+            "enum" : [ "company", "department", "team" ],
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "periodEnd" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "periodStart" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "level", "title" ],
+        "type" : "object"
+      },
       "CreateLocation" : {
         "properties" : {
           "name" : {
@@ -473,6 +650,16 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CreateMeeting" : {
+        "properties" : {
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "eventId" ],
         "type" : "object"
       },
       "CreateMilestone" : {
@@ -682,6 +869,61 @@
           }
         },
         "required" : [ "headerName", "parameterName", "token" ],
+        "type" : "object"
+      },
+      "Decision" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "decidedById" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "decidedByName" : {
+            "type" : "string"
+          },
+          "decidedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "followedBy" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FollowedBy"
+            },
+            "type" : "array"
+          },
+          "hiddenTaskCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "meetingId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "meetingTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "proposed", "decided", "superseded" ],
+            "type" : "string"
+          },
+          "supersedes" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "canEdit", "decidedById", "decidedByName", "decidedOn", "followedBy", "hiddenTaskCount", "id", "rationale", "status", "title" ],
         "type" : "object"
       },
       "DepLink" : {
@@ -958,6 +1200,25 @@
         },
         "type" : "object"
       },
+      "FollowedBy" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "status", "taskId", "title" ],
+        "type" : "object"
+      },
       "ForgotPasswordRequest" : {
         "properties" : {
           "email" : {
@@ -966,6 +1227,81 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "GoalDetail" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/GoalSummary"
+          },
+          "keyResults" : {
+            "items" : {
+              "$ref" : "#/components/schemas/KeyResult"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canEdit", "description", "goal", "keyResults" ],
+        "type" : "object"
+      },
+      "GoalSummary" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "level" : {
+            "enum" : [ "company", "department", "team" ],
+            "type" : "string"
+          },
+          "overridden" : {
+            "type" : "boolean"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "periodEnd" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "periodStart" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "id", "level", "overridden", "ownerId", "ownerName", "progress", "title" ],
         "type" : "object"
       },
       "Inbox" : {
@@ -1036,6 +1372,80 @@
         "required" : [ "email" ],
         "type" : "object"
       },
+      "KeyLink" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "type" : {
+            "enum" : [ "project", "task", "milestone" ],
+            "type" : "string"
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "progress", "type", "visible" ],
+        "type" : "object"
+      },
+      "KeyResult" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "links" : {
+            "items" : {
+              "$ref" : "#/components/schemas/KeyLink"
+            },
+            "type" : "array"
+          },
+          "overridden" : {
+            "type" : "boolean"
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "links", "overridden", "progress", "title" ],
+        "type" : "object"
+      },
+      "KeyResultRequest" : {
+        "properties" : {
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "LinkRequest" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "project", "task", "milestone" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "type" ],
+        "type" : "object"
+      },
       "LinkedProject" : {
         "properties" : {
           "key" : {
@@ -1072,6 +1482,23 @@
         "required" : [ "id", "members", "name" ],
         "type" : "object"
       },
+      "LogTimeRequest" : {
+        "properties" : {
+          "minutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "workedOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "minutes" ],
+        "type" : "object"
+      },
       "LoginRequest" : {
         "properties" : {
           "email" : {
@@ -1084,6 +1511,16 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "MakeTask" : {
+        "properties" : {
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "projectId" ],
         "type" : "object"
       },
       "Me" : {
@@ -1115,6 +1552,97 @@
           }
         },
         "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ],
+        "type" : "object"
+      },
+      "MeetingDecision" : {
+        "properties" : {
+          "decidedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "decidedOn", "id", "status", "title" ],
+        "type" : "object"
+      },
+      "MeetingDetail" : {
+        "properties" : {
+          "actions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Action"
+            },
+            "type" : "array"
+          },
+          "agenda" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AgendaItem"
+            },
+            "type" : "array"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "decisions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MeetingDecision"
+            },
+            "type" : "array"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notesPageId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "actions", "agenda", "canEdit", "decisions", "endsAt", "eventId", "id", "startsAt", "title" ],
+        "type" : "object"
+      },
+      "MeetingRef" : {
+        "properties" : {
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "eventId", "id", "startsAt", "title" ],
         "type" : "object"
       },
       "Member" : {
@@ -1289,6 +1817,46 @@
           }
         },
         "required" : [ "busy", "membershipId", "name" ],
+        "type" : "object"
+      },
+      "PersonLoad" : {
+        "properties" : {
+          "availableMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "busyMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "capacityMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "estimatedMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "loggedMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "overloaded" : {
+            "type" : "boolean"
+          },
+          "unestimatedTasks" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "availableMinutes", "busyMinutes", "capacityMinutes", "estimatedMinutes", "loggedMinutes", "membershipId", "name", "overloaded", "unestimatedTasks" ],
         "type" : "object"
       },
       "Plan" : {
@@ -1575,6 +2143,25 @@
         "required" : [ "statuses" ],
         "type" : "object"
       },
+      "ScheduleRequest" : {
+        "properties" : {
+          "clearEstimate" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearStart" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "estimateMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "SearchResult" : {
         "properties" : {
           "id" : {
@@ -1753,6 +2340,44 @@
         "required" : [ "slug" ],
         "type" : "object"
       },
+      "TaskEffort" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimeEntry"
+            },
+            "type" : "array"
+          },
+          "estimateMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "loggedMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "entries", "loggedMinutes" ],
+        "type" : "object"
+      },
+      "TaskLink" : {
+        "properties" : {
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "taskId" ],
+        "type" : "object"
+      },
       "Team" : {
         "properties" : {
           "departmentId" : {
@@ -1830,6 +2455,111 @@
         "required" : [ "id", "name", "plan", "slug" ],
         "type" : "object"
       },
+      "TimeEntry" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "minutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "personName" : {
+            "type" : "string"
+          },
+          "workedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "membershipId", "minutes", "note", "personName", "workedOn" ],
+        "type" : "object"
+      },
+      "Timeline" : {
+        "properties" : {
+          "criticalDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "edges" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineEdge"
+            },
+            "type" : "array"
+          },
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineTask"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "criticalDays", "edges", "tasks" ],
+        "type" : "object"
+      },
+      "TimelineEdge" : {
+        "properties" : {
+          "blockedId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "blockerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "blockedId", "blockerId" ],
+        "type" : "object"
+      },
+      "TimelineTask" : {
+        "properties" : {
+          "assigneeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "critical" : {
+            "type" : "boolean"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "estimateMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "statusKind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "critical", "id", "key", "statusKind", "title" ],
+        "type" : "object"
+      },
       "Token" : {
         "properties" : {
           "expiresIn" : {
@@ -1851,6 +2581,63 @@
           }
         },
         "required" : [ "token" ],
+        "type" : "object"
+      },
+      "UpdateDecision" : {
+        "properties" : {
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateGoal" : {
+        "properties" : {
+          "archived" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearManual" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearParent" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "manualProgress" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateKeyResult" : {
+        "properties" : {
+          "clearManual" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "manualProgress" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "UpdateMilestone" : {
@@ -2019,6 +2806,22 @@
           }
         },
         "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name", "recoveryCodesRemaining" ],
+        "type" : "object"
+      },
+      "WeekLoad" : {
+        "properties" : {
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonLoad"
+            },
+            "type" : "array"
+          },
+          "weekStart" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "people", "weekStart" ],
         "type" : "object"
       },
       "WikiAddComment" : {
@@ -3647,7 +4450,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4240,6 +5043,521 @@
           }
         },
         "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/meetings" : {
+      "get" : {
+        "operationId" : "recent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MeetingRef"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMeeting"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/actions/{actionId}" : {
+      "delete" : {
+        "operationId" : "deleteAction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "actionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/actions/{actionId}/task" : {
+      "post" : {
+        "operationId" : "makeTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "actionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MakeTask"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/agenda/{itemId}" : {
+      "delete" : {
+        "operationId" : "deleteAgenda",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateAgenda",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgendaPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/by-event/{eventId}" : {
+      "get" : {
+        "operationId" : "forEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "eventId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/decisions" : {
+      "get" : {
+        "operationId" : "decisions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "meetingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Decision"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      },
+      "post" : {
+        "operationId" : "createDecision",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDecision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/decisions/{id}" : {
+      "get" : {
+        "operationId" : "decision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateDecision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDecision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/decisions/{id}/tasks" : {
+      "post" : {
+        "operationId" : "addTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaskLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/decisions/{id}/tasks/{taskId}" : {
+      "delete" : {
+        "operationId" : "removeTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "taskId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/{id}/actions" : {
+      "post" : {
+        "operationId" : "addAction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ActionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/{id}/agenda" : {
+      "post" : {
+        "operationId" : "addAgenda",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgendaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
+    "/api/v1/meetings/{id}/notes" : {
+      "post" : {
+        "operationId" : "startNotes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeetingDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
       }
     },
     "/api/v1/members" : {
@@ -5930,6 +7248,320 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/work/goals" : {
+      "get" : {
+        "operationId" : "goals",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "includeArchived",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoalSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      },
+      "post" : {
+        "operationId" : "createGoal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateGoal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/goals/{id}" : {
+      "delete" : {
+        "operationId" : "deleteGoal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      },
+      "get" : {
+        "operationId" : "goal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateGoal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateGoal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/goals/{id}/key-results" : {
+      "post" : {
+        "operationId" : "addKeyResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KeyResultRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/key-results/{id}" : {
+      "delete" : {
+        "operationId" : "deleteKeyResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateKeyResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateKeyResult"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/key-results/{id}/links" : {
+      "post" : {
+        "operationId" : "link",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/key-results/{id}/links/{type}/{linkId}" : {
+      "delete" : {
+        "operationId" : "unlink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
     "/api/v1/work/milestones/{id}" : {
       "delete" : {
         "operationId" : "deleteMilestone",
@@ -6638,6 +8270,33 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/projects/{id}/timeline" : {
+      "get" : {
+        "operationId" : "timeline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Timeline"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
     "/api/v1/work/tasks/{id}" : {
       "delete" : {
         "operationId" : "deleteTask",
@@ -6866,6 +8525,33 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/tasks/{id}/effort" : {
+      "get" : {
+        "operationId" : "getEffort",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskEffort"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
     "/api/v1/work/tasks/{id}/events" : {
       "get" : {
         "operationId" : "events",
@@ -6931,6 +8617,100 @@
           }
         },
         "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/schedule" : {
+      "patch" : {
+        "operationId" : "schedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskEffort"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/time" : {
+      "post" : {
+        "operationId" : "logTime",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LogTimeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskEffort"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/time/{entryId}" : {
+      "delete" : {
+        "operationId" : "deleteTime",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "planning-controller" ]
       }
     },
     "/api/v1/work/workflows" : {
@@ -7033,6 +8813,45 @@
           }
         },
         "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/workload" : {
+      "get" : {
+        "operationId" : "workload",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "default" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WeekLoad"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
       }
     }
   }
