@@ -220,4 +220,163 @@ class WikiIT extends IntegrationTest {
     assertThat(tree(ws.owner())).containsExactlyInAnyOrder("Projects", "Atlas");
     assertThat(search(ws.owner(), "atlas")).containsExactly("page:Atlas");
   }
+
+  // ---- Page features: lock, duplicate, favourites, notify me, analytics ----
+
+  private static int unread(Browser who) {
+    return who.get("/api/v1/notifications").body().path("unread").asInt();
+  }
+
+  @Test
+  void aLockedPageIsReadOnlyForEveryoneUntilItsLockerOrAnOwnerUnlocksIt() {
+    var ws = signUp("wikilock");
+    String page = create(ws.owner(), "Policy", null);
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser priya = invite(ws, "priya@" + ws.slug() + ".example.com", "member", null);
+    String base = "/api/v1/wiki/pages/" + page;
+    assertThat(kofi.post(base + "/updates", Map.of("update", "AQID")).status()).isEqualTo(200);
+
+    assertThat(kofi.put(base + "/lock", Map.of()).status()).isEqualTo(204);
+    var locked = ws.owner().get(base).body();
+    assertThat(locked.path("locked").asBoolean()).isTrue();
+    assertThat(locked.path("lockedBy").asString()).isNotBlank();
+
+    // Nobody can change it, owners included, and the live token is read-only.
+    for (Browser who : List.of(kofi, ws.owner())) {
+      var edit = who.post(base + "/updates", Map.of("update", "AQID"));
+      assertThat(edit.status()).isEqualTo(409);
+      assertThat(edit.body().path("code").asString()).isEqualTo("page_locked");
+    }
+    assertThat(ws.owner().put(base + "/title", Map.of("title", "New")).status()).isEqualTo(409);
+    assertThat(ws.owner().post(base + "/move", Map.of()).status()).isEqualTo(409);
+    assertThat(ws.owner().delete(base).status()).isEqualTo(409);
+    assertThat(ws.owner().post(base + "/snapshot", snapshot("AQID", 1, "x")).status()).isEqualTo(409);
+    assertThat(ws.owner().post(base + "/realtime", Map.of()).body().path("canEdit").asBoolean()).isFalse();
+
+    // A third person who can edit may not unlock it; its locker and the page owner may.
+    assertThat(priya.delete(base + "/lock").status()).isEqualTo(403);
+    assertThat(kofi.delete(base + "/lock").status()).isEqualTo(204);
+    assertThat(ws.owner().post(base + "/realtime", Map.of()).body().path("canEdit").asBoolean()).isTrue();
+    assertThat(priya.post(base + "/updates", Map.of("update", "AQID")).status()).isEqualTo(200);
+
+    assertThat(priya.put(base + "/lock", Map.of()).status()).isEqualTo(204);
+    assertThat(ws.owner().delete(base + "/lock").status()).isEqualTo(204);
+    assertThat(ws.owner().get(base).body().path("locked").asBoolean()).isFalse();
+  }
+
+  @Test
+  void aDuplicateIsAnExactIndependentCopyOwnedByWhoeverMadeIt() {
+    var ws = signUp("wikicopy");
+    String page = create(ws.owner(), "Onboarding", null);
+    String base = "/api/v1/wiki/pages/" + page;
+    ws.owner().post(base + "/updates", Map.of("update", "AQID"));
+    ws.owner().post(base + "/updates", Map.of("update", "BAUG"));
+    ws.owner().post(base + "/snapshot", snapshot("AQID", 1, "welcome to the team"));
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+
+    var copy = kofi.post(base + "/duplicate", Map.of());
+    assertThat(copy.status()).isEqualTo(201);
+    assertThat(copy.body().path("title").asString()).isEqualTo("Onboarding (copy)");
+    String copyId = copy.text("id");
+
+    var opened = kofi.get("/api/v1/wiki/pages/" + copyId).body();
+    assertThat(opened.path("state").asString()).isEqualTo("AQID");
+    assertThat(opened.path("stateSeq").asLong()).isEqualTo(1);
+    assertThat(opened.path("updates").get(0).path("data").asString()).isEqualTo("BAUG");
+    assertThat(opened.path("access").asString()).isEqualTo("owner");
+    assertThat(search(kofi, "welcome")).contains("page:Onboarding (copy)");
+
+    // Changing the copy leaves the original alone.
+    kofi.post("/api/v1/wiki/pages/" + copyId + "/updates", Map.of("update", "CQoL"));
+    assertThat(ws.owner().get(base).body().path("updates").size()).isEqualTo(1);
+    // A guest can't duplicate what is only shared with them.
+    Browser guest = invite(ws, "guest@" + ws.slug() + ".example.com", "guest", null);
+    ws.owner().put(base + "/sharing", Map.of("workspaceAccess", "none", "includeSubpages", true,
+        "grants", List.of(grant("membership", membershipOf(ws, "guest@" + ws.slug() + ".example.com"), "viewer"),
+            grant("membership", membershipOf(ws, ws.email()), "owner"))));
+    assertThat(guest.post(base + "/duplicate", Map.of()).status()).isEqualTo(403);
+  }
+
+  @Test
+  void favouritesArePrivateToThePersonWhoStarredThem() {
+    var ws = signUp("wikifav");
+    String page = create(ws.owner(), "Runbook", null);
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String base = "/api/v1/wiki/pages/" + page;
+
+    assertThat(kofi.put(base + "/favourite", Map.of()).status()).isEqualTo(204);
+    assertThat(kofi.put(base + "/favourite", Map.of()).status()).isEqualTo(204); // starring twice is fine
+    assertThat(kofi.get(base).body().path("favourite").asBoolean()).isTrue();
+    assertThat(kofi.get("/api/v1/wiki/favourites").body().get(0).path("title").asString()).isEqualTo("Runbook");
+    assertThat(ws.owner().get(base).body().path("favourite").asBoolean()).isFalse();
+    assertThat(ws.owner().get("/api/v1/wiki/favourites").body().size()).isZero();
+
+    // Losing access removes it from the list; unstarring removes it too.
+    ws.owner().put(base + "/sharing", Map.of("workspaceAccess", "none", "includeSubpages", true,
+        "grants", List.of(grant("membership", membershipOf(ws, ws.email()), "owner"))));
+    assertThat(kofi.get("/api/v1/wiki/favourites").body().size()).isZero();
+    assertThat(kofi.put(base + "/favourite", Map.of()).status()).isEqualTo(404);
+    assertThat(ws.owner().delete(base + "/favourite").status()).isEqualTo(204);
+  }
+
+  @Test
+  void notifyMeDecidesWhichChangesToAPageTellYou() {
+    var ws = signUp("wikinotify");
+    String page = create(ws.owner(), "Roadmap", null);
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser priya = invite(ws, "priya@" + ws.slug() + ".example.com", "member", null);
+    String base = "/api/v1/wiki/pages/" + page;
+    assertThat(kofi.get(base + "/notifications").body().path("mode").asString()).isEqualTo("comments");
+    assertThat(kofi.put(base + "/notifications", Map.of("mode", "sometimes")).status()).isEqualTo(400);
+
+    // The owner is told about comments by default; muting the page stops that.
+    int before = unread(ws.owner());
+    assertThat(kofi.post(base + "/comments", Map.of("body", "First")).status()).isEqualTo(201);
+    assertThat(unread(ws.owner())).isEqualTo(before + 1);
+    assertThat(ws.owner().put(base + "/notifications", Map.of("mode", "none")).status()).isEqualTo(200);
+    kofi.post(base + "/comments", Map.of("body", "Second"));
+    assertThat(unread(ws.owner())).isEqualTo(before + 1);
+
+    // A follower hears about comments and, once the page is auto-versioned, about edits.
+    assertThat(priya.put(base + "/notifications", Map.of("mode", "all")).status()).isEqualTo(200);
+    assertThat(priya.get(base).body().path("notifyMode").asString()).isEqualTo("all");
+    int priyaBefore = unread(priya);
+    kofi.post(base + "/comments", Map.of("body", "Third"));
+    assertThat(unread(priya)).isEqualTo(priyaBefore + 1);
+    kofi.post(base + "/updates", Map.of("update", "AQID"));
+    kofi.post(base + "/snapshot", snapshot("AQID", 1, "plans"));
+    assertThat(unread(priya)).isEqualTo(priyaBefore + 2);
+    assertThat(unread(kofi)).as("you are never told about your own edit").isZero();
+    // Back to the default removes the subscription.
+    assertThat(priya.put(base + "/notifications", Map.of("mode", "comments")).body().path("mode").asString()).isEqualTo("comments");
+  }
+
+  @Test
+  void analyticsShowWhoOpenedAndEditedAPageToPeopleWhoCanEditIt() {
+    var ws = signUp("wikiviews");
+    String page = create(ws.owner(), "Handbook", null);
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String base = "/api/v1/wiki/pages/" + page;
+    assertThat(kofi.post(base + "/view", Map.of()).status()).isEqualTo(204);
+    assertThat(kofi.post(base + "/view", Map.of()).status()).isEqualTo(204);
+    assertThat(ws.owner().post(base + "/view", Map.of()).status()).isEqualTo(204);
+    kofi.post(base + "/updates", Map.of("update", "AQID"));
+
+    var stats = ws.owner().get(base + "/analytics").body();
+    assertThat(stats.path("totalViews").asLong()).isEqualTo(3);
+    assertThat(stats.path("uniqueViewers").asLong()).isEqualTo(2);
+    assertThat(stats.path("recentViewers").size()).isEqualTo(2);
+    assertThat(stats.path("recentViewers").get(0).path("views").asInt()).isPositive();
+    assertThat(stats.path("recentEditors").get(0).path("name").asString()).isNotBlank();
+
+    // View-only people and people with no access don't see who looked.
+    String kofiId = membershipOf(ws, "kofi@" + ws.slug() + ".example.com");
+    ws.owner().put(base + "/sharing", Map.of("workspaceAccess", "viewer", "includeSubpages", true,
+        "grants", List.of(grant("membership", membershipOf(ws, ws.email()), "owner"))));
+    assertThat(kofiId).isNotBlank();
+    assertThat(kofi.get(base + "/analytics").status()).isEqualTo(403);
+    Browser guest = invite(ws, "guest@" + ws.slug() + ".example.com", "guest", null);
+    assertThat(guest.get(base + "/analytics").status()).isEqualTo(404);
+    assertThat(guest.post(base + "/view", Map.of()).status()).isEqualTo(404);
+  }
 }
