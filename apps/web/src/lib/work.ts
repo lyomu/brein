@@ -1,0 +1,139 @@
+/*
+ * Projects and tasks. The generated client doesn't know these endpoints until it is next
+ * regenerated, so this uses fetch with the same CSRF header (as lib/wiki/social.ts does). Shapes
+ * mirror services/api/.../work/Projects and Tasks.
+ */
+import { ApiError } from './api';
+import { csrfToken } from './assistant';
+import { PREVIEW } from './host';
+
+export type StatusKey = 'backlog' | 'todo' | 'in_progress' | 'in_review' | 'done' | 'cancelled';
+export type Access = 'viewer' | 'commenter' | 'editor' | 'owner';
+
+export interface Project {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  status: 'planned' | 'active' | 'paused' | 'done' | 'cancelled';
+  ownerId: string;
+  ownerName: string;
+  workspaceAccess: 'none' | 'viewer' | 'commenter' | 'editor';
+  taskCount: number;
+  tasksDone: number;
+  archived: boolean;
+  access: Access;
+  targetDate: string | null;
+}
+
+export interface WorkTask {
+  id: string;
+  projectId: string;
+  projectKey: string;
+  projectName: string;
+  number: number;
+  key: string;
+  parentId: string | null;
+  title: string;
+  description: string;
+  status: StatusKey;
+  priority: number;
+  assigneeType: 'membership' | 'agent' | null;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  dueDate: string | null;
+  position: number;
+  labels: string[];
+  createdByName: string;
+  subtaskCount: number;
+  subtasksDone: number;
+  access: Access;
+}
+
+export interface TaskComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface TaskEvent {
+  id: string;
+  actorName: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = method === 'GET' ? undefined : await csrfToken();
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/work${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'Something went wrong. Check your connection and try again.');
+  }
+  if (!res.ok) {
+    const problem = (await res.json().catch(() => ({}))) as { code?: string; detail?: string };
+    throw new ApiError(res.status, problem.code ?? 'error', problem.detail ?? 'That did not work. Try again.');
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+const preview = <T>(v: T, real: () => Promise<T>) => (PREVIEW ? Promise.resolve(v) : real());
+
+export const listProjects = (archived = false) => preview<Project[]>([], () => call('GET', `/projects?archived=${archived}`));
+export const getProject = (id: string) => call<Project>('GET', `/projects/${id}`);
+export const createProject = (p: { key: string; name: string; description?: string; workspaceAccess?: string }) =>
+  call<Project>('POST', '/projects', p);
+export const updateProject = (id: string, p: Record<string, unknown>) => call<Project>('PATCH', `/projects/${id}`, p);
+export const archiveProject = (id: string, archive: boolean) => call<void>('POST', `/projects/${id}/${archive ? 'archive' : 'restore'}`);
+
+export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
+export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
+export const getTask = (id: string) => call<WorkTask>('GET', `/tasks/${id}`);
+export const createTask = (projectId: string, t: { title: string; status?: StatusKey; parentId?: string; assigneeId?: string }) =>
+  call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
+export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
+export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });
+export const deleteTask = (id: string) => call<void>('DELETE', `/tasks/${id}`);
+export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/${id}/comments`);
+export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
+export const taskEvents = (id: string) => call<TaskEvent[]>('GET', `/tasks/${id}/events`);
+
+export const STATUSES: { key: StatusKey; label: string; icon: string; className: string }[] = [
+  { key: 'backlog', label: 'Backlog', icon: 'radio_button_unchecked', className: 'text-faint-foreground' },
+  { key: 'todo', label: 'To do', icon: 'radio_button_unchecked', className: 'text-muted-foreground' },
+  { key: 'in_progress', label: 'In progress', icon: 'clock_loader_40', className: 'text-warning' },
+  { key: 'in_review', label: 'In review', icon: 'clock_loader_80', className: 'text-success' },
+  { key: 'done', label: 'Done', icon: 'check_circle', className: 'text-primary' },
+  { key: 'cancelled', label: 'Cancelled', icon: 'cancel', className: 'text-faint-foreground' },
+];
+
+/** The API's priority scale: 0 none to 4 urgent. */
+export const PRIORITIES: { key: number; label: string; icon: string; className: string }[] = [
+  { key: 4, label: 'Urgent', icon: 'release_alert', className: 'text-destructive' },
+  { key: 3, label: 'High', icon: 'signal_cellular_alt', className: 'text-body' },
+  { key: 2, label: 'Medium', icon: 'signal_cellular_alt_2_bar', className: 'text-body' },
+  { key: 1, label: 'Low', icon: 'signal_cellular_alt_1_bar', className: 'text-body' },
+  { key: 0, label: 'No priority', icon: 'more_horiz', className: 'text-faint-foreground' },
+];
+
+export const statusOf = (k: StatusKey) => STATUSES.find((s) => s.key === k)!;
+export const priorityOf = (k: number) => PRIORITIES.find((p) => p.key === k) ?? PRIORITIES[4];
+export const canEdit = (a: Access) => a === 'editor' || a === 'owner';
+
+/** A position between two neighbours (either may be absent) for a card dropped between them. */
+export function positionBetween(before: number | null, after: number | null): number {
+  if (before === null && after === null) return 1;
+  if (before === null) return after! - 1;
+  if (after === null) return before + 1;
+  return (before + after) / 2;
+}
