@@ -120,22 +120,38 @@
 .wiki-content [data-type='detailsContent']:not(:has(*)) {
   display: none;
 }
-.wiki-content [data-type='detailsSummary'][data-level='1'] {
+.wiki-content [data-type='details'] summary {
+  @apply block list-none outline-none;
+}
+.wiki-content [data-type='details'] summary[data-level='1'] {
   @apply text-h1 font-bold;
 }
-.wiki-content [data-type='detailsSummary'][data-level='2'] {
+.wiki-content [data-type='details'] summary[data-level='2'] {
   @apply text-h2 font-bold;
 }
-.wiki-content [data-type='detailsSummary'][data-level='3'] {
+.wiki-content [data-type='details'] summary[data-level='3'] {
   @apply text-h3 font-semibold;
 }
-.wiki-content [data-type='detailsSummary'][data-level='4'] {
+.wiki-content [data-type='details'] summary[data-level='4'] {
   @apply text-h4 font-semibold;
 }
 
-/* Callouts */
+/* Callouts: the colour is a highlight from the wiki palette. */
 .wiki-content [data-type='callout'] {
-  @apply flex gap-2 rounded-lg border border-border bg-secondary px-3 py-2.5;
+  @apply flex gap-2 rounded-lg px-3 py-2.5;
+  background: var(--wiki-grey-bg);
+}
+.wiki-content [data-type='callout'][data-color='red'] { background: var(--wiki-red-bg); }
+.wiki-content [data-type='callout'][data-color='orange'] { background: var(--wiki-orange-bg); }
+.wiki-content [data-type='callout'][data-color='yellow'] { background: var(--wiki-yellow-bg); }
+.wiki-content [data-type='callout'][data-color='green'] { background: var(--wiki-green-bg); }
+.wiki-content [data-type='callout'][data-color='blue'] { background: var(--wiki-blue-bg); }
+.wiki-content [data-type='callout'][data-color='purple'] { background: var(--wiki-purple-bg); }
+.wiki-content [data-type='callout'][data-color='pink'] { background: var(--wiki-pink-bg); }
+
+/* Links to other pages */
+.wiki-content [data-type='page-link'] a {
+  @apply inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-semibold text-foreground no-underline hover:bg-secondary;
 }
 .wiki-content [data-type='callout'] > .callout-icon {
   @apply shrink-0 select-none;
@@ -150,7 +166,8 @@
 /* Columns */
 .wiki-content [data-type='columns'] {
   @apply grid gap-4;
-  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .wiki-content [data-type='column'] {
   @apply min-w-0 rounded-md border border-dashed border-border p-2;
@@ -160,7 +177,7 @@
 }
 @media (max-width: 640px) {
   .wiki-content [data-type='columns'] {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
   }
 }
 

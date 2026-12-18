@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Placeholder } from '@tiptap/extensions';
 import { Icon, Tooltip, TooltipContent, TooltipTrigger, cn } from '@company-brain/design-system';
 
+import { wikiExtensions } from '@/lib/wiki/extensions';
 import type { LivePage } from '@/lib/wiki/live-page';
 
 /**
@@ -28,8 +28,7 @@ export function PageEditor({
       immediatelyRender: false,
       editable: live.canEdit,
       extensions: [
-        // Undo and redo come from the collaboration extension, so they only undo your own changes.
-        StarterKit.configure({ undoRedo: false, link: { openOnClick: !live.canEdit } }),
+        ...wikiExtensions({ editable: live.canEdit }),
         Placeholder.configure({ placeholder: live.canEdit ? 'Start writing…' : 'This page is empty.' }),
         Collaboration.configure({ document: live.doc }),
         CollaborationCaret.configure({

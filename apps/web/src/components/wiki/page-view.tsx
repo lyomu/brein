@@ -375,5 +375,9 @@ function previewPage(id: string): WikiPage {
     updatedBy: null,
     updatedAt: node.updatedAt,
     archived: false,
+    locked: false,
+    lockedBy: null,
+    favourite: false,
+    notifyMode: 'comments',
   };
 }
