@@ -75,6 +75,20 @@ cb:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events
     max-attempts: 8
+  embeddings:
+    # Meaning-based search (ADR 0014). voyage | self-hosted | empty for full-text search only.
+    provider: ${EMBEDDINGS_PROVIDER:}
+    voyage:
+      base-url: ${VOYAGE_URL:https://api.voyageai.com/v1}
+      api-key: ${VOYAGE_API_KEY:}
+      model: ${VOYAGE_MODEL:voyage-3.5}
+    self-hosted:
+      # Any server with an OpenAI-style /embeddings route (Text Embeddings Inference, Ollama, vLLM).
+      base-url: ${SELF_HOSTED_EMBEDDINGS_URL:}
+      api-key: ${SELF_HOSTED_EMBEDDINGS_KEY:}
+      model: ${SELF_HOSTED_EMBEDDINGS_MODEL:BAAI/bge-m3}
+      query-prefix: ${SELF_HOSTED_EMBEDDINGS_QUERY_PREFIX:}
+      document-prefix: ${SELF_HOSTED_EMBEDDINGS_DOCUMENT_PREFIX:}
   platform:
     # Creates the first platform admin on startup if none exists. They enrol MFA at first sign-in.
     bootstrap-email: ${PLATFORM_ADMIN_EMAIL:}

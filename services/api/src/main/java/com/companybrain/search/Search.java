@@ -75,7 +75,7 @@ public class Search {
     float[] vector = null;
     if (model != null) {
       try {
-        vector = model.embed(List.of(text)).getFirst();
+        vector = model.embedQuery(text);
       } catch (RuntimeException e) {
         log.warn("Query embedding failed, using full-text only: {}", e.getMessage());
       }
