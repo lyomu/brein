@@ -30,13 +30,15 @@ public class WikiPages {
   private final AuditLog audit;
   private final Outbox outbox;
   private final SearchIndex search;
+  private final WikiExtras extras;
 
-  WikiPages(JdbcClient jdbc, WikiAccess access, AuditLog audit, Outbox outbox, SearchIndex search) {
+  WikiPages(JdbcClient jdbc, WikiAccess access, AuditLog audit, Outbox outbox, SearchIndex search, WikiExtras extras) {
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
     this.outbox = outbox;
     this.search = search;
+    this.extras = extras;
   }
 
   /** A page in the tree. A page whose parent you can't see appears at the top level. */
@@ -67,7 +69,11 @@ public class WikiPages {
       Instant createdAt,
       @Nullable String updatedBy,
       Instant updatedAt,
-      boolean archived) {}
+      boolean archived,
+      boolean locked,
+      @Nullable String lockedBy,
+      boolean favourite,
+      @Schema(allowableValues = {"comments", "all", "none"}) String notifyMode) {}
 
   @Transactional(readOnly = true)
   public List<WikiPageNode> tree() {
@@ -156,30 +162,100 @@ public class WikiPages {
     var me = CurrentUser.require();
     String relation = access.require(id, me.membershipId(), WikiAccess.VIEWER, true);
     record Row(String title, UUID parentId, String workspace, byte[] state, long stateSeq, String createdBy,
-        Instant createdAt, String updatedBy, Instant updatedAt, boolean archived) {}
+        Instant createdAt, String updatedBy, Instant updatedAt, boolean archived, boolean locked, String lockedBy,
+        boolean favourite) {}
     var row = jdbc.sql("""
             select p.title, p.parent_id, p.workspace_access, p.state, p.state_seq, cu.name, p.created_at, uu.name,
-                   p.updated_at, p.archived_at is not null
+                   p.updated_at, p.archived_at is not null, p.locked_at is not null, lu.name,
+                   exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = ?)
             from wiki_pages p
             join memberships cm on cm.id = p.created_by join users cu on cu.id = cm.user_id
             left join memberships um on um.id = p.updated_by left join users uu on uu.id = um.user_id
+            left join memberships lm on lm.id = p.locked_by left join users lu on lu.id = lm.user_id
             where p.id = ?""")
-        .param(id)
+        .params(me.membershipId(), id)
         .query((rs, n) -> new Row(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBytes(4),
             rs.getLong(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class).toInstant(), rs.getString(8),
-            rs.getObject(9, OffsetDateTime.class).toInstant(), rs.getBoolean(10)))
+            rs.getObject(9, OffsetDateTime.class).toInstant(), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12),
+            rs.getBoolean(13)))
         .single();
     var children = visible("p.archived_at is null and p.parent_id = :page", Map.of("page", id));
     return new WikiPage(id, row.title(), row.parentId(), path(row.parentId(), me.membershipId()), relation, row.workspace(),
         row.state() == null ? null : Base64.getEncoder().encodeToString(row.state()), row.stateSeq(),
         updatesAfter(id, row.stateSeq()), children, row.createdBy(), row.createdAt(), row.updatedBy(), row.updatedAt(),
-        row.archived());
+        row.archived(), row.locked(), row.lockedBy(), row.favourite(), extras.modeOf(id, me.membershipId()));
   }
 
-  /** The signed-in person's level on a live (not deleted) page; for the live channel token. */
+  /**
+   * The signed-in person's level on a live (not deleted) page, for the live channel token. A
+   * locked page is read-only for everyone, so nobody gets an editing token.
+   */
   @Transactional(readOnly = true)
   public String liveAccess(UUID id) {
-    return access.require(id, CurrentUser.require().membershipId(), WikiAccess.VIEWER, false);
+    String relation = access.require(id, CurrentUser.require().membershipId(), WikiAccess.VIEWER, false);
+    boolean locked = jdbc.sql("select locked_at is not null from wiki_pages where id = ?").param(id).query(Boolean.class).single();
+    return locked && com.companybrain.access.PermissionEvaluator.rank(relation)
+        >= com.companybrain.access.PermissionEvaluator.rank(WikiAccess.EDITOR) ? WikiAccess.COMMENTER : relation;
+  }
+
+  /** A copy of the page next to the original, with its content and access settings. You own the copy. */
+  public WikiPageNode duplicate(UUID id) {
+    var me = CurrentUser.require();
+    access.require(id, me.membershipId(), WikiAccess.VIEWER, false);
+    record Source(UUID parentId, String title, String workspace) {}
+    var src = jdbc.sql("select parent_id, title, workspace_access from wiki_pages where id = ?").param(id)
+        .query((rs, n) -> new Source(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).single();
+    if (src.parentId() != null) {
+      access.require(src.parentId(), me.membershipId(), WikiAccess.EDITOR, false);
+    } else if (!access.isMember(me.membershipId())) {
+      throw ApiException.forbidden("Guests can't create pages. Ask a member to share one with you.");
+    }
+    String base = src.title().isBlank() ? "" : src.title();
+    String title = base.isEmpty() ? "" : (base.length() > 292 ? base.substring(0, 292) : base) + " (copy)";
+    UUID copy = UUID.randomUUID();
+    double position = jdbc.sql("select coalesce(max(position), 0) + 1 from wiki_pages where parent_id is not distinct from ?")
+        .param(src.parentId()).query(Double.class).single();
+    // Copy the stored state and the edits after it as they are, so the copy is exact.
+    jdbc.sql("""
+            insert into wiki_pages (id, tenant_id, parent_id, title, position, workspace_access, state, state_seq,
+                                    last_seq, content, content_text, created_by, updated_by)
+            select ?, tenant_id, parent_id, ?, ?, workspace_access, state, state_seq, last_seq, content, content_text, ?, ?
+            from wiki_pages where id = ?""")
+        .params(copy, title, position, me.membershipId(), me.membershipId(), id).update();
+    jdbc.sql("""
+            insert into wiki_page_updates (tenant_id, page_id, seq, data, author_id)
+            select tenant_id, ?, seq, data, ? from wiki_page_updates where page_id = ?""")
+        .params(copy, me.membershipId(), id).update();
+    jdbc.sql("""
+            insert into resource_grants (id, tenant_id, subject_type, subject_id, relation, resource_type, resource_id)
+            select gen_random_uuid(), tenant_id, subject_type, subject_id, relation, resource_type, ?
+            from resource_grants where resource_type = 'page' and resource_id = ?""")
+        .params(copy, id).update();
+    grantOwner(copy, me.membershipId());
+    audit.record("wiki.page_duplicated", "page", copy, Map.of("from", id));
+    outbox.publish("wiki.page_created", Map.of("pageId", copy));
+    search.refreshPage(copy);
+    return new WikiPageNode(copy, src.parentId(), title, position, "none".equals(src.workspace()) ? "private" : "workspace", Instant.now());
+  }
+
+  /** The pages the signed-in person starred, that they can still open. */
+  @Transactional(readOnly = true)
+  public List<WikiPageNode> favourites() {
+    return visible("p.archived_at is null and exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = :me)",
+        Map.of());
+  }
+
+  public void favourite(UUID id, boolean on) {
+    var me = CurrentUser.require();
+    access.require(id, me.membershipId(), WikiAccess.VIEWER, false);
+    if (on) {
+      jdbc.sql("""
+              insert into wiki_favourites (tenant_id, membership_id, page_id) values (?, ?, ?)
+              on conflict do nothing""")
+          .params(TenantContext.require(), me.membershipId(), id).update();
+    } else {
+      jdbc.sql("delete from wiki_favourites where membership_id = ? and page_id = ?").params(me.membershipId(), id).update();
+    }
   }
 
   List<WikiUpdate> updatesAfter(UUID pageId, long after) {
@@ -208,6 +284,7 @@ public class WikiPages {
   public void rename(UUID id, String title) {
     var me = CurrentUser.require();
     access.require(id, me.membershipId(), WikiAccess.EDITOR, false);
+    extras.requireUnlocked(id);
     String clean = clean(title);
     jdbc.sql("update wiki_pages set title = ?, updated_by = ?, updated_at = now() where id = ?")
         .params(clean, me.membershipId(), id).update();
@@ -223,6 +300,7 @@ public class WikiPages {
   public void move(UUID id, @Nullable UUID parentId, @Nullable Double position) {
     var me = CurrentUser.require();
     access.require(id, me.membershipId(), WikiAccess.EDITOR, false);
+    extras.requireUnlocked(id);
     if (parentId != null) {
       access.require(parentId, me.membershipId(), WikiAccess.EDITOR, false);
       boolean intoItself = jdbc.sql("""
@@ -252,6 +330,7 @@ public class WikiPages {
   public void archive(UUID id) {
     var me = CurrentUser.require();
     access.require(id, me.membershipId(), WikiAccess.EDITOR, false);
+    extras.requireUnlocked(id);
     var ids = jdbc.sql("""
             with recursive down(id) as (
               select id from wiki_pages where id = ?

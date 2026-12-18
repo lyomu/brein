@@ -1,6 +1,8 @@
 package com.companybrain.wiki;
 
 import com.companybrain.events.LiveEvents;
+import com.companybrain.notifications.NotificationType;
+import com.companybrain.notifications.Notifications;
 import com.companybrain.search.SearchIndex;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
@@ -39,8 +41,13 @@ public class WikiDocuments {
   private final LiveEvents live;
   private final SearchIndex search;
   private final JsonMapper json;
+  private final WikiExtras extras;
+  private final Notifications notifications;
 
-  WikiDocuments(JdbcClient jdbc, WikiAccess access, WikiPages pages, LiveEvents live, SearchIndex search, JsonMapper json) {
+  WikiDocuments(JdbcClient jdbc, WikiAccess access, WikiPages pages, LiveEvents live, SearchIndex search, JsonMapper json,
+      WikiExtras extras, Notifications notifications) {
+    this.extras = extras;
+    this.notifications = notifications;
     this.jdbc = jdbc;
     this.access = access;
     this.pages = pages;
@@ -57,6 +64,7 @@ public class WikiDocuments {
   public long append(UUID pageId, String data) {
     var me = CurrentUser.require();
     access.require(pageId, me.membershipId(), WikiAccess.EDITOR, false);
+    extras.requireUnlocked(pageId);
     byte[] bytes = decode(data, MAX_UPDATE_BYTES);
     long seq = jdbc.sql("""
             update wiki_pages set last_seq = last_seq + 1, updated_by = ?, updated_at = now()
@@ -85,6 +93,7 @@ public class WikiDocuments {
   public long snapshot(UUID pageId, String state, long upToSeq, String content, String text) {
     var me = CurrentUser.require();
     access.require(pageId, me.membershipId(), WikiAccess.EDITOR, false);
+    extras.requireUnlocked(pageId);
     byte[] bytes = decode(state, MAX_STATE_BYTES);
     if (text.length() > MAX_TEXT) throw ApiException.badRequest("too_long", "This page is too long to save.");
     try {
@@ -107,8 +116,21 @@ public class WikiDocuments {
     Instant last = jdbc.sql("select max(created_at) from wiki_page_versions where page_id = ?").param(pageId)
         .query(OffsetDateTime.class).optional().map(OffsetDateTime::toInstant).orElse(null);
     boolean hasText = !text.isBlank();
-    if (hasText && (last == null || last.isBefore(Instant.now().minus(VERSION_EVERY)))) saveVersion(pageId, me.membershipId());
+    if (hasText && (last == null || last.isBefore(Instant.now().minus(VERSION_EVERY)))) {
+      saveVersion(pageId, me.membershipId());
+      tellFollowers(pageId, me);
+    }
     return upToSeq;
+  }
+
+  /** People who follow every change hear about an edit at most once per automatic version. */
+  private void tellFollowers(UUID pageId, com.companybrain.shared.SessionUser me) {
+    var followers = extras.followers(pageId);
+    followers.removeIf(f -> f.equals(me.membershipId()) || access.of(pageId, f).isEmpty());
+    if (followers.isEmpty()) return;
+    String title = WikiSharing.display(jdbc.sql("select title from wiki_pages where id = ?").param(pageId).query(String.class).single());
+    notifications.notify(followers, NotificationType.WIKI_UPDATED, me.name() + " edited “" + title + "”", null,
+        "/knowledge/wiki/" + pageId, me.membershipId());
   }
 
   /** Saves the page's current content as a named point in its history. */

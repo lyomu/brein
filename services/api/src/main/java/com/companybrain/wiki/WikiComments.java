@@ -25,8 +25,10 @@ public class WikiComments {
   private final WikiAccess access;
   private final Outbox outbox;
   private final Notifications notifications;
+  private final WikiExtras extras;
 
-  WikiComments(JdbcClient jdbc, WikiAccess access, Outbox outbox, Notifications notifications) {
+  WikiComments(JdbcClient jdbc, WikiAccess access, Outbox outbox, Notifications notifications, WikiExtras extras) {
+    this.extras = extras;
     this.jdbc = jdbc;
     this.access = access;
     this.outbox = outbox;
@@ -92,6 +94,8 @@ public class WikiComments {
       recipients.addAll(jdbc.sql("select distinct author_id from wiki_comments where id = ? or parent_id = ?")
           .params(parentId, parentId).query(UUID.class).list());
     }
+    recipients.addAll(extras.followers(pageId));
+    recipients.removeAll(extras.muted(pageId, recipients));
     recipients.removeIf(r -> access.of(pageId, r).isEmpty());
     String title = WikiSharing.display(jdbc.sql("select title from wiki_pages where id = ?").param(pageId).query(String.class).single());
     notifications.notify(recipients, NotificationType.WIKI_COMMENT,

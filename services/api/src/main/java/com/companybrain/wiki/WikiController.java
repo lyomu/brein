@@ -30,8 +30,11 @@ class WikiController {
   private final WikiSharing sharing;
   private final WikiComments comments;
   private final ChatTokens tokens;
+  private final WikiExtras extras;
 
-  WikiController(WikiPages pages, WikiDocuments documents, WikiSharing sharing, WikiComments comments, ChatTokens tokens) {
+  WikiController(WikiPages pages, WikiDocuments documents, WikiSharing sharing, WikiComments comments, ChatTokens tokens,
+      WikiExtras extras) {
+    this.extras = extras;
     this.pages = pages;
     this.documents = documents;
     this.sharing = sharing;
@@ -58,6 +61,8 @@ class WikiController {
 
   record WikiAddComment(@NotBlank @Size(max = 4000) String body, @Nullable @Size(max = 500) String quote,
       @Nullable UUID parentId) {}
+
+  record WikiSetNotify(@NotBlank String mode) {}
 
   record WikiPageToken(String token, String topic, boolean canEdit, int expiresIn) {}
 
@@ -174,6 +179,62 @@ class WikiController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteComment(@PathVariable UUID id) {
     comments.delete(id);
+  }
+
+  @PutMapping("/pages/{id}/lock")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void lock(@PathVariable UUID id) {
+    extras.lock(id);
+  }
+
+  @DeleteMapping("/pages/{id}/lock")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void unlock(@PathVariable UUID id) {
+    extras.unlock(id);
+  }
+
+  @PostMapping("/pages/{id}/duplicate")
+  @ResponseStatus(HttpStatus.CREATED)
+  WikiPages.WikiPageNode duplicate(@PathVariable UUID id) {
+    return pages.duplicate(id);
+  }
+
+  @GetMapping("/favourites")
+  List<WikiPages.WikiPageNode> favourites() {
+    return pages.favourites();
+  }
+
+  @PutMapping("/pages/{id}/favourite")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void favourite(@PathVariable UUID id) {
+    pages.favourite(id, true);
+  }
+
+  @DeleteMapping("/pages/{id}/favourite")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void unfavourite(@PathVariable UUID id) {
+    pages.favourite(id, false);
+  }
+
+  @GetMapping("/pages/{id}/notifications")
+  WikiExtras.WikiNotifyMode notifyMode(@PathVariable UUID id) {
+    return extras.notifyMode(id);
+  }
+
+  @PutMapping("/pages/{id}/notifications")
+  WikiExtras.WikiNotifyMode setNotifyMode(@PathVariable UUID id, @Valid @RequestBody WikiSetNotify req) {
+    return extras.setNotifyMode(id, req.mode());
+  }
+
+  @PostMapping("/pages/{id}/view")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void view(@PathVariable UUID id) {
+    extras.recordView(id);
+  }
+
+  @GetMapping("/pages/{id}/analytics")
+  WikiExtras.WikiAnalytics analytics(@PathVariable UUID id) {
+    return extras.analytics(id);
   }
 
   /** A one-minute token to join the page's live channel on the gateway (cursors and edits). */
