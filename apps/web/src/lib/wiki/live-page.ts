@@ -20,6 +20,12 @@ export interface LivePageApi {
 }
 
 export type SaveStatus = 'saved' | 'saving' | 'offline';
+
+/** Where unsent edits are kept on this device, so a reload or dropped connection doesn't lose them. */
+export interface PendingStore {
+  load(): Promise<string | null>;
+  save(update: string | null): Promise<void>;
+}
 export type Viewer = { membershipId: string; name: string; editing: boolean };
 
 export function toBase64(bytes: Uint8Array): string {
@@ -55,6 +61,7 @@ export class LivePage {
 
   private early = new Map<number, string>();
   private pending: Uint8Array[] = [];
+  private inFlight: Uint8Array[] | null = null;
   private flushTimer?: ReturnType<typeof setTimeout>;
   private sending = false;
   private retryDelay = 1000;
@@ -70,13 +77,14 @@ export class LivePage {
     initial: PageState,
     private readonly api: LivePageApi,
     readonly canEdit: boolean,
-    private readonly options: { flushMs?: number; snapshotIdleMs?: number; snapshotMaxMs?: number } = {},
+    private readonly options: { flushMs?: number; snapshotIdleMs?: number; snapshotMaxMs?: number; store?: PendingStore } = {},
   ) {
     this.lastSeq = initial.stateSeq;
     this.applyState(initial);
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === REMOTE || !this.canEdit) return;
       this.pending.push(update);
+      this.persist();
       this.editedSinceSnapshot = true;
       this.scheduleFlush();
       this.scheduleSnapshot();
@@ -86,6 +94,26 @@ export class LivePage {
       const changed = [...added, ...updated, ...removed];
       if (changed.includes(this.doc.clientID)) this.sendAwareness([this.doc.clientID]);
     });
+  }
+
+  /** Keeps the unsent edits on this device (as one merged update), or clears them when all are sent. */
+  private persist() {
+    const store = this.options.store;
+    if (!store) return;
+    const all = [...(this.inFlight ?? []), ...this.pending];
+    void store.save(all.length ? toBase64(Y.mergeUpdates(all)) : null).catch(() => undefined);
+  }
+
+  /**
+   * Re-queues edits saved on this device that never reached the server (a reload or lost
+   * connection). Yjs merges are safe to repeat, so edits that did arrive are harmless. Returns how
+   * many were found; they are only sent if this person can still edit the page.
+   */
+  async restorePending(): Promise<boolean> {
+    const stored = await this.options.store?.load().catch(() => null);
+    if (!stored || this.destroyed) return false;
+    if (this.canEdit) Y.applyUpdate(this.doc, fromBase64(stored)); // a local change: the update handler queues it
+    return true;
   }
 
   /** Applies a stored state and its later edits (merging is safe to repeat). */
@@ -139,6 +167,7 @@ export class LivePage {
     this.sending = true;
     const batch = this.pending;
     this.pending = [];
+    this.inFlight = batch;
     const data = toBase64(Y.mergeUpdates(batch));
     this.onStatus?.('saving');
     let seq: number;
@@ -146,6 +175,7 @@ export class LivePage {
       seq = await this.api.append(data);
     } catch {
       this.sending = false;
+      this.inFlight = null;
       this.pending = [...batch, ...this.pending];
       this.onStatus?.('offline');
       clearTimeout(this.flushTimer);
@@ -154,8 +184,10 @@ export class LivePage {
       return;
     }
     this.sending = false;
+    this.inFlight = null;
     this.retryDelay = 1000;
     this.receive(seq, data);
+    this.persist();
     if (this.pending.length) this.scheduleFlush();
     else this.onStatus?.('saved');
   }

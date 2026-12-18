@@ -39,6 +39,9 @@ export type PageMenuHandlers = {
   appearance: (patch: Partial<Appearance>) => void;
   /** Runs an AI skill on the whole page; when absent the menu has no AI entry. */
   ai?: (skill: WikiAiSkill) => void;
+  /** Keeps this page on this device so it opens without a connection; absent hides the switch. */
+  availableOffline?: boolean;
+  setAvailableOffline?: (on: boolean) => void;
 };
 
 export type PageMenuFlags = {
@@ -116,6 +119,9 @@ export function PageMenu({
     ],
     ...(handlers.ai
       ? [[{ id: 'ai', label: 'Use with AI', icon: 'auto_awesome', keywords: 'summarise summary action items proofread ask assistant', view: 'ai' as const }]]
+      : []),
+    ...(handlers.setAvailableOffline
+      ? [[{ id: 'offline', label: 'Available offline', icon: 'cloud_off', keywords: 'save device download', checked: !!handlers.availableOffline, stay: true, run: () => handlers.setAvailableOffline?.(!handlers.availableOffline) }]]
       : []),
     [{ id: 'appearance', label: 'Appearance & layout', icon: 'text_format', keywords: 'font small text full width', view: 'appearance' }],
     [

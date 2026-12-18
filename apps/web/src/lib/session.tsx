@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { client, unwrap, type Me } from './api';
 import { PREVIEW } from './host';
+import { clearOffline } from './wiki/offline';
 
 type SessionState = { status: 'loading' } | { status: 'signed-in'; me: Me } | { status: 'signed-out' };
 
@@ -43,6 +44,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!PREVIEW) await unwrap(client.POST('/api/v1/auth/logout')).catch(() => undefined);
+    await clearOffline(); // nothing from this person stays on a shared browser
     window.location.assign('/signin');
   }, []);
 

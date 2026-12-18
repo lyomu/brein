@@ -13,6 +13,7 @@ import { useRealtimeSocket } from '@/lib/realtime';
 import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+import { cachePage, isAvailableOffline, offlineScope, pendingStore, readCachedPage, setAvailableOffline } from '@/lib/wiki/offline';
 import { SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
 import { applySuggestion, listReactions, listSuggestions, type Reaction, type Suggestion } from '@/lib/wiki/social';
 import { atLeast, livePageApi, pageTitle } from '@/lib/wiki/api';
@@ -36,7 +37,11 @@ import { WikiTree } from './wiki-tree';
 
 /** One wiki page, open for everyone with access to edit together. */
 export function PageView({ pageId }: { pageId: string }) {
+  const me = useMe();
+  const scope = offlineScope(me.user.membershipId);
   const [page, setPage] = useState<WikiPage | null>(null);
+  /** When set, the page came from this device's saved copy because the server couldn't be reached. */
+  const [savedCopy, setSavedCopy] = useState<number | null>(null);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const load = useCallback(async () => {
     if (PREVIEW) {
@@ -44,12 +49,24 @@ export function PageView({ pageId }: { pageId: string }) {
       return;
     }
     try {
-      setPage(await unwrap(client.GET('/api/v1/wiki/pages/{id}', { params: { path: { id: pageId } } })));
+      const fresh = await unwrap(client.GET('/api/v1/wiki/pages/{id}', { params: { path: { id: pageId } } }));
+      setPage(fresh);
+      setSavedCopy(null);
       setError(null);
+      if (isAvailableOffline(scope, pageId)) void cachePage(scope, fresh);
     } catch (e) {
-      setError({ status: (e as { status?: number }).status ?? 0, message: errorMessage(e) });
+      const status = (e as { status?: number }).status ?? 0;
+      // No connection: reopen the copy kept on this device, if the person chose to keep this page.
+      const kept = status === 0 && isAvailableOffline(scope, pageId) ? await readCachedPage(scope, pageId) : null;
+      if (kept) {
+        setPage(kept.page);
+        setSavedCopy(kept.savedAt);
+        setError(null);
+      } else {
+        setError({ status, message: errorMessage(e) });
+      }
     }
-  }, [pageId]);
+  }, [pageId, scope]);
 
   useEffect(() => {
     setPage(null);
@@ -76,7 +93,7 @@ export function PageView({ pageId }: { pageId: string }) {
   }
   if (!page) return <p className="p-8 text-sm text-muted-foreground">Opening page…</p>;
   // A fresh live session per page, access level and lock state, so nothing leaks between them.
-  return <OpenPage key={`${page.id}:${page.access}:${page.archived}:${page.locked}`} page={page} reload={load} />;
+  return <OpenPage key={`${page.id}:${page.access}:${page.archived}:${page.locked}`} page={page} reload={load} savedCopy={savedCopy} scope={scope} />;
 }
 
 /** "Edited just now", "Edited 5 min ago", "Edited today at 11:53", or the date. */
@@ -90,8 +107,9 @@ export function editedLabel(iso: string, now = new Date()): string {
   return `Edited ${at.toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
 }
 
-function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void> }) {
+function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: () => Promise<void>; savedCopy: number | null; scope: string }) {
   const me = useMe();
+  const [offlineOn, setOfflineOn] = useState(() => isAvailableOffline(scope, page.id));
   const router = useRouter();
   const socket = useRealtimeSocket();
   const isMember = me.user.kind !== 'guest';
@@ -108,10 +126,13 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
       { state: p.state, stateSeq: p.stateSeq, updates: p.updates },
       PREVIEW ? previewApi() : livePageApi(p.id),
       canEdit,
+      PREVIEW ? {} : { store: pendingStore(scope, p.id) },
     );
+    // Edits saved on this device that never reached the server are sent now.
+    void session.restorePending().then((found) => found && toast.message('Sending changes you made while offline…'));
     setLive(session);
     return () => session.destroy();
-  }, [canEdit]);
+  }, [canEdit, scope]);
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [viewers, setViewers] = useState<Viewer[]>([]);
   const [title, setTitle] = useState(page.title);
@@ -261,8 +282,8 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
   const loadSocial = useCallback(async () => {
     try {
       const [r, s] = await Promise.all([listReactions(page.id), listSuggestions(page.id)]);
-      setReactions(r);
-      setSuggestions(s);
+      setReactions(r ?? []);
+      setSuggestions(s ?? []);
     } catch {
       /* reactions and suggestions are extras; the page works without them */
     }
@@ -378,6 +399,12 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
                   ),
                 move: () => setMoving(true),
                 ai: pageAi,
+                availableOffline: offlineOn,
+                setAvailableOffline: (on) => {
+                  setOfflineOn(on);
+                  void setAvailableOffline(scope, page, page.id, on);
+                  toast.success(on ? 'This page is kept on this device for offline use.' : 'Removed from offline use on this device.');
+                },
                 history: () => setPanel('history'),
                 analytics: () => setPanel('analytics'),
                 notify: (mode) =>
@@ -405,6 +432,13 @@ function OpenPage({ page, reload }: { page: WikiPage; reload: () => Promise<void
             />
           </div>
 
+          {savedCopy !== null && (
+            <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground">
+              <Icon name="cloud_off" size={16} /> You&apos;re offline. This is the copy saved on this device at{' '}
+              {new Date(savedCopy).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Your changes are kept and sent when you reconnect.
+              <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void reload()}>Try again</Button>
+            </div>
+          )}
           {page.archived && (
             <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-warning-subtle px-3 py-2 text-sm text-foreground">
               <Icon name="delete" size={16} /> This page is in the trash.

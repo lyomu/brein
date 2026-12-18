@@ -61,6 +61,10 @@ public class Browser {
     return send("DELETE", path, null);
   }
 
+  public Response delete(String path, Object body) {
+    return send("DELETE", path, body);
+  }
+
   /** A POST whose answer is not JSON (a server-sent event stream): the status and the raw text. */
   public record RawResponse(int status, String text) {}
 

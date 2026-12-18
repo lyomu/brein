@@ -96,7 +96,8 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010, 0015) | Done | §5.6, §13.1 |
 | [x] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations. Chat history added afterwards (commits aefe50c, e9276c1) has NOT been checked yet: run its tests, regenerate the API client, rebuild and try it before relying on it | Done | §5.1 |
 | [~] | p1-23 | Wiki AI skills on selected text (improve writing, proofread, explain, reformat, edit with AI) and "Use with AI" in the page menu; needs the AI gateway | In review: built (`1a05665`, web, `20580f7`). Web tests pass; the Java `WikiAiIT`, OpenAPI refresh and a live try are NOT run yet. Results are previewed, then applied through the editor. | §5.6 |
-| [ ] | p1-24 | Wiki: suggest edits (tracked changes), emoji reactions, and making pages available offline | Not started | §4.3 |
+| [~] | p1-24 | Wiki: suggested edits (cards the editors accept or reject), emoji reactions, and offline editing (unsent edits survive a reload; chosen pages reopen without a connection) | In review: built, NOT checked. API (`f894016`, `f14199e`, migrations V11, V12), web (`ce9faae` and the offline commit), tests written (`WikiSocialIT`, `wiki-offline.test.tsx`; the web tests pass, the Java tests, OpenAPI refresh and a live try have not run). Offline is wiki-only; the app itself still needs a connection to load | §4.3 |
+| [ ] | p1-27 | System-wide offline: app works without a connection (service worker, read cache, write outbox with idempotency keys, catch-up). Plan in docs/offline-plan.md; build later | Not started | §8 |
 
 ## Phase 2: Work management
 
