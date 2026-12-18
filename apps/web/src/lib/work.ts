@@ -49,6 +49,35 @@ export interface WorkTask {
   subtaskCount: number;
   subtasksDone: number;
   access: Access;
+  milestoneId: string | null;
+  milestoneName: string | null;
+  blockedByCount: number;
+}
+
+export interface DepLink {
+  taskId: string;
+  visible: boolean;
+  key: string | null;
+  title: string | null;
+  status: StatusKey | null;
+  projectId: string | null;
+  projectName: string | null;
+}
+export interface Dependencies {
+  blockedBy: DepLink[];
+  blocks: DepLink[];
+}
+export interface Milestone {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string;
+  dueDate: string | null;
+  status: 'open' | 'reached';
+  reachedAt: string | null;
+  taskCount: number;
+  doneCount: number;
+  overdue: boolean;
 }
 
 export interface TaskComment {
@@ -156,4 +185,35 @@ export function positionBetween(before: number | null, after: number | null): nu
   if (before === null) return after! - 1;
   if (after === null) return before + 1;
   return (before + after) / 2;
+}
+
+export const taskDependencies = (id: string) => call<Dependencies>('GET', `/tasks/${id}/dependencies`);
+export const addBlocker = (id: string, blockedByTaskId: string) => call<void>('POST', `/tasks/${id}/dependencies`, { blockedByTaskId });
+export const removeBlocker = (id: string, blockerId: string) => call<void>('DELETE', `/tasks/${id}/dependencies/${blockerId}`);
+export const listMilestones = (projectId: string) => preview<Milestone[]>([], () => call('GET', `/projects/${projectId}/milestones`));
+export const createMilestone = (projectId: string, m: { name: string; description?: string; dueDate?: string }) =>
+  call<Milestone>('POST', `/projects/${projectId}/milestones`, m);
+export const updateMilestone = (id: string, patch: Record<string, unknown>) => call<Milestone>('PATCH', `/milestones/${id}`, patch);
+export const deleteMilestone = (id: string) => call<void>('DELETE', `/milestones/${id}`);
+
+/** A due date is overdue when it has passed and the task is still open. */
+export function isOverdue(dueDate: string | null, status: StatusKey, today = new Date()): boolean {
+  if (!dueDate || status === 'done' || status === 'cancelled') return false;
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return new Date(`${dueDate}T00:00:00`) < t;
+}
+
+/** "Dec 2", with "overdue" added when it is late (text, not colour alone). */
+export function dueLabel(dueDate: string | null, status: StatusKey): string {
+  if (!dueDate) return '';
+  const d = new Date(`${dueDate}T00:00:00`);
+  const text = d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  return isOverdue(dueDate, status) ? `${text}, overdue` : text;
+}
+
+/** Asks before finishing a task that is still waiting on others; returns whether to go ahead. */
+export function confirmFinish(task: Pick<WorkTask, 'key' | 'blockedByCount'>, to: StatusKey): boolean {
+  if (to !== 'done' || task.blockedByCount === 0) return true;
+  const n = task.blockedByCount;
+  return window.confirm(`${task.key} is blocked by ${n} unfinished ${n === 1 ? 'task' : 'tasks'}. Mark done anyway?`);
 }

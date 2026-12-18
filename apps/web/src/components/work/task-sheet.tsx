@@ -21,11 +21,18 @@ import {
 } from '@company-brain/design-system';
 
 import { errorMessage, type Member } from '@/lib/api';
+import { useSearch } from '@/lib/search';
 import {
+  addBlocker,
   addTaskComment,
   canEdit,
+  confirmFinish,
   createTask,
   deleteTask,
+  removeBlocker,
+  taskDependencies,
+  type Dependencies,
+  type Milestone,
   PRIORITIES,
   STATUSES,
   taskComments,
@@ -44,12 +51,14 @@ export function TaskSheet({
   task,
   subtasks,
   members,
+  milestones,
   onClose,
   onChanged,
 }: {
   task: WorkTask | null;
   subtasks: WorkTask[];
   members: Member[];
+  milestones: Milestone[];
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -59,6 +68,9 @@ export function TaskSheet({
   const [events, setEvents] = useState<TaskEvent[]>([]);
   const [comment, setComment] = useState('');
   const [subtask, setSubtask] = useState('');
+  const [deps, setDeps] = useState<Dependencies>({ blockedBy: [], blocks: [] });
+  const [blockerQuery, setBlockerQuery] = useState('');
+  const found = useSearch(blockerQuery, { types: ['task'], limit: 6 });
   const id = task?.id;
 
   useEffect(() => {
@@ -70,18 +82,19 @@ export function TaskSheet({
   useEffect(() => {
     if (!id) return;
     let live = true;
-    void Promise.all([taskComments(id), taskEvents(id)])
-      .then(([c, e]) => {
+    void Promise.all([taskComments(id), taskEvents(id), taskDependencies(id)])
+      .then(([c, e, d]) => {
         if (live) {
           setComments(c);
           setEvents(e);
+          setDeps(d);
         }
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [id, task?.status, task?.assigneeId, task?.priority]);
+  }, [id, task?.status, task?.assigneeId, task?.priority, task?.blockedByCount, task?.milestoneId]);
 
   const editable = task ? canEdit(task.access) : false;
   const commentable = task ? task.access !== 'viewer' : false;
@@ -161,7 +174,7 @@ export function TaskSheet({
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs text-muted-foreground">
                   Status
-                  <Select value={task.status} disabled={!editable} onValueChange={(v) => void save({ status: v })}>
+                  <Select value={task.status} disabled={!editable} onValueChange={(v) => confirmFinish(task, v as StatusKey) && void save({ status: v })}>
                     <SelectTrigger aria-label="Status">
                       <SelectValue />
                     </SelectTrigger>
@@ -212,6 +225,26 @@ export function TaskSheet({
                   </Select>
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground">
+                  Milestone
+                  <Select
+                    value={task.milestoneId ?? NONE}
+                    disabled={!editable}
+                    onValueChange={(v) => void save(v === NONE ? { clearMilestone: true } : { milestoneId: v })}
+                  >
+                    <SelectTrigger aria-label="Milestone">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>No milestone</SelectItem>
+                      {milestones.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="space-y-1 text-xs text-muted-foreground">
                   Due date
                   <Input
                     type="date"
@@ -222,6 +255,86 @@ export function TaskSheet({
                   />
                 </label>
               </div>
+
+              <section aria-label="Dependencies">
+                <h3 className="mb-1 text-xs font-semibold text-foreground">Blocked by</h3>
+                {deps.blockedBy.length === 0 && <p className="text-xs text-muted-foreground">Not waiting on anything.</p>}
+                <ul>
+                  {deps.blockedBy.map((d) => (
+                    <li key={d.taskId} className="flex items-center gap-2 py-0.5 text-sm">
+                      <Icon name="block" size={14} className="text-muted-foreground" />
+                      {d.visible ? (
+                        <span className="min-w-0 flex-1 truncate text-foreground">
+                          {d.key} {d.title}
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            ({d.status === 'done' || d.status === 'cancelled' ? 'finished' : 'not finished'}
+                            {d.projectName !== task.projectName ? `, ${d.projectName}` : ''})
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="min-w-0 flex-1 text-muted-foreground">A task you can&apos;t see</span>
+                      )}
+                      {editable && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Remove blocker ${d.visible ? d.key : ''}`.trim()}
+                          onClick={() => void removeBlocker(task.id, d.taskId).then(onChanged).catch((e) => toast(errorMessage(e)))}
+                        >
+                          <Icon name="close" size={16} />
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {editable && (
+                  <div className="mt-1">
+                    <Input
+                      aria-label="Add a blocker"
+                      placeholder="Add a blocker: search tasks"
+                      value={blockerQuery}
+                      onChange={(e) => setBlockerQuery(e.target.value)}
+                    />
+                    {found.results.filter((r) => r.id !== task.id && !deps.blockedBy.some((d) => d.taskId === r.id)).length > 0 && (
+                      <ul aria-label="Matching tasks" className="mt-1 rounded-md border border-border">
+                        {found.results
+                          .filter((r) => r.id !== task.id && !deps.blockedBy.some((d) => d.taskId === r.id))
+                          .map((r) => (
+                            <li key={r.id}>
+                              <button
+                                type="button"
+                                className="w-full px-2 py-1 text-left text-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={() =>
+                                  void addBlocker(task.id, r.id)
+                                    .then(() => {
+                                      setBlockerQuery('');
+                                      onChanged();
+                                    })
+                                    .catch((e) => toast(errorMessage(e)))
+                                }
+                              >
+                                {r.title}
+                                {r.subtitle && <span className="ml-1 text-xs text-muted-foreground">{r.subtitle}</span>}
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                {deps.blocks.length > 0 && (
+                  <>
+                    <h3 className="mb-1 mt-3 text-xs font-semibold text-foreground">Blocks</h3>
+                    <ul>
+                      {deps.blocks.map((d) => (
+                        <li key={d.taskId} className="py-0.5 text-sm text-foreground">
+                          {d.visible ? `${d.key} ${d.title}` : <span className="text-muted-foreground">A task you can&apos;t see</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
 
               <section aria-label="Subtasks">
                 <h3 className="mb-1 text-xs font-semibold text-foreground">

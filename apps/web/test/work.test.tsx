@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@company-brain/design-system';
 
+import { TaskTable } from '@/components/work/task-table';
 import { MyTasks } from '@/components/work/my-tasks';
 import { ProjectPage } from '@/components/work/project-page';
 import { positionBetween, type Project, type WorkTask } from '@/lib/work';
@@ -12,6 +13,9 @@ const state = vi.hoisted(() => ({
   calls: [] as { method: string; url: string; body: Record<string, unknown> | null }[],
   tasks: [] as unknown[],
   project: {} as unknown,
+  deps: { blockedBy: [], blocks: [] } as unknown,
+  milestones: [] as unknown[],
+  openTask: null as string | null,
 }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -24,15 +28,20 @@ vi.hoisted(() => {
     if (/\/work\/projects\/[^/]+\/tasks/.test(url) && method === 'GET') return json(state.tasks);
     if (/\/work\/projects\/[^/]+$/.test(url)) return json(state.project);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
+    if (url.includes('/work/projects?archived')) return json([]);
+    if (url.endsWith('/dependencies') && method === 'GET') return json(state.deps);
+    if (url.endsWith('/milestones') && method === 'GET') return json(state.milestones);
+    if (url.includes('/api/v1/search')) return json({ query: 'x', results: [{ id: 't-9', type: 'task', title: 'Design the logo', subtitle: 'Task · Brand · todo', link: '/work/projects/p-9?task=t-9' }], semantic: false });
     if (url.endsWith('/sharing')) return json({ workspaceAccess: 'editor', grants: [{ subjectType: 'membership', subjectId: 'm-1', name: 'Amara Okafor', relation: 'owner' }], access: 'owner' });
     if (url.endsWith('/move')) return json(state.tasks[0]);
     if (url.includes('/comments') || url.includes('/events')) return json([]);
     return json({});
   }) as typeof fetch;
 });
+vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm-1' } }) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(state.openTask ? { task: state.openTask } : {}),
   usePathname: () => '/work/projects/p-1',
 }));
 
@@ -43,7 +52,7 @@ const project = (access: Project['access']): Project => ({
 const task = (n: number, status: WorkTask['status'], access: WorkTask['access'] = 'editor'): WorkTask => ({
   id: `t-${n}`, projectId: 'p-1', projectKey: 'ENG', projectName: 'Foundation', number: n, key: `ENG-${n}`, parentId: null,
   title: `Task ${n}`, description: '', status, priority: 2, assigneeType: null, assigneeId: null, assigneeName: null, dueDate: null,
-  position: n, labels: [], createdByName: 'Amara Okafor', subtaskCount: 0, subtasksDone: 0, access,
+  position: n, labels: [], createdByName: 'Amara Okafor', subtaskCount: 0, subtasksDone: 0, access, milestoneId: null, milestoneName: null, blockedByCount: 0,
 });
 
 const mount = (ui: React.ReactElement) => render(<TooltipProvider>{ui}</TooltipProvider>);
@@ -53,6 +62,9 @@ describe('work', () => {
     state.calls.length = 0;
     state.tasks = [task(1, 'todo'), task(2, 'in_progress')];
     state.project = project('editor');
+    state.deps = { blockedBy: [], blocks: [] };
+    state.milestones = [];
+    state.openTask = null;
   });
 
   it('shows a project\'s tasks grouped by status in the list', async () => {
@@ -134,6 +146,65 @@ describe('work', () => {
     await screen.findByText('Task 1');
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Project actions' })).not.toBeInTheDocument();
+  });
+
+  it('sorts the table and marks blocked and overdue tasks', async () => {
+    const late = { ...task(1, 'todo'), title: 'Zeta', dueDate: '2020-01-01', blockedByCount: 1 };
+    const { container } = mount(<TaskTable tasks={[late, { ...task(2, 'done'), title: 'Alpha' }]} onOpen={() => {}} />);
+    const rows = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent);
+    expect(rows()[0]).toContain('Zeta');
+    expect(screen.getByText('Blocked')).toBeInTheDocument();
+    expect(screen.getByText(/overdue/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Title' }));
+    expect(rows()[0]).toContain('Alpha');
+    expect(screen.getByRole('columnheader', { name: 'Title' })).toHaveAttribute('aria-sort', 'ascending');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('asks before finishing a task that is still blocked, and goes ahead when confirmed', async () => {
+    state.tasks = [{ ...task(1, 'todo'), blockedByCount: 1 }, task(2, 'in_progress')];
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    mount(<ProjectPage projectId="p-1" />);
+    await screen.findByText('Task 1');
+    for (let i = 0; i < 2; i++) {
+      await userEvent.click(screen.getByRole('button', { name: /Change status of ENG-1/ }));
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Done' }));
+    }
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm.mock.calls[0]![0]).toContain('blocked by 1 unfinished task');
+    await waitFor(() => expect(state.calls.filter((c) => c.url.endsWith('/tasks/t-1/move'))).toHaveLength(1));
+    confirm.mockRestore();
+  });
+
+  it('shows a task you cannot see as such, and adds a blocker from search', async () => {
+    state.deps = {
+      blockedBy: [
+        { taskId: 'x-1', visible: true, key: 'DES-3', title: 'Pick a palette', status: 'todo', projectId: 'p-9', projectName: 'Brand' },
+        { taskId: 'x-2', visible: false, key: null, title: null, status: null, projectId: null, projectName: null },
+      ],
+      blocks: [],
+    };
+    state.openTask = 't-1';
+    mount(<ProjectPage projectId="p-1" />);
+    expect(await screen.findByText('DES-3 Pick a palette', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("A task you can't see")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Add a blocker'), 'logo');
+    await userEvent.click(await screen.findByRole('button', { name: /Design the logo/ }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/tasks/t-1/dependencies'))).toBe(true));
+    expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/dependencies'))!.body).toEqual({ blockedByTaskId: 't-9' });
+  });
+
+  it('shows milestones with progress and lets an editor add one', async () => {
+    state.milestones = [{ id: 'ms-1', projectId: 'p-1', name: 'Beta', description: '', dueDate: '2020-01-01', status: 'open', reachedAt: null, taskCount: 4, doneCount: 1, overdue: true }];
+    mount(<ProjectPage projectId="p-1" />);
+    expect(await screen.findByText('Beta')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Beta progress' })).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByText(/overdue/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add milestone' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Launch');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/milestones'))).toBe(true));
+    expect(state.calls.find((c) => c.url.endsWith('/projects/p-1/milestones') && c.method === 'POST')!.body).toMatchObject({ name: 'Launch' });
   });
 
   it('lists what is assigned to me', async () => {

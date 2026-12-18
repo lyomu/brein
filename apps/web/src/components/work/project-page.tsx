@@ -26,8 +26,12 @@ import { sampleMembers } from '@/lib/sample-data';
 import {
   archiveProject,
   canEdit,
+  confirmFinish,
   createTask,
+  dueLabel,
+  isOverdue,
   getProject,
+  listMilestones,
   listTasks,
   moveTask,
   positionBetween,
@@ -38,11 +42,13 @@ import {
   type WorkTask,
 } from '@/lib/work';
 import { ProjectDetails } from './project-details';
+import { ProjectMilestones } from './project-milestones';
+import { TaskTable } from './task-table';
 import { ProjectShare } from './project-share';
 import { Segmented } from './task-list';
 import { TaskSheet } from './task-sheet';
 
-type View = 'list' | 'board';
+type View = 'list' | 'board' | 'table';
 
 function Person({ name }: { name: string | null }) {
   if (!name) return <AvatarPlaceholder size="sm" />;
@@ -103,6 +109,11 @@ function TaskTree({
           <span className={cn('min-w-0 flex-1 truncate', t.status === 'done' || t.status === 'cancelled' ? 'text-muted-foreground line-through' : 'text-foreground')}>
             {t.title}
           </span>
+          {t.blockedByCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Icon name="block" size={14} /> Blocked
+            </span>
+          )}
           {t.subtaskCount > 0 && (
             <span className="text-xs text-muted-foreground">
               {t.subtasksDone}/{t.subtaskCount}
@@ -112,7 +123,9 @@ function TaskTree({
             <Person name={t.assigneeName} />
             <span className="sr-only">Assignee: {t.assigneeName ?? 'none'}</span>
           </span>
-          <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{t.dueDate ?? ''}</span>
+          <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+            {dueLabel(t.dueDate, t.status)}
+          </span>
         </button>
       </li>
       {kids.map((k) => (
@@ -145,6 +158,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const [view, setView] = useState<View>('list');
   const project = useData(`work-project-${projectId}`, () => getProject(projectId), null);
   const tasks = useData(`work-tasks-${projectId}`, () => listTasks(projectId), []);
+  const milestones = useData(`work-milestones-${projectId}`, () => listMilestones(projectId), []);
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [sharing, setSharing] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -154,6 +168,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   function refresh() {
     void tasks.reload();
     void project.reload();
+    void milestones.reload();
   }
   useRealtimeEvent((e) => {
     if ((e.type === 'work.task_changed' || e.type === 'work.project_changed') && (!e.payload.projectId || e.payload.projectId === projectId)) refresh();
@@ -195,6 +210,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   }
 
   async function move(task: WorkTask, status: StatusKey, index?: number) {
+    if (status !== task.status && !confirmFinish(task, status)) return;
     const column = top.filter((t) => t.status === status && t.id !== task.id).sort((a, b) => a.position - b.position);
     const at = index === undefined ? column.length : Math.min(index, column.length);
     const position = positionBetween(column[at - 1]?.position ?? null, column[at]?.position ?? null);
@@ -232,6 +248,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             options={[
               { value: 'list', label: 'List' },
               { value: 'board', label: 'Board' },
+              { value: 'table', label: 'Table' },
             ]}
           />
           {isOwner && (
@@ -256,6 +273,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         </div>
       </div>
       {p && <ProjectDetails project={p} onSaved={refresh} />}
+      {p && <ProjectMilestones project={p} milestones={milestones.data ?? []} onChanged={() => void milestones.reload()} />}
       {(project.error || tasks.error) && (
         <p role="alert" className="p-4 text-sm text-destructive">
           {project.error ?? tasks.error}
@@ -284,6 +302,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             );
           })}
         </div>
+      ) : view === 'table' ? (
+        <TaskTable tasks={all} onOpen={select} />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
           {STATUSES.map((s) => {
@@ -331,6 +351,16 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                       </div>
                       <div className="mt-1 flex items-center gap-2">
                         <Icon name={priorityOf(t.priority).icon} size={14} label={`Priority: ${priorityOf(t.priority).label}`} className={priorityOf(t.priority).className} />
+                        {t.blockedByCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <Icon name="block" size={14} /> Blocked
+                          </span>
+                        )}
+                        {t.dueDate && (
+                          <span className={cn('text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                            {dueLabel(t.dueDate, t.status)}
+                          </span>
+                        )}
                         <span className="ml-auto" title={t.assigneeName ?? 'No assignee'}>
                           <Person name={t.assigneeName} />
                         </span>
@@ -350,6 +380,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         task={open}
         subtasks={all.filter((t) => t.parentId === open?.id)}
         members={members.data ?? []}
+        milestones={milestones.data ?? []}
         onClose={() => select(null)}
         onChanged={refresh}
       />
