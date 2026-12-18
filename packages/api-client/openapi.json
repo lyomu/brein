@@ -911,6 +911,32 @@
         "required" : [ "body" ],
         "type" : "object"
       },
+      "WikiAnalytics" : {
+        "properties" : {
+          "recentEditors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WikiPersonActivity"
+            },
+            "type" : "array"
+          },
+          "recentViewers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WikiPersonActivity"
+            },
+            "type" : "array"
+          },
+          "totalViews" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "uniqueViewers" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "recentEditors", "recentViewers", "totalViews", "uniqueViewers" ],
+        "type" : "object"
+      },
       "WikiAppendUpdate" : {
         "properties" : {
           "update" : {
@@ -1048,6 +1074,16 @@
         },
         "type" : "object"
       },
+      "WikiNotifyMode" : {
+        "properties" : {
+          "mode" : {
+            "enum" : [ "comments", "all", "none" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "mode" ],
+        "type" : "object"
+      },
       "WikiPage" : {
         "properties" : {
           "access" : {
@@ -1070,8 +1106,21 @@
           "createdBy" : {
             "type" : "string"
           },
+          "favourite" : {
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "locked" : {
+            "type" : "boolean"
+          },
+          "lockedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "notifyMode" : {
+            "enum" : [ "comments", "all", "none" ],
             "type" : "string"
           },
           "parentId" : {
@@ -1112,7 +1161,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "archived", "children", "createdAt", "createdBy", "id", "path", "stateSeq", "title", "updatedAt", "updates", "workspaceAccess" ],
+        "required" : [ "access", "archived", "children", "createdAt", "createdBy", "favourite", "id", "locked", "notifyMode", "path", "stateSeq", "title", "updatedAt", "updates", "workspaceAccess" ],
         "type" : "object"
       },
       "WikiPageNode" : {
@@ -1183,6 +1232,23 @@
         "required" : [ "canEdit", "expiresIn", "token", "topic" ],
         "type" : "object"
       },
+      "WikiPersonActivity" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "views" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "at", "name" ],
+        "type" : "object"
+      },
       "WikiRenamePage" : {
         "properties" : {
           "title" : {
@@ -1192,6 +1258,16 @@
           }
         },
         "required" : [ "title" ],
+        "type" : "object"
+      },
+      "WikiSetNotify" : {
+        "properties" : {
+          "mode" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "mode" ],
         "type" : "object"
       },
       "WikiSnapshot" : {
@@ -2651,6 +2727,27 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/favourites" : {
+      "get" : {
+        "operationId" : "favourites",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WikiPageNode"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
     "/api/v1/wiki/pages" : {
       "get" : {
         "operationId" : "tree",
@@ -2743,6 +2840,33 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/analytics" : {
+      "get" : {
+        "operationId" : "analytics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiAnalytics"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/comments" : {
       "get" : {
         "operationId" : "comments",
@@ -2808,6 +2932,109 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/duplicate" : {
+      "post" : {
+        "operationId" : "duplicate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiPageNode"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/favourite" : {
+      "delete" : {
+        "operationId" : "unfavourite",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      },
+      "put" : {
+        "operationId" : "favourite",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/lock" : {
+      "delete" : {
+        "operationId" : "unlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      },
+      "put" : {
+        "operationId" : "lock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/move" : {
       "post" : {
         "operationId" : "move",
@@ -2833,6 +3060,68 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/notifications" : {
+      "get" : {
+        "operationId" : "notifyMode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiNotifyMode"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      },
+      "put" : {
+        "operationId" : "setNotifyMode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiSetNotify"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiNotifyMode"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "wiki-controller" ]
@@ -3172,6 +3461,26 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/view" : {
+      "post" : {
+        "operationId" : "view",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "wiki-controller" ]
