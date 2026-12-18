@@ -44,6 +44,11 @@ public class Search {
 
   public record SearchResults(String query, List<SearchResult> results, boolean semantic) {}
 
+  /** A result with the part of its text that best matches the question, for answering from. */
+  public record Passage(SearchResult result, String text) {}
+
+  private record Found(String query, List<SearchResult> results, boolean semantic, Map<UUID, String> excerpts) {}
+
   private final JdbcClient jdbc;
   private final PermissionService permissions;
   private final ObjectProvider<TextEmbedder> embedder;
@@ -59,15 +64,33 @@ public class Search {
   }
 
   public SearchResults search(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit) {
+    var found = find(viewers, query, types, limit, false, 0);
+    return new SearchResults(found.query(), found.results(), found.semantic());
+  }
+
+  /**
+   * What the viewers may read that bears on a question, with the matching text, for an assistant to
+   * answer from. Same permission filter as {@link #search}: text a viewer can't open is never read
+   * here, so it can never reach a prompt. Any meaningful word of the question may match.
+   */
+  public List<Passage> passages(List<Principal> viewers, String question, int limit) {
+    var found = find(viewers, question, null, limit, true, 90);
+    return found.results().stream()
+        .map(r -> new Passage(r, found.excerpts().getOrDefault(r.id(), "")))
+        .toList();
+  }
+
+  private Found find(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit, boolean question,
+      int excerptWords) {
     if (viewers.isEmpty()) throw new IllegalArgumentException("Search needs at least one viewer");
     String text = query == null ? "" : query.strip();
-    String tsquery = QueryText.tsquery(text);
-    if (tsquery.isEmpty()) return new SearchResults(text, List.of(), false);
+    String tsquery = question ? QueryText.tsqueryAny(text) : QueryText.tsquery(text);
+    if (tsquery.isEmpty()) return new Found(text, List.of(), false, Map.of());
     int max = Math.max(1, Math.min(limit, MAX_LIMIT));
     // No types asked for means every type, including ones added later; unknown types are ignored.
     Set<String> wanted = types == null || types.isEmpty() ? null
         : types.stream().filter(TYPES::contains).collect(Collectors.toSet());
-    if (wanted != null && wanted.isEmpty()) return new SearchResults(text, List.of(), false);
+    if (wanted != null && wanted.isEmpty()) return new Found(text, List.of(), false, Map.of());
     String byType = wanted == null ? "" : " and d.source_type in (:types)";
 
     // Embed the question before opening a transaction: it may call an outside model.
@@ -115,7 +138,8 @@ public class Search {
         semantic = true;
       }
       ids = ids.subList(0, Math.min(max, ids.size()));
-      return new SearchResults(text, load(ids), semantic);
+      var results = load(ids);
+      return new Found(text, results, semantic, excerptWords > 0 ? excerpts(results, tsquery, excerptWords) : Map.of());
     });
   }
 
@@ -160,6 +184,17 @@ public class Search {
             rs.getString(3), rs.getString(4), blankToNull(rs.getString(5)), rs.getString(6))))
         .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+  }
+
+  /** The best-matching stretch of each result's text, by source id. Falls back to the start of the text. */
+  private Map<UUID, String> excerpts(List<SearchResult> results, String tsquery, int words) {
+    if (results.isEmpty()) return Map.of();
+    String options = "MaxFragments=2, MaxWords=" + words + ", MinWords=" + Math.max(10, words / 3) + ", FragmentDelimiter=\" … \", StartSel=\"\", StopSel=\"\"";
+    return jdbc.sql("select source_id, ts_headline('simple', body, to_tsquery('simple', :q), :options) from search_documents "
+            + "where source_id in (:ids)")
+        .param("q", tsquery).param("options", options).param("ids", results.stream().map(SearchResult::id).toList())
+        .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2) == null ? "" : rs.getString(2).strip()))
+        .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a));
   }
 
   static String vectorLiteral(float[] v) {

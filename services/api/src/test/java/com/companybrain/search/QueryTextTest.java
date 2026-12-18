@@ -22,4 +22,14 @@ class QueryTextTest {
     assertThat(QueryText.words("Zoë Ndlovu 東京")).containsExactly("zoë", "ndlovu", "東京");
     assertThat(QueryText.words("a b c d e f g h i j")).hasSize(QueryText.MAX_WORDS);
   }
+
+  @Test
+  void aQuestionKeepsItsMeaningfulWordsAndMatchesAnyOfThem() {
+    assertThat(QueryText.tsqueryAny("What is our leave policy?")).isEqualTo("leave:* | policy:*");
+    // Filler doesn't use up the word allowance: the topic words at the end still count.
+    assertThat(QueryText.tsqueryAny("When are salaries paid, and what are the pay ranges?"))
+        .isEqualTo("salaries:* | paid:* | pay:* | ranges:*");
+    assertThat(QueryText.tsqueryAny("What is the?")).isEmpty();
+    assertThat(QueryText.tsqueryAny("a & !b | (c:*)")).isEqualTo("b:* | c:*");
+  }
 }
