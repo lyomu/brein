@@ -2,6 +2,7 @@ defmodule ChatWeb.MemberSocket do
   use Phoenix.Socket
 
   channel("tenant:*", ChatWeb.TenantChannel)
+  channel("page:*", ChatWeb.PageChannel)
 
   @impl true
   def connect(%{"token" => token}, socket, _connect_info) do

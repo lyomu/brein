@@ -33,12 +33,29 @@ defmodule Chat.RedisBridge do
     {:noreply, state}
   end
 
+  # Wiki edits carry page content, so they go only to the page's channel, whose members the API
+  # vetted when it issued their page token. Never to the whole tenant.
+  @page_only ~w(wiki.update)
+
   @doc false
+  def relay(%{"type" => type, "payload" => %{"pageId" => page} = payload})
+      when type in @page_only and is_binary(page) do
+    ChatWeb.Endpoint.broadcast("page:" <> page, "update", Map.delete(payload, "pageId"))
+  end
+
+  def relay(%{"type" => type}) when type in @page_only, do: :ok
+
   def relay(%{"tenantId" => tenant} = event) do
-    ChatWeb.Endpoint.broadcast(
-      "tenant:" <> tenant,
-      "event",
-      Map.take(event, ["id", "type", "occurredAt", "payload"])
-    )
+    message = Map.take(event, ["id", "type", "occurredAt", "payload"])
+    ChatWeb.Endpoint.broadcast("tenant:" <> tenant, "event", message)
+
+    # Page changes (renamed, moved, deleted) also reach whoever has that page open.
+    case event do
+      %{"type" => "wiki." <> _, "payload" => %{"pageId" => page}} when is_binary(page) ->
+        ChatWeb.Endpoint.broadcast("page:" <> page, "event", message)
+
+      _ ->
+        :ok
+    end
   end
 end

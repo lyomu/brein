@@ -1,29 +1,43 @@
 defmodule Chat.Token do
   @moduledoc """
-  Verifies the one-minute HS256 tokens the API issues at POST /api/v1/realtime/token.
-  Required claims: sub (membership id), tenant, slug, name, aud "cb-chat", exp.
+  Verifies the one-minute HS256 tokens the API issues.
+
+  - Socket tokens (POST /api/v1/realtime/token): sub (membership id), tenant, slug, name,
+    aud "cb-chat", exp.
+  - Page tokens (POST /api/v1/wiki/pages/:id/realtime): sub, tenant, page, edit, aud "cb-page",
+    exp. The API issues one only to people who may open the page.
   """
 
   @audience "cb-chat"
+  @page_audience "cb-page"
 
   @spec verify(term, term, integer) :: {:ok, map} | :error
-  def verify(token, secret, now \\ System.system_time(:second))
+  def verify(token, secret, now \\ System.system_time(:second)),
+    do: check(token, secret, now, @audience, ~w(sub tenant slug))
 
-  def verify(token, secret, now)
-      when is_binary(token) and is_binary(secret) and byte_size(secret) >= 32 do
+  @spec verify_page(term, term, integer) :: {:ok, map} | :error
+  def verify_page(token, secret, now \\ System.system_time(:second)) do
+    case check(token, secret, now, @page_audience, ~w(sub tenant page)) do
+      {:ok, %{"edit" => edit} = claims} when is_boolean(edit) -> {:ok, claims}
+      _ -> :error
+    end
+  end
+
+  defp check(token, secret, now, audience, required)
+       when is_binary(token) and is_binary(secret) and byte_size(secret) >= 32 do
     with [header, payload, signature] <- String.split(token, "."),
          true <- Plug.Crypto.secure_compare(mac(secret, header <> "." <> payload), signature),
          {:ok, %{"alg" => "HS256"}} <- decode(header),
          {:ok, %{"exp" => exp} = claims} when is_integer(exp) and exp > now <- decode(payload),
-         true <- audience_ok?(claims["aud"]),
-         true <- Enum.all?(~w(sub tenant slug), &is_binary(claims[&1])) do
+         true <- audience_ok?(claims["aud"], audience),
+         true <- Enum.all?(required, &is_binary(claims[&1])) do
       {:ok, claims}
     else
       _ -> :error
     end
   end
 
-  def verify(_token, _secret, _now), do: :error
+  defp check(_token, _secret, _now, _audience, _required), do: :error
 
   @doc "Signs claims the way the API does. Used by tests."
   def sign(claims, secret, ttl \\ 60) do
@@ -36,9 +50,9 @@ defmodule Chat.Token do
     body <> "." <> mac(secret, body)
   end
 
-  defp audience_ok?(@audience), do: true
-  defp audience_ok?(list) when is_list(list), do: @audience in list
-  defp audience_ok?(_), do: false
+  defp audience_ok?(aud, wanted) when is_binary(aud), do: aud == wanted
+  defp audience_ok?(list, wanted) when is_list(list), do: wanted in list
+  defp audience_ok?(_, _), do: false
 
   defp mac(secret, data),
     do: :crypto.mac(:hmac, :sha256, secret, data) |> Base.url_encode64(padding: false)
