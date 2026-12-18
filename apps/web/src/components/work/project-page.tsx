@@ -23,6 +23,7 @@ import { client, errorMessage, unwrap } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useData } from '@/lib/use-data';
 import { sampleMembers } from '@/lib/sample-data';
+import { useProjectStatuses } from '@/lib/work-statuses';
 import {
   archiveProject,
   canEdit,
@@ -36,8 +37,10 @@ import {
   moveTask,
   positionBetween,
   priorityOf,
-  STATUSES,
-  statusOf,
+  KIND_INFO,
+  isFinished,
+  type Kind,
+  type StatusDef,
   type StatusKey,
   type WorkTask,
 } from '@/lib/work';
@@ -60,20 +63,20 @@ function Person({ name }: { name: string | null }) {
 }
 
 /** A status menu on each card, so moving a task never needs dragging. */
-function StatusMenu({ task, onPick }: { task: WorkTask; onPick: (s: StatusKey) => void }) {
-  const s = statusOf(task.status);
+function StatusMenu({ task, statuses, onPick }: { task: WorkTask; statuses: StatusDef[]; onPick: (s: StatusKey) => void }) {
+  const s = KIND_INFO[task.statusKind];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Status: ${s.label}. Change status of ${task.key}`} disabled={!canEdit(task.access)}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Status: ${task.statusName}. Change status of ${task.key}`} disabled={!canEdit(task.access)}>
           <Icon name={s.icon} size={16} className={s.className} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={task.status} onValueChange={(v) => onPick(v as StatusKey)}>
-          {STATUSES.map((x) => (
+          {statuses.map((x) => (
             <DropdownMenuRadioItem key={x.key} value={x.key}>
-              {x.label}
+              {x.name}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -87,10 +90,12 @@ function TaskTree({
   task: t,
   childrenOf,
   depth,
+  statuses,
   onOpen,
   onMove,
 }: {
   task: WorkTask;
+  statuses: StatusDef[];
   childrenOf: Map<string, WorkTask[]>;
   depth: number;
   onOpen: (id: string) => void;
@@ -102,11 +107,11 @@ function TaskTree({
     <>
       <li className="flex h-10 items-center gap-3 border-b border-border px-3 text-sm hover:bg-secondary/60" style={{ paddingLeft: 12 + depth * 28 }}>
         {depth > 0 && <Icon name="subdirectory_arrow_right" size={16} className="shrink-0 text-faint-foreground" />}
-        <StatusMenu task={t} onPick={(st) => onMove(t, st)} />
+        <StatusMenu task={t} statuses={statuses} onPick={(st) => onMove(t, st)} />
         <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring">
           <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
           <span className="w-16 shrink-0 text-xs text-muted-foreground">{t.key}</span>
-          <span className={cn('min-w-0 flex-1 truncate', t.status === 'done' || t.status === 'cancelled' ? 'text-muted-foreground line-through' : 'text-foreground')}>
+          <span className={cn('min-w-0 flex-1 truncate', isFinished(t.statusKind) ? 'text-muted-foreground line-through' : 'text-foreground')}>
             {t.title}
           </span>
           {t.blockedByCount > 0 && (
@@ -123,19 +128,19 @@ function TaskTree({
             <Person name={t.assigneeName} />
             <span className="sr-only">Assignee: {t.assigneeName ?? 'none'}</span>
           </span>
-          <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-            {dueLabel(t.dueDate, t.status)}
+          <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+            {dueLabel(t.dueDate, t.statusKind)}
           </span>
         </button>
       </li>
       {kids.map((k) => (
-        <TaskTree key={k.id} task={k} childrenOf={childrenOf} depth={depth + 1} onOpen={onOpen} onMove={onMove} />
+        <TaskTree key={k.id} task={k} childrenOf={childrenOf} depth={depth + 1} statuses={statuses} onOpen={onOpen} onMove={onMove} />
       ))}
     </>
   );
 }
 
-function QuickAdd({ status, onAdd }: { status: StatusKey; onAdd: (title: string, status: StatusKey) => Promise<void> }) {
+function QuickAdd({ status, name, onAdd }: { status: StatusKey; name: string; onAdd: (title: string, status: StatusKey) => Promise<void> }) {
   const [title, setTitle] = useState('');
   return (
     <form
@@ -146,7 +151,7 @@ function QuickAdd({ status, onAdd }: { status: StatusKey; onAdd: (title: string,
         void onAdd(title, status).then(() => setTitle(''));
       }}
     >
-      <Input aria-label={`Add task to ${statusOf(status).label}`} placeholder="+ Add task" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Input aria-label={`Add task to ${name}`} placeholder="+ Add task" value={title} onChange={(e) => setTitle(e.target.value)} />
     </form>
   );
 }
@@ -158,6 +163,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const [view, setView] = useState<View>('list');
   const project = useData(`work-project-${projectId}`, () => getProject(projectId), null);
   const tasks = useData(`work-tasks-${projectId}`, () => listTasks(projectId), []);
+  const { statuses } = useProjectStatuses(projectId);
+  const kindOf = (key: StatusKey): Kind => statuses.find((x) => x.key === key)?.kind ?? 'unstarted';
   const milestones = useData(`work-milestones-${projectId}`, () => listMilestones(projectId), []);
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [sharing, setSharing] = useState(false);
@@ -210,7 +217,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   }
 
   async function move(task: WorkTask, status: StatusKey, index?: number) {
-    if (status !== task.status && !confirmFinish(task, status)) return;
+    if (status !== task.status && !confirmFinish(task, kindOf(status))) return;
     const column = top.filter((t) => t.status === status && t.id !== task.id).sort((a, b) => a.position - b.position);
     const at = index === undefined ? column.length : Math.min(index, column.length);
     const position = positionBetween(column[at - 1]?.position ?? null, column[at]?.position ?? null);
@@ -282,22 +289,23 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
       {view === 'list' ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          {STATUSES.map((s) => {
+          {statuses.map((s, index) => {
             const items = top.filter((t) => t.status === s.key).sort((a, b) => a.position - b.position);
-            if (items.length === 0 && s.key !== 'todo') return null;
+            if (items.length === 0 && s.kind !== 'unstarted') return null;
+            if (items.length === 0 && statuses.findIndex((x) => x.kind === 'unstarted') !== index) return null;
             return (
-              <section key={s.key} aria-label={`${s.label}, ${items.length} tasks`} className="mb-3">
+              <section key={s.key} aria-label={`${s.name}, ${items.length} tasks`} className="mb-3">
                 <div className="flex h-9 items-center gap-2 rounded-md bg-secondary px-3">
-                  <Icon name={s.icon} size={16} className={s.className} />
-                  <span className="text-sm font-medium text-foreground">{s.label}</span>
+                  <Icon name={KIND_INFO[s.kind].icon} size={16} className={KIND_INFO[s.kind].className} />
+                  <span className="text-sm font-medium text-foreground">{s.name}</span>
                   <span className="text-xs text-muted-foreground">{items.length}</span>
                 </div>
                 <ul>
                   {items.map((t) => (
-                    <TaskTree key={t.id} task={t} childrenOf={childrenOf} depth={0} onOpen={select} onMove={(task, st) => void move(task, st)} />
+                    <TaskTree key={t.id} task={t} childrenOf={childrenOf} depth={0} statuses={statuses} onOpen={select} onMove={(task, st) => void move(task, st)} />
                   ))}
                 </ul>
-                {editable && <QuickAdd status={s.key} onAdd={add} />}
+                {editable && <QuickAdd status={s.key} name={s.name} onAdd={add} />}
               </section>
             );
           })}
@@ -306,12 +314,12 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         <TaskTable tasks={all} onOpen={select} />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
-          {STATUSES.map((s) => {
+          {statuses.map((s) => {
             const items = top.filter((t) => t.status === s.key).sort((a, b) => a.position - b.position);
             return (
               <section
                 key={s.key}
-                aria-label={`${s.label}, ${items.length} tasks`}
+                aria-label={`${s.name}, ${items.length} tasks`}
                 ref={(el) => {
                   columns.current[s.key] = el;
                 }}
@@ -326,8 +334,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                 className={cn('flex w-64 shrink-0 flex-col rounded-lg bg-secondary/60', over?.status === s.key && 'ring-2 ring-ring')}
               >
                 <div className="flex h-9 items-center gap-2 px-3">
-                  <Icon name={s.icon} size={16} className={s.className} />
-                  <span className="text-sm font-medium text-foreground">{s.label}</span>
+                  <Icon name={KIND_INFO[s.kind].icon} size={16} className={KIND_INFO[s.kind].className} />
+                  <span className="text-sm font-medium text-foreground">{s.name}</span>
                   <span className="text-xs text-muted-foreground">{items.length}</span>
                 </div>
                 <ul className="min-h-12 flex-1 space-y-2 overflow-y-auto px-2">
@@ -347,7 +355,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                           <span className="block text-xs text-muted-foreground">{t.key}</span>
                           {t.title}
                         </button>
-                        <StatusMenu task={t} onPick={(st) => void move(t, st)} />
+                        <StatusMenu task={t} statuses={statuses} onPick={(st) => void move(t, st)} />
                       </div>
                       <div className="mt-1 flex items-center gap-2">
                         <Icon name={priorityOf(t.priority).icon} size={14} label={`Priority: ${priorityOf(t.priority).label}`} className={priorityOf(t.priority).className} />
@@ -357,8 +365,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                           </span>
                         )}
                         {t.dueDate && (
-                          <span className={cn('text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-                            {dueLabel(t.dueDate, t.status)}
+                          <span className={cn('text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                            {dueLabel(t.dueDate, t.statusKind)}
                           </span>
                         )}
                         <span className="ml-auto" title={t.assigneeName ?? 'No assignee'}>
@@ -368,7 +376,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                     </li>
                   ))}
                 </ul>
-                {editable && <QuickAdd status={s.key} onAdd={add} />}
+                {editable && <QuickAdd status={s.key} name={s.name} onAdd={add} />}
               </section>
             );
           })}
@@ -381,6 +389,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         subtasks={all.filter((t) => t.parentId === open?.id)}
         members={members.data ?? []}
         milestones={milestones.data ?? []}
+        statuses={statuses}
         onClose={() => select(null)}
         onChanged={refresh}
       />

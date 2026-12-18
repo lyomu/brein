@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { cn, Icon } from '@company-brain/design-system';
 
-import { dueLabel, isOverdue, priorityOf, statusOf, type WorkTask } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, KINDS, priorityOf, type WorkTask } from '@/lib/work';
 
 type Key = 'key' | 'title' | 'status' | 'priority' | 'assignee' | 'milestone' | 'due';
 
@@ -17,8 +17,6 @@ const COLUMNS: { key: Key; label: string }[] = [
   { key: 'due', label: 'Due' },
 ];
 
-const STATUS_ORDER = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'];
-
 function value(t: WorkTask, k: Key): string | number {
   switch (k) {
     case 'key':
@@ -26,7 +24,7 @@ function value(t: WorkTask, k: Key): string | number {
     case 'title':
       return t.title.toLowerCase();
     case 'status':
-      return STATUS_ORDER.indexOf(t.status);
+      return KINDS.indexOf(t.statusKind) * 1000 + t.statusName.length;
     case 'priority':
       return t.priority;
     case 'assignee':
@@ -71,7 +69,7 @@ export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: s
         </thead>
         <tbody>
           {rows.map((t) => {
-            const s = statusOf(t.status);
+            const s = KIND_INFO[t.statusKind];
             const p = priorityOf(t.priority);
             return (
               <tr key={t.id} className="border-b border-border hover:bg-secondary/60">
@@ -88,7 +86,7 @@ export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: s
                 </td>
                 <td className="px-2 py-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <Icon name={s.icon} size={16} className={s.className} /> {s.label}
+                    <Icon name={s.icon} size={16} className={s.className} /> {t.statusName}
                   </span>
                 </td>
                 <td className="px-2 py-2">
@@ -98,8 +96,8 @@ export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: s
                 </td>
                 <td className="px-2 py-2 text-body">{t.assigneeName ?? 'No assignee'}</td>
                 <td className="px-2 py-2 text-body">{t.milestoneName ?? ''}</td>
-                <td className={cn('px-2 py-2 text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-                  {dueLabel(t.dueDate, t.status)}
+                <td className={cn('px-2 py-2 text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                  {dueLabel(t.dueDate, t.statusKind)}
                 </td>
               </tr>
             );

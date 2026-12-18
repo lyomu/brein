@@ -7,7 +7,23 @@ import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { PREVIEW } from './host';
 
-export type StatusKey = 'backlog' | 'todo' | 'in_progress' | 'in_review' | 'done' | 'cancelled';
+/** A status's key, such as `todo` or `design_review`; each workflow defines its own. */
+export type StatusKey = string;
+/** What a status means, which is what every feature relies on (see ADR 0018). */
+export type Kind = 'backlog' | 'unstarted' | 'started' | 'completed' | 'canceled';
+export interface StatusDef {
+  key: string;
+  name: string;
+  kind: Kind;
+}
+export interface Workflow {
+  id: string;
+  name: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  isDefault: boolean;
+  statuses: StatusDef[];
+}
 export type Access = 'viewer' | 'commenter' | 'editor' | 'owner';
 
 export interface Project {
@@ -38,6 +54,8 @@ export interface WorkTask {
   title: string;
   description: string;
   status: StatusKey;
+  statusName: string;
+  statusKind: Kind;
   priority: number;
   assigneeType: 'membership' | 'agent' | null;
   assigneeId: string | null;
@@ -59,7 +77,8 @@ export interface DepLink {
   visible: boolean;
   key: string | null;
   title: string | null;
-  status: StatusKey | null;
+  status: string | null;
+  finished: boolean;
   projectId: string | null;
   projectName: string | null;
 }
@@ -154,14 +173,17 @@ export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/$
 export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
 export const taskEvents = (id: string) => call<TaskEvent[]>('GET', `/tasks/${id}/events`);
 
-export const STATUSES: { key: StatusKey; label: string; icon: string; className: string }[] = [
-  { key: 'backlog', label: 'Backlog', icon: 'radio_button_unchecked', className: 'text-faint-foreground' },
-  { key: 'todo', label: 'To do', icon: 'radio_button_unchecked', className: 'text-muted-foreground' },
-  { key: 'in_progress', label: 'In progress', icon: 'clock_loader_40', className: 'text-warning' },
-  { key: 'in_review', label: 'In review', icon: 'clock_loader_80', className: 'text-success' },
-  { key: 'done', label: 'Done', icon: 'check_circle', className: 'text-primary' },
-  { key: 'cancelled', label: 'Cancelled', icon: 'cancel', className: 'text-faint-foreground' },
-];
+/** How each kind of status looks and is explained. */
+export const KIND_INFO: Record<Kind, { label: string; icon: string; className: string; help: string }> = {
+  backlog: { label: 'Backlog', icon: 'radio_button_unchecked', className: 'text-faint-foreground', help: 'Ideas and work that is not planned yet.' },
+  unstarted: { label: 'Not started', icon: 'radio_button_unchecked', className: 'text-muted-foreground', help: 'Planned, and ready to be picked up.' },
+  started: { label: 'In progress', icon: 'clock_loader_40', className: 'text-warning', help: 'Someone is working on it.' },
+  completed: { label: 'Done', icon: 'check_circle', className: 'text-primary', help: 'Finished successfully. Counts toward progress.' },
+  canceled: { label: 'Cancelled', icon: 'cancel', className: 'text-faint-foreground', help: 'Stopped on purpose. Finished, but not counted as done.' },
+};
+export const KINDS = Object.keys(KIND_INFO) as Kind[];
+export const isFinished = (k: Kind) => k === 'completed' || k === 'canceled';
+export const firstOfKind = (statuses: StatusDef[], kind: Kind) => statuses.find((s) => s.kind === kind);
 
 /** The API's priority scale: 0 none to 4 urgent. */
 export const PRIORITIES: { key: number; label: string; icon: string; className: string }[] = [
@@ -172,7 +194,6 @@ export const PRIORITIES: { key: number; label: string; icon: string; className: 
   { key: 0, label: 'No priority', icon: 'more_horiz', className: 'text-faint-foreground' },
 ];
 
-export const statusOf = (k: StatusKey) => STATUSES.find((s) => s.key === k)!;
 /** Tags typed as "Customer, Q1" become a clean list. */
 export const parseTags = (text: string) => [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))];
 
@@ -197,23 +218,32 @@ export const updateMilestone = (id: string, patch: Record<string, unknown>) => c
 export const deleteMilestone = (id: string) => call<void>('DELETE', `/milestones/${id}`);
 
 /** A due date is overdue when it has passed and the task is still open. */
-export function isOverdue(dueDate: string | null, status: StatusKey, today = new Date()): boolean {
-  if (!dueDate || status === 'done' || status === 'cancelled') return false;
+export function isOverdue(dueDate: string | null, kind: Kind, today = new Date()): boolean {
+  if (!dueDate || isFinished(kind)) return false;
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return new Date(`${dueDate}T00:00:00`) < t;
 }
 
 /** "Dec 2", with "overdue" added when it is late (text, not colour alone). */
-export function dueLabel(dueDate: string | null, status: StatusKey): string {
+export function dueLabel(dueDate: string | null, kind: Kind): string {
   if (!dueDate) return '';
   const d = new Date(`${dueDate}T00:00:00`);
   const text = d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
-  return isOverdue(dueDate, status) ? `${text}, overdue` : text;
+  return isOverdue(dueDate, kind) ? `${text}, overdue` : text;
 }
 
 /** Asks before finishing a task that is still waiting on others; returns whether to go ahead. */
-export function confirmFinish(task: Pick<WorkTask, 'key' | 'blockedByCount'>, to: StatusKey): boolean {
-  if (to !== 'done' || task.blockedByCount === 0) return true;
+export function confirmFinish(task: Pick<WorkTask, 'key' | 'blockedByCount'>, toKind: Kind): boolean {
+  if (toKind !== 'completed' || task.blockedByCount === 0) return true;
   const n = task.blockedByCount;
   return window.confirm(`${task.key} is blocked by ${n} unfinished ${n === 1 ? 'task' : 'tasks'}. Mark done anyway?`);
 }
+
+export const projectStatuses = (projectId: string) => preview<StatusDef[]>([], () => call('GET', `/projects/${projectId}/statuses`));
+export const listWorkflows = () => preview<Workflow[]>([], () => call('GET', '/workflows'));
+export const createWorkflow = (departmentId: string) => call<Workflow>('POST', '/workflows', { departmentId });
+export const saveWorkflow = (
+  id: string,
+  body: { name?: string; statuses: { key?: string; name: string; kind: Kind }[]; moves?: { key: string; moveTo: string }[] },
+) => call<Workflow>('PUT', `/workflows/${id}`, body);
+export const deleteWorkflow = (id: string) => call<void>('DELETE', `/workflows/${id}`);

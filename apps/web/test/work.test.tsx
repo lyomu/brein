@@ -16,6 +16,14 @@ const state = vi.hoisted(() => ({
   deps: { blockedBy: [], blocks: [] } as unknown,
   milestones: [] as unknown[],
   openTask: null as string | null,
+  statuses: [
+    { key: 'backlog', name: 'Backlog', kind: 'backlog' },
+    { key: 'todo', name: 'To do', kind: 'unstarted' },
+    { key: 'in_progress', name: 'In progress', kind: 'started' },
+    { key: 'in_review', name: 'In review', kind: 'started' },
+    { key: 'done', name: 'Done', kind: 'completed' },
+    { key: 'cancelled', name: 'Cancelled', kind: 'canceled' },
+  ] as unknown[],
 }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,6 +36,7 @@ vi.hoisted(() => {
     if (/\/work\/projects\/[^/]+\/tasks/.test(url) && method === 'GET') return json(state.tasks);
     if (/\/work\/projects\/[^/]+$/.test(url)) return json(state.project);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
+    if (url.endsWith('/statuses')) return json(state.statuses);
     if (url.includes('/work/projects?archived')) return json([]);
     if (url.endsWith('/dependencies') && method === 'GET') return json(state.deps);
     if (url.endsWith('/milestones') && method === 'GET') return json(state.milestones);
@@ -51,7 +60,7 @@ const project = (access: Project['access']): Project => ({
 });
 const task = (n: number, status: WorkTask['status'], access: WorkTask['access'] = 'editor'): WorkTask => ({
   id: `t-${n}`, projectId: 'p-1', projectKey: 'ENG', projectName: 'Foundation', number: n, key: `ENG-${n}`, parentId: null,
-  title: `Task ${n}`, description: '', status, priority: 2, assigneeType: null, assigneeId: null, assigneeName: null, dueDate: null,
+  title: `Task ${n}`, description: '', status, statusName: status, statusKind: (({ backlog: 'backlog', todo: 'unstarted', in_progress: 'started', in_review: 'started', done: 'completed', cancelled: 'canceled' }) as Record<string, WorkTask['statusKind']>)[status]!, priority: 2, assigneeType: null, assigneeId: null, assigneeName: null, dueDate: null,
   position: n, labels: [], createdByName: 'Amara Okafor', subtaskCount: 0, subtasksDone: 0, access, milestoneId: null, milestoneName: null, blockedByCount: 0,
 });
 
@@ -179,8 +188,8 @@ describe('work', () => {
   it('shows a task you cannot see as such, and adds a blocker from search', async () => {
     state.deps = {
       blockedBy: [
-        { taskId: 'x-1', visible: true, key: 'DES-3', title: 'Pick a palette', status: 'todo', projectId: 'p-9', projectName: 'Brand' },
-        { taskId: 'x-2', visible: false, key: null, title: null, status: null, projectId: null, projectName: null },
+        { taskId: 'x-1', visible: true, key: 'DES-3', title: 'Pick a palette', status: 'todo', finished: false, projectId: 'p-9', projectName: 'Brand' },
+        { taskId: 'x-2', visible: false, key: null, title: null, status: null, finished: false, projectId: null, projectName: null },
       ],
       blocks: [],
     };

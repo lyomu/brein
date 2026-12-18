@@ -34,11 +34,11 @@ import {
   type Dependencies,
   type Milestone,
   PRIORITIES,
-  STATUSES,
   taskComments,
   taskEvents,
   updateTask,
-  type StatusKey,
+  firstOfKind,
+  type StatusDef,
   type TaskComment,
   type TaskEvent,
   type WorkTask,
@@ -52,9 +52,11 @@ export function TaskSheet({
   subtasks,
   members,
   milestones,
+  statuses,
   onClose,
   onChanged,
 }: {
+  statuses: StatusDef[];
   task: WorkTask | null;
   subtasks: WorkTask[];
   members: Member[];
@@ -174,14 +176,14 @@ export function TaskSheet({
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs text-muted-foreground">
                   Status
-                  <Select value={task.status} disabled={!editable} onValueChange={(v) => confirmFinish(task, v as StatusKey) && void save({ status: v })}>
+                  <Select value={task.status} disabled={!editable} onValueChange={(v) => confirmFinish(task, statuses.find((x) => x.key === v)?.kind ?? 'unstarted') && void save({ status: v })}>
                     <SelectTrigger aria-label="Status">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {STATUSES.map((s) => (
+                      {statuses.map((s) => (
                         <SelectItem key={s.key} value={s.key}>
-                          {s.label}
+                          {s.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -267,7 +269,7 @@ export function TaskSheet({
                         <span className="min-w-0 flex-1 truncate text-foreground">
                           {d.key} {d.title}
                           <span className="ml-1 text-xs text-muted-foreground">
-                            ({d.status === 'done' || d.status === 'cancelled' ? 'finished' : 'not finished'}
+                            ({d.finished ? 'finished' : 'not finished'}
                             {d.projectName !== task.projectName ? `, ${d.projectName}` : ''})
                           </span>
                         </span>
@@ -346,11 +348,14 @@ export function TaskSheet({
                       <input
                         type="checkbox"
                         aria-label={`${s.key} ${s.title}`}
-                        checked={s.status === 'done'}
+                        checked={s.statusKind === 'completed'}
                         disabled={!canEdit(s.access)}
-                        onChange={(e) => void updateTask(s.id, { status: (e.target.checked ? 'done' : 'todo') satisfies StatusKey }).then(onChanged)}
+                        onChange={(e) => {
+                          const to = firstOfKind(statuses, e.target.checked ? 'completed' : 'unstarted') ?? firstOfKind(statuses, 'backlog');
+                          if (to) void updateTask(s.id, { status: to.key }).then(onChanged);
+                        }}
                       />
-                      <span className={s.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground'}>{s.title}</span>
+                      <span className={s.statusKind === 'completed' ? 'text-muted-foreground line-through' : 'text-foreground'}>{s.title}</span>
                     </li>
                   ))}
                 </ul>

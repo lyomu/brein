@@ -25,7 +25,7 @@ import { errorMessage } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { canEdit, createTask, dueLabel, isOverdue, listProjects, myTasks, priorityOf, statusOf } from '@/lib/work';
+import { canEdit, createTask, dueLabel, isOverdue, KIND_INFO, listProjects, myTasks, priorityOf } from '@/lib/work';
 
 /** Work → My tasks: what is assigned to you, soonest due first, and a way to add one for yourself. */
 export function MyTasks() {
@@ -66,7 +66,7 @@ export function MyTasks() {
         {data && tasks.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Nothing is assigned to you.</p>}
         <ul>
           {tasks.map((t) => {
-            const s = statusOf(t.status);
+            const s = KIND_INFO[t.statusKind];
             const p = priorityOf(t.priority);
             return (
               <li key={t.id} className="border-b border-border">
@@ -76,7 +76,7 @@ export function MyTasks() {
                 >
                   <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
                   <span className="w-20 shrink-0 text-xs text-muted-foreground">{t.key}</span>
-                  <Icon name={s.icon} size={16} label={`Status: ${s.label}`} className={s.className} />
+                  <Icon name={s.icon} size={16} label={`Status: ${t.statusName}`} className={s.className} />
                   <span className="min-w-0 flex-1 truncate text-foreground">{t.title}</span>
                   {t.blockedByCount > 0 && (
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -84,8 +84,8 @@ export function MyTasks() {
                     </span>
                   )}
                   <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{t.projectName}</span>
-                  <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.status) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-                    {dueLabel(t.dueDate, t.status)}
+                  <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                    {dueLabel(t.dueDate, t.statusKind)}
                   </span>
                 </Link>
               </li>

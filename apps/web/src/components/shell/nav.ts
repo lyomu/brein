@@ -173,6 +173,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'General', href: '/admin/general', icon: 'settings' },
     { label: 'Members', href: '/admin/members', icon: 'group' },
     { label: 'Locations', href: '/admin/locations', icon: 'location_on' },
+    { label: 'Workflows', href: '/admin/workflows', icon: 'account_tree' },
     { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'Billing', href: '/admin/billing', icon: 'credit_card' },
