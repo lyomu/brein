@@ -16,6 +16,8 @@ public enum NotificationType {
       true, false),
   WIKI_SHARED("wiki.shared", "Pages shared with you", "When someone gives you access to a wiki page.", true, true),
   WIKI_COMMENT("wiki.comment", "Comments on pages", "When someone comments on a page you own or a thread you're in.",
+      true, false),
+  WIKI_UPDATED("wiki.updated", "Edits to pages you follow", "When someone edits a page you chose to follow with Notify me.",
       true, false);
 
   public final String key;
