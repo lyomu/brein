@@ -17,9 +17,11 @@ const api = vi.hoisted(() => {
   const page = (access: string) => ({
     id: 'p-2', title: 'Time off', parentId: 'p-1', path: [{ id: 'p-1', title: 'Handbook' }], access,
     workspaceAccess: 'editor', state: null, stateSeq: 0, updates: [], children: [], createdBy: 'Amara Okafor',
-    createdAt: now, updatedBy: null, updatedAt: now, archived: false,
+    createdAt: now, updatedBy: null, updatedAt: now, archived: false, locked: state.locked, lockedBy: state.locked ? 'Kofi Mensah' : null,
+    favourite: false, notifyMode: 'comments',
   });
   const state = {
+    locked: false,
     access: 'editor',
     routes: {} as Record<string, unknown>,
     calls: [] as { method: string; path: string; body?: unknown }[],
@@ -61,6 +63,7 @@ vi.mock('next/navigation', () => ({
 beforeEach(() => {
   api.calls = [];
   api.access = 'editor';
+  api.locked = false;
   push.mockReset();
 });
 
@@ -97,6 +100,35 @@ describe('a wiki page', () => {
     expect(screen.getByRole('textbox', { name: 'Page title' })).not.toHaveAttribute('readonly');
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Handbook');
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('has a 40px page title, a header of page actions and counts the visit', async () => {
+    renderPage();
+    const title = await screen.findByRole('textbox', { name: 'Page title' });
+    expect(title).toHaveClass('text-page-title');
+    expect(title).toHaveAttribute('placeholder', 'New page');
+    for (const name of ['Copy link', 'Add to favourites', 'Comments', 'More page actions']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: /Share/ })).toBeInTheDocument();
+    expect(screen.getByText(/^Edited just now/)).toBeInTheDocument();
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'POST' && c.path === '/api/v1/wiki/pages/p-2/view')).toBe(true));
+  });
+
+  it('stars a page', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to favourites' }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT' && c.path === '/api/v1/wiki/pages/p-2/favourite')).toBe(true));
+  });
+
+  it('shows a locked page as read-only, with who locked it and a way to unlock', async () => {
+    api.locked = true;
+    renderPage();
+    expect(await screen.findByText(/This page is locked by Kofi Mensah/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Page title' })).toHaveAttribute('readonly');
+    expect(await screen.findByLabelText('Page content')).toHaveAttribute('contenteditable', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/api/v1/wiki/pages/p-2/lock')).toBe(true));
   });
 
   it('is read-only for someone who can only view', async () => {
