@@ -24,6 +24,14 @@ if (typeof window !== 'undefined') {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 
+  // jsdom does no layout. ProseMirror and the floating toolbar ask for rectangles, so answer with
+  // empty ones, as a browser would for an element that is not displayed.
+  const noRect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) } as DOMRect;
+  const noRects = Object.assign([] as unknown as DOMRectList, { item: () => null });
+  Range.prototype.getBoundingClientRect ??= () => noRect;
+  Range.prototype.getClientRects ??= () => noRects;
+  Element.prototype.getClientRects ??= () => noRects;
+
   // jsdom has no canvas. axe probes it for icon-font detection; returning null
   // is what a browser without canvas support does, and avoids a noisy warning.
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

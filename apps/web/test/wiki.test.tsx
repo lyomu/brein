@@ -87,9 +87,12 @@ describe('a wiki page', () => {
       </TooltipProvider>,
     );
 
-  it('gives editors the formatting toolbar and an editable title', async () => {
+  it('gives editors an editable page and title, with formatting on selected text', async () => {
     const { container } = renderPage();
-    expect(await screen.findByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
+    const body = await screen.findByLabelText('Page content');
+    await waitFor(() => expect(body).toHaveAttribute('contenteditable', 'true'));
+    // The formatting toolbar only appears over selected text.
+    expect(screen.queryByRole('toolbar', { name: 'Formatting', hidden: true })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Page title' })).toHaveValue('Time off');
     expect(screen.getByRole('textbox', { name: 'Page title' })).not.toHaveAttribute('readonly');
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Handbook');
@@ -100,7 +103,8 @@ describe('a wiki page', () => {
     api.access = 'viewer';
     renderPage();
     expect(await screen.findByText(/You can view/)).toBeInTheDocument();
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: 'Formatting', hidden: true })).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Page content')).toHaveAttribute('contenteditable', 'false');
     expect(screen.getByRole('textbox', { name: 'Page title' })).toHaveAttribute('readonly');
   });
 });
