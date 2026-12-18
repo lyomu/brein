@@ -16,6 +16,7 @@ const RealtimeContext = createContext<Map<string, PresenceStatus>>(new Map());
 export type RealtimeEvent = { id: string; type: string; occurredAt: string; payload: Record<string, unknown> };
 type Listener = (event: RealtimeEvent) => void;
 const EventsContext = createContext<Set<Listener>>(new Set());
+const SocketContext = createContext<Socket | null>(null);
 
 /**
  * Connects to the chat gateway with a one-minute token from the API (fetched again before every
@@ -25,6 +26,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const [online, setOnline] = useState<Map<string, PresenceStatus>>(new Map());
   const listeners = useRef(new Set<Listener>()).current;
+  const [connected, setConnected] = useState<Socket | null>(null);
 
   useEffect(() => {
     if (PREVIEW) return;
@@ -43,6 +45,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     void refreshToken().then(() => {
       if (cancelled) return;
       socket.connect();
+      setConnected(socket);
       const channel = socket.channel(`tenant:${me.tenant.id}`);
       const presence = new Presence(channel);
       presence.onSync(() => {
@@ -59,14 +62,17 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       cancelled = true;
+      setConnected(null);
       socket.disconnect();
     };
   }, [me.tenant.id, listeners]);
 
   return (
-    <EventsContext.Provider value={listeners}>
-      <RealtimeContext.Provider value={online}>{children}</RealtimeContext.Provider>
-    </EventsContext.Provider>
+    <SocketContext.Provider value={connected}>
+      <EventsContext.Provider value={listeners}>
+        <RealtimeContext.Provider value={online}>{children}</RealtimeContext.Provider>
+      </EventsContext.Provider>
+    </SocketContext.Provider>
   );
 }
 
@@ -91,4 +97,9 @@ export function useRealtimeEvent(handler: Listener) {
       listeners.delete(l);
     };
   }, [listeners]);
+}
+
+/** The workspace's gateway socket once connected (null in preview mode or while connecting). */
+export function useRealtimeSocket(): Socket | null {
+  return useContext(SocketContext);
 }
