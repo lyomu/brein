@@ -30,6 +30,7 @@ export interface CalendarEvent {
   recurring: boolean;
   organizerId: string;
   organizerName: string;
+  roomName: string | null;
   myResponse: Rsvp | null;
   attendeeCount: number;
   canEdit: boolean;
@@ -58,6 +59,8 @@ export interface EventDetail {
   recurrence: Recurrence;
   organizerId: string;
   organizerName: string;
+  roomId: string | null;
+  roomName: string | null;
   attendees: EventAttendee[];
   myResponse: Rsvp | null;
   canEdit: boolean;
@@ -72,6 +75,8 @@ export interface EventInput {
   allDay?: boolean;
   recurrence?: { freq: Freq; interval: number; until?: string | null };
   attendeeIds?: string[];
+  roomId?: string;
+  clearRoom?: boolean;
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -187,3 +192,24 @@ export const suggestTimes = (membershipIds: string[], durationMinutes: number, f
     dayEndHour: 17,
     offsetMinutes: -new Date().getTimezoneOffset(),
   });
+
+// ---- Rooms -----------------------------------------------------------------------------------
+
+export interface Room {
+  id: string;
+  name: string;
+  capacity: number | null;
+  active: boolean;
+}
+export interface Booking {
+  roomId: string;
+  eventId: string;
+  startsAt: string;
+  endsAt: string;
+  bookedBy: string;
+}
+export const listRooms = () => preview<Room[]>([], () => call('GET', '/rooms'));
+export const createRoom = (name: string, capacity?: number) => call<Room>('POST', '/rooms', { name, capacity });
+export const updateRoom = (id: string, patch: Record<string, unknown>) => call<Room>('PATCH', `/rooms/${id}`, patch);
+export const bookingsBetween = (from: Date, to: Date) =>
+  preview<Booking[]>([], () => call('GET', `/bookings?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`));

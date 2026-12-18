@@ -122,7 +122,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p2-08 | Native calendar: personal to organisation calendars, recurrence, availability, rooms | Not started | §4.4 |
+| [ ] | p2-08 | Native calendar | In review: built and tested (ADR 0019, V18 and V19). Personal, team, department and company calendars; events with invitations and answers, simple repeats, month and week views, your task due dates on the grid; busy times and a find-a-time suggestion; rooms with double-booking checks. Leave calendars, AI time-blocking and full iCalendar repeat rules remain. Not tried by eye in a browser. | §4.4 |
 | [ ] | p2-09 | Two-way sync with Google Calendar and Outlook | Not started | §19.1 |
 | [ ] | p2-10 | Meetings: agendas, notes, action items that become tasks | Not started | §4.3 |
 | [ ] | p2-11 | Workload and capacity views; estimates versus actual time | Not started | §4.4 |

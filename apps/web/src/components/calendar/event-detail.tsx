@@ -69,6 +69,11 @@ export function EventView({
             <p className="text-xs text-muted-foreground">
               {e.calendarName} ({KIND_LABEL[e.calendarKind]}) · organised by {e.organizerName}
             </p>
+            {e.roomName && (
+              <p className="flex items-center gap-1 text-body">
+                <Icon name="meeting_room" size={16} className="text-muted-foreground" /> {e.roomName}
+              </p>
+            )}
             {e.location && (
               <p className="flex items-center gap-1 text-body">
                 <Icon name="location_on" size={16} className="text-muted-foreground" /> {e.location}

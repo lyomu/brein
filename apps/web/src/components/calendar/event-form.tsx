@@ -22,11 +22,13 @@ import {
 } from '@company-brain/design-system';
 
 import { errorMessage, type Member } from '@/lib/api';
+import { useData } from '@/lib/use-data';
 import {
   busyBetween,
   createEvent,
   dayKey,
   fromLocalInput,
+  listRooms,
   suggestTimes,
   toLocalInput,
   updateEvent,
@@ -79,11 +81,12 @@ function defaults(start: FormStart) {
       interval: e.recurrence.interval,
       until: e.recurrence.until ?? '',
       calendarId: e.calendarId,
+      roomId: e.roomId ?? '',
       attendees: e.attendees.map((a) => a.membershipId),
     };
   }
   const d = dayKey(start.day);
-  return { title: '', description: '', location: '', allDay: false, from: `${d}T09:00`, to: `${d}T10:00`, freq: 'none' as Freq, interval: 1, until: '', calendarId: '', attendees: [] as string[] };
+  return { title: '', description: '', location: '', allDay: false, from: `${d}T09:00`, to: `${d}T10:00`, freq: 'none' as Freq, interval: 1, until: '', calendarId: '', roomId: '', attendees: [] as string[] };
 }
 
 function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start: FormStart; calendars: CalendarInfo[]; members: Member[]; meId: string; onClose: () => void; onSaved: () => void }) {
@@ -99,6 +102,8 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
   const [interval, setInterval] = useState(init.interval);
   const [until, setUntil] = useState(init.until);
   const [calendarId, setCalendarId] = useState(init.calendarId);
+  const [roomId, setRoomId] = useState(init.roomId);
+  const rooms = useData('calendar-rooms', () => listRooms(), []);
   const [attendees, setAttendees] = useState<string[]>(init.attendees);
   const [busy, setBusy] = useState(false);
   const [clashes, setClashes] = useState<string[]>([]);
@@ -166,6 +171,7 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
         endsAt,
         recurrence: { freq, interval, until: freq === 'none' || !until ? null : until },
         attendeeIds: attendees.filter((a) => a !== meId),
+        ...(roomId ? { roomId } : editing ? { clearRoom: true } : {}),
       };
       if (editing) await updateEvent(editing.id, body);
       else await createEvent({ ...body, calendarId: calendarId || undefined });
@@ -279,6 +285,23 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
             </Select>
           </div>
         )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="ev-room">Room</Label>
+        <Select value={roomId || 'none'} onValueChange={(v) => setRoomId(v === 'none' ? '' : v)}>
+          <SelectTrigger id="ev-room" aria-label="Room">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No room</SelectItem>
+            {(Array.isArray(rooms.data) ? rooms.data : []).filter((r) => r.active || r.id === roomId).map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.name}
+                {r.capacity ? ` (${r.capacity} seats)` : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {freq !== 'none' && (
         <div className="grid grid-cols-2 gap-3">
