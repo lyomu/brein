@@ -2,12 +2,32 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Button, EmptyState, Icon, Textarea, cn } from '@company-brain/design-system';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  Textarea,
+  cn,
+} from '@company-brain/design-system';
 
+import { useNavLayout } from '@/components/shell/nav-layout';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap } from '@/lib/api';
-import { askAssistant, type AssistantSource, type AssistantTurn } from '@/lib/assistant';
+import {
+  announceHistoryChanged,
+  askAssistant,
+  loadConversation,
+  type AssistantSource,
+  type AssistantTurn,
+} from '@/lib/assistant';
+import { ChatHistory } from './chat-history';
 import { PREVIEW } from '@/lib/host';
 import { searchType } from '@/lib/search';
 import { useData } from '@/lib/use-data';
@@ -27,6 +47,12 @@ const EXAMPLES = ['What is our leave policy?', 'Who works in the Platform team?'
 
 /** Company AI: ask in plain words, get an answer drawn only from what you may read, with its sources. */
 export function AssistantPage() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const openId = params.get('c');
+  const { layout } = useNavLayout();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const conversation = useRef<string | null>(null);
   const status = useData('ai-status', () => unwrap(client.GET('/api/v1/ai/status')), { available: true });
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState('');
@@ -55,13 +81,22 @@ export function AssistantPage() {
       const id = nextId.current++;
       setExchanges((all) => [...all, { id, question, sources: [], answer: '', cited: [], status: 'working' }]);
       setDraft('');
+      setLoadError(null);
       const controller = new AbortController();
       abort.current = controller;
       try {
-        for await (const event of askAssistant(question, history, controller.signal)) {
+        for await (const event of askAssistant(question, history, controller.signal, conversation.current)) {
           if (event.type === 'sources') patch(id, { sources: event.sources });
           else if (event.type === 'delta') patch(id, (e) => ({ answer: e.answer + event.text }));
-          else if (event.type === 'done') patch(id, { answer: event.text, cited: event.cited, status: 'done' });
+          else if (event.type === 'done') {
+            patch(id, { answer: event.text, cited: event.cited, status: 'done' });
+            if (event.conversationId) {
+              // The chat is saved: keep it in the address so a reload comes back to it, and tell the list.
+              conversation.current = event.conversationId;
+              router.replace(`/ai?c=${encodeURIComponent(event.conversationId)}`, { scroll: false });
+              announceHistoryChanged();
+            }
+          }
           else if (event.type === 'error') patch(id, { status: 'error', error: event.message });
         }
         // An aborted stream ends without a done event.
@@ -72,18 +107,60 @@ export function AssistantPage() {
         abort.current = null;
       }
     },
-    [patch],
+    [patch, router],
   );
 
+  // Opening a saved chat from the list (?c=...) shows it; a chat this page just saved is already on screen.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openId) {
+      if (conversation.current && !abort.current) {
+        conversation.current = null;
+        setExchanges([]);
+      }
+      return;
+    }
+    if (openId === conversation.current) return;
+    let current = true;
+    conversation.current = openId;
+    setExchanges([]);
+    loadConversation(openId)
+      .then((chat) => {
+        if (!current) return;
+        const loaded: Exchange[] = [];
+        for (let i = 0; i + 1 < chat.messages.length; i += 2) {
+          const question = chat.messages[i]!;
+          const answer = chat.messages[i + 1]!;
+          loaded.push({
+            id: nextId.current++,
+            question: question.text,
+            sources: answer.sources,
+            answer: answer.text,
+            cited: answer.sources.map((s) => s.number),
+            status: 'done',
+          });
+        }
+        setExchanges(loaded);
+      })
+      .catch((e) => {
+        if (!current) return;
+        conversation.current = null;
+        setLoadError(errorMessage(e));
+      });
+    return () => {
+      current = false;
+    };
+  }, [openId]);
+
   // A question carried in the address (from the command centre) is asked once, on arrival.
-  const initial = useSearchParams().get('q');
+  const initial = params.get('q');
   const asked = useRef(false);
   useEffect(() => {
-    if (initial && !asked.current && status.data?.available) {
+    if (initial && !openId && !asked.current && status.data?.available) {
       asked.current = true;
       void ask(initial);
     }
-  }, [initial, status.data?.available, ask]);
+  }, [initial, openId, status.data?.available, ask]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
@@ -97,14 +174,54 @@ export function AssistantPage() {
         title="Company AI"
         description="Ask in plain words. Answers come only from what you can open, and show where they came from."
         actions={
-          exchanges.length > 0 && (
-            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setExchanges([])}>
-              <Icon name="add" size={16} />
-              New chat
-            </Button>
-          )
+          <>
+            {layout === 'classic' && (
+              <Button variant="secondary" size="sm" onClick={() => setHistoryOpen(true)}>
+                <Icon name="history" size={16} />
+                History
+              </Button>
+            )}
+            {(exchanges.length > 0 || openId) && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  conversation.current = null;
+                  setExchanges([]);
+                  setLoadError(null);
+                  router.push('/ai');
+                }}
+              >
+                <Icon name="add" size={16} />
+                New chat
+              </Button>
+            )}
+          </>
         }
       />
+
+      {layout === 'classic' && (
+        <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+          <SheetContent className="w-full sm:max-w-sm">
+            <SheetHeader>
+              <SheetTitle>Chat history</SheetTitle>
+              <SheetDescription>Only you can see your chats.</SheetDescription>
+            </SheetHeader>
+            <SheetBody>
+              <div className="rounded-lg bg-sidebar p-2">
+                <ChatHistory onOpen={() => setHistoryOpen(false)} />
+              </div>
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {loadError && (
+        <p role="alert" className="text-sm text-destructive">
+          {loadError}
+        </p>
+      )}
 
       {status.error && (
         <p role="alert" className="text-sm text-destructive">
@@ -241,6 +358,17 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
   );
 }
 
+/** Text with any **bold** the model slipped in shown as bold, not as stray asterisks. */
+function Plain({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*\n]+\*\*)/g).map((piece, i) =>
+        /^\*\*[^*\n]+\*\*$/.test(piece) ? <strong key={i}>{piece.slice(2, -2)}</strong> : <Fragment key={i}>{piece}</Fragment>,
+      )}
+    </>
+  );
+}
+
 /** The answer text, with each [n] made a link to the source it names. */
 function CitedText({ text, sources }: { text: string; sources: AssistantSource[] }) {
   const parts = text.split(/(\[\d+(?:\s*,\s*\d+)*])/g);
@@ -248,7 +376,7 @@ function CitedText({ text, sources }: { text: string; sources: AssistantSource[]
     <>
       {parts.map((part, i) => {
         const numbers = /^\[(\d+(?:\s*,\s*\d+)*)]$/.exec(part)?.[1]?.split(',').map((n) => Number(n.trim()));
-        if (!numbers) return <Fragment key={i}>{part}</Fragment>;
+        if (!numbers) return <Plain key={i} text={part} />;
         return (
           <span key={i} className="whitespace-nowrap">
             {numbers.map((n) => {

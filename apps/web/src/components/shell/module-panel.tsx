@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatHistory } from '@/components/ai/chat-history';
 import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -109,6 +110,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
           </div>
         ))}
         {section?.id === 'knowledge' && <WikiSidebar />}
+        {section?.id === 'ai' && <ChatHistory className="mt-6" />}
       </nav>
     </div>
   );

@@ -2,7 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { AssistantPage } from '@/components/ai/assistant-page';
+import { ChatHistory } from '@/components/ai/chat-history';
 import { CommandCentre } from '@/components/shell/command-centre';
+import { NavLayoutContext } from '@/components/shell/nav-layout';
 import { readEvents, type AssistantEvent } from '@/lib/assistant';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
@@ -12,6 +14,7 @@ const api = vi.hoisted(() => {
   const state = {
     calls: [] as { path: string; method: string; body: unknown }[],
     available: true,
+    chats: [{ id: 'conv-1', title: 'How much leave do we get?', updatedAt: new Date().toISOString() }],
     /** What the next question gets back: SSE text, or a problem to answer with. */
     reply: null as null | { status: number; body: string },
   };
@@ -24,6 +27,23 @@ const api = vi.hoisted(() => {
     const method = init?.method ?? 'GET';
     state.calls.push({ path: url.pathname, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (url.pathname === '/api/v1/ai/status') return Response.json({ available: state.available });
+    if (url.pathname === '/api/v1/assistant/conversations') return Response.json(state.chats);
+    if (url.pathname.startsWith('/api/v1/assistant/conversations/')) {
+      const id = url.pathname.split('/').pop();
+      if (method === 'DELETE') {
+        state.chats = state.chats.filter((c) => c.id !== id);
+        return new Response(null, { status: 204 });
+      }
+      if (id !== 'conv-1') return Response.json({ code: 'not_found', detail: 'That conversation doesn’t exist.' }, { status: 404 });
+      return Response.json({
+        id,
+        title: 'How much leave do we get?',
+        messages: [
+          { role: 'user', text: 'How much leave do we get?', sources: [], grounded: false },
+          { role: 'assistant', text: 'Everyone gets 25 days [1].', sources: [source], grounded: true },
+        ],
+      });
+    }
     if (url.pathname === '/api/v1/assistant/ask') {
       if (state.reply) return new Response(state.reply.body, { status: state.reply.status, headers: { 'content-type': 'application/json' } });
       const text = 'Everyone gets 25 days [1][2].';
@@ -32,7 +52,7 @@ const api = vi.hoisted(() => {
         ['sources', { sources: [source, other] }],
         ['delta', { text: 'Everyone gets ' }],
         ['delta', { text: '25 days [1][2].' }],
-        ['done', { text, cited: [1, 2], grounded: true }],
+        ['done', { text, cited: [1, 2], grounded: true, conversationId: 'conv-1' }],
       ]);
       const cut = Math.floor(body.length / 2);
       const enc = new TextEncoder();
@@ -53,20 +73,29 @@ const api = vi.hoisted(() => {
   return state;
 });
 
-const nav = vi.hoisted(() => ({ q: null as string | null }));
+const nav = vi.hoisted(() => ({ q: null as string | null, c: null as string | null }));
 const push = vi.fn();
+const replace = vi.fn();
 vi.mock('next/navigation', () => ({
   usePathname: () => '/ai',
-  useRouter: () => ({ push, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(nav.q ? { q: nav.q } : {}),
+  useRouter: () => ({ push, replace }),
+  useSearchParams: () => {
+    const p = new URLSearchParams();
+    if (nav.q) p.set('q', nav.q);
+    if (nav.c) p.set('c', nav.c);
+    return p;
+  },
 }));
 
 beforeEach(() => {
   api.calls = [];
   api.available = true;
   api.reply = null;
+  api.chats = [{ id: 'conv-1', title: 'How much leave do we get?', updatedAt: new Date().toISOString() }];
   nav.q = null;
+  nav.c = null;
   push.mockReset();
+  replace.mockReset();
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -102,6 +131,7 @@ describe('Company AI page', () => {
     await waitFor(() => expect(asks()).toHaveLength(2));
     expect(asks()[1]!.body).toEqual({
       question: 'And carry over?',
+      conversationId: 'conv-1',
       history: [
         { role: 'user', text: 'How much leave do we get?' },
         { role: 'assistant', text: 'Everyone gets 25 days [1][2].' },
@@ -138,6 +168,63 @@ describe('Company AI page', () => {
     await userEvent.click(screen.getByRole('button', { name: /New chat/ }));
     expect(screen.queryByRole('region', { name: 'Sources' })).not.toBeInTheDocument();
     expect(screen.getByText('Ask about your company')).toBeInTheDocument();
+  });
+});
+
+describe('chat history', () => {
+  it('keeps a finished answer in the address and adds the next question to the same chat', async () => {
+    render(<AssistantPage />);
+    await ask('How much leave do we get?');
+    await screen.findByRole('region', { name: 'Sources' });
+    expect(replace).toHaveBeenCalledWith('/ai?c=conv-1', { scroll: false });
+    expect(asks()[0]!.body).not.toHaveProperty('conversationId');
+  });
+
+  it('reopens a saved chat with its answers, citations and sources', async () => {
+    nav.c = 'conv-1';
+    render(<AssistantPage />);
+    expect(await screen.findByText('How much leave do we get?')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Source 1: Leave policy' })).toHaveAttribute('href', '/knowledge/wiki/p-1');
+    expect(screen.getByRole('region', { name: 'Sources' })).toBeInTheDocument();
+    expect(asks()).toHaveLength(0);
+  });
+
+  it('says so when a saved chat can’t be opened', async () => {
+    nav.c = 'gone';
+    render(<AssistantPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('That conversation doesn’t exist.');
+  });
+
+  it('lists your chats as links and deletes one, going back to a fresh chat if it was open', async () => {
+    nav.c = 'conv-1';
+    render(<ChatHistory />);
+    const list = await screen.findByRole('list', { name: 'Your chats' });
+    const link = within(list).getByRole('link', { name: /How much leave do we get\?/ });
+    expect(link).toHaveAttribute('href', '/ai?c=conv-1');
+    expect(link).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete chat: How much leave do we get?' }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE' && c.path.endsWith('/conv-1'))).toBe(true));
+    expect(push).toHaveBeenCalledWith('/ai');
+    expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument();
+  });
+
+  it('shows the history in a sheet under the classic layout, which has no side panel', async () => {
+    const { container } = render(
+      <NavLayoutContext.Provider value={{ layout: 'classic', setLayout: () => {} }}>
+        <AssistantPage />
+      </NavLayoutContext.Provider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'History' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Chat history' });
+    expect(within(dialog).getByRole('link', { name: /How much leave do we get\?/ })).toHaveAttribute('href', '/ai?c=conv-1');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('has no History button when the side panel shows it', async () => {
+    render(<AssistantPage />);
+    await screen.findByRole('textbox', { name: 'Ask Company AI' });
+    expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
   });
 });
 

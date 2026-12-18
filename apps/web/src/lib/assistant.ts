@@ -23,7 +23,7 @@ export interface AssistantTurn {
 export type AssistantEvent =
   | { type: 'sources'; sources: AssistantSource[] }
   | { type: 'delta'; text: string }
-  | { type: 'done'; text: string; cited: number[]; grounded: boolean }
+  | { type: 'done'; text: string; cited: number[]; grounded: boolean; conversationId?: string | null }
   | { type: 'error'; code: string; message: string };
 
 /** What the assistant says when it has nothing to go on; mirrors the API's own wording. */
@@ -90,6 +90,7 @@ export async function* askAssistant(
   question: string,
   history: AssistantTurn[],
   signal?: AbortSignal,
+  conversationId?: string | null,
 ): AsyncGenerator<AssistantEvent> {
   if (PREVIEW) {
     yield* previewAnswer();
@@ -103,7 +104,7 @@ export async function* askAssistant(
       credentials: 'same-origin',
       signal,
       headers: { 'content-type': 'application/json', accept: 'text/event-stream', ...(token ? { 'x-xsrf-token': token } : {}) },
-      body: JSON.stringify({ question, history }),
+      body: JSON.stringify({ question, history, ...(conversationId ? { conversationId } : {}) }),
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') return;
@@ -129,5 +130,60 @@ async function* previewAnswer(): AsyncGenerator<AssistantEvent> {
   };
   const text = 'Everyone gets 25 days of annual leave, and up to five days carry over into the next year [1].';
   for (const word of text.split(/(?<= )/)) yield { type: 'delta', text: word };
-  yield { type: 'done', text, cited: [1], grounded: true };
+  yield { type: 'done', text, cited: [1], grounded: true, conversationId: 'preview-chat' };
 }
+
+/* ---- Chat history ------------------------------------------------------------------------- */
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+export interface ConversationMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  sources: AssistantSource[];
+  grounded: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: ConversationMessage[];
+}
+
+export const sampleConversations: ConversationSummary[] = [
+  { id: 'preview-chat', title: 'What is our leave policy?', updatedAt: '2026-12-18T09:00:00Z' },
+];
+
+/** Tells the history list (in the panel or the sheet) to load again. */
+export const HISTORY_CHANGED = 'cb:ai-history';
+
+export function announceHistoryChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(HISTORY_CHANGED));
+}
+
+async function call<T>(method: 'GET' | 'DELETE', path: string): Promise<T> {
+  let res: Response;
+  try {
+    const token = method === 'GET' ? undefined : await csrfToken();
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: { accept: 'application/json', ...(token ? { 'x-xsrf-token': token } : {}) },
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'Something went wrong. Check your connection and try again.');
+  }
+  if (!res.ok) {
+    const problem = (await res.json().catch(() => ({}))) as { code?: string; detail?: string };
+    throw new ApiError(res.status, problem.code ?? 'error', problem.detail ?? 'Something went wrong. Try again.');
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const listConversations = () => call<ConversationSummary[]>('GET', '/api/v1/assistant/conversations');
+export const loadConversation = (id: string) => call<Conversation>('GET', `/api/v1/assistant/conversations/${encodeURIComponent(id)}`);
+export const deleteConversation = (id: string) => call<void>('DELETE', `/api/v1/assistant/conversations/${encodeURIComponent(id)}`);
