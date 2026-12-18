@@ -391,7 +391,6 @@
             "type" : [ "integer", "null" ]
           },
           "status" : {
-            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
             "type" : [ "string", "null" ]
           },
           "title" : {
@@ -437,6 +436,16 @@
           }
         },
         "required" : [ "name", "ownerEmail", "subdomain" ],
+        "type" : "object"
+      },
+      "CreateWorkflow" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "departmentId" ],
         "type" : "object"
       },
       "Created" : {
@@ -486,6 +495,9 @@
       },
       "DepLink" : {
         "properties" : {
+          "finished" : {
+            "type" : "boolean"
+          },
           "key" : {
             "type" : [ "string", "null" ]
           },
@@ -497,7 +509,6 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
             "type" : [ "string", "null" ]
           },
           "taskId" : {
@@ -511,7 +522,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "taskId", "visible" ],
+        "required" : [ "finished", "taskId", "visible" ],
         "type" : "object"
       },
       "Department" : {
@@ -843,7 +854,6 @@
             "type" : "number"
           },
           "status" : {
-            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
             "minLength" : 1,
             "type" : "string"
           }
@@ -1055,6 +1065,29 @@
         "required" : [ "password", "token" ],
         "type" : "object"
       },
+      "SaveWorkflow" : {
+        "properties" : {
+          "moves" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StatusMove"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "statuses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StatusInput"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "statuses" ],
+        "type" : "object"
+      },
       "SearchResult" : {
         "properties" : {
           "id" : {
@@ -1146,6 +1179,34 @@
           }
         },
         "required" : [ "email", "name", "organisationName", "password", "subdomain" ],
+        "type" : "object"
+      },
+      "StatusInput" : {
+        "properties" : {
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "backlog", "unstarted", "started", "completed", "canceled" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "name" ],
+        "type" : "object"
+      },
+      "StatusMove" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "moveTo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "moveTo" ],
         "type" : "object"
       },
       "SwitchRequest" : {
@@ -1367,7 +1428,6 @@
             "type" : [ "integer", "null" ]
           },
           "status" : {
-            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
             "type" : [ "string", "null" ]
           },
           "title" : {
@@ -2144,12 +2204,16 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "workflowId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "workspaceAccess" : {
             "enum" : [ "none", "viewer", "commenter", "editor" ],
             "type" : "string"
           }
         },
-        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "id", "key", "labels", "name", "ownerId", "ownerName", "status", "taskCount", "updatedAt", "workspaceAccess" ],
+        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "id", "key", "labels", "name", "ownerId", "ownerName", "status", "taskCount", "updatedAt", "workflowId", "workspaceAccess" ],
         "type" : "object"
       },
       "WorkProjectSharing" : {
@@ -2262,7 +2326,13 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "backlog", "todo", "in_progress", "in_review", "done", "cancelled" ],
+            "type" : "string"
+          },
+          "statusKind" : {
+            "enum" : [ "backlog", "unstarted", "started", "completed", "canceled" ],
+            "type" : "string"
+          },
+          "statusName" : {
             "type" : "string"
           },
           "subtaskCount" : {
@@ -2281,7 +2351,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "blockedByCount", "createdAt", "createdBy", "createdByName", "description", "id", "key", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
+        "required" : [ "access", "blockedByCount", "createdAt", "createdBy", "createdByName", "description", "id", "key", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "statusKind", "statusName", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
         "type" : "object"
       },
       "WorkTaskEvent" : {
@@ -2308,6 +2378,51 @@
           }
         },
         "required" : [ "actorName", "createdAt", "field", "id" ],
+        "type" : "object"
+      },
+      "Workflow" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "departmentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "statuses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkflowStatus"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "id", "isDefault", "name", "statuses" ],
+        "type" : "object"
+      },
+      "WorkflowStatus" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "backlog", "unstarted", "started", "completed", "canceled" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "kind", "name" ],
         "type" : "object"
       },
       "Workspace" : {
@@ -5199,6 +5314,36 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/projects/{id}/statuses" : {
+      "get" : {
+        "operationId" : "statuses",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkflowStatus"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/projects/{id}/tasks" : {
       "get" : {
         "operationId" : "listTasks",
@@ -5588,6 +5733,108 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WorkTask"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/workflows" : {
+      "get" : {
+        "operationId" : "workflows",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Workflow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "createWorkflow",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateWorkflow"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workflow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/workflows/{id}" : {
+      "delete" : {
+        "operationId" : "deleteWorkflow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveWorkflow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveWorkflow"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workflow"
                 }
               }
             },

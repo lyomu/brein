@@ -105,8 +105,8 @@ public class Tasks {
              coalesce(ws.name, t.status), t.status_kind
       from tasks t
       left join milestones ml on ml.id = t.milestone_id
-      left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
       join projects p on p.id = t.project_id
+      left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
       join memberships cm on cm.id = t.created_by join users cu on cu.id = cm.user_id
       left join memberships am on t.assignee_type = 'membership' and am.id = t.assignee_id left join users au on au.id = am.user_id
       left join agents ag on t.assignee_type = 'agent' and ag.id = t.assignee_id""";

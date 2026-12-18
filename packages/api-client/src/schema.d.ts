@@ -1396,6 +1396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["statuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{id}/tasks": {
         parameters: {
             query?: never;
@@ -1503,6 +1519,38 @@ export interface paths {
         put?: never;
         post: operations["moveTask"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflows"];
+        put?: never;
+        post: operations["createWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/workflows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveWorkflow"];
+        post?: never;
+        delete: operations["deleteWorkflow"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1640,8 +1688,7 @@ export interface components {
             parentId?: string | null;
             /** Format: int32 */
             priority?: number | null;
-            /** @enum {string|null} */
-            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            status?: string | null;
             title: string;
         };
         CreateTeam: {
@@ -1654,6 +1701,10 @@ export interface components {
             ownerEmail: string;
             plan?: string | null;
             subdomain: string;
+        };
+        CreateWorkflow: {
+            /** Format: uuid */
+            departmentId: string;
         };
         Created: {
             invitation: components["schemas"]["Invitation"];
@@ -1671,12 +1722,12 @@ export interface components {
             token: string;
         };
         DepLink: {
+            finished: boolean;
             key?: string | null;
             /** Format: uuid */
             projectId?: string | null;
             projectName?: string | null;
-            /** @enum {string|null} */
-            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            status?: string | null;
             /** Format: uuid */
             taskId: string;
             title?: string | null;
@@ -1803,8 +1854,7 @@ export interface components {
         MoveTask: {
             /** Format: double */
             position: number;
-            /** @enum {string} */
-            status: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled";
+            status: string;
         };
         Notification: {
             /** Format: uuid */
@@ -1877,6 +1927,11 @@ export interface components {
             password: string;
             token: string;
         };
+        SaveWorkflow: {
+            moves?: components["schemas"]["StatusMove"][] | null;
+            name?: string | null;
+            statuses: components["schemas"]["StatusInput"][];
+        };
         SearchResult: {
             /** Format: uuid */
             id: string;
@@ -1905,6 +1960,16 @@ export interface components {
             organisationName: string;
             password: string;
             subdomain: string;
+        };
+        StatusInput: {
+            key?: string | null;
+            /** @enum {string} */
+            kind: "backlog" | "unstarted" | "started" | "completed" | "canceled";
+            name: string;
+        };
+        StatusMove: {
+            key: string;
+            moveTo: string;
         };
         SwitchRequest: {
             slug: string;
@@ -1985,8 +2050,7 @@ export interface components {
             milestoneId?: string | null;
             /** Format: int32 */
             priority?: number | null;
-            /** @enum {string|null} */
-            status?: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled" | null;
+            status?: string | null;
             title?: string | null;
         };
         UserView: {
@@ -2282,6 +2346,8 @@ export interface components {
             taskCount: number;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: uuid */
+            workflowId: string;
             /** @enum {string} */
             workspaceAccess: "none" | "viewer" | "commenter" | "editor";
         };
@@ -2331,8 +2397,10 @@ export interface components {
             projectId: string;
             projectKey: string;
             projectName: string;
+            status: string;
             /** @enum {string} */
-            status: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled";
+            statusKind: "backlog" | "unstarted" | "started" | "completed" | "canceled";
+            statusName: string;
             /** Format: int32 */
             subtaskCount: number;
             /** Format: int32 */
@@ -2350,6 +2418,22 @@ export interface components {
             id: string;
             newValue?: string | null;
             oldValue?: string | null;
+        };
+        Workflow: {
+            /** Format: uuid */
+            departmentId?: string | null;
+            departmentName?: string | null;
+            /** Format: uuid */
+            id: string;
+            isDefault: boolean;
+            name: string;
+            statuses: components["schemas"]["WorkflowStatus"][];
+        };
+        WorkflowStatus: {
+            key: string;
+            /** @enum {string} */
+            kind: "backlog" | "unstarted" | "started" | "completed" | "canceled";
+            name: string;
         };
         Workspace: {
             current: boolean;
@@ -4853,6 +4937,28 @@ export interface operations {
             };
         };
     };
+    statuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkflowStatus"][];
+                };
+            };
+        };
+    };
     listTasks: {
         parameters: {
             query?: {
@@ -5136,6 +5242,96 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["WorkTask"];
                 };
+            };
+        };
+    };
+    workflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Workflow"][];
+                };
+            };
+        };
+    };
+    createWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkflow"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Workflow"];
+                };
+            };
+        };
+    };
+    saveWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkflow"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Workflow"];
+                };
+            };
+        };
+    };
+    deleteWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

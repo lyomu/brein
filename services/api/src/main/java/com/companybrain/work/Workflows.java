@@ -142,9 +142,10 @@ public class Workflows {
   // ---- Changing ---------------------------------------------------------------------------
 
   private Scope scopeOf(UUID workflowId) {
-    var dept = jdbc.sql("select department_id from workflows where id = ?").param(workflowId).query(UUID.class).optional();
+    var dept = jdbc.sql("select department_id from workflows where id = ?").param(workflowId)
+        .query((rs, n) -> Optional.ofNullable(rs.getObject(1, UUID.class))).optional();
     if (dept.isEmpty()) throw ApiException.notFound("That workflow doesn't exist.");
-    UUID d = dept.get();
+    UUID d = dept.get().orElse(null);
     return d == null ? Scope.TENANT : Scope.department(d);
   }
 
