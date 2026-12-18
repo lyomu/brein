@@ -18,3 +18,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0012](0012-wiki-live-editing.md) | Live wiki editing: the API numbers edits, the gateway relays them | Accepted |
 | [0013](0013-wiki-page-type-scale.md) | The wiki's page title and headings may exceed the 12px type cap | Accepted |
 | [0014](0014-embedding-providers.md) | Meaning-based search through Voyage AI or a self-hosted model | Accepted |
+| [0015](0015-ai-gateway-streaming-and-embeddings.md) | AI gateway: Claude adapter, SSE streaming from the API, embeddings stay in search | Accepted |
