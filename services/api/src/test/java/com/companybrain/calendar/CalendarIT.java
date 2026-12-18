@@ -128,4 +128,38 @@ class CalendarIT extends IntegrationTest {
     assertThat(ws.owner().post("/api/v1/calendar/calendars", Map.of("kind", "department", "departmentId", dept)).status()).isEqualTo(201);
     assertThat(ws.owner().post("/api/v1/calendar/calendars", Map.of("kind", "department", "departmentId", dept)).status()).isEqualTo(409);
   }
+
+  @Test
+  void colleaguesSeeBusyTimeWithoutTitlesAndGetFreeSuggestions() {
+    var ws = signUp("cal-free");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String amara = membershipOf(ws.owner());
+    String kofiId = membershipOf(kofi);
+    kofi.post("/api/v1/calendar/events", event("Interview", "2026-03-09T09:00:00Z", "2026-03-09T10:30:00Z"));
+    var declined = kofi.post("/api/v1/calendar/events", event("Declined thing", "2026-03-09T11:00:00Z", "2026-03-09T12:00:00Z"));
+    assertThat(declined.status()).isEqualTo(201);
+    kofi.put("/api/v1/calendar/events/" + declined.text("id") + "/response", Map.of("response", "declined"));
+
+    var ask = Map.of("membershipIds", List.of(kofiId), "from", "2026-03-09T00:00:00Z", "to", "2026-03-10T00:00:00Z");
+    var busy = ws.owner().post("/api/v1/calendar/availability", ask);
+    assertThat(busy.status()).isEqualTo(200);
+    var blocks = busy.body().get(0).path("busy");
+    assertThat(blocks).hasSize(1); // the declined event doesn't count
+    assertThat(blocks.get(0).path("startsAt").asString()).startsWith("2026-03-09T09:00");
+    assertThat(busy.body().toString()).doesNotContain("Interview"); // times only, never titles
+
+    // 60 minutes together on Monday 9 March, working hours 9 to 12 UTC: Kofi is busy until 10:30.
+    var slots = ws.owner().post("/api/v1/calendar/suggestions", Map.of("membershipIds", List.of(kofiId, amara), "durationMinutes", 60,
+        "from", "2026-03-09T00:00:00Z", "to", "2026-03-10T00:00:00Z", "dayStartHour", 9, "dayEndHour", 12, "offsetMinutes", 0));
+    assertThat(slots.status()).isEqualTo(200);
+    assertThat(slots.body().get(0).path("startsAt").asString()).startsWith("2026-03-09T10:30");
+
+    // Moving Kofi's own interview shouldn't count against him.
+    String interview = feed(kofi).get(0).path("eventId").asString();
+    var ignoring = ws.owner().post("/api/v1/calendar/availability", Map.of("membershipIds", List.of(kofiId), "from", "2026-03-09T00:00:00Z",
+        "to", "2026-03-10T00:00:00Z", "ignoreEventId", interview));
+    assertThat(ignoring.body().get(0).path("busy")).isEmpty();
+    assertThat(ws.owner().post("/api/v1/calendar/suggestions", Map.of("membershipIds", List.of(kofiId), "durationMinutes", 5,
+        "from", "2026-03-09T00:00:00Z", "to", "2026-03-10T00:00:00Z", "dayStartHour", 9, "dayEndHour", 12, "offsetMinutes", 0)).status()).isEqualTo(400);
+  }
 }

@@ -161,3 +161,29 @@ export const fromLocalInput = (value: string) => new Date(value).toISOString();
 
 export const KIND_LABEL: Record<CalendarKind, string> = { personal: 'Personal', team: 'Team', department: 'Department', organisation: 'Company' };
 export const RESPONSE_LABEL: Record<Rsvp, string> = { pending: 'No answer yet', accepted: 'Going', tentative: 'Maybe', declined: 'Not going' };
+
+// ---- Availability ----------------------------------------------------------------------------
+
+export interface Block {
+  startsAt: string;
+  endsAt: string;
+}
+export interface PersonBusy {
+  membershipId: string;
+  name: string;
+  busy: Block[];
+}
+/** When people are busy in a range (time only, never titles). */
+export const busyBetween = (membershipIds: string[], from: string, to: string, ignoreEventId?: string) =>
+  call<PersonBusy[]>('POST', '/availability', { membershipIds, from, to, ignoreEventId });
+/** The first times everyone is free, on weekdays between 9:00 and 17:00 in the asker's zone. */
+export const suggestTimes = (membershipIds: string[], durationMinutes: number, from: string, to: string) =>
+  call<Block[]>('POST', '/suggestions', {
+    membershipIds,
+    durationMinutes,
+    from,
+    to,
+    dayStartHour: 9,
+    dayEndHour: 17,
+    offsetMinutes: -new Date().getTimezoneOffset(),
+  });

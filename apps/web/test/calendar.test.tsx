@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   events: [] as unknown[],
   detail: {} as unknown,
   tasks: [] as unknown[],
+  busy: [] as unknown[],
 }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -30,6 +31,8 @@ vi.hoisted(() => {
     if (/\/calendar\/events\/[^/]+\/response$/.test(url)) return json({ ...(state.detail as object), myResponse: 'accepted' });
     if (/\/calendar\/events\/[^/]+$/.test(url) && method === 'GET') return json(state.detail);
     if (url.endsWith('/calendar/events') && method === 'POST') return json({ id: 'e-new' }, 201);
+    if (url.endsWith('/calendar/availability')) return json(state.busy);
+    if (url.endsWith('/calendar/suggestions')) return json([{ startsAt: '2026-03-10T14:00:00.000Z', endsAt: '2026-03-10T15:00:00.000Z' }]);
     if (url.endsWith('/members')) return json([{ membershipId: 'm-2', name: 'Kofi Mensah', email: 'kofi@demo.example.com', role: 'member', status: 'active' }]);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
     return json({});
@@ -75,6 +78,7 @@ describe('calendar page', () => {
     state.calls.length = 0;
     state.events = [occurrence()];
     state.tasks = [];
+    state.busy = [];
     state.detail = {
       id: 'e-1', calendarId: 'c-1', calendarName: 'My calendar', calendarKind: 'personal', title: 'Design review', description: 'Bring the mock-ups.',
       location: 'Room 2', startsAt: at(10), endsAt: at(11), allDay: false, recurrence: { freq: 'none', interval: 1, until: null },
@@ -114,6 +118,22 @@ describe('calendar page', () => {
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/calendar/events'))).toBe(true));
     const body = state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/calendar/events'))!.body!;
     expect(body).toMatchObject({ title: 'Planning', allDay: false, attendeeIds: ['m-2'], recurrence: { freq: 'none', interval: 1, until: null } });
+  });
+
+  it('warns when an invited person is busy and offers free times', async () => {
+    state.busy = [{ membershipId: 'm-2', name: 'Kofi Mensah', busy: [{ startsAt: at(9), endsAt: at(10) }] }];
+    mount();
+    await screen.findByRole('button', { name: /Design review/ });
+    await userEvent.click(screen.getByRole('button', { name: /New event/ }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByLabelText('Kofi Mensah'));
+    expect(await within(dialog).findByText(/Kofi Mensah is busy at this time/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /Find a time everyone is free/ }));
+    const list = await within(dialog).findByRole('list', { name: 'Free times' });
+    await userEvent.click(within(list).getAllByRole('button')[0]!);
+    expect(within(dialog).queryByRole('list', { name: 'Free times' })).toBeNull();
+    const ask = state.calls.find((c) => c.url.endsWith('/calendar/suggestions'))!.body!;
+    expect(ask).toMatchObject({ membershipIds: ['m-1', 'm-2'], durationMinutes: 60, dayStartHour: 9, dayEndHour: 17 });
   });
 
   it('lists my task due dates on the grid', async () => {

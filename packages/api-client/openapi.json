@@ -244,6 +244,45 @@
         "required" : [ "available", "subdomain" ],
         "type" : "object"
       },
+      "Block" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endsAt", "startsAt" ],
+        "type" : "object"
+      },
+      "BusyRequest" : {
+        "properties" : {
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ignoreEventId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "membershipIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "membershipIds", "to" ],
+        "type" : "object"
+      },
       "CalendarEvent" : {
         "properties" : {
           "allDay" : {
@@ -1157,6 +1196,25 @@
         "required" : [ "createdAt", "id", "title", "type" ],
         "type" : "object"
       },
+      "PersonBusy" : {
+        "properties" : {
+          "busy" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Block"
+            },
+            "type" : "array"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "busy", "membershipId", "name" ],
+        "type" : "object"
+      },
       "PlatformCodeRequest" : {
         "properties" : {
           "code" : {
@@ -1505,6 +1563,43 @@
           }
         },
         "required" : [ "key", "moveTo" ],
+        "type" : "object"
+      },
+      "SuggestRequest" : {
+        "properties" : {
+          "dayEndHour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dayStartHour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "durationMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "membershipIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "offsetMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dayEndHour", "dayStartHour", "durationMinutes", "from", "membershipIds", "offsetMinutes", "to" ],
         "type" : "object"
       },
       "SwitchRequest" : {
@@ -3303,6 +3398,37 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/calendar/availability" : {
+      "post" : {
+        "operationId" : "busy",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BusyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PersonBusy"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
     "/api/v1/calendar/calendars" : {
       "get" : {
         "operationId" : "list_3",
@@ -3556,6 +3682,37 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/suggestions" : {
+      "post" : {
+        "operationId" : "suggest",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Block"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "calendar-controller" ]

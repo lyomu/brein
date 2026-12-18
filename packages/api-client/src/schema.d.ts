@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["busy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calendar/calendars": {
         parameters: {
             query?: never;
@@ -414,6 +430,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["skip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["suggest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1769,6 +1801,21 @@ export interface components {
             reason?: string | null;
             subdomain: string;
         };
+        Block: {
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            startsAt: string;
+        };
+        BusyRequest: {
+            /** Format: date-time */
+            from: string;
+            /** Format: uuid */
+            ignoreEventId?: string | null;
+            membershipIds: string[];
+            /** Format: date-time */
+            to: string;
+        };
         CalendarEvent: {
             allDay: boolean;
             /** Format: int32 */
@@ -2102,6 +2149,12 @@ export interface components {
             title: string;
             type: string;
         };
+        PersonBusy: {
+            busy: components["schemas"]["Block"][];
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+        };
         PlatformCodeRequest: {
             code: string;
         };
@@ -2217,6 +2270,21 @@ export interface components {
         StatusMove: {
             key: string;
             moveTo: string;
+        };
+        SuggestRequest: {
+            /** Format: int32 */
+            dayEndHour: number;
+            /** Format: int32 */
+            dayStartHour: number;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: date-time */
+            from: string;
+            membershipIds: string[];
+            /** Format: int32 */
+            offsetMinutes: number;
+            /** Format: date-time */
+            to: string;
         };
         SwitchRequest: {
             slug: string;
@@ -3225,6 +3293,30 @@ export interface operations {
             };
         };
     };
+    busy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonBusy"][];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: never;
@@ -3431,6 +3523,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    suggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Block"][];
+                };
             };
         };
     };

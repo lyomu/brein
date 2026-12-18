@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -23,11 +23,14 @@ import {
 
 import { errorMessage, type Member } from '@/lib/api';
 import {
+  busyBetween,
   createEvent,
   dayKey,
   fromLocalInput,
+  suggestTimes,
   toLocalInput,
   updateEvent,
+  type Block,
   type CalendarInfo,
   type EventDetail,
   type Freq,
@@ -98,7 +101,48 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
   const [calendarId, setCalendarId] = useState(init.calendarId);
   const [attendees, setAttendees] = useState<string[]>(init.attendees);
   const [busy, setBusy] = useState(false);
+  const [clashes, setClashes] = useState<string[]>([]);
+  const [slots, setSlots] = useState<Block[] | null>(null);
   const writable = calendars.filter((c) => c.canEdit);
+
+  // Tell the organiser when someone invited is already busy at the chosen time.
+  const others = attendees.filter((a) => a !== meId);
+  useEffect(() => {
+    setClashes([]);
+    if (allDay || others.length === 0 || !from || !to) return;
+    const s = new Date(from);
+    const e = new Date(to);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e <= s) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      busyBetween(others, s.toISOString(), e.toISOString(), editing?.id)
+        .then((all) => current && setClashes(all.filter((p) => p.busy.length > 0).map((p) => p.name)))
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allDay, from, to, others.join(',')]);
+
+  async function findTime() {
+    const s = new Date(from);
+    const e = new Date(to);
+    const minutes = Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e <= s ? 60 : Math.max(15, Math.round((e.getTime() - s.getTime()) / 60_000));
+    const begin = new Date(Math.max(Date.now(), Number.isNaN(s.getTime()) ? Date.now() : s.getTime()));
+    try {
+      setSlots(await suggestTimes([meId, ...others], minutes, begin.toISOString(), new Date(begin.getTime() + 14 * 86_400_000).toISOString()));
+    } catch (err) {
+      toast(errorMessage(err));
+    }
+  }
+
+  function pick(slot: Block) {
+    setFrom(toLocalInput(slot.startsAt));
+    setTo(toLocalInput(slot.endsAt));
+    setSlots(null);
+  }
 
   function switchAllDay(on: boolean) {
     setAllDay(on);
@@ -159,6 +203,46 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
           <Input id="ev-to" type={allDay ? 'date' : 'datetime-local'} value={to} required onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
+      <fieldset className="space-y-1">
+        <legend className="text-xs text-muted-foreground">Invite people</legend>
+        <div className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+          {people.length === 0 && <p className="text-xs text-muted-foreground">No one else to invite yet.</p>}
+          {people.map((m) => (
+            <div key={m.membershipId} className="flex items-center gap-2">
+              <Checkbox
+                id={`ev-att-${m.membershipId}`}
+                checked={attendees.includes(m.membershipId)}
+                onCheckedChange={(v) => setAttendees((all) => (v === true ? [...all, m.membershipId] : all.filter((a) => a !== m.membershipId)))}
+              />
+              <Label htmlFor={`ev-att-${m.membershipId}`}>{m.name}</Label>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+      {clashes.length > 0 && (
+        <p role="status" className="text-xs text-destructive">
+          {clashes.join(', ')} {clashes.length === 1 ? 'is' : 'are'} busy at this time.
+        </p>
+      )}
+      {!allDay && others.length > 0 && (
+        <div className="space-y-1">
+          <Button type="button" variant="secondary" size="sm" onClick={() => void findTime()}>
+            Find a time everyone is free
+          </Button>
+          {slots !== null && slots.length === 0 && <p className="text-xs text-muted-foreground">No common free time in the next two weeks.</p>}
+          {slots !== null && slots.length > 0 && (
+            <ul aria-label="Free times" className="flex flex-wrap gap-1">
+              {slots.map((slot) => (
+                <li key={slot.startsAt}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => pick(slot)}>
+                    {new Date(slot.startsAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label htmlFor="ev-repeat">Repeats</Label>
@@ -216,22 +300,6 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
         <Label htmlFor="ev-desc">Notes</Label>
         <Textarea id="ev-desc" value={description} rows={3} maxLength={5000} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      <fieldset className="space-y-1">
-        <legend className="text-xs text-muted-foreground">Invite people</legend>
-        <div className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-          {people.length === 0 && <p className="text-xs text-muted-foreground">No one else to invite yet.</p>}
-          {people.map((m) => (
-            <div key={m.membershipId} className="flex items-center gap-2">
-              <Checkbox
-                id={`ev-att-${m.membershipId}`}
-                checked={attendees.includes(m.membershipId)}
-                onCheckedChange={(v) => setAttendees((all) => (v === true ? [...all, m.membershipId] : all.filter((a) => a !== m.membershipId)))}
-              />
-              <Label htmlFor={`ev-att-${m.membershipId}`}>{m.name}</Label>
-            </div>
-          ))}
-        </div>
-      </fieldset>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel

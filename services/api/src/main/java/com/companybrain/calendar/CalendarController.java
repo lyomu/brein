@@ -26,10 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 class CalendarController {
   private final Calendars calendars;
   private final Events events;
+  private final Availability availability;
 
-  CalendarController(Calendars calendars, Events events) {
+  CalendarController(Calendars calendars, Events events, Availability availability) {
     this.calendars = calendars;
     this.events = events;
+    this.availability = availability;
   }
 
   record CreateCalendar(
@@ -41,6 +43,17 @@ class CalendarController {
   record Respond(@NotBlank @Schema(allowableValues = {"accepted", "tentative", "declined"}) String response) {}
 
   record Skip(@NotNull Instant occursAt) {}
+
+  record BusyRequest(@NotNull List<UUID> membershipIds, @NotNull Instant from, @NotNull Instant to, @Nullable UUID ignoreEventId) {}
+
+  record SuggestRequest(
+      @NotNull List<UUID> membershipIds,
+      int durationMinutes,
+      @NotNull Instant from,
+      @NotNull Instant to,
+      int dayStartHour,
+      int dayEndHour,
+      int offsetMinutes) {}
 
   @GetMapping("/calendars")
   List<Calendars.CalendarInfo> list() {
@@ -89,5 +102,17 @@ class CalendarController {
   @PutMapping("/events/{id}/response")
   Events.EventDetail respond(@PathVariable UUID id, @Valid @RequestBody Respond req) {
     return events.respond(id, req.response());
+  }
+
+  /** When people are busy (time ranges only, never titles). */
+  @PostMapping("/availability")
+  List<Availability.PersonBusy> busy(@Valid @RequestBody BusyRequest req) {
+    return availability.busy(req.membershipIds(), req.from(), req.to(), req.ignoreEventId());
+  }
+
+  /** The first times everyone is free for the whole duration, inside working hours on weekdays. */
+  @PostMapping("/suggestions")
+  List<Availability.Block> suggest(@Valid @RequestBody SuggestRequest req) {
+    return availability.suggest(req.membershipIds(), req.durationMinutes(), req.from(), req.to(), req.dayStartHour(), req.dayEndHour(), req.offsetMinutes());
   }
 }
