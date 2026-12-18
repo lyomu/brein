@@ -23,13 +23,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class SearchIndex {
   /** Bump when what a document holds changes; every workspace is then rebuilt on start-up. */
-  static final int VERSION = 2;
+  static final int VERSION = 3;
 
   static final String PERSON = "person";
   static final String TEAM = "team";
   static final String DEPARTMENT = "department";
   static final String LOCATION = "location";
   static final String PAGE = "page";
+  static final String PROJECT = "project";
+  static final String TASK = "task";
 
   private final JdbcClient jdbc;
   private final TransactionTemplate eachTenant;
@@ -136,6 +138,40 @@ public class SearchIndex {
     save(PAGE, pageId, row.get().doc(), row.get().open() ? Visibility.DIRECTORY : Visibility.GRANTS_ONLY);
   }
 
+  /**
+   * A project: its name and description, and its tasks again with it (their visibility follows the
+   * project's). Open projects are found by every member; private ones only by people with a grant.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void refreshProject(UUID projectId) {
+    record Row(Doc doc, boolean open) {}
+    var row = jdbc.sql("""
+            select p.key, p.name, p.description, p.workspace_access from projects p
+            where p.id = ? and p.archived_at is null""")
+        .param(projectId)
+        .query((rs, n) -> new Row(new Doc(PROJECT, projectId, rs.getString(2), "Project · " + rs.getString(1), rs.getString(3),
+            "/work/projects/" + projectId), !"none".equals(rs.getString(4))))
+        .optional();
+    save(PROJECT, projectId, row.map(Row::doc).orElse(null), row.map(r -> r.open() ? Visibility.DIRECTORY : Visibility.GRANTS_ONLY).orElse(null));
+    for (UUID task : jdbc.sql("select id from tasks where project_id = ?").param(projectId).query(UUID.class).list()) refreshTask(task);
+  }
+
+  /** A task: its key and title, and its description. Visible as widely as its project. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void refreshTask(UUID taskId) {
+    record Row(Doc doc, boolean open) {}
+    var row = jdbc.sql("""
+            select p.key, t.number, t.title, t.description, p.name, t.status, p.workspace_access, p.id
+            from tasks t join projects p on p.id = t.project_id
+            where t.id = ? and p.archived_at is null""")
+        .param(taskId)
+        .query((rs, n) -> new Row(new Doc(TASK, taskId, rs.getString(1) + "-" + rs.getInt(2) + " " + rs.getString(3),
+            "Task · " + rs.getString(5) + " · " + rs.getString(6).replace('_', ' '), rs.getString(4),
+            "/work/projects/" + rs.getObject(8, UUID.class) + "?task=" + taskId), !"none".equals(rs.getString(7))))
+        .optional();
+    save(TASK, taskId, row.map(Row::doc).orElse(null), row.map(r -> r.open() ? Visibility.DIRECTORY : Visibility.GRANTS_ONLY).orElse(null));
+  }
+
   /** A person's name lives on their login, shared by every workspace they belong to: refresh each one. */
   public void refreshUserEverywhere(UUID userId) {
     var tenants = jdbc.sql("select tenant_id from cb_memberships_for_user(?)").param(userId).query(UUID.class).list();
@@ -152,12 +188,13 @@ public class SearchIndex {
   @Transactional(propagation = Propagation.MANDATORY)
   public void rebuild() {
     jdbc.sql("delete from search_documents where source_type in (:types)")
-        .param("types", List.of(PERSON, TEAM, DEPARTMENT, LOCATION, PAGE)).update();
+        .param("types", List.of(PERSON, TEAM, DEPARTMENT, LOCATION, PAGE, PROJECT, TASK)).update();
     jdbc.sql("select id from memberships").query(UUID.class).list().forEach(this::refreshPerson);
     jdbc.sql("select id from departments").query(UUID.class).list().forEach(this::refreshDepartment);
     jdbc.sql("select id from teams").query(UUID.class).list().forEach(this::refreshTeam);
     jdbc.sql("select id from locations").query(UUID.class).list().forEach(this::refreshLocation);
     jdbc.sql("select id from wiki_pages where archived_at is null").query(UUID.class).list().forEach(this::refreshPage);
+    jdbc.sql("select id from projects where archived_at is null").query(UUID.class).list().forEach(this::refreshProject);
     jdbc.sql("""
             insert into search_index_state (tenant_id, version) values (?, ?)
             on conflict (tenant_id) do update set version = excluded.version, rebuilt_at = now()""")

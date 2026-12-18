@@ -1,0 +1,193 @@
+package com.companybrain.work;
+
+import com.companybrain.shared.Nullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/work")
+class WorkController {
+  private final Projects projects;
+  private final Tasks tasks;
+
+  WorkController(Projects projects, Tasks tasks) {
+    this.projects = projects;
+    this.tasks = tasks;
+  }
+
+  record CreateProject(
+      @NotBlank @Size(min = 2, max = 6) String key,
+      @NotBlank @Size(max = 120) String name,
+      @Nullable @Size(max = 5000) String description,
+      @Nullable UUID departmentId,
+      @Nullable @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
+      @Nullable LocalDate startDate,
+      @Nullable LocalDate targetDate) {}
+
+  record UpdateProject(
+      @Nullable @Size(max = 120) String name,
+      @Nullable @Size(max = 5000) String description,
+      @Nullable @Schema(allowableValues = {"planned", "active", "paused", "done", "cancelled"}) String status,
+      @Nullable UUID departmentId,
+      boolean clearDepartment,
+      @Nullable LocalDate startDate,
+      @Nullable LocalDate targetDate,
+      @Nullable UUID ownerId) {}
+
+  record ShareProject(
+      @NotBlank @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
+      @Valid List<Projects.WorkGrantRequest> grants) {}
+
+  record CreateTask(
+      @NotBlank @Size(max = 300) String title,
+      @Nullable UUID parentId,
+      @Nullable @Size(max = 20000) String description,
+      @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @Nullable Integer priority,
+      @Nullable UUID assigneeId,
+      @Nullable LocalDate dueDate,
+      @Nullable List<String> labels) {}
+
+  record UpdateTask(
+      @Nullable @Size(max = 300) String title,
+      @Nullable @Size(max = 20000) String description,
+      @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @Nullable Integer priority,
+      @Nullable UUID assigneeId,
+      boolean clearAssignee,
+      @Nullable LocalDate dueDate,
+      boolean clearDueDate,
+      @Nullable List<String> labels) {}
+
+  record MoveTask(
+      @NotBlank @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      double position) {}
+
+  record AddComment(@NotBlank @Size(max = 4000) String body) {}
+
+  // ---- Projects ----
+
+  @GetMapping("/projects")
+  List<Projects.WorkProject> listProjects(@RequestParam(defaultValue = "false") boolean archived) {
+    return projects.list(archived);
+  }
+
+  @PostMapping("/projects")
+  @ResponseStatus(HttpStatus.CREATED)
+  Projects.WorkProject createProject(@Valid @RequestBody CreateProject req,
+      @Nullable @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+    return projects.create(req.key(), req.name(), req.description(), req.departmentId(), req.workspaceAccess(),
+        req.startDate(), req.targetDate(), idempotencyKey);
+  }
+
+  @GetMapping("/projects/{id}")
+  Projects.WorkProject getProject(@PathVariable UUID id) {
+    return projects.get(id);
+  }
+
+  @PatchMapping("/projects/{id}")
+  Projects.WorkProject updateProject(@PathVariable UUID id, @Valid @RequestBody UpdateProject req) {
+    return projects.update(id, req.name(), req.description(), req.status(), req.departmentId(), req.clearDepartment(),
+        req.startDate(), req.targetDate(), req.ownerId());
+  }
+
+  @PostMapping("/projects/{id}/archive")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void archiveProject(@PathVariable UUID id) {
+    projects.archive(id, true);
+  }
+
+  @PostMapping("/projects/{id}/restore")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void restoreProject(@PathVariable UUID id) {
+    projects.archive(id, false);
+  }
+
+  @GetMapping("/projects/{id}/sharing")
+  Projects.WorkProjectSharing sharing(@PathVariable UUID id) {
+    return projects.sharing(id);
+  }
+
+  @PutMapping("/projects/{id}/sharing")
+  Projects.WorkProjectSharing share(@PathVariable UUID id, @Valid @RequestBody ShareProject req) {
+    return projects.share(id, req.workspaceAccess(), req.grants() == null ? List.of() : req.grants());
+  }
+
+  // ---- Tasks ----
+
+  @GetMapping("/projects/{id}/tasks")
+  List<Tasks.WorkTask> listTasks(@PathVariable UUID id, @Nullable @RequestParam(required = false) String status,
+      @Nullable @RequestParam(required = false) UUID assigneeId, @Nullable @RequestParam(required = false) UUID parentId,
+      @RequestParam(defaultValue = "false") boolean topLevel) {
+    return tasks.list(id, status, assigneeId, parentId, topLevel);
+  }
+
+  @PostMapping("/projects/{id}/tasks")
+  @ResponseStatus(HttpStatus.CREATED)
+  Tasks.WorkTask createTask(@PathVariable UUID id, @Valid @RequestBody CreateTask req,
+      @Nullable @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+    return tasks.create(id, req.title(), req.parentId(), req.description(), req.status(), req.priority(), req.assigneeId(),
+        req.dueDate(), req.labels(), idempotencyKey);
+  }
+
+  @GetMapping("/tasks/{id}")
+  Tasks.WorkTask getTask(@PathVariable UUID id) {
+    return tasks.get(id);
+  }
+
+  @PatchMapping("/tasks/{id}")
+  Tasks.WorkTask updateTask(@PathVariable UUID id, @Valid @RequestBody UpdateTask req) {
+    return tasks.update(id, new Tasks.Patch(req.title(), req.description(), req.status(), req.priority(), req.assigneeId(),
+        req.clearAssignee(), req.dueDate(), req.clearDueDate(), req.labels()));
+  }
+
+  @PostMapping("/tasks/{id}/move")
+  Tasks.WorkTask moveTask(@PathVariable UUID id, @Valid @RequestBody MoveTask req) {
+    return tasks.move(id, req.status(), req.position());
+  }
+
+  @DeleteMapping("/tasks/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteTask(@PathVariable UUID id) {
+    tasks.delete(id);
+  }
+
+  @GetMapping("/tasks/{id}/comments")
+  List<Tasks.WorkComment> comments(@PathVariable UUID id) {
+    return tasks.comments(id);
+  }
+
+  @PostMapping("/tasks/{id}/comments")
+  @ResponseStatus(HttpStatus.CREATED)
+  Tasks.WorkComment addComment(@PathVariable UUID id, @Valid @RequestBody AddComment req) {
+    return tasks.comment(id, req.body());
+  }
+
+  @GetMapping("/tasks/{id}/events")
+  List<Tasks.WorkTaskEvent> events(@PathVariable UUID id) {
+    return tasks.history(id);
+  }
+
+  @GetMapping("/my-tasks")
+  List<Tasks.WorkTask> myTasks(@RequestParam(defaultValue = "false") boolean includeDone) {
+    return tasks.mine(includeDone);
+  }
+}

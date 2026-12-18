@@ -165,8 +165,11 @@ public class Search {
           : "(g.subject_type = 'membership' and g.subject_id = :" + p + ")"
             + " or (g.subject_type = 'team' and g.subject_id in"
             + " (select tm.team_id from team_members tm where tm.membership_id = :" + p + "))";
-      grants.add("exists (select 1 from resource_grants g where g.resource_type = d.source_type"
-          + " and g.resource_id = d.source_id and (" + subject + "))");
+      // A grant on the record itself opens it; a task is also opened by a grant on its project.
+      grants.add("exists (select 1 from resource_grants g where ((g.resource_type = d.source_type"
+          + " and g.resource_id = d.source_id) or (d.source_type = 'task' and g.resource_type = 'project'"
+          + " and g.resource_id = (select t.project_id from tasks t where t.id = d.source_id)))"
+          + " and (" + subject + "))");
     }
     String byPermission = "false";
     if (shared != null && !shared.isEmpty()) {

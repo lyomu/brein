@@ -18,6 +18,9 @@ public enum NotificationType {
   WIKI_COMMENT("wiki.comment", "Comments on pages", "When someone comments on a page you own or a thread you're in.",
       true, false),
   WIKI_UPDATED("wiki.updated", "Edits to pages you follow", "When someone edits a page you chose to follow with Notify me.",
+      true, false),
+  TASK_ASSIGNED("task.assigned", "Tasks assigned to you", "When someone assigns a task to you.", true, true),
+  TASK_COMMENT("task.comment", "Comments on your tasks", "When someone comments on a task you created or are assigned.",
       true, false);
 
   public final String key;
