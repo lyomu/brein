@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calendar/calendars": {
         parameters: {
             query?: never;
@@ -434,6 +450,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rooms"];
+        put?: never;
+        post: operations["createRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateRoom"];
         trace?: never;
     };
     "/api/v1/calendar/suggestions": {
@@ -1807,6 +1855,17 @@ export interface components {
             /** Format: date-time */
             startsAt: string;
         };
+        Booking: {
+            bookedBy: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            roomId: string;
+            /** Format: date-time */
+            startsAt: string;
+        };
         BusyRequest: {
             /** Format: date-time */
             from: string;
@@ -1837,6 +1896,7 @@ export interface components {
             organizerId: string;
             organizerName: string;
             recurring: boolean;
+            roomName?: string | null;
             /** Format: date-time */
             startsAt: string;
             title: string;
@@ -1897,6 +1957,11 @@ export interface components {
             targetDate?: string | null;
             /** @enum {string|null} */
             workspaceAccess?: "none" | "viewer" | "commenter" | "editor" | null;
+        };
+        CreateRoom: {
+            /** Format: int32 */
+            capacity?: number | null;
+            name: string;
         };
         CreateTask: {
             /** Format: uuid */
@@ -2014,6 +2079,9 @@ export interface components {
             organizerId: string;
             organizerName: string;
             recurrence: components["schemas"]["RecurrenceRule"];
+            /** Format: uuid */
+            roomId?: string | null;
+            roomName?: string | null;
             /** Format: date-time */
             startsAt: string;
             title: string;
@@ -2023,11 +2091,14 @@ export interface components {
             attendeeIds?: string[] | null;
             /** Format: uuid */
             calendarId?: string | null;
+            clearRoom?: boolean | null;
             description?: string | null;
             /** Format: date-time */
             endsAt?: string | null;
             location?: string | null;
             recurrence?: components["schemas"]["RecurrenceRule"];
+            /** Format: uuid */
+            roomId?: string | null;
             /** Format: date-time */
             startsAt?: string | null;
             title?: string | null;
@@ -2223,6 +2294,14 @@ export interface components {
             /** @enum {string} */
             response: "accepted" | "tentative" | "declined";
         };
+        Room: {
+            active: boolean;
+            /** Format: int32 */
+            capacity?: number | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         SaveWorkflow: {
             moves?: components["schemas"]["StatusMove"][] | null;
             name?: string | null;
@@ -2350,6 +2429,13 @@ export interface components {
             status?: "planned" | "active" | "paused" | "done" | "cancelled" | null;
             /** Format: date */
             targetDate?: string | null;
+        };
+        UpdateRoom: {
+            active?: boolean | null;
+            /** Format: int32 */
+            capacity?: number | null;
+            clearCapacity?: boolean | null;
+            name?: string | null;
         };
         UpdateTask: {
             /** Format: uuid */
@@ -3317,6 +3403,29 @@ export interface operations {
             };
         };
     };
+    bookings: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Booking"][];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: never;
@@ -3523,6 +3632,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    rooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Room"][];
+                };
+            };
+        };
+    };
+    createRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoom"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Room"];
+                };
+            };
+        };
+    };
+    updateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoom"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Room"];
+                };
             };
         };
     };

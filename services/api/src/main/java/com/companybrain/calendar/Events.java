@@ -52,6 +52,7 @@ public class Events {
       boolean recurring,
       UUID organizerId,
       String organizerName,
+      @Nullable String roomName,
       @Nullable @Schema(allowableValues = {"pending", "accepted", "tentative", "declined"}) String myResponse,
       int attendeeCount,
       boolean canEdit) {}
@@ -73,6 +74,8 @@ public class Events {
       RecurrenceRule recurrence,
       UUID organizerId,
       String organizerName,
+      @Nullable UUID roomId,
+      @Nullable String roomName,
       List<EventAttendee> attendees,
       @Nullable @Schema(allowableValues = {"pending", "accepted", "tentative", "declined"}) String myResponse,
       boolean canEdit) {}
@@ -87,25 +90,30 @@ public class Events {
       @Nullable Instant endsAt,
       @Nullable Boolean allDay,
       @Nullable RecurrenceRule recurrence,
-      @Nullable List<UUID> attendeeIds) {}
+      @Nullable List<UUID> attendeeIds,
+      @Nullable UUID roomId,
+      @Nullable Boolean clearRoom) {}
 
   private record Row(UUID id, UUID calendarId, String calendarName, String calendarKind, String title, String description,
       String location, Instant startsAt, Instant endsAt, boolean allDay, String freq, int interval, @Nullable LocalDate until,
-      UUID organizerId, String organizerName) {}
+      UUID organizerId, String organizerName, @Nullable UUID roomId, @Nullable String roomName) {}
 
   private static final String SELECT = """
       select e.id, e.calendar_id, c.name, c.kind, e.title, e.description, e.location, e.starts_at, e.ends_at, e.all_day,
-             e.recur_freq, e.recur_interval, e.recur_until, e.organizer_id, ou.name
+             e.recur_freq, e.recur_interval, e.recur_until, e.organizer_id, ou.name, e.room_id, rm.name
       from events e join calendars c on c.id = e.calendar_id
-      join memberships om on om.id = e.organizer_id join users ou on ou.id = om.user_id""";
+      join memberships om on om.id = e.organizer_id join users ou on ou.id = om.user_id
+      left join rooms rm on rm.id = e.room_id""";
 
   private final JdbcClient jdbc;
   private final Calendars calendars;
   private final Outbox outbox;
   private final Notifications notifications;
   private final AuditLog audit;
+  private final Rooms rooms;
 
-  Events(JdbcClient jdbc, Calendars calendars, Outbox outbox, Notifications notifications, AuditLog audit) {
+  Events(JdbcClient jdbc, Calendars calendars, Outbox outbox, Notifications notifications, AuditLog audit, Rooms rooms) {
+    this.rooms = rooms;
     this.jdbc = jdbc;
     this.calendars = calendars;
     this.outbox = outbox;
@@ -116,7 +124,7 @@ public class Events {
   private static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
     return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
         rs.getString(6), rs.getString(7), rs.getObject(8, OffsetDateTime.class).toInstant(), rs.getObject(9, OffsetDateTime.class).toInstant(),
-        rs.getBoolean(10), rs.getString(11), rs.getInt(12), rs.getObject(13, LocalDate.class), rs.getObject(14, UUID.class), rs.getString(15));
+        rs.getBoolean(10), rs.getString(11), rs.getInt(12), rs.getObject(13, LocalDate.class), rs.getObject(14, UUID.class), rs.getString(15), rs.getObject(16, UUID.class), rs.getString(17));
   }
 
   private static OffsetDateTime at(Instant i) {
@@ -175,7 +183,7 @@ public class Events {
       Duration length = Duration.between(r.startsAt(), r.endsAt());
       for (Instant start : Recurrence.starts(r.startsAt(), length, r.freq(), r.interval(), r.until(), from, to, excluded)) {
         out.add(new CalendarEvent(r.id(), r.calendarId(), r.calendarName(), r.calendarKind(), r.title(), r.location(), start, start.plus(length),
-            r.allDay(), !"none".equals(r.freq()), r.organizerId(), r.organizerName(), mine, attendees, canEdit));
+            r.allDay(), !"none".equals(r.freq()), r.organizerId(), r.organizerName(), r.roomName(), mine, attendees, canEdit));
       }
     }
     out.sort(Comparator.comparing(CalendarEvent::startsAt).thenComparing(CalendarEvent::title));
@@ -197,7 +205,7 @@ public class Events {
             where a.event_id = ? order by lower(u.name)""").param(r.id())
         .query((rs, n) -> new EventAttendee(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();
     return new EventDetail(r.id(), r.calendarId(), r.calendarName(), r.calendarKind(), r.title(), r.description(), r.location(),
-        r.startsAt(), r.endsAt(), r.allDay(), new RecurrenceRule(r.freq(), r.interval(), r.until()), r.organizerId(), r.organizerName(),
+        r.startsAt(), r.endsAt(), r.allDay(), new RecurrenceRule(r.freq(), r.interval(), r.until()), r.organizerId(), r.organizerName(), r.roomId(), r.roomName(),
         attendees, responseOf(r.id(), me), editable(r, me));
   }
 
@@ -212,14 +220,15 @@ public class Events {
     String title = clean(in.title(), 200, "bad_title", "Give the event a title under 200 characters.", true);
     var times = times(in.startsAt(), in.endsAt(), Boolean.TRUE.equals(in.allDay()));
     var rule = rule(in.recurrence());
+    if (in.roomId() != null) rooms.requireFree(in.roomId(), times[0], Duration.between(times[0], times[1]), rule.freq(), rule.interval(), rule.until(), null);
     UUID id = UUID.randomUUID();
     jdbc.sql("""
             insert into events (id, tenant_id, calendar_id, title, description, location, starts_at, ends_at, all_day,
-                                recur_freq, recur_interval, recur_until, organizer_id)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                                recur_freq, recur_interval, recur_until, organizer_id, room_id)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), calendarId, title, clean(in.description(), 5000, "bad_description", "Keep the description under 5,000 characters.", false),
             clean(in.location(), 200, "bad_location", "Keep the place under 200 characters.", false), at(times[0]), at(times[1]),
-            Boolean.TRUE.equals(in.allDay()), rule.freq(), rule.interval(), rule.until(), me.membershipId()).update();
+            Boolean.TRUE.equals(in.allDay()), rule.freq(), rule.interval(), rule.until(), me.membershipId(), in.roomId()).update();
     jdbc.sql("insert into event_attendees (tenant_id, event_id, membership_id, response) values (?, ?, ?, 'accepted')")
         .params(TenantContext.require(), id, me.membershipId()).update();
     var invited = addAttendees(id, in.attendeeIds(), me.membershipId());
@@ -239,11 +248,13 @@ public class Events {
     boolean allDay = in.allDay() == null ? r.allDay() : in.allDay();
     var times = times(in.startsAt() == null ? r.startsAt() : in.startsAt(), in.endsAt() == null ? r.endsAt() : in.endsAt(), allDay);
     var rule = in.recurrence() == null ? new RecurrenceRule(r.freq(), r.interval(), r.until()) : rule(in.recurrence());
+    UUID room = Boolean.TRUE.equals(in.clearRoom()) ? null : in.roomId() != null ? in.roomId() : r.roomId();
+    if (room != null) rooms.requireFree(room, times[0], Duration.between(times[0], times[1]), rule.freq(), rule.interval(), rule.until(), id);
     boolean moved = !times[0].equals(r.startsAt()) || !times[1].equals(r.endsAt()) || !location.equals(r.location());
     jdbc.sql("""
             update events set title = ?, description = ?, location = ?, starts_at = ?, ends_at = ?, all_day = ?,
-                   recur_freq = ?, recur_interval = ?, recur_until = ?, updated_at = now() where id = ?""")
-        .params(title, description, location, at(times[0]), at(times[1]), allDay, rule.freq(), rule.interval(), rule.until(), id).update();
+                   recur_freq = ?, recur_interval = ?, recur_until = ?, room_id = ?, updated_at = now() where id = ?""")
+        .params(title, description, location, at(times[0]), at(times[1]), allDay, rule.freq(), rule.interval(), rule.until(), room, id).update();
     if (!times[0].equals(r.startsAt()) || !rule.freq().equals(r.freq())) {
       jdbc.sql("delete from event_exclusions where event_id = ?").param(id).update(); // the old dates no longer exist
     }

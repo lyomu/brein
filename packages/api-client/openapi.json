@@ -258,6 +258,31 @@
         "required" : [ "endsAt", "startsAt" ],
         "type" : "object"
       },
+      "Booking" : {
+        "properties" : {
+          "bookedBy" : {
+            "type" : "string"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roomId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "bookedBy", "endsAt", "eventId", "roomId", "startsAt" ],
+        "type" : "object"
+      },
       "BusyRequest" : {
         "properties" : {
           "from" : {
@@ -330,6 +355,9 @@
           },
           "recurring" : {
             "type" : "boolean"
+          },
+          "roomName" : {
+            "type" : [ "string", "null" ]
           },
           "startsAt" : {
             "format" : "date-time",
@@ -508,6 +536,20 @@
           }
         },
         "required" : [ "key", "name" ],
+        "type" : "object"
+      },
+      "CreateRoom" : {
+        "properties" : {
+          "capacity" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
         "type" : "object"
       },
       "CreateTask" : {
@@ -832,6 +874,13 @@
           "recurrence" : {
             "$ref" : "#/components/schemas/RecurrenceRule"
           },
+          "roomId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "roomName" : {
+            "type" : [ "string", "null" ]
+          },
           "startsAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -859,6 +908,9 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "clearRoom" : {
+            "type" : [ "boolean", "null" ]
+          },
           "description" : {
             "type" : [ "string", "null" ]
           },
@@ -871,6 +923,10 @@
           },
           "recurrence" : {
             "$ref" : "#/components/schemas/RecurrenceRule"
+          },
+          "roomId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
           },
           "startsAt" : {
             "format" : "date-time",
@@ -1411,6 +1467,26 @@
         "required" : [ "response" ],
         "type" : "object"
       },
+      "Room" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "capacity" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "id", "name" ],
+        "type" : "object"
+      },
       "SaveWorkflow" : {
         "properties" : {
           "moves" : {
@@ -1777,6 +1853,24 @@
           },
           "targetDate" : {
             "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateRoom" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "capacity" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "clearCapacity" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "name" : {
             "type" : [ "string", "null" ]
           }
         },
@@ -3429,6 +3523,44 @@
         "tags" : [ "calendar-controller" ]
       }
     },
+    "/api/v1/calendar/bookings" : {
+      "get" : {
+        "operationId" : "bookings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Booking"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
     "/api/v1/calendar/calendars" : {
       "get" : {
         "operationId" : "list_3",
@@ -3682,6 +3814,90 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/rooms" : {
+      "get" : {
+        "operationId" : "rooms",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Room"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "post" : {
+        "operationId" : "createRoom",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRoom"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Room"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/rooms/{id}" : {
+      "patch" : {
+        "operationId" : "updateRoom",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRoom"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Room"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "calendar-controller" ]

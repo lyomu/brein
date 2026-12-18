@@ -162,4 +162,57 @@ class CalendarIT extends IntegrationTest {
     assertThat(ws.owner().post("/api/v1/calendar/suggestions", Map.of("membershipIds", List.of(kofiId), "durationMinutes", 5,
         "from", "2026-03-09T00:00:00Z", "to", "2026-03-10T00:00:00Z", "dayStartHour", 9, "dayEndHour", 12, "offsetMinutes", 0)).status()).isEqualTo(400);
   }
+
+  @Test
+  void aRoomCannotBeBookedTwiceAtTheSameTime() {
+    var ws = signUp("cal-rooms");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    assertThat(kofi.post("/api/v1/calendar/rooms", Map.of("name", "Nope")).status()).isEqualTo(403);
+    var made = ws.owner().post("/api/v1/calendar/rooms", Map.of("name", "Room 2", "capacity", 8));
+    assertThat(made.status()).isEqualTo(201);
+    String room = made.text("id");
+    assertThat(ws.owner().post("/api/v1/calendar/rooms", Map.of("name", "room 2")).status()).isEqualTo(409);
+    assertThat(kofi.get("/api/v1/calendar/rooms").body()).hasSize(1);
+
+    var first = event("Planning", "2026-03-10T09:00:00Z", "2026-03-10T10:00:00Z");
+    first.put("roomId", room);
+    var booked = ws.owner().post("/api/v1/calendar/events", first);
+    assertThat(booked.status()).isEqualTo(201);
+    assertThat(booked.body().path("roomName").asString()).isEqualTo("Room 2");
+
+    var clash = event("Interview", "2026-03-10T09:30:00Z", "2026-03-10T10:30:00Z");
+    clash.put("roomId", room);
+    var refused = kofi.post("/api/v1/calendar/events", clash);
+    assertThat(refused.status()).isEqualTo(409);
+    assertThat(refused.body().path("code").asString()).isEqualTo("room_booked");
+    assertThat(refused.body().path("detail").asString()).contains("Amara Okafor").doesNotContain("Planning");
+
+    var after = event("Interview", "2026-03-10T10:00:00Z", "2026-03-10T11:00:00Z"); // starts when the other ends
+    after.put("roomId", room);
+    assertThat(kofi.post("/api/v1/calendar/events", after).status()).isEqualTo(201);
+
+    var list = kofi.get("/api/v1/calendar/bookings?from=" + FROM + "&to=" + TO).body();
+    assertThat(list).hasSize(2);
+    assertThat(list.toString()).doesNotContain("Planning");
+  }
+
+  @Test
+  void aRepeatingBookingBlocksLaterDatesAndCanBeMovedIntoFreeTime() {
+    var ws = signUp("cal-room-repeat");
+    String room = ws.owner().post("/api/v1/calendar/rooms", Map.of("name", "Board room")).text("id");
+    var weekly = event("Stand-up", "2026-03-02T09:00:00Z", "2026-03-02T09:30:00Z");
+    weekly.put("roomId", room);
+    weekly.put("recurrence", Map.of("freq", "weekly", "interval", 1));
+    String id = ws.owner().post("/api/v1/calendar/events", weekly).text("id");
+
+    var third = event("One-off", "2026-03-16T09:15:00Z", "2026-03-16T09:45:00Z"); // lands on the third Monday
+    third.put("roomId", room);
+    assertThat(ws.owner().post("/api/v1/calendar/events", third).status()).isEqualTo(409);
+
+    // Moving the series onto itself is fine: it ignores its own booking.
+    assertThat(ws.owner().patch("/api/v1/calendar/events/" + id, Map.of("startsAt", "2026-03-02T10:00:00Z", "endsAt", "2026-03-02T10:30:00Z")).status()).isEqualTo(200);
+    // Taking the room away frees it.
+    assertThat(ws.owner().patch("/api/v1/calendar/events/" + id, Map.of("clearRoom", true)).status()).isEqualTo(200);
+    assertThat(ws.owner().post("/api/v1/calendar/events", third).status()).isEqualTo(201);
+  }
 }

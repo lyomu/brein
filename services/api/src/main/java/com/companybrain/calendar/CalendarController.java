@@ -27,8 +27,10 @@ class CalendarController {
   private final Calendars calendars;
   private final Events events;
   private final Availability availability;
+  private final Rooms rooms;
 
-  CalendarController(Calendars calendars, Events events, Availability availability) {
+  CalendarController(Calendars calendars, Events events, Availability availability, Rooms rooms) {
+    this.rooms = rooms;
     this.calendars = calendars;
     this.events = events;
     this.availability = availability;
@@ -41,6 +43,10 @@ class CalendarController {
       @Nullable String name) {}
 
   record Respond(@NotBlank @Schema(allowableValues = {"accepted", "tentative", "declined"}) String response) {}
+
+  record CreateRoom(@NotBlank String name, @Nullable Integer capacity) {}
+
+  record UpdateRoom(@Nullable String name, @Nullable Integer capacity, @Nullable Boolean clearCapacity, @Nullable Boolean active) {}
 
   record Skip(@NotNull Instant occursAt) {}
 
@@ -114,5 +120,27 @@ class CalendarController {
   @PostMapping("/suggestions")
   List<Availability.Block> suggest(@Valid @RequestBody SuggestRequest req) {
     return availability.suggest(req.membershipIds(), req.durationMinutes(), req.from(), req.to(), req.dayStartHour(), req.dayEndHour(), req.offsetMinutes());
+  }
+
+  @GetMapping("/rooms")
+  List<Rooms.Room> rooms() {
+    return rooms.list();
+  }
+
+  @PostMapping("/rooms")
+  @ResponseStatus(HttpStatus.CREATED)
+  Rooms.Room createRoom(@Valid @RequestBody CreateRoom req) {
+    return rooms.create(req.name(), req.capacity());
+  }
+
+  @PatchMapping("/rooms/{id}")
+  Rooms.Room updateRoom(@PathVariable UUID id, @RequestBody UpdateRoom req) {
+    return rooms.update(id, req.name(), req.capacity(), Boolean.TRUE.equals(req.clearCapacity()), req.active());
+  }
+
+  /** Who has which room, and when (titles stay private). */
+  @GetMapping("/bookings")
+  List<Rooms.Booking> bookings(@RequestParam Instant from, @RequestParam Instant to) {
+    return rooms.bookings(from, to);
   }
 }
