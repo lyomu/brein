@@ -2,7 +2,7 @@
 
 The whole blueprint scoped into seven phases, in dependency order: design system, foundation, work management, collaboration and operations, intelligence and agents, enterprise, and launch readiness. Company Brain ships as one release, so the phases are build order, not separate launches. Each ends at a checkpoint where everything built so far runs end to end.
 
-**Status:** Phase 0 is built and in review. 31 of 107 items done. 16 decisions open, 7 of them needed during Phase 1.
+**Status:** Phase 0 is built and in review. 32 of 107 items done. 16 decisions open, 7 of them needed during Phase 1.
 
 Source of truth for scope: [company-brain-blueprint.md](company-brain-blueprint.md). Live tracker: the Company Brain execution plan artifact. Update this file when statuses change.
 
@@ -13,7 +13,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | Phase | Goal | Estimate | Progress |
 | --- | --- | --- | --- |
 | 0. Design system | A reusable component library and app shell, so every later screen is assembled, not designed from scratch. | Built; awaiting your review | 12/13 |
-| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 19/26 |
+| 1. Platform foundation | Tenancy, identity and permissions proven safe, then the wiki and a first AI assistant that only sees what the asker may see. | Foundation slice built and tested; wiki and AI next | 20/26 |
 | 2. Work management | Projects, tasks, calendar and meetings on the shared model: the Jira/Linear/Asana half of the core goal. | 6–8 wks (team estimate) | 0/14 |
 | 3. Collaboration and operations | Native chat on the Elixir service, plus the operational modules that run a company day to day. | 6–10 wks (team estimate) | 0/12 |
 | 4. Intelligence and AI workforce | The brain proper: company memory, a context engine that enforces permissions, and governed agents that act. | 6–10 wks (team estimate) | 0/13 |
@@ -93,7 +93,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-22 | Wiki round 2: 40px page title and stepped headings (ADR 0013); "/" insert menu and selection toolbar with text colour and highlight; callouts, columns, toggles and toggle headings, to-dos, equations, coloured code, page links; page menu with lock, duplicate, move, favourites, notify me, analytics and appearance; export to Markdown, HTML and PDF; import from Markdown, HTML and Word | Done | §4.3 |
 | [x] | p1-25 | Wiki page tree in the Knowledge side panel, like Notion: pages nest like folders, drag to reorder or drop one inside another, + to add a subpage | Done | §4.3 |
 | [x] | p1-26 | Meaning-based search: Voyage AI or any self-hosted OpenAI-style embeddings server, chosen by setting; optional bundled server (ADR 0014) | Done | §5.1, §19.1 |
-| [ ] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010, 0015) | In review | §5.6, §13.1 |
+| [x] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010, 0015) | Done | §5.6, §13.1 |
 | [ ] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations | Not started | §5.1 |
 | [ ] | p1-23 | Wiki AI skills on selected text (improve writing, proofread, explain, reformat, edit with AI) and "Use with AI" in the page menu; needs the AI gateway | Not started | §5.6 |
 | [ ] | p1-24 | Wiki: suggest edits (tracked changes), emoji reactions, and making pages available offline | Not started | §4.3 |

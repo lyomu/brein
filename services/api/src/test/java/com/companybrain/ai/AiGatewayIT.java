@@ -169,7 +169,7 @@ class AiGatewayIT extends IntegrationTest {
     var rows = usageRows(caller);
     assertThat(rows).hasSize(2);
     assertThat(rows.get(0)).containsEntry("model", "model-a").containsEntry("status", "error").containsEntry("error_code", "http_529");
-    assertThat(rows.get(0).get("cost_micros")).isNull();
+    assertThat(((Number) rows.get(0).get("cost_micros")).longValue()).as("priced model, no tokens used").isZero();
     assertThat(rows.get(1)).containsEntry("model", "model-b").containsEntry("status", "ok");
     assertThat(rows.get(1).get("cost_micros")).as("no price configured for model-b").isNull();
   }

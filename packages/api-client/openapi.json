@@ -49,6 +49,44 @@
         "required" : [ "email", "id", "name" ],
         "type" : "object"
       },
+      "AiPolicyUpdate" : {
+        "properties" : {
+          "allowedProviders" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AiPolicyView" : {
+        "properties" : {
+          "allowedProviders" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "configuredProviders" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "configuredProviders" ],
+        "type" : "object"
+      },
+      "AiStatus" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "available" ],
+        "type" : "object"
+      },
       "Availability" : {
         "properties" : {
           "available" : {
@@ -1406,6 +1444,68 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/ai/policy" : {
+      "get" : {
+        "operationId" : "policy",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiPolicyView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ai-controller" ]
+      },
+      "put" : {
+        "operationId" : "updatePolicy",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AiPolicyUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiPolicyView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ai-controller" ]
+      }
+    },
+    "/api/v1/ai/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ai-controller" ]
+      }
+    },
     "/api/v1/audit" : {
       "get" : {
         "operationId" : "audit",
