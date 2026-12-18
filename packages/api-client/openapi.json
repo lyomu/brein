@@ -304,6 +304,12 @@
             "minLength" : 2,
             "type" : "string"
           },
+          "labels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
           "name" : {
             "maxLength" : 120,
             "minLength" : 0,
@@ -1145,6 +1151,12 @@
             "minLength" : 0,
             "type" : [ "string", "null" ]
           },
+          "labels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
           "name" : {
             "maxLength" : 120,
             "minLength" : 0,
@@ -1942,6 +1954,12 @@
           "key" : {
             "type" : "string"
           },
+          "labels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "name" : {
             "type" : "string"
           },
@@ -1977,7 +1995,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "id", "key", "name", "ownerId", "ownerName", "status", "taskCount", "updatedAt", "workspaceAccess" ],
+        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "id", "key", "labels", "name", "ownerId", "ownerName", "status", "taskCount", "updatedAt", "workspaceAccess" ],
         "type" : "object"
       },
       "WorkProjectSharing" : {

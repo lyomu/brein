@@ -20,7 +20,7 @@ import {
 
 import { errorMessage } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime';
-import { createProject, listProjects } from '@/lib/work';
+import { createProject, listProjects, parseTags } from '@/lib/work';
 import { useData } from '@/lib/use-data';
 
 /** Work → Projects: every project the person can see, and a way to start one. */
@@ -31,6 +31,7 @@ export function ProjectsPage() {
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
+  const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
   useRealtimeEvent((e) => {
     if (e.type === 'work.project_changed') void reload();
@@ -45,7 +46,7 @@ export function ProjectsPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const p = await createProject({ key: key || suggestKey(name), name, description });
+      const p = await createProject({ key: key || suggestKey(name), name, description, labels: parseTags(tags) });
       setOpen(false);
       router.push(`/work/projects/${p.id}`);
     } catch (err) {
@@ -83,8 +84,17 @@ export function ProjectsPage() {
                   <span className="ml-auto rounded-full border border-border px-2 py-0.5 text-xs text-body">{p.key}</span>
                 </div>
                 {p.description && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
+                {p.labels.length > 0 && (
+                  <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1">
+                    {p.labels.map((l) => (
+                      <li key={l} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-body">
+                        {l}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <p className="mt-3 text-xs text-muted-foreground">
-                  {p.tasksDone} of {p.taskCount} tasks done · Owner {p.ownerName}
+                  {p.doneCount} of {p.taskCount} tasks done · Owner {p.ownerName}
                 </p>
               </Link>
             </li>
@@ -118,6 +128,11 @@ export function ProjectsPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="project-description">Description</Label>
                 <Textarea id="project-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="project-tags">Tags</Label>
+                <Input id="project-tags" placeholder="Customer, Q1" value={tags} onChange={(e) => setTags(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Separate tags with commas.</p>
               </div>
             </div>
             <DialogFooter>

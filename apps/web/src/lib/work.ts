@@ -20,7 +20,8 @@ export interface Project {
   ownerName: string;
   workspaceAccess: 'none' | 'viewer' | 'commenter' | 'editor';
   taskCount: number;
-  tasksDone: number;
+  doneCount: number;
+  labels: string[];
   archived: boolean;
   access: Access;
   targetDate: string | null;
@@ -91,10 +92,26 @@ const preview = <T>(v: T, real: () => Promise<T>) => (PREVIEW ? Promise.resolve(
 
 export const listProjects = (archived = false) => preview<Project[]>([], () => call('GET', `/projects?archived=${archived}`));
 export const getProject = (id: string) => call<Project>('GET', `/projects/${id}`);
-export const createProject = (p: { key: string; name: string; description?: string; workspaceAccess?: string }) =>
+export const createProject = (p: { key: string; name: string; description?: string; workspaceAccess?: string; labels?: string[] }) =>
   call<Project>('POST', '/projects', p);
 export const updateProject = (id: string, p: Record<string, unknown>) => call<Project>('PATCH', `/projects/${id}`, p);
 export const archiveProject = (id: string, archive: boolean) => call<void>('POST', `/projects/${id}/${archive ? 'archive' : 'restore'}`);
+
+export interface ProjectGrant {
+  subjectType: 'membership' | 'team';
+  subjectId: string;
+  name: string;
+  relation: Access;
+}
+export interface ProjectSharing {
+  workspaceAccess: Project['workspaceAccess'];
+  grants: ProjectGrant[];
+  access: Access;
+}
+export const getSharing = (id: string) => call<ProjectSharing>('GET', `/projects/${id}/sharing`);
+/** Replaces who has access; the server keeps at least one owner. */
+export const putSharing = (id: string, workspaceAccess: Project['workspaceAccess'], grants: Pick<ProjectGrant, 'subjectType' | 'subjectId' | 'relation'>[]) =>
+  call<ProjectSharing>('PUT', `/projects/${id}/sharing`, { workspaceAccess, grants });
 
 export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
 export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
@@ -127,6 +144,9 @@ export const PRIORITIES: { key: number; label: string; icon: string; className: 
 ];
 
 export const statusOf = (k: StatusKey) => STATUSES.find((s) => s.key === k)!;
+/** Tags typed as "Customer, Q1" become a clean list. */
+export const parseTags = (text: string) => [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))];
+
 export const priorityOf = (k: number) => PRIORITIES.find((p) => p.key === k) ?? PRIORITIES[4]!;
 export const canEdit = (a: Access) => a === 'editor' || a === 'owner';
 

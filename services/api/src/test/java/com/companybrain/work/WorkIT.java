@@ -55,6 +55,23 @@ class WorkIT extends IntegrationTest {
   }
 
   @Test
+  void aProjectKeepsItsDescriptionAndCleanTags() {
+    var ws = signUp("work-tags");
+    var made = ws.owner().post("/api/v1/work/projects", Map.of("key", "TAG", "name", "Tagged", "description", "What it is for.",
+        "labels", List.of("Customer", " Q1 ", "Customer", "")));
+    assertThat(made.status()).isEqualTo(201);
+    assertThat(made.body().path("description").asString()).isEqualTo("What it is for.");
+    assertThat(made.body().path("labels").findValuesAsString("")).isEmpty();
+    assertThat(made.body().path("labels")).hasSize(2);
+    String id = made.text("id");
+    var changed = ws.owner().patch("/api/v1/work/projects/" + id, Map.of("labels", List.of("Launch"), "description", "Updated."));
+    assertThat(changed.status()).isEqualTo(200);
+    assertThat(changed.body().path("labels").get(0).asString()).isEqualTo("Launch");
+    assertThat(changed.body().path("description").asString()).isEqualTo("Updated.");
+    assertThat(ws.owner().patch("/api/v1/work/projects/" + id, Map.of("labels", List.of("x".repeat(41)))).status()).isEqualTo(400);
+  }
+
+  @Test
   void aPrivateProjectIsHiddenFromMembersWithoutAGrant() {
     var ws = signUp("work-private");
     String p = project(ws.owner(), "SEC");

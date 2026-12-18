@@ -10,6 +10,7 @@ import {
   cn,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -23,6 +24,7 @@ import { useRealtimeEvent } from '@/lib/realtime';
 import { useData } from '@/lib/use-data';
 import { sampleMembers } from '@/lib/sample-data';
 import {
+  archiveProject,
   canEdit,
   createTask,
   getProject,
@@ -35,6 +37,8 @@ import {
   type StatusKey,
   type WorkTask,
 } from '@/lib/work';
+import { ProjectDetails } from './project-details';
+import { ProjectShare } from './project-share';
 import { Segmented } from './task-list';
 import { TaskSheet } from './task-sheet';
 
@@ -142,6 +146,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const project = useData(`work-project-${projectId}`, () => getProject(projectId), null);
   const tasks = useData(`work-tasks-${projectId}`, () => listTasks(projectId), []);
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
+  const [sharing, setSharing] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{ status: StatusKey; index: number } | null>(null);
   const columns = useRef<Record<string, HTMLElement | null>>({});
@@ -163,6 +168,16 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   }, [all]);
   const openId = params.get('task');
   const open = all.find((t) => t.id === openId) ?? null;
+  const isOwner = project.data?.access === 'owner';
+  async function setArchived(archive: boolean) {
+    try {
+      await archiveProject(projectId, archive);
+      toast(archive ? 'Project archived. It is now read-only.' : 'Project restored.');
+      refresh();
+    } catch (e) {
+      toast(errorMessage(e));
+    }
+  }
   const editable = project.data ? canEdit(project.data.access) && !project.data.archived : false;
 
   function select(id: string | null) {
@@ -209,17 +224,38 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           {p && <span className="rounded-full border border-border px-2 py-0.5 text-xs text-body">{p.key}</span>}
           {p?.archived && <span className="text-xs text-muted-foreground">Archived</span>}
         </nav>
-        <Segmented
-          className="ml-auto"
-          label="View"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'list', label: 'List' },
-            { value: 'board', label: 'Board' },
-          ]}
-        />
+        <div className="ml-auto flex items-center gap-2">
+          <Segmented
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'list', label: 'List' },
+              { value: 'board', label: 'Board' },
+            ]}
+          />
+          {isOwner && (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
+                <Icon name="share" size={16} /> Share
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label="Project actions">
+                    <Icon name="more_horiz" size={18} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void setArchived(!p?.archived)}>
+                    <Icon name={p?.archived ? 'unarchive' : 'archive'} size={16} /> {p?.archived ? 'Restore project' : 'Archive project'}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+        </div>
       </div>
+      {p && <ProjectDetails project={p} onSaved={refresh} />}
       {(project.error || tasks.error) && (
         <p role="alert" className="p-4 text-sm text-destructive">
           {project.error ?? tasks.error}
@@ -309,6 +345,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         </div>
       )}
 
+      <ProjectShare projectId={projectId} open={sharing} members={members.data ?? []} onOpenChange={setSharing} onSaved={refresh} />
       <TaskSheet
         task={open}
         subtasks={all.filter((t) => t.parentId === open?.id)}

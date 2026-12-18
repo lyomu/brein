@@ -1546,6 +1546,7 @@ export interface components {
             departmentId?: string | null;
             description?: string | null;
             key: string;
+            labels?: string[] | null;
             name: string;
             /** Format: date */
             startDate?: string | null;
@@ -1841,6 +1842,7 @@ export interface components {
             /** Format: uuid */
             departmentId?: string | null;
             description?: string | null;
+            labels?: string[] | null;
             name?: string | null;
             /** Format: uuid */
             ownerId?: string | null;
@@ -2144,6 +2146,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             key: string;
+            labels: string[];
             name: string;
             /** Format: uuid */
             ownerId: string;

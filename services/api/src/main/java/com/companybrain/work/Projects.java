@@ -63,7 +63,8 @@ public class Projects {
       int taskCount,
       int doneCount,
       Instant createdAt,
-      Instant updatedAt) {}
+      Instant updatedAt,
+      List<String> labels) {}
 
   public record WorkGrant(
       @Schema(allowableValues = {"membership", "team"}) String subjectType,
@@ -85,7 +86,8 @@ public class Projects {
       select p.id, p.key, p.name, p.description, p.status, p.owner_id, ou.name, p.department_id, p.workspace_access,
              p.start_date, p.target_date, p.archived_at is not null, p.created_at, p.updated_at,
              (select count(*) from tasks t where t.project_id = p.id),
-             (select count(*) from tasks t where t.project_id = p.id and t.status = 'done')
+             (select count(*) from tasks t where t.project_id = p.id and t.status = 'done'),
+             p.labels
       from projects p
       join memberships om on om.id = p.owner_id join users ou on ou.id = om.user_id""";
 
@@ -114,13 +116,14 @@ public class Projects {
     return new WorkProject(id, rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class),
         rs.getString(7), rs.getObject(8, UUID.class), rs.getString(9), rs.getObject(10, LocalDate.class),
         rs.getObject(11, LocalDate.class), level, rs.getBoolean(12), rs.getInt(15), rs.getInt(16),
-        rs.getObject(13, OffsetDateTime.class).toInstant(), rs.getObject(14, OffsetDateTime.class).toInstant());
+        rs.getObject(13, OffsetDateTime.class).toInstant(), rs.getObject(14, OffsetDateTime.class).toInstant(),
+        rs.getArray(17) == null ? List.of() : List.of((String[]) rs.getArray(17).getArray()));
   }
 
   /** Makes a project; the creator owns it and it is open to every member to edit unless chosen otherwise. */
   public WorkProject create(String key, String name, @Nullable String description, @Nullable UUID departmentId,
       @Nullable String workspaceAccess, @Nullable LocalDate startDate, @Nullable LocalDate targetDate,
-      @Nullable String idempotencyKey) {
+      @Nullable List<String> labels, @Nullable String idempotencyKey) {
     var me = CurrentUser.require();
     if (!me.isTenantUser()) throw ApiException.forbidden("Projects are for workspace members.");
     if (!access.isMember(me.membershipId())) throw ApiException.forbidden("Guests can't create projects.");
@@ -135,7 +138,7 @@ public class Projects {
     if (startDate != null && targetDate != null && targetDate.isBefore(startDate)) {
       throw ApiException.badRequest("bad_dates", "The target date can't be before the start date.");
     }
-    String hash = Idempotency.hash(code, title, description, departmentId, level, startDate, targetDate);
+    String hash = Idempotency.hash(code, title, description, departmentId, level, startDate, targetDate, labels);
     var earlier = idempotency.existing(idempotencyKey, hash);
     if (earlier.isPresent()) return load(earlier.get(), me.membershipId());
     if (departmentId != null
@@ -149,10 +152,10 @@ public class Projects {
     UUID id = UUID.randomUUID();
     jdbc.sql("""
             insert into projects (id, tenant_id, organisation_id, department_id, key, name, description, owner_id,
-                                  workspace_access, start_date, target_date, created_by)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                                  workspace_access, start_date, target_date, created_by, labels)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), org, departmentId, code, title, description == null ? "" : description.strip(),
-            me.membershipId(), level, startDate, targetDate, me.membershipId()).update();
+            me.membershipId(), level, startDate, targetDate, me.membershipId(), cleanLabels(labels).toArray(new String[0])).update();
     grantOwner(id, me.membershipId());
     idempotency.remember(idempotencyKey, hash, id);
     audit.record("work.project_created", "project", id, Map.of("key", code, "name", title));
@@ -164,9 +167,10 @@ public class Projects {
   /** Changes a project's details. Only its owners may. */
   public WorkProject update(UUID id, @Nullable String name, @Nullable String description, @Nullable String status,
       @Nullable UUID departmentId, boolean clearDepartment, @Nullable LocalDate startDate, @Nullable LocalDate targetDate,
-      @Nullable UUID ownerId) {
+      @Nullable UUID ownerId, @Nullable List<String> labels) {
     var me = CurrentUser.require();
     access.require(id, me.membershipId(), ProjectAccess.OWNER, false);
+    if (labels != null) jdbc.sql("update projects set labels = ? where id = ?").params(cleanLabels(labels).toArray(new String[0]), id).update();
     if (name != null) {
       String t = name.strip();
       if (t.isEmpty() || t.length() > 120) throw ApiException.badRequest("bad_name", "Give the project a name under 120 characters.");
@@ -206,6 +210,19 @@ public class Projects {
     search.refreshProject(id);
     outbox.publish("work.project_changed", Map.of("projectId", id));
     return load(id, me.membershipId());
+  }
+
+  private static List<String> cleanLabels(@Nullable List<String> labels) {
+    if (labels == null) return List.of();
+    var out = new java.util.ArrayList<String>();
+    for (String l : labels) {
+      String t = l == null ? "" : l.strip();
+      if (t.isEmpty()) continue;
+      if (t.length() > 40) throw ApiException.badRequest("bad_label", "A tag is at most 40 characters.");
+      if (!out.contains(t)) out.add(t);
+    }
+    if (out.size() > 20) throw ApiException.badRequest("too_many_labels", "A project can have up to 20 tags.");
+    return out;
   }
 
   public void archive(UUID id, boolean archived) {

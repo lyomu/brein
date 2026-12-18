@@ -40,7 +40,8 @@ class WorkController {
       @Nullable UUID departmentId,
       @Nullable @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
       @Nullable LocalDate startDate,
-      @Nullable LocalDate targetDate) {}
+      @Nullable LocalDate targetDate,
+      @Nullable List<String> labels) {}
 
   record UpdateProject(
       @Nullable @Size(max = 120) String name,
@@ -50,7 +51,8 @@ class WorkController {
       @Nullable Boolean clearDepartment,
       @Nullable LocalDate startDate,
       @Nullable LocalDate targetDate,
-      @Nullable UUID ownerId) {}
+      @Nullable UUID ownerId,
+      @Nullable List<String> labels) {}
 
   record ShareProject(
       @NotBlank @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
@@ -95,7 +97,7 @@ class WorkController {
   Projects.WorkProject createProject(@Valid @RequestBody CreateProject req,
       @Nullable @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
     return projects.create(req.key(), req.name(), req.description(), req.departmentId(), req.workspaceAccess(),
-        req.startDate(), req.targetDate(), idempotencyKey);
+        req.startDate(), req.targetDate(), req.labels(), idempotencyKey);
   }
 
   @GetMapping("/projects/{id}")
@@ -106,7 +108,7 @@ class WorkController {
   @PatchMapping("/projects/{id}")
   Projects.WorkProject updateProject(@PathVariable UUID id, @Valid @RequestBody UpdateProject req) {
     return projects.update(id, req.name(), req.description(), req.status(), req.departmentId(), Boolean.TRUE.equals(req.clearDepartment()),
-        req.startDate(), req.targetDate(), req.ownerId());
+        req.startDate(), req.targetDate(), req.ownerId(), req.labels());
   }
 
   @PostMapping("/projects/{id}/archive")
