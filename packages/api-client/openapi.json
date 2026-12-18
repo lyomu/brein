@@ -772,6 +772,26 @@
         "required" : [ "pageId", "title" ],
         "type" : "object"
       },
+      "DraftRequest" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "summary", "status", "standup" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind" ],
+        "type" : "object"
+      },
+      "DraftResult" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
       "Entry" : {
         "properties" : {
           "action" : {
@@ -1271,6 +1291,28 @@
         "required" : [ "busy", "membershipId", "name" ],
         "type" : "object"
       },
+      "Plan" : {
+        "properties" : {
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProposedTask"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "tasks" ],
+        "type" : "object"
+      },
+      "PlanRequest" : {
+        "properties" : {
+          "brief" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "brief" ],
+        "type" : "object"
+      },
       "PlatformCodeRequest" : {
         "properties" : {
           "code" : {
@@ -1390,6 +1432,29 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "ProposedTask" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "description" : "0 none, 1 low, 2 medium, 3 high, 4 urgent",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subtasks" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "priority", "subtasks", "title" ],
         "type" : "object"
       },
       "RecoveryCodeList" : {
@@ -6104,6 +6169,80 @@
           }
         },
         "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/ai/draft" : {
+      "post" : {
+        "operationId" : "draft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DraftResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "project-ai-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/ai/plan" : {
+      "post" : {
+        "operationId" : "plan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "project-ai-controller" ]
       }
     },
     "/api/v1/work/projects/{id}/archive" : {

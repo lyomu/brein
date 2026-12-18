@@ -1508,6 +1508,38 @@ export interface paths {
         patch: operations["updateProject"];
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/ai/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/ai/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{id}/archive": {
         parameters: {
             query?: never;
@@ -2039,6 +2071,13 @@ export interface components {
             pageId: string;
             title: string;
         };
+        DraftRequest: {
+            /** @enum {string} */
+            kind: "summary" | "status" | "standup";
+        };
+        DraftResult: {
+            text: string;
+        };
         Entry: {
             action: string;
             actorName?: string | null;
@@ -2226,6 +2265,12 @@ export interface components {
             membershipId: string;
             name: string;
         };
+        Plan: {
+            tasks: components["schemas"]["ProposedTask"][];
+        };
+        PlanRequest: {
+            brief: string;
+        };
         PlatformCodeRequest: {
             code: string;
         };
@@ -2268,6 +2313,16 @@ export interface components {
             locationId?: string | null;
             /** Format: uuid */
             managerId?: string | null;
+        };
+        ProposedTask: {
+            description: string;
+            /**
+             * Format: int32
+             * @description 0 none, 1 low, 2 medium, 3 high, 4 urgent
+             */
+            priority: number;
+            subtasks: string[];
+            title: string;
         };
         RecoveryCodeList: {
             recoveryCodes: string[];
@@ -5570,6 +5625,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
+    draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DraftResult"];
+                };
+            };
+        };
+    };
+    plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Plan"];
                 };
             };
         };
