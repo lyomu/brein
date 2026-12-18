@@ -161,12 +161,13 @@ public class SearchIndex {
   public void refreshTask(UUID taskId) {
     record Row(Doc doc, boolean open) {}
     var row = jdbc.sql("""
-            select p.key, t.number, t.title, t.description, p.name, t.status, p.workspace_access, p.id
+            select p.key, t.number, t.title, t.description, p.name, coalesce(ws.name, t.status), p.workspace_access, p.id
             from tasks t join projects p on p.id = t.project_id
+            left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
             where t.id = ? and p.archived_at is null""")
         .param(taskId)
         .query((rs, n) -> new Row(new Doc(TASK, taskId, rs.getString(1) + "-" + rs.getInt(2) + " " + rs.getString(3),
-            "Task · " + rs.getString(5) + " · " + rs.getString(6).replace('_', ' '), rs.getString(4),
+            "Task · " + rs.getString(5) + " · " + rs.getString(6), rs.getString(4),
             "/work/projects/" + rs.getObject(8, UUID.class) + "?task=" + taskId), !"none".equals(rs.getString(7))))
         .optional();
     save(TASK, taskId, row.map(Row::doc).orElse(null), row.map(r -> r.open() ? Visibility.DIRECTORY : Visibility.GRANTS_ONLY).orElse(null));

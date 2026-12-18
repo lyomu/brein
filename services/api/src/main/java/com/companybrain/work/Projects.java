@@ -37,7 +37,11 @@ public class Projects {
   private final SearchIndex search;
   private final Idempotency idempotency;
 
-  Projects(JdbcClient jdbc, ProjectAccess access, AuditLog audit, Outbox outbox, SearchIndex search, Idempotency idempotency) {
+  private final Workflows workflows;
+
+  Projects(JdbcClient jdbc, ProjectAccess access, AuditLog audit, Outbox outbox, SearchIndex search, Idempotency idempotency,
+      Workflows workflows) {
+    this.workflows = workflows;
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
@@ -64,7 +68,8 @@ public class Projects {
       int doneCount,
       Instant createdAt,
       Instant updatedAt,
-      List<String> labels) {}
+      List<String> labels,
+      UUID workflowId) {}
 
   public record WorkGrant(
       @Schema(allowableValues = {"membership", "team"}) String subjectType,
@@ -86,8 +91,8 @@ public class Projects {
       select p.id, p.key, p.name, p.description, p.status, p.owner_id, ou.name, p.department_id, p.workspace_access,
              p.start_date, p.target_date, p.archived_at is not null, p.created_at, p.updated_at,
              (select count(*) from tasks t where t.project_id = p.id),
-             (select count(*) from tasks t where t.project_id = p.id and t.status = 'done'),
-             p.labels
+             (select count(*) from tasks t where t.project_id = p.id and t.status_kind = 'completed'),
+             p.labels, p.workflow_id
       from projects p
       join memberships om on om.id = p.owner_id join users ou on ou.id = om.user_id""";
 
@@ -117,7 +122,7 @@ public class Projects {
         rs.getString(7), rs.getObject(8, UUID.class), rs.getString(9), rs.getObject(10, LocalDate.class),
         rs.getObject(11, LocalDate.class), level, rs.getBoolean(12), rs.getInt(15), rs.getInt(16),
         rs.getObject(13, OffsetDateTime.class).toInstant(), rs.getObject(14, OffsetDateTime.class).toInstant(),
-        rs.getArray(17) == null ? List.of() : List.of((String[]) rs.getArray(17).getArray()));
+        rs.getArray(17) == null ? List.of() : List.of((String[]) rs.getArray(17).getArray()), rs.getObject(18, UUID.class));
   }
 
   /** Makes a project; the creator owns it and it is open to every member to edit unless chosen otherwise. */
@@ -152,10 +157,10 @@ public class Projects {
     UUID id = UUID.randomUUID();
     jdbc.sql("""
             insert into projects (id, tenant_id, organisation_id, department_id, key, name, description, owner_id,
-                                  workspace_access, start_date, target_date, created_by, labels)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                                  workspace_access, start_date, target_date, created_by, labels, workflow_id)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), org, departmentId, code, title, description == null ? "" : description.strip(),
-            me.membershipId(), level, startDate, targetDate, me.membershipId(), cleanLabels(labels).toArray(new String[0])).update();
+            me.membershipId(), level, startDate, targetDate, me.membershipId(), cleanLabels(labels).toArray(new String[0]), workflows.workflowFor(departmentId)).update();
     grantOwner(id, me.membershipId());
     idempotency.remember(idempotencyKey, hash, id);
     audit.record("work.project_created", "project", id, Map.of("key", code, "name", title));
@@ -193,6 +198,10 @@ public class Projects {
     }
     if (startDate != null) jdbc.sql("update projects set start_date = ? where id = ?").params(startDate, id).update();
     if (targetDate != null) jdbc.sql("update projects set target_date = ? where id = ?").params(targetDate, id).update();
+    if (clearDepartment || departmentId != null) {
+      UUID dept = jdbc.sql("select department_id from projects where id = ?").param(id).query(UUID.class).optional().orElse(null);
+      workflows.remapProject(id, workflows.workflowFor(dept));
+    }
     var now = load(id, me.membershipId());
     if (now.startDate() != null && now.targetDate() != null && now.targetDate().isBefore(now.startDate())) {
       throw ApiException.badRequest("bad_dates", "The target date can't be before the start date.");

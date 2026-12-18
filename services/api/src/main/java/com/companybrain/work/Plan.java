@@ -41,7 +41,8 @@ public class Plan {
       boolean visible,
       @Nullable String key,
       @Nullable String title,
-      @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @Nullable String status,
+      boolean finished,
       @Nullable UUID projectId,
       @Nullable String projectName) {}
 
@@ -75,14 +76,14 @@ public class Plan {
 
   private List<DepLink> links(UUID taskId, boolean blockers, UUID me) {
     String sql = """
-        select o.id, o.project_id, p.key || '-' || o.number, o.title, o.status, p.name
+        select o.id, o.project_id, p.key || '-' || o.number, o.title, o.status, p.name, o.status_kind in ('completed', 'canceled')
         from task_dependencies d join tasks o on o.id = d.%s join projects p on p.id = o.project_id
         where d.%s = ? order by d.created_at""".formatted(blockers ? "blocker_id" : "blocked_id", blockers ? "blocked_id" : "blocker_id");
     return jdbc.sql(sql).param(taskId).query((rs, n) -> {
       UUID other = rs.getObject(1, UUID.class);
       UUID project = rs.getObject(2, UUID.class);
-      if (access.of(project, me).isEmpty()) return new DepLink(other, false, null, null, null, null, null);
-      return new DepLink(other, true, rs.getString(3), rs.getString(4), rs.getString(5), project, rs.getString(6));
+      if (access.of(project, me).isEmpty()) return new DepLink(other, false, null, null, null, false, null, null);
+      return new DepLink(other, true, rs.getString(3), rs.getString(4), rs.getString(5), rs.getBoolean(7), project, rs.getString(6));
     }).list();
   }
 
@@ -138,7 +139,7 @@ public class Plan {
   private static final String MILESTONE = """
       select m.id, m.project_id, m.name, m.description, m.due_date, m.status, m.reached_at,
              (select count(*) from tasks t where t.milestone_id = m.id),
-             (select count(*) from tasks t where t.milestone_id = m.id and t.status = 'done'),
+             (select count(*) from tasks t where t.milestone_id = m.id and t.status_kind = 'completed'),
              m.status = 'open' and m.due_date is not null and m.due_date < current_date
       from milestones m""";
 

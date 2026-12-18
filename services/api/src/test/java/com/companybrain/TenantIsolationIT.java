@@ -25,7 +25,7 @@ class TenantIsolationIT extends IntegrationTest {
       "wiki_pages", "wiki_page_updates", "wiki_page_versions", "wiki_comments", "wiki_favourites",
       "wiki_subscriptions", "wiki_page_views", "ai_policy", "ai_usage", "ai_conversations", "ai_messages",
       "wiki_reactions", "wiki_suggestions", "projects", "tasks", "task_comments", "task_events", "idempotency_keys",
-      "milestones", "task_dependencies");
+      "milestones", "task_dependencies", "workflows", "workflow_statuses");
 
   private Workspace a;
   private Workspace b;

@@ -28,8 +28,10 @@ class WorkController {
   private final Projects projects;
   private final Tasks tasks;
   private final Plan plan;
+  private final Workflows workflows;
 
-  WorkController(Projects projects, Tasks tasks, Plan plan) {
+  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows) {
+    this.workflows = workflows;
     this.projects = projects;
     this.tasks = tasks;
     this.plan = plan;
@@ -64,7 +66,7 @@ class WorkController {
       @NotBlank @Size(max = 300) String title,
       @Nullable UUID parentId,
       @Nullable @Size(max = 20000) String description,
-      @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @Nullable String status,
       @Nullable Integer priority,
       @Nullable UUID assigneeId,
       @Nullable LocalDate dueDate,
@@ -73,7 +75,7 @@ class WorkController {
   record UpdateTask(
       @Nullable @Size(max = 300) String title,
       @Nullable @Size(max = 20000) String description,
-      @Nullable @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @Nullable String status,
       @Nullable Integer priority,
       @Nullable UUID assigneeId,
       @Nullable Boolean clearAssignee,
@@ -84,7 +86,7 @@ class WorkController {
       @Nullable Boolean clearMilestone) {}
 
   record MoveTask(
-      @NotBlank @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      @NotBlank String status,
       double position) {}
 
   record AddDependency(@jakarta.validation.constraints.NotNull UUID blockedByTaskId) {}
@@ -97,6 +99,10 @@ class WorkController {
       @Nullable LocalDate dueDate,
       @Nullable Boolean clearDueDate,
       @Nullable @Schema(allowableValues = {"open", "reached"}) String status) {}
+
+  record CreateWorkflow(@jakarta.validation.constraints.NotNull UUID departmentId) {}
+
+  record SaveWorkflow(@Nullable @Size(max = 80) String name, @Valid List<Workflows.StatusInput> statuses, @Valid @Nullable List<Workflows.StatusMove> moves) {}
 
   record AddComment(@NotBlank @Size(max = 4000) String body) {}
 
@@ -248,5 +254,34 @@ class WorkController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteMilestone(@PathVariable UUID id) {
     plan.deleteMilestone(id);
+  }
+
+  // ---- Workflows ----
+
+  @GetMapping("/workflows")
+  List<Workflows.Workflow> workflows() {
+    return workflows.list();
+  }
+
+  @PostMapping("/workflows")
+  @ResponseStatus(HttpStatus.CREATED)
+  Workflows.Workflow createWorkflow(@Valid @RequestBody CreateWorkflow req) {
+    return workflows.createForDepartment(req.departmentId());
+  }
+
+  @PutMapping("/workflows/{id}")
+  Workflows.Workflow saveWorkflow(@PathVariable UUID id, @Valid @RequestBody SaveWorkflow req) {
+    return workflows.save(id, req.name(), req.statuses(), req.moves());
+  }
+
+  @DeleteMapping("/workflows/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteWorkflow(@PathVariable UUID id) {
+    workflows.deleteForDepartment(id);
+  }
+
+  @GetMapping("/projects/{id}/statuses")
+  List<Workflows.WorkflowStatus> statuses(@PathVariable UUID id) {
+    return workflows.statusesOfProject(id);
   }
 }

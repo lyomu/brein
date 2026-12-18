@@ -31,9 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class Tasks {
-  static final Set<String> STATUSES = Set.of("backlog", "todo", "in_progress", "in_review", "done", "cancelled");
   static final int MAX_DEPTH = 3;
-  static final String STATUS_LIST = "backlog, todo, in progress, in review, done or cancelled";
 
   private final JdbcClient jdbc;
   private final ProjectAccess access;
@@ -41,8 +39,11 @@ public class Tasks {
   private final SearchIndex search;
   private final Notifications notifications;
   private final Idempotency idempotency;
+  private final Workflows workflows;
 
-  Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency) {
+  Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
+      Workflows workflows) {
+    this.workflows = workflows;
     this.jdbc = jdbc;
     this.access = access;
     this.outbox = outbox;
@@ -61,7 +62,7 @@ public class Tasks {
       @Nullable UUID parentId,
       String title,
       String description,
-      @Schema(allowableValues = {"backlog", "todo", "in_progress", "in_review", "done", "cancelled"}) String status,
+      String status,
       int priority,
       @Schema(allowableValues = {"membership", "agent"}) @Nullable String assigneeType,
       @Nullable UUID assigneeId,
@@ -79,7 +80,9 @@ public class Tasks {
       @Nullable Instant completedAt,
       @Nullable UUID milestoneId,
       @Nullable String milestoneName,
-      int blockedByCount) {}
+      int blockedByCount,
+      String statusName,
+      @Schema(allowableValues = {"backlog", "unstarted", "started", "completed", "canceled"}) String statusKind) {}
 
   public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
@@ -95,12 +98,14 @@ public class Tasks {
              t.assignee_type, t.assignee_id, coalesce(au.name, ag.name), t.due_date, t.position, t.labels,
              t.created_by, cu.name, t.created_at, t.updated_at, t.completed_at,
              (select count(*) from tasks s where s.parent_id = t.id),
-             (select count(*) from tasks s where s.parent_id = t.id and s.status = 'done'),
+             (select count(*) from tasks s where s.parent_id = t.id and s.status_kind = 'completed'),
              t.milestone_id, ml.name,
              (select count(*) from task_dependencies d join tasks b on b.id = d.blocker_id
-               where d.blocked_id = t.id and b.status not in ('done', 'cancelled'))
+               where d.blocked_id = t.id and b.status_kind not in ('completed', 'canceled')),
+             coalesce(ws.name, t.status), t.status_kind
       from tasks t
       left join milestones ml on ml.id = t.milestone_id
+      left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
       join projects p on p.id = t.project_id
       join memberships cm on cm.id = t.created_by join users cu on cu.id = cm.user_id
       left join memberships am on t.assignee_type = 'membership' and am.id = t.assignee_id left join users au on au.id = am.user_id
@@ -117,7 +122,7 @@ public class Tasks {
         rs.getObject(17, UUID.class), rs.getString(18), rs.getInt(22), rs.getInt(23), level,
         rs.getObject(19, OffsetDateTime.class).toInstant(), rs.getObject(20, OffsetDateTime.class).toInstant(),
         rs.getObject(21, OffsetDateTime.class) == null ? null : rs.getObject(21, OffsetDateTime.class).toInstant(),
-        rs.getObject(24, UUID.class), rs.getString(25), rs.getInt(26));
+        rs.getObject(24, UUID.class), rs.getString(25), rs.getInt(26), rs.getString(27), rs.getString(28));
   }
 
   private UUID projectOf(UUID taskId) {
@@ -136,7 +141,6 @@ public class Tasks {
     var params = new java.util.HashMap<String, Object>();
     params.put("project", projectId);
     if (status != null) {
-      if (!STATUSES.contains(status)) throw ApiException.badRequest("bad_status", "Status is " + STATUS_LIST + ".");
       sql.append(" and t.status = :status");
       params.put("status", status);
     }
@@ -168,7 +172,7 @@ public class Tasks {
   public List<WorkTask> mine(boolean includeDone) {
     var me = CurrentUser.require();
     return jdbc.sql(SELECT + " where t.assignee_type = 'membership' and t.assignee_id = :me and p.archived_at is null and "
-            + ProjectAccess.visibleTo() + (includeDone ? "" : " and t.status not in ('done', 'cancelled')")
+            + ProjectAccess.visibleTo() + (includeDone ? "" : " and t.status_kind not in ('completed', 'canceled')")
             + " order by (t.due_date is null), t.due_date, t.priority desc, t.number")
         .params(Map.of("me", me.membershipId(), "member", access.isMember(me.membershipId())))
         .query((rs, n) -> row(rs, me.membershipId())).list();
@@ -195,8 +199,8 @@ public class Tasks {
     access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
     String name = title == null ? "" : title.strip();
     if (name.isEmpty() || name.length() > 300) throw ApiException.badRequest("bad_title", "Give the task a title under 300 characters.");
-    String state = status == null ? "todo" : status;
-    if (!STATUSES.contains(state)) throw ApiException.badRequest("bad_status", "Status is " + STATUS_LIST + ".");
+    String state = status == null ? workflows.initialKey(projectId) : status;
+    var resolved = workflows.resolve(projectId, state).orElseThrow(() -> ApiException.badRequest("bad_status", "This project has no status \"" + status + "\"."));
     int prio = priority == null ? 0 : priority;
     if (prio < 0 || prio > 4) throw ApiException.badRequest("bad_priority", "Priority is 0 (none) to 4 (urgent).");
     if (description != null && description.length() > 20_000) throw ApiException.badRequest("bad_description", "Keep the description under 20,000 characters.");
@@ -218,11 +222,11 @@ public class Tasks {
     UUID id = UUID.randomUUID();
     jdbc.sql("""
             insert into tasks (id, tenant_id, project_id, parent_id, number, title, description, status, priority,
-                               assignee_type, assignee_id, due_date, position, labels, created_by, completed_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                               assignee_type, assignee_id, due_date, position, labels, created_by, completed_at, status_kind)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), projectId, parentId, number, name, description == null ? "" : description.strip(), state, prio,
             assigneeId == null ? null : "membership", assigneeId, dueDate, position, cleanLabels(labels).toArray(new String[0]),
-            me.membershipId(), "done".equals(state) ? OffsetDateTime.now() : null).update();
+            me.membershipId(), "completed".equals(resolved.kind()) ? OffsetDateTime.now() : null, resolved.kind()).update();
     idempotency.remember(idempotencyKey, hash, id);
     event(id, "created", null, name);
     if (assigneeId != null) notifyAssigned(id, assigneeId);
@@ -352,13 +356,14 @@ public class Tasks {
   // ---- Helpers ----------------------------------------------------------------------------
 
   private void setStatus(UUID taskId, String from, String to) {
-    if (!STATUSES.contains(to)) throw ApiException.badRequest("bad_status", "Status is " + STATUS_LIST + ".");
+    var target = workflows.resolve(projectOf(taskId), to).orElseThrow(() -> ApiException.badRequest("bad_status", "This project has no status \"" + to + "\"."));
     if (to.equals(from)) return;
-    jdbc.sql("update tasks set status = ?, completed_at = ? where id = ?")
-        .params(to, "done".equals(to) ? OffsetDateTime.now() : null, taskId).update();
+    String fromKind = jdbc.sql("select status_kind from tasks where id = ?").param(taskId).query(String.class).single();
+    jdbc.sql("update tasks set status = ?, status_kind = ?, completed_at = case when ? = 'completed' then coalesce(completed_at, now()) end where id = ?")
+        .params(to, target.kind(), target.kind(), taskId).update();
     event(taskId, "status", from, to);
-    boolean wasOpen = !"done".equals(from) && !"cancelled".equals(from);
-    if (wasOpen && ("done".equals(to) || "cancelled".equals(to))) notifyUnblocked(taskId);
+    boolean wasOpen = !"completed".equals(fromKind) && !"canceled".equals(fromKind);
+    if (wasOpen && ("completed".equals(target.kind()) || "canceled".equals(target.kind()))) notifyUnblocked(taskId);
   }
 
   /** Tells the assignee of each task whose last open blocker has just finished. */
@@ -368,7 +373,7 @@ public class Tasks {
             select t.id, t.assignee_id, t.project_id from task_dependencies d join tasks t on t.id = d.blocked_id
             where d.blocker_id = ? and t.assignee_type = 'membership' and not exists (
               select 1 from task_dependencies d2 join tasks b on b.id = d2.blocker_id
-              where d2.blocked_id = t.id and b.status not in ('done', 'cancelled'))""")
+              where d2.blocked_id = t.id and b.status_kind not in ('completed', 'canceled'))""")
         .param(blockerId).query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class)}).list();
     if (freed.isEmpty()) return;
     String blockerKey = load(blockerId, me.membershipId()).key();
