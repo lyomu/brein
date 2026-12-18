@@ -27,6 +27,8 @@ public class Browser {
     }
   }
 
+  private String[] extraHeader;
+
   Browser(int port, String host) {
     this.port = port;
     this.host = host;
@@ -46,6 +48,12 @@ public class Browser {
   }
 
   public Response post(String path, Object body) {
+    return send("POST", path, body);
+  }
+
+  /** A POST that also sends one extra header, such as Idempotency-Key. */
+  public Response postWithHeader(String path, Object body, String header, String value) {
+    this.extraHeader = new String[] {header, value};
     return send("POST", path, body);
   }
 
@@ -93,6 +101,10 @@ public class Browser {
         builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
       }
       if (cookies.containsKey("XSRF-TOKEN")) builder.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
+      if (extraHeader != null) {
+        builder.header(extraHeader[0], extraHeader[1]);
+        extraHeader = null;
+      }
       if (body != null) {
         builder.header("Content-Type", "application/json");
         builder.method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
