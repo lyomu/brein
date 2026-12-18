@@ -13,9 +13,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,11 +42,13 @@ class AssistantController {
   static final int MAX_TURN_CHARS = 4_000;
 
   private final Assistant assistant;
+  private final Conversations conversations;
   private final AiGateway gateway;
   private final JsonMapper json;
 
-  AssistantController(Assistant assistant, AiGateway gateway, JsonMapper json) {
+  AssistantController(Assistant assistant, Conversations conversations, AiGateway gateway, JsonMapper json) {
     this.assistant = assistant;
+    this.conversations = conversations;
     this.gateway = gateway;
     this.json = json;
   }
@@ -49,8 +56,11 @@ class AssistantController {
   /** @param role who wrote the turn */
   public record AskTurn(@Schema(allowableValues = {"user", "assistant"}) String role, String text) {}
 
-  /** @param history earlier turns of this conversation, oldest first, so a follow-up makes sense */
-  public record AskRequest(String question, @Nullable List<AskTurn> history) {}
+  /**
+   * @param history earlier turns of this conversation, oldest first, so a follow-up makes sense
+   * @param conversationId a saved conversation of the asker's to add this exchange to; absent starts a new one
+   */
+  public record AskRequest(String question, @Nullable List<AskTurn> history, @Nullable UUID conversationId) {}
 
   @PostMapping("/ask")
   void ask(@RequestBody AskRequest body, HttpServletResponse response) throws IOException {
@@ -69,6 +79,7 @@ class AssistantController {
 
     // Find what this person may read first, before the response starts, so a failure here is an
     // ordinary error. Only then does anything reach a model.
+    if (body.conversationId() != null) conversations.requireOwned(me.membershipId(), body.conversationId());
     var prepared = assistant.prepare(Principal.membership(me.membershipId()), question, history);
     var caller = AiGateway.Caller.current();
 
@@ -81,13 +92,49 @@ class AssistantController {
     out.send("sources", Map.of("sources", prepared.sources()));
     try {
       var answer = assistant.answer(caller, prepared, text -> out.send("delta", Map.of("text", text)));
-      out.send("done", Map.of("text", answer.text(), "cited", answer.cited(), "grounded", !answer.cited().isEmpty()));
+      boolean grounded = !answer.cited().isEmpty();
+      var done = new java.util.LinkedHashMap<String, Object>();
+      done.put("text", answer.text());
+      done.put("cited", answer.cited());
+      done.put("grounded", grounded);
+      done.put("conversationId", save(me.membershipId(), body.conversationId(), question, answer, prepared, grounded));
+      out.send("done", done);
     } catch (ApiException e) {
       out.send("error", Map.of("code", e.code(), "message", e.getMessage()));
     } catch (RuntimeException e) {
       log.error("Company AI failed: {}", e.toString());
       out.send("error", Map.of("code", "ai_failed", "message", "Company AI could not answer this. Try again."));
     }
+  }
+
+  /** Keeps the exchange in the person's history. A failure to save never costs them the answer. */
+  @Nullable
+  private UUID save(UUID membershipId, @Nullable UUID conversationId, String question, Assistant.Answer answer,
+      Assistant.Prepared prepared, boolean grounded) {
+    try {
+      var cited = prepared.sources().stream().filter(s -> answer.cited().contains(s.number())).toList();
+      return conversations.saveExchange(membershipId, conversationId, question, answer.text(), cited, grounded);
+    } catch (RuntimeException e) {
+      log.error("Could not save a Company AI exchange: {}", e.toString());
+      return conversationId;
+    }
+  }
+
+  @GetMapping("/conversations")
+  List<Conversations.AssistantConversationSummary> conversations() {
+    return conversations.list(CurrentUser.require().membershipId());
+  }
+
+  @GetMapping("/conversations/{id}")
+  Conversations.AssistantConversation conversation(@PathVariable UUID id) {
+    return conversations.get(CurrentUser.require().membershipId(), id)
+        .orElseThrow(() -> ApiException.notFound("That conversation doesn't exist."));
+  }
+
+  @DeleteMapping("/conversations/{id}")
+  ResponseEntity<Void> deleteConversation(@PathVariable UUID id) {
+    if (!conversations.delete(CurrentUser.require().membershipId(), id)) throw ApiException.notFound("That conversation doesn't exist.");
+    return ResponseEntity.noContent().build();
   }
 
   private static List<Assistant.Turn> turns(@Nullable List<AskTurn> history) {

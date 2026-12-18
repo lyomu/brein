@@ -32,6 +32,8 @@ public class Search {
   static final Set<String> TYPES =
       Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION, SearchIndex.PAGE);
   static final int MAX_LIMIT = 50;
+  /** Texts up to this long are returned whole as passages. */
+  static final int WHOLE_TEXT_CHARS = 6_000;
   /** Cosine distance beyond which a vector match is too weak to show (similarity under 0.3). */
   static final double MAX_DISTANCE = 0.7;
 
@@ -190,9 +192,11 @@ public class Search {
   private Map<UUID, String> excerpts(List<SearchResult> results, String tsquery, int words) {
     if (results.isEmpty()) return Map.of();
     String options = "MaxFragments=2, MaxWords=" + words + ", MinWords=" + Math.max(10, words / 3) + ", FragmentDelimiter=\" … \", StartSel=\"\", StopSel=\"\"";
-    return jdbc.sql("select source_id, ts_headline('simple', body, to_tsquery('simple', :q), :options) from search_documents "
+    // A short text is given whole; only a long one is cut down to the stretches that match.
+    return jdbc.sql("select source_id, case when length(body) <= :whole then body "
+            + "else ts_headline('simple', body, to_tsquery('simple', :q), :options) end from search_documents "
             + "where source_id in (:ids)")
-        .param("q", tsquery).param("options", options).param("ids", results.stream().map(SearchResult::id).toList())
+        .param("whole", WHOLE_TEXT_CHARS).param("q", tsquery).param("options", options).param("ids", results.stream().map(SearchResult::id).toList())
         .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2) == null ? "" : rs.getString(2).strip()))
         .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a));
   }

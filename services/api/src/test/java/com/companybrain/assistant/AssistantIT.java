@@ -274,4 +274,95 @@ class AssistantIT extends IntegrationTest {
     assertThat(last(events, "error").data().path("code").asString()).isEqualTo("ai_failed");
     assertThat(events.stream().map(Event::name)).doesNotContain("done");
   }
+
+  // --- History ---
+
+  @Test
+  void keepsAPersonsChatsAndLetsThemReopenAndDeleteThem() {
+    var ws = signUp("hist-keep");
+    page(ws.owner(), "Leave policy", "Every employee gets 25 days of annual leave. Up to five days carry over.");
+    model.reply = request -> "You get 25 days of annual leave [1].";
+
+    var first = last(ask(ws.owner(), "How many days of annual leave do we get?"), "done").data();
+    String id = first.path("conversationId").asString();
+    assertThat(id).isNotEmpty();
+
+    // A follow-up joins the same conversation, and the list shows one chat named after the first question.
+    var followUp = ws.owner().postForText("/api/v1/assistant/ask", Map.of("question", "How many days carry over?", "conversationId", id));
+    assertThat(last(events(followUp.text()), "done").data().path("conversationId").asString()).isEqualTo(id);
+    var list = ws.owner().get("/api/v1/assistant/conversations").body();
+    assertThat(list.size()).isEqualTo(1);
+    assertThat(list.get(0).path("title").asString()).isEqualTo("How many days of annual leave do we get?");
+
+    // Reopened, it has both exchanges in order, with the cited sources so the links still work.
+    var chat = ws.owner().get("/api/v1/assistant/conversations/" + id).body();
+    var messages = chat.path("messages");
+    assertThat(messages.size()).isEqualTo(4);
+    assertThat(messages.get(0).path("role").asString()).isEqualTo("user");
+    assertThat(messages.get(0).path("text").asString()).isEqualTo("How many days of annual leave do we get?");
+    assertThat(messages.get(1).path("role").asString()).isEqualTo("assistant");
+    assertThat(messages.get(1).path("text").asString()).isEqualTo("You get 25 days of annual leave [1].");
+    assertThat(messages.get(1).path("grounded").asBoolean()).isTrue();
+    assertThat(messages.get(1).path("sources").get(0).path("title").asString()).isEqualTo("Leave policy");
+    assertThat(messages.get(1).path("sources").get(0).path("number").asInt()).isEqualTo(1);
+    assertThat(messages.get(2).path("text").asString()).isEqualTo("How many days carry over?");
+
+    assertThat(ws.owner().delete("/api/v1/assistant/conversations/" + id).status()).isEqualTo(204);
+    assertThat(ws.owner().get("/api/v1/assistant/conversations").body().size()).isZero();
+    assertThat(ws.owner().get("/api/v1/assistant/conversations/" + id).status()).isEqualTo(404);
+    assertThat(ws.owner().delete("/api/v1/assistant/conversations/" + id).status()).isEqualTo(404);
+  }
+
+  @Test
+  void aChatIsReadableOnlyByThePersonWhoHadIt() {
+    var ws = signUp("hist-private");
+    page(ws.owner(), "Leave policy", "Every employee gets 25 days of annual leave.");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String ownersChat = last(ask(ws.owner(), "How many days of annual leave?"), "done").data().path("conversationId").asString();
+    last(ask(kofi, "How many days of annual leave?"), "done");
+
+    // Kofi sees only his own chat, not the owner's, and can't open, add to or delete it.
+    assertThat(kofi.get("/api/v1/assistant/conversations").body().size()).isEqualTo(1);
+    assertThat(kofi.get("/api/v1/assistant/conversations/" + ownersChat).status()).isEqualTo(404);
+    assertThat(kofi.delete("/api/v1/assistant/conversations/" + ownersChat).status()).isEqualTo(404);
+    model.seen.clear();
+    assertThat(kofi.post("/api/v1/assistant/ask", Map.of("question", "More?", "conversationId", ownersChat)).status()).isEqualTo(404);
+    assertThat(model.seen).as("nothing was sent to the model for someone else's chat").isEmpty();
+
+    // The owner's chat is untouched, and the owner of the workspace can't read Kofi's either.
+    assertThat(ws.owner().get("/api/v1/assistant/conversations").body().size()).isEqualTo(1);
+    assertThat(ws.owner().get("/api/v1/assistant/conversations/" + ownersChat).body().path("messages").size()).isEqualTo(2);
+    assertThat(browser(ws.host()).get("/api/v1/assistant/conversations").status()).isIn(401, 403);
+  }
+
+  @Test
+  void aChatBelongsToItsWorkspaceOnly() {
+    var a = signUp("hist-a");
+    var b = signUp("hist-b");
+    page(a.owner(), "Leave policy", "Every employee gets 25 days of annual leave.");
+    String chat = last(ask(a.owner(), "How many days of annual leave?"), "done").data().path("conversationId").asString();
+
+    assertThat(b.owner().get("/api/v1/assistant/conversations").body().size()).isZero();
+    assertThat(b.owner().get("/api/v1/assistant/conversations/" + chat).status()).isEqualTo(404);
+  }
+
+  @Test
+  void anAnswerThatFailsIsNotKept() {
+    var ws = signUp("hist-fail");
+    page(ws.owner(), "Leave policy", "Every employee gets 25 days of annual leave.");
+    model.reply = request -> {
+      throw new AiProviderException(400, "Anthropic answered 400: nope", false);
+    };
+
+    ask(ws.owner(), "How many days of annual leave?");
+
+    assertThat(ws.owner().get("/api/v1/assistant/conversations").body().size()).isZero();
+  }
+
+  @Test
+  void aLongQuestionBecomesAShortTitle() {
+    assertThat(Conversations.title("  How   many\ndays of leave?  ")).isEqualTo("How many days of leave?");
+    String title = Conversations.title("word ".repeat(40));
+    assertThat(title).hasSizeLessThanOrEqualTo(Conversations.TITLE_CHARS).endsWith("…");
+  }
 }
