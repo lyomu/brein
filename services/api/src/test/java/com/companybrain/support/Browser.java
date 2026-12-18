@@ -61,7 +61,25 @@ public class Browser {
     return send("DELETE", path, null);
   }
 
+  /** A POST whose answer is not JSON (a server-sent event stream): the status and the raw text. */
+  public record RawResponse(int status, String text) {}
+
+  public RawResponse postForText(String path, Object body) {
+    var res = exchange("POST", path, body);
+    return new RawResponse(res.statusCode(), res.body());
+  }
+
   private Response send(String method, String path, Object body) {
+    var res = exchange(method, path, body);
+    try {
+      JsonNode json = res.body() == null || res.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(res.body());
+      return new Response(res.statusCode(), json);
+    } catch (RuntimeException e) {
+      throw new IllegalStateException("Not JSON: " + res.body(), e);
+    }
+  }
+
+  private HttpResponse<String> exchange(String method, String path, Object body) {
     try {
       if (!method.equals("GET") && !cookies.containsKey("XSRF-TOKEN")) send("GET", "/api/v1/auth/csrf", null);
       var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
@@ -86,8 +104,7 @@ public class Browser {
         boolean expired = setCookie.toLowerCase().contains("max-age=0") || value.isEmpty();
         if (expired) cookies.remove(name); else cookies.put(name, value);
       }
-      JsonNode json = res.body() == null || res.body().isBlank() ? JSON.createObjectNode() : JSON.readTree(res.body());
-      return new Response(res.statusCode(), json);
+      return res;
     } catch (java.io.IOException | InterruptedException e) {
       throw new IllegalStateException(e);
     }
