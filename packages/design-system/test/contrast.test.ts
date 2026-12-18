@@ -32,6 +32,8 @@ function ratio(a: string, b: string) {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
+const WIKI = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
+
 /** [text, background] pairs used for body-size text. */
 const textPairs: [string, string][] = [
   ['foreground', 'background'],
@@ -52,6 +54,12 @@ const textPairs: [string, string][] = [
   ['sidebar-muted', 'sidebar'], // group headings, rail labels
   ['sidebar-foreground-active', 'sidebar-accent'], // selected nav item
   ['sidebar-foreground', 'sidebar-hover'],
+  // wiki text colours on the page and on their own highlight, and body text on every highlight
+  ...WIKI.flatMap((c): [string, string][] => [
+    [`wiki-${c}`, 'background'],
+    [`wiki-${c}`, 'card'],
+    ['foreground', `wiki-${c}-bg`],
+  ]),
   // avatar initials on every person colour
   ...Array.from({ length: 15 }, (_, i): [string, string] => ['avatar-foreground', `avatar-${i + 1}`]),
 ];

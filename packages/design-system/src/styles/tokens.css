@@ -98,6 +98,25 @@
   --elevation-card: 0 1px 3px rgb(0 0 0 / 0.06);
   --elevation-card-hover: 0 4px 12px rgb(0 0 0 / 0.08);
   --elevation-overlay: 0 10px 30px rgb(0 0 0 / 0.12);
+
+  /* Wiki text colours and highlights (page content only). Each text colour meets AA on the page
+     and card; each highlight keeps the normal foreground readable (tested). */
+  --wiki-grey: #525252;
+  --wiki-red: #b91c1c;
+  --wiki-orange: #b45309;
+  --wiki-yellow: #854d0e;
+  --wiki-green: #15803d;
+  --wiki-blue: #1d4ed8;
+  --wiki-purple: #7e22ce;
+  --wiki-pink: #be185d;
+  --wiki-grey-bg: #ececec;
+  --wiki-red-bg: #fee2e2;
+  --wiki-orange-bg: #ffedd5;
+  --wiki-yellow-bg: #fef9c3;
+  --wiki-green-bg: #dcfce7;
+  --wiki-blue-bg: #dbeafe;
+  --wiki-purple-bg: #f3e8ff;
+  --wiki-pink-bg: #fce7f3;
 }
 
 .dark {
@@ -156,6 +175,23 @@
   --elevation-card: 0 1px 3px rgb(0 0 0 / 0.3);
   --elevation-card-hover: 0 4px 12px rgb(0 0 0 / 0.4);
   --elevation-overlay: 0 10px 30px rgb(0 0 0 / 0.5);
+
+  --wiki-grey: #a3a3a3;
+  --wiki-red: #f87171;
+  --wiki-orange: #fb923c;
+  --wiki-yellow: #facc15;
+  --wiki-green: #4ade80;
+  --wiki-blue: #60a5fa;
+  --wiki-purple: #c084fc;
+  --wiki-pink: #f472b6;
+  --wiki-grey-bg: #333333;
+  --wiki-red-bg: #4c1d1d;
+  --wiki-orange-bg: #4a2a12;
+  --wiki-yellow-bg: #44390f;
+  --wiki-green-bg: #173a24;
+  --wiki-blue-bg: #1b2f52;
+  --wiki-purple-bg: #38214f;
+  --wiki-pink-bg: #4a1d35;
 }
 
 @theme inline {
@@ -171,6 +207,18 @@
   --text-xs--line-height: 14px;
   --text-sm: 12px;
   --text-sm--line-height: 16px;
+  /* The one exception to the cap: wiki page titles and headings inside pages (ADR 0013). Used
+     only by the wiki; a test keeps these classes out of the rest of the app. */
+  --text-h4: 14px;
+  --text-h4--line-height: 20px;
+  --text-h3: 16px;
+  --text-h3--line-height: 24px;
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+  --text-h1: 24px;
+  --text-h1--line-height: 32px;
+  --text-page-title: 40px;
+  --text-page-title--line-height: 48px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
