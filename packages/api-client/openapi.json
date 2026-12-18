@@ -87,8 +87,34 @@
         "required" : [ "available" ],
         "type" : "object"
       },
+      "AnswerSource" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subtitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "link", "number", "title", "type" ],
+        "type" : "object"
+      },
       "AskRequest" : {
         "properties" : {
+          "conversationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "history" : {
             "items" : {
               "$ref" : "#/components/schemas/AskTurn"
@@ -113,6 +139,63 @@
           }
         },
         "required" : [ "role", "text" ],
+        "type" : "object"
+      },
+      "AssistantConversation" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AssistantMessage"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "messages", "title" ],
+        "type" : "object"
+      },
+      "AssistantConversationSummary" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "updatedAt" ],
+        "type" : "object"
+      },
+      "AssistantMessage" : {
+        "properties" : {
+          "grounded" : {
+            "type" : "boolean"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "sources" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AnswerSource"
+            },
+            "type" : "array"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "grounded", "role", "sources", "text" ],
         "type" : "object"
       },
       "Availability" : {
@@ -977,6 +1060,26 @@
         "required" : [ "body" ],
         "type" : "object"
       },
+      "WikiAiRequest" : {
+        "properties" : {
+          "instruction" : {
+            "type" : [ "string", "null" ]
+          },
+          "scope" : {
+            "enum" : [ "selection", "page" ],
+            "type" : "string"
+          },
+          "skill" : {
+            "enum" : [ "improve", "proofread", "reformat", "edit", "explain", "summarise", "actions", "ask" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "scope", "skill" ],
+        "type" : "object"
+      },
       "WikiAnalytics" : {
         "properties" : {
           "recentEditors" : {
@@ -1086,6 +1189,15 @@
           }
         },
         "required" : [ "id", "title" ],
+        "type" : "object"
+      },
+      "WikiDecide" : {
+        "properties" : {
+          "accept" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accept" ],
         "type" : "object"
       },
       "WikiGrant" : {
@@ -1315,6 +1427,40 @@
         "required" : [ "at", "name" ],
         "type" : "object"
       },
+      "WikiReact" : {
+        "properties" : {
+          "commentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "emoji" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "emoji" ],
+        "type" : "object"
+      },
+      "WikiReaction" : {
+        "properties" : {
+          "commentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "emoji" : {
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "count", "emoji", "mine" ],
+        "type" : "object"
+      },
       "WikiRenamePage" : {
         "properties" : {
           "title" : {
@@ -1365,6 +1511,63 @@
           }
         },
         "required" : [ "stateSeq" ],
+        "type" : "object"
+      },
+      "WikiSuggest" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "original" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "proposed" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "original", "proposed" ],
+        "type" : "object"
+      },
+      "WikiSuggestion" : {
+        "properties" : {
+          "authorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "original" : {
+            "type" : "string"
+          },
+          "proposed" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorId", "authorName", "createdAt", "id", "original", "proposed", "status" ],
         "type" : "object"
       },
       "WikiUpdate" : {
@@ -1549,6 +1752,72 @@
         },
         "responses" : {
           "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assistant-controller" ]
+      }
+    },
+    "/api/v1/assistant/conversations" : {
+      "get" : {
+        "operationId" : "conversations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssistantConversationSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assistant-controller" ]
+      }
+    },
+    "/api/v1/assistant/conversations/{id}" : {
+      "delete" : {
+        "operationId" : "deleteConversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assistant-controller" ]
+      },
+      "get" : {
+        "operationId" : "conversation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistantConversation"
+                }
+              }
+            },
             "description" : "OK"
           }
         },
@@ -2576,7 +2845,7 @@
     },
     "/api/v1/platform/tenants" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -2989,6 +3258,36 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/ai" : {
+      "post" : {
+        "operationId" : "run",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiAiRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-ai-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/analytics" : {
       "get" : {
         "operationId" : "analytics",
@@ -3276,6 +3575,92 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/reactions" : {
+      "delete" : {
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiReact"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-reactions-controller" ]
+      },
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WikiReaction"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-reactions-controller" ]
+      },
+      "put" : {
+        "operationId" : "add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiReact"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-reactions-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/realtime" : {
       "post" : {
         "operationId" : "realtime",
@@ -3420,6 +3805,71 @@
           }
         },
         "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/suggestions" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WikiSuggestion"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-suggestions-controller" ]
+      },
+      "post" : {
+        "operationId" : "add_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiSuggest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiSuggestion"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "wiki-suggestions-controller" ]
       }
     },
     "/api/v1/wiki/pages/{id}/title" : {
@@ -3633,6 +4083,56 @@
           }
         },
         "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/suggestions/{id}" : {
+      "delete" : {
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-suggestions-controller" ]
+      }
+    },
+    "/api/v1/wiki/suggestions/{id}/decide" : {
+      "post" : {
+        "operationId" : "decide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiDecide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-suggestions-controller" ]
       }
     },
     "/api/v1/wiki/trash" : {
