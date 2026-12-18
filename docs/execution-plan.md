@@ -94,7 +94,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-25 | Wiki page tree in the Knowledge side panel, like Notion: pages nest like folders, drag to reorder or drop one inside another, + to add a subpage | Done | §4.3 |
 | [x] | p1-26 | Meaning-based search: Voyage AI or any self-hosted OpenAI-style embeddings server, chosen by setting; optional bundled server (ADR 0014) | Done | §5.1, §19.1 |
 | [x] | p1-20 | AI gateway: Claude adapter first, pluggable adapters for any API model, usage metering (ADR 0010, 0015) | Done | §5.6, §13.1 |
-| [x] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations | Done | §5.1 |
+| [x] | p1-21 | Basic AI assistant: permission-aware retrieval with source citations. Chat history added afterwards (commits aefe50c, e9276c1) has NOT been checked yet: run its tests, regenerate the API client, rebuild and try it before relying on it | Done | §5.1 |
 | [ ] | p1-23 | Wiki AI skills on selected text (improve writing, proofread, explain, reformat, edit with AI) and "Use with AI" in the page menu; needs the AI gateway | Not started | §5.6 |
 | [ ] | p1-24 | Wiki: suggest edits (tracked changes), emoji reactions, and making pages available offline | Not started | §4.3 |
 
