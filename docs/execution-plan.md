@@ -132,7 +132,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
 | [ ] | p2-12 | Goals and OKRs aligned to projects and tasks | Not started | §4.2 |
-| [ ] | p2-13 | AI project manager: plans from briefs, summaries, standups, status drafts | Not started | §5.2 |
+| [ ] | p2-13 | AI project manager | In review: built and tested (ADR 0020). On a project page, "AI" writes a summary, a status update or a stand-up from the project's own tasks, and proposes tasks from a brief that you tick and create. It reads and drafts only. Scheduled digests and acting on tasks remain. Not tried against a real model by eye; use demo data until d-06 is settled. | §5.2 |
 | [ ] | p2-14 | Usability test of the two navigation designs with design partners; keep the winner, delete the other | Not started | §7.2 |
 
 ## Phase 3: Collaboration and operations

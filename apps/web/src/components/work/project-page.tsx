@@ -45,6 +45,7 @@ import {
   type WorkTask,
 } from '@/lib/work';
 import { ProjectDetails } from './project-details';
+import { ProjectAi } from './project-ai';
 import { ProjectDocuments } from './project-documents';
 import { ProjectMilestones } from './project-milestones';
 import { TaskTable } from './task-table';
@@ -259,6 +260,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               { value: 'table', label: 'Table' },
             ]}
           />
+          {p && !p.archived && <ProjectAi project={p} onCreated={refresh} />}
           {isOwner && (
             <>
               <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>

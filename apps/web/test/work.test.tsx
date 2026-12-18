@@ -37,6 +37,9 @@ vi.hoisted(() => {
     if (/\/work\/projects\/[^/]+\/tasks/.test(url) && method === 'GET') return json(state.tasks);
     if (/\/work\/projects\/[^/]+$/.test(url)) return json(state.project);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
+    if (url.endsWith('/ai/draft')) return json({ text: 'ENG-1 is overdue; the rest is on track.' });
+    if (url.endsWith('/ai/plan')) return json({ tasks: [{ title: 'Design the landing page', description: 'Wireframes first', priority: 3, subtasks: ['Wireframe', 'Review'] }, { title: 'Write copy', description: '', priority: 0, subtasks: [] }] });
+    if (/\/work\/projects\/[^/]+\/tasks$/.test(url) && method === 'POST') return json({ id: 't-made' }, 201);
     if (url.endsWith('/statuses')) return json(state.statuses);
     if (url.endsWith('/documents') && method === 'GET') return json(state.documents);
     if (url.includes('/work/projects?archived')) return json([]);
@@ -235,6 +238,43 @@ describe('work', () => {
     await screen.findByRole('link', { name: 'Launch brief' });
     expect(screen.queryByRole('button', { name: /Attach a page/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Detach Launch brief' })).toBeNull();
+  });
+
+  it('drafts a status update with the AI project manager', async () => {
+    mount(<ProjectPage projectId="p-1" />);
+    await screen.findByText('Task 1');
+    await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Status update' }));
+    expect(await within(dialog).findByLabelText('Status update')).toHaveTextContent('ENG-1 is overdue');
+    expect(state.calls.find((c) => c.url.endsWith('/ai/draft'))!.body).toEqual({ kind: 'status' });
+  });
+
+  it('proposes a plan from a brief and creates only the tasks that stay ticked', async () => {
+    mount(<ProjectPage projectId="p-1" />);
+    await screen.findByText('Task 1');
+    await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Plan from a brief' }));
+    await userEvent.type(within(dialog).getByLabelText('What should the project deliver?'), 'Launch the site');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Suggest tasks' }));
+    expect(await within(dialog).findByText('Design the landing page')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText('Write copy')); // untick it
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create 1 task' }));
+    await waitFor(() => expect(state.calls.filter((c) => c.method === 'POST' && /\/projects\/p-1\/tasks$/.test(c.url))).toHaveLength(3));
+    const made = state.calls.filter((c) => c.method === 'POST' && /\/projects\/p-1\/tasks$/.test(c.url));
+    expect(made[0]!.body).toMatchObject({ title: 'Design the landing page', priority: 3 });
+    expect(made[1]!.body).toMatchObject({ title: 'Wireframe', parentId: 't-made' });
+  });
+
+  it('keeps the plan tab from someone who can only view', async () => {
+    state.project = project('viewer');
+    mount(<ProjectPage projectId="p-1" />);
+    await screen.findByText('Task 1');
+    await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('tab', { name: 'Plan from a brief' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Summary' })).toBeInTheDocument();
   });
 
   it('lists what is assigned to me', async () => {

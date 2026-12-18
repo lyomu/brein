@@ -164,7 +164,7 @@ export const putSharing = (id: string, workspaceAccess: Project['workspaceAccess
 export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
 export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
 export const getTask = (id: string) => call<WorkTask>('GET', `/tasks/${id}`);
-export const createTask = (projectId: string, t: { title: string; status?: StatusKey; parentId?: string; assigneeId?: string }) =>
+export const createTask = (projectId: string, t: { title: string; description?: string; priority?: number; status?: StatusKey; parentId?: string; assigneeId?: string }) =>
   call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
 export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
 export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });
@@ -262,3 +262,14 @@ export const listDocuments = (projectId: string) => preview<ProjectDocument[]>([
 export const attachDocument = (projectId: string, pageId: string) => call<ProjectDocument>('POST', `/projects/${projectId}/documents`, { pageId });
 export const detachDocument = (projectId: string, pageId: string) => call<void>('DELETE', `/projects/${projectId}/documents/${pageId}`);
 export const projectsOfPage = (pageId: string) => preview<LinkedProject[]>([], () => call('GET', `/pages/${pageId}/projects`));
+
+/** The AI project manager: drafts and a proposed plan. Nothing is written until the person creates tasks. */
+export interface ProposedTask {
+  title: string;
+  description: string;
+  priority: number;
+  subtasks: string[];
+}
+export type DraftKind = 'summary' | 'status' | 'standup';
+export const projectDraft = (projectId: string, kind: DraftKind) => call<{ text: string }>('POST', `/projects/${projectId}/ai/draft`, { kind });
+export const projectPlan = (projectId: string, brief: string) => call<{ tasks: ProposedTask[] }>('POST', `/projects/${projectId}/ai/plan`, { brief });
