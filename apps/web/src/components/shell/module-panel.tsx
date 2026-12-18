@@ -1,5 +1,6 @@
 'use client';
 
+import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -107,6 +108,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
             </ul>
           </div>
         ))}
+        {section?.id === 'knowledge' && <WikiSidebar />}
       </nav>
     </div>
   );
