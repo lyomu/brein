@@ -1,0 +1,291 @@
+package com.companybrain.work;
+
+import com.companybrain.access.PermissionService;
+import com.companybrain.access.Permissions;
+import com.companybrain.access.Principal;
+import com.companybrain.audit.AuditLog;
+import com.companybrain.shared.ApiException;
+import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.Nullable;
+import com.companybrain.shared.TenantContext;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Goals and key results (ADR 0021). Every member can read the goal tree. A key result's progress
+ * is worked out from the projects, tasks and milestones linked to it unless someone sets it by
+ * hand; a goal's is the average of its key results and its child goals, again unless overridden.
+ * Links to work the reader can't open show as "Private work" with no name.
+ */
+@Service
+@Transactional
+public class Goals {
+  private final JdbcClient jdbc;
+  private final PermissionService permissions;
+  private final ProjectAccess access;
+  private final AuditLog audit;
+
+  Goals(JdbcClient jdbc, PermissionService permissions, ProjectAccess access, AuditLog audit) {
+    this.jdbc = jdbc;
+    this.permissions = permissions;
+    this.access = access;
+    this.audit = audit;
+  }
+
+  public record GoalSummary(UUID id, @Nullable UUID parentId, @Schema(allowableValues = {"company", "department", "team"}) String level,
+      String title, UUID ownerId, String ownerName, @Nullable UUID departmentId, @Nullable UUID teamId, @Nullable LocalDate periodStart,
+      @Nullable LocalDate periodEnd, int progress, boolean overridden, boolean archived) {}
+
+  public record KeyLink(@Schema(allowableValues = {"project", "task", "milestone"}) String type, UUID id, boolean visible, @Nullable String label,
+      int progress) {}
+
+  public record KeyResult(UUID id, String title, int progress, boolean overridden, List<KeyLink> links) {}
+
+  public record GoalDetail(GoalSummary goal, String description, List<KeyResult> keyResults, boolean canEdit) {}
+
+  private record Row(UUID id, @Nullable UUID parent, String level, String title, String description, UUID owner, String ownerName,
+      @Nullable UUID dept, @Nullable UUID team, @Nullable LocalDate start, @Nullable LocalDate end, @Nullable Integer manual, boolean archived) {}
+
+  private static final String SELECT = """
+      select g.id, g.parent_id, g.level, g.title, g.description, g.owner_id, u.name, g.department_id, g.team_id,
+             g.period_start, g.period_end, g.manual_progress, g.archived_at is not null
+      from goals g join memberships m on m.id = g.owner_id join users u on u.id = m.user_id""";
+
+  private static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
+    return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
+        rs.getObject(6, UUID.class), rs.getString(7), rs.getObject(8, UUID.class), rs.getObject(9, UUID.class),
+        rs.getObject(10, LocalDate.class), rs.getObject(11, LocalDate.class), rs.getObject(12, Integer.class), rs.getBoolean(13));
+  }
+
+  private boolean manages(UUID me) {
+    return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE);
+  }
+
+  private void requireMember(UUID me) {
+    if (!access.isMember(me)) throw ApiException.forbidden("Goals are for members of the workspace.");
+  }
+
+  // ---- Reading -----------------------------------------------------------------------------
+
+  @Transactional(readOnly = true)
+  public List<GoalSummary> list(boolean includeArchived) {
+    var me = CurrentUser.require();
+    if (!access.isMember(me.membershipId())) return List.of();
+    var rows = jdbc.sql(SELECT + (includeArchived ? "" : " where g.archived_at is null") + " order by g.period_start nulls last, lower(g.title)")
+        .query((rs, n) -> row(rs)).list();
+    var byParent = new java.util.HashMap<UUID, List<Row>>();
+    for (var r : rows) if (r.parent() != null) byParent.computeIfAbsent(r.parent(), k -> new ArrayList<>()).add(r);
+    return rows.stream().map(r -> summary(r, byParent, new java.util.HashSet<>())).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public GoalDetail get(UUID id) {
+    var me = CurrentUser.require();
+    requireMember(me.membershipId());
+    var r = load(id);
+    var kids = jdbc.sql(SELECT + " where g.parent_id = ? and g.archived_at is null").param(id).query((rs, n) -> row(rs)).list();
+    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>()), r.description(), keyResults(id),
+        r.owner().equals(me.membershipId()) || manages(me.membershipId()));
+  }
+
+  private Row load(UUID id) {
+    return jdbc.sql(SELECT + " where g.id = ?").param(id).query((rs, n) -> row(rs)).optional()
+        .orElseThrow(() -> ApiException.notFound("That goal doesn't exist."));
+  }
+
+  private GoalSummary summary(Row r, Map<UUID, List<Row>> byParent, java.util.Set<UUID> seen) {
+    return new GoalSummary(r.id(), r.parent(), r.level(), r.title(), r.owner(), r.ownerName(), r.dept(), r.team(), r.start(), r.end(),
+        progress(r, byParent, seen), r.manual() != null, r.archived());
+  }
+
+  private int progress(Row r, Map<UUID, List<Row>> byParent, java.util.Set<UUID> seen) {
+    if (r.manual() != null) return r.manual();
+    if (!seen.add(r.id())) return 0;
+    var parts = new ArrayList<Integer>();
+    for (var k : keyResults(r.id())) parts.add(k.progress());
+    for (var c : byParent.getOrDefault(r.id(), List.of())) parts.add(progress(c, byParent, seen));
+    seen.remove(r.id());
+    return parts.isEmpty() ? 0 : (int) Math.round(parts.stream().mapToInt(Integer::intValue).average().orElse(0));
+  }
+
+  private List<KeyResult> keyResults(UUID goalId) {
+    var me = CurrentUser.require().membershipId();
+    record K(UUID id, String title, @Nullable Integer manual) {}
+    var ks = jdbc.sql("select id, title, manual_progress from key_results where goal_id = ? order by position, title").param(goalId)
+        .query((rs, n) -> new K(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class))).list();
+    var out = new ArrayList<KeyResult>();
+    for (var k : ks) {
+      var links = jdbc.sql("select link_type, link_id from key_result_links where key_result_id = ?").param(k.id())
+          .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list().stream().map(l -> link(l[0], UUID.fromString(l[1]), me)).toList();
+      int p = k.manual() != null ? k.manual()
+          : links.isEmpty() ? 0 : (int) Math.round(links.stream().mapToInt(KeyLink::progress).average().orElse(0));
+      out.add(new KeyResult(k.id(), k.title(), p, k.manual() != null, links));
+    }
+    return out;
+  }
+
+  /** Progress of one linked item (always counted) and its name (only when the reader can open it). */
+  private KeyLink link(String type, UUID id, UUID me) {
+    UUID project = switch (type) {
+      case "project" -> id;
+      case "task" -> jdbc.sql("select project_id from tasks where id = ?").param(id).query(UUID.class).optional().orElse(null);
+      default -> jdbc.sql("select project_id from milestones where id = ?").param(id).query(UUID.class).optional().orElse(null);
+    };
+    if (project == null) return new KeyLink(type, id, false, null, 0);
+    boolean visible = access.of(project, me).isPresent();
+    int progress;
+    String label;
+    switch (type) {
+      case "project" -> {
+        var c = jdbc.sql("select count(*) filter (where status_kind <> 'canceled'), count(*) filter (where status_kind = 'completed') from tasks where project_id = ? and parent_id is null")
+            .param(id).query((rs, n) -> new int[] {rs.getInt(1), rs.getInt(2)}).single();
+        progress = c[0] == 0 ? 0 : Math.round(100f * c[1] / c[0]);
+        label = jdbc.sql("select name from projects where id = ?").param(id).query(String.class).single();
+      }
+      case "task" -> {
+        var t = jdbc.sql("select p.key || '-' || t.number || ' ' || t.title, t.status_kind from tasks t join projects p on p.id = t.project_id where t.id = ?")
+            .param(id).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).single();
+        progress = "completed".equals(t[1]) ? 100 : 0;
+        label = t[0];
+      }
+      default -> {
+        var m = jdbc.sql("""
+                select m.name, m.status, (select count(*) from tasks t where t.milestone_id = m.id and t.status_kind <> 'canceled'),
+                       (select count(*) from tasks t where t.milestone_id = m.id and t.status_kind = 'completed')
+                from milestones m where m.id = ?""").param(id)
+            .query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getInt(3), rs.getInt(4)}).single();
+        int total = (Integer) m[2];
+        progress = "reached".equals(m[1]) ? 100 : total == 0 ? 0 : Math.round(100f * (Integer) m[3] / total);
+        label = (String) m[0];
+      }
+    }
+    return new KeyLink(type, id, visible, visible ? label : null, progress);
+  }
+
+  // ---- Changing ----------------------------------------------------------------------------
+
+  public GoalDetail create(String level, String title, @Nullable String description, @Nullable UUID parentId, @Nullable UUID departmentId,
+      @Nullable UUID teamId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd) {
+    var me = CurrentUser.require();
+    requireMember(me.membershipId());
+    if (!List.of("company", "department", "team").contains(level)) throw ApiException.badRequest("bad_level", "A goal is for the company, a department or a team.");
+    if ("company".equals(level) && !manages(me.membershipId())) throw ApiException.forbidden("Only people who manage the organisation can set company goals.");
+    if ("department".equals(level) && departmentId == null) throw ApiException.badRequest("no_department", "Choose the department.");
+    if ("team".equals(level) && teamId == null) throw ApiException.badRequest("no_team", "Choose the team.");
+    if (periodStart != null && periodEnd != null && periodEnd.isBefore(periodStart)) throw ApiException.badRequest("bad_period", "The end can't be before the start.");
+    if (parentId != null) load(parentId);
+    UUID id = UUID.randomUUID();
+    jdbc.sql("""
+            insert into goals (id, tenant_id, parent_id, level, department_id, team_id, owner_id, title, description, period_start, period_end)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, TenantContext.require(), parentId, level, "department".equals(level) ? departmentId : null, "team".equals(level) ? teamId : null,
+            me.membershipId(), clean(title, 200), description == null ? "" : description.strip(), periodStart, periodEnd).update();
+    audit.record("goal.created", "goal", id, Map.of("title", title));
+    return get(id);
+  }
+
+  public GoalDetail update(UUID id, @Nullable String title, @Nullable String description, @Nullable Integer manualProgress, boolean clearManual,
+      @Nullable Boolean archived, @Nullable UUID parentId, boolean clearParent) {
+    requireEditor(id);
+    if (title != null) jdbc.sql("update goals set title = ? where id = ?").params(clean(title, 200), id).update();
+    if (description != null) jdbc.sql("update goals set description = ? where id = ?").params(description.strip(), id).update();
+    if (clearManual) jdbc.sql("update goals set manual_progress = null where id = ?").param(id).update();
+    else if (manualProgress != null) jdbc.sql("update goals set manual_progress = ? where id = ?").params(percent(manualProgress), id).update();
+    if (archived != null) jdbc.sql("update goals set archived_at = " + (archived ? "now()" : "null") + " where id = ?").param(id).update();
+    if (clearParent) jdbc.sql("update goals set parent_id = null where id = ?").param(id).update();
+    else if (parentId != null) {
+      if (parentId.equals(id) || isUnder(parentId, id)) throw ApiException.badRequest("goal_loop", "A goal can't sit under itself.");
+      load(parentId);
+      jdbc.sql("update goals set parent_id = ? where id = ?").params(parentId, id).update();
+    }
+    return get(id);
+  }
+
+  private boolean isUnder(UUID candidate, UUID ancestor) {
+    UUID cursor = candidate;
+    for (int i = 0; i < 50 && cursor != null; i++) {
+      if (cursor.equals(ancestor)) return true;
+      cursor = jdbc.sql("select parent_id from goals where id = ?").param(cursor).query((rs, n) -> rs.getObject(1, UUID.class)).optional().orElse(null);
+    }
+    return false;
+  }
+
+  public void delete(UUID id) {
+    requireEditor(id);
+    jdbc.sql("delete from goals where id = ?").param(id).update();
+    audit.record("goal.deleted", "goal", id, Map.of());
+  }
+
+  public GoalDetail addKeyResult(UUID goalId, String title) {
+    requireEditor(goalId);
+    double pos = jdbc.sql("select coalesce(max(position), 0) + 1 from key_results where goal_id = ?").param(goalId).query(Double.class).single();
+    jdbc.sql("insert into key_results (id, tenant_id, goal_id, title, position) values (?, ?, ?, ?, ?)")
+        .params(UUID.randomUUID(), TenantContext.require(), goalId, clean(title, 200), pos).update();
+    return get(goalId);
+  }
+
+  public GoalDetail updateKeyResult(UUID keyResultId, @Nullable String title, @Nullable Integer manualProgress, boolean clearManual) {
+    UUID goal = goalOf(keyResultId);
+    requireEditor(goal);
+    if (title != null) jdbc.sql("update key_results set title = ? where id = ?").params(clean(title, 200), keyResultId).update();
+    if (clearManual) jdbc.sql("update key_results set manual_progress = null where id = ?").param(keyResultId).update();
+    else if (manualProgress != null) jdbc.sql("update key_results set manual_progress = ? where id = ?").params(percent(manualProgress), keyResultId).update();
+    return get(goal);
+  }
+
+  public GoalDetail deleteKeyResult(UUID keyResultId) {
+    UUID goal = goalOf(keyResultId);
+    requireEditor(goal);
+    jdbc.sql("delete from key_results where id = ?").param(keyResultId).update();
+    return get(goal);
+  }
+
+  /** Links a project, task or milestone the person can open. */
+  public GoalDetail link(UUID keyResultId, String type, UUID linkId) {
+    var me = CurrentUser.require();
+    UUID goal = goalOf(keyResultId);
+    requireEditor(goal);
+    var shown = link(type, linkId, me.membershipId());
+    if (!shown.visible()) throw ApiException.notFound("You can't link work you can't open.");
+    jdbc.sql("insert into key_result_links (tenant_id, key_result_id, link_type, link_id) values (?, ?, ?, ?) on conflict do nothing")
+        .params(TenantContext.require(), keyResultId, type, linkId).update();
+    return get(goal);
+  }
+
+  public GoalDetail unlink(UUID keyResultId, String type, UUID linkId) {
+    UUID goal = goalOf(keyResultId);
+    requireEditor(goal);
+    jdbc.sql("delete from key_result_links where key_result_id = ? and link_type = ? and link_id = ?").params(keyResultId, type, linkId).update();
+    return get(goal);
+  }
+
+  private UUID goalOf(UUID keyResultId) {
+    return jdbc.sql("select goal_id from key_results where id = ?").param(keyResultId).query(UUID.class).optional()
+        .orElseThrow(() -> ApiException.notFound("That key result doesn't exist."));
+  }
+
+  private void requireEditor(UUID goalId) {
+    var me = CurrentUser.require();
+    requireMember(me.membershipId());
+    var r = load(goalId);
+    if (!r.owner().equals(me.membershipId()) && !manages(me.membershipId())) throw ApiException.forbidden("Only the goal's owner can change it.");
+  }
+
+  private static int percent(int p) {
+    if (p < 0 || p > 100) throw ApiException.badRequest("bad_progress", "Progress is 0 to 100.");
+    return p;
+  }
+
+  private static String clean(@Nullable String s, int max) {
+    String t = s == null ? "" : s.strip();
+    if (t.isEmpty() || t.length() > max) throw ApiException.badRequest("bad_title", "Give it a title under " + max + " characters.");
+    return t;
+  }
+}

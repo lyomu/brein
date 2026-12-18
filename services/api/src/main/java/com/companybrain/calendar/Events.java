@@ -198,6 +198,15 @@ public class Events {
     return detail(r, me.membershipId());
   }
 
+  /** The event if it exists and the asker can see it; empty otherwise (never throws, safe to call inside another transaction). */
+  @Transactional(readOnly = true)
+  public java.util.Optional<EventDetail> find(UUID id) {
+    var me = CurrentUser.require();
+    var row = jdbc.sql(SELECT + " where e.id = ?").param(id).query((rs, n) -> row(rs)).optional();
+    if (row.isEmpty() || !seen(row.get(), me.membershipId())) return java.util.Optional.empty();
+    return java.util.Optional.of(detail(row.get(), me.membershipId()));
+  }
+
   private EventDetail detail(Row r, UUID me) {
     var attendees = jdbc.sql("""
             select a.membership_id, u.name, a.response from event_attendees a

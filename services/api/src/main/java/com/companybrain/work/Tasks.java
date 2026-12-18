@@ -163,6 +163,15 @@ public class Tasks {
     return load(taskId, me.membershipId());
   }
 
+  /** The task if it exists and the asker can open it; empty otherwise (never throws, safe inside another transaction). */
+  @Transactional(readOnly = true)
+  public java.util.Optional<WorkTask> find(UUID taskId) {
+    var me = CurrentUser.require();
+    var project = jdbc.sql("select project_id from tasks where id = ?").param(taskId).query(UUID.class).optional();
+    if (project.isEmpty() || access.of(project.get(), me.membershipId()).isEmpty()) return java.util.Optional.empty();
+    return java.util.Optional.of(load(taskId, me.membershipId()));
+  }
+
   private WorkTask load(UUID taskId, UUID me) {
     return jdbc.sql(SELECT + " where t.id = ?").param(taskId).query((rs, n) -> row(rs, me)).single();
   }
