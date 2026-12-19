@@ -81,6 +81,11 @@ public class Browser {
     return new RawResponse(res.statusCode(), res.body());
   }
 
+  public RawResponse getForText(String path) {
+    var res = exchange("GET", path, null);
+    return new RawResponse(res.statusCode(), res.body());
+  }
+
   private Response send(String method, String path, Object body) {
     var res = exchange(method, path, body);
     try {
@@ -105,7 +110,10 @@ public class Browser {
         builder.header(extraHeader[0], extraHeader[1]);
         extraHeader = null;
       }
-      if (body != null) {
+      if (body instanceof byte[] raw) {
+        builder.header("Content-Type", "application/octet-stream");
+        builder.method(method, HttpRequest.BodyPublishers.ofByteArray(raw));
+      } else if (body != null) {
         builder.header("Content-Type", "application/json");
         builder.method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
       } else {

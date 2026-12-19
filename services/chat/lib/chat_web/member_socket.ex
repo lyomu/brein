@@ -3,6 +3,7 @@ defmodule ChatWeb.MemberSocket do
 
   channel("tenant:*", ChatWeb.TenantChannel)
   channel("page:*", ChatWeb.PageChannel)
+  channel("room:*", ChatWeb.RoomChannel)
 
   @impl true
   def connect(%{"token" => token}, socket, _connect_info) do

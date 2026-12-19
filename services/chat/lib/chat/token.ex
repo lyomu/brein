@@ -10,6 +10,7 @@ defmodule Chat.Token do
 
   @audience "cb-chat"
   @page_audience "cb-page"
+  @room_audience "cb-room"
 
   @spec verify(term, term, integer) :: {:ok, map} | :error
   def verify(token, secret, now \\ System.system_time(:second)),
@@ -22,6 +23,11 @@ defmodule Chat.Token do
       _ -> :error
     end
   end
+
+  @doc "A token to join one chat channel's room: sub, tenant, room, aud \"cb-room\"."
+  @spec verify_room(term, term, integer) :: {:ok, map} | :error
+  def verify_room(token, secret, now \\ System.system_time(:second)),
+    do: check(token, secret, now, @room_audience, ~w(sub tenant room))
 
   defp check(token, secret, now, audience, required)
        when is_binary(token) and is_binary(secret) and byte_size(secret) >= 32 do

@@ -47,7 +47,7 @@ class PlanningController {
 
   record UpdateKeyResult(@Nullable String title, @Nullable Integer manualProgress, @Nullable Boolean clearManual) {}
 
-  record LinkRequest(@NotNull @Schema(allowableValues = {"project", "task", "milestone"}) String type, @NotNull UUID id) {}
+  record KeyResultLinkRequest(@NotNull @Schema(allowableValues = {"project", "task", "milestone"}) String type, @NotNull UUID id) {}
 
   @GetMapping("/tasks/{id}/effort")
   Effort.TaskEffort getEffort(@PathVariable UUID id) {
@@ -128,7 +128,7 @@ class PlanningController {
   }
 
   @PostMapping("/key-results/{id}/links")
-  Goals.GoalDetail link(@PathVariable UUID id, @Valid @RequestBody LinkRequest req) {
+  Goals.GoalDetail link(@PathVariable UUID id, @Valid @RequestBody KeyResultLinkRequest req) {
     return goals.link(id, req.type(), req.id());
   }
 

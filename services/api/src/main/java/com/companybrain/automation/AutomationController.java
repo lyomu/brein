@@ -32,7 +32,7 @@ class AutomationController {
 
   record UpdateRule(@Nullable String name, @Nullable Boolean enabled, @Nullable List<Map<String, Object>> conditions, @Nullable List<Map<String, Object>> actions) {}
 
-  record Decision(boolean approve, @Nullable String comment) {}
+  record ApprovalDecision(boolean approve, @Nullable String comment) {}
 
   @GetMapping("/api/v1/automation/rules")
   List<Automation.Rule> rules() {
@@ -67,7 +67,7 @@ class AutomationController {
   }
 
   @PostMapping("/api/v1/automation/approvals/{id}")
-  Automation.Approval decide(@PathVariable UUID id, @Valid @RequestBody Decision req) {
+  Automation.Approval decide(@PathVariable UUID id, @Valid @RequestBody ApprovalDecision req) {
     return automation.decide(id, req.approve(), req.comment());
   }
 

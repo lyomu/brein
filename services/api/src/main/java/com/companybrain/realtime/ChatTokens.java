@@ -76,6 +76,29 @@ public class ChatTokens {
     }
   }
 
+  public static final String ROOM_AUDIENCE = "cb-room";
+
+  /** A token to join one chat channel's live room (typing, who is here); issue only to its members. */
+  public String issueRoom(SessionUser user, UUID channelId) {
+    Instant now = Instant.now();
+    var claims = new JWTClaimsSet.Builder()
+        .subject(user.membershipId().toString())
+        .audience(ROOM_AUDIENCE)
+        .claim("tenant", user.tenantId().toString())
+        .claim("room", channelId.toString())
+        .issueTime(Date.from(now))
+        .expirationTime(Date.from(now.plusSeconds(ttlSeconds)))
+        .jwtID(UUID.randomUUID().toString())
+        .build();
+    try {
+      var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+      jwt.sign(new MACSigner(secret));
+      return jwt.serialize();
+    } catch (JOSEException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   public int ttlSeconds() {
     return ttlSeconds;
   }

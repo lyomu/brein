@@ -99,4 +99,39 @@ defmodule ChatWeb.SocketTest do
       assert_push("event", %{"type" => "wiki.page_changed"})
     end
   end
+  describe "chat rooms" do
+    defp room_token(room, opts \\ []) do
+      Chat.Token.sign(
+        %{
+          "aud" => "cb-room",
+          "sub" => Keyword.get(opts, :sub, "m-1"),
+          "tenant" => Keyword.get(opts, :tenant, "t-1"),
+          "room" => room
+        },
+        @secret
+      )
+    end
+
+    test "open only with a room token for that room, tenant and person" do
+      socket = page_socket()
+      assert {:ok, _, _} = subscribe_and_join(socket, "room:c-1", %{"token" => room_token("c-1")})
+      assert_push("presence_state", %{"m-1" => _})
+
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(socket, "room:c-2", %{"token" => room_token("c-1")})
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(socket, "room:c-1", %{"token" => room_token("c-1", tenant: "t-2")})
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(socket, "room:c-1", %{"token" => room_token("c-1", sub: "m-2")})
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(socket, "room:c-1", %{})
+      # A page token is not a room token.
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(socket, "room:c-1", %{"token" => page_token("c-1")})
+    end
+
+    test "typing reaches the others in the room" do
+      {:ok, _, a} = subscribe_and_join(page_socket("m-1"), "room:c-1", %{"token" => room_token("c-1")})
+      {:ok, _, _b} = subscribe_and_join(page_socket("m-2"), "room:c-1", %{"token" => room_token("c-1", sub: "m-2")})
+      push(a, "typing", %{})
+      assert_broadcast("typing", %{"member" => "m-1"})
+      ref = push(a, "something-else", %{})
+      assert_reply(ref, :error, %{reason: "unknown"})
+    end
+  end
 end
