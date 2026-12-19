@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Icon, Input, Label, toast } from '@company-brain/design-system';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Icon, Input, Label, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addKeyResult, createGoal, getGoal, listGoals, updateGoal, updateKeyResult, type GoalDetail, type GoalSummary } from '@/lib/planning';
@@ -42,6 +42,7 @@ export function GoalsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const detail = useData(open ? `goal-${open}` : null, () => getGoal(open!), null as GoalDetail | null);
   const [title, setTitle] = useState('');
+  const [adding, setAdding] = useState(false);
   const [kr, setKr] = useState('');
   const list = Array.isArray(goals.data) ? goals.data : [];
   const manage = can(me, 'org.manage');
@@ -51,6 +52,7 @@ export function GoalsPage() {
     try {
       await createGoal({ level: manage ? 'company' : 'team', title, parentId: open ?? undefined });
       setTitle('');
+      setAdding(false);
       void goals.reload();
     } catch (err) {
       toast(errorMessage(err));
@@ -72,19 +74,19 @@ export function GoalsPage() {
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
         <h1 className="text-sm font-semibold text-foreground">Goals</h1>
         <span className="text-xs text-muted-foreground">* progress set by hand</span>
+        {list.length > 0 && (
+          <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+            <Icon name="add" size={16} /> {open ? 'New sub-goal' : 'New goal'}
+          </Button>
+        )}
       </header>
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-2">
+      {list.length === 0 && !goals.error && (
+        <EmptyState className="flex-1" icon="flag" title="No goals yet" description="Set a goal, then link key results to projects and tasks." cta={{ label: 'Add your first goal', onClick: () => setAdding(true) }} />
+      )}
+      <div className={list.length === 0 && !goals.error ? 'hidden' : 'grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-2'}>
         <section aria-label="Goal tree">
           {goals.error && <p role="alert" className="text-sm text-destructive">{goals.error}</p>}
-          {list.length === 0 && !goals.error && <EmptyState icon="flag" title="No goals yet" description="Add one below, then link key results to projects and tasks." />}
           <Tree goals={list} parent={null} depth={0} onOpen={setOpen} />
-          <form onSubmit={add} className="mt-3 flex items-end gap-2">
-            <div className="flex-1 space-y-1">
-              <Label htmlFor="goal-title">{open ? 'New sub-goal' : 'New goal'}</Label>
-              <Input id="goal-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-            <Button type="submit" size="sm" disabled={!title.trim()}>Add goal</Button>
-          </form>
         </section>
         <section aria-label="Goal detail">
           {!d && <p className="text-xs text-muted-foreground">Choose a goal to see its key results.</p>}
@@ -128,6 +130,24 @@ export function GoalsPage() {
           )}
         </section>
       </div>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent size="sm">
+          <form onSubmit={add}>
+            <DialogHeader>
+              <DialogTitle>{open ? 'New sub-goal' : 'New goal'}</DialogTitle>
+              <DialogDescription>{open ? 'It sits under the goal you have open.' : 'Name what you want to achieve. You can add key results next.'}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-1 py-4">
+              <Label htmlFor="goal-title">Goal</Label>
+              <Input id="goal-title" value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button type="submit" disabled={!title.trim()}>Add goal</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

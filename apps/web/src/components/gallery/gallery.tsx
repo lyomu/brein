@@ -445,7 +445,7 @@ export function Gallery() {
               icon="inbox"
               title="No requests yet"
               description="When someone submits a form, it lands here."
-              action={<Button size="sm">Create a form</Button>}
+              cta={{ label: 'Create a form', href: '#g-states' }}
             />
           </div>
           <div className="rounded-lg border border-dashed border-border">

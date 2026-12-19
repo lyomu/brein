@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Input, Label, toast } from '@company-brain/design-system';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Icon, Input, Label, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -26,6 +26,7 @@ export function PortfoliosPage() {
   const [open, setOpen] = useState<string | null>(null);
   const detail = useData(open ? `portfolio-${open}` : null, () => getPortfolio(open!), null as PortfolioDetail | null);
   const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const [pick, setPick] = useState('');
   const rows = Array.isArray(list.data) ? list.data : [];
   const all = Array.isArray(projects.data) ? projects.data : [];
@@ -36,6 +37,7 @@ export function PortfoliosPage() {
     try {
       await createPortfolio(name);
       setName('');
+      setAdding(false);
       void list.reload();
     } catch (err) {
       toast(errorMessage(err));
@@ -55,15 +57,17 @@ export function PortfoliosPage() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
         <h1 className="text-sm font-semibold text-foreground">Portfolios</h1>
+        {rows.length > 0 && (
+          <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+            <Icon name="add" size={16} /> New portfolio
+          </Button>
+        )}
       </div>
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[18rem_1fr]">
+      {rows.length === 0 && !list.error && (
+        <EmptyState className="flex-1" icon="folder" title="No portfolios yet" description="Group projects to see their tasks, risks and health together." cta={{ label: 'Create your first portfolio', onClick: () => setAdding(true) }} />
+      )}
+      <div className={rows.length === 0 && !list.error ? 'hidden' : 'grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[18rem_1fr]'}>
         <div className="space-y-3">
-          <form onSubmit={add} className="flex gap-2">
-            <Label htmlFor="pf-name" className="sr-only">New portfolio name</Label>
-            <Input id="pf-name" required maxLength={120} placeholder="New portfolio" value={name} onChange={(e) => setName(e.target.value)} />
-            <Button size="sm" type="submit">Add</Button>
-          </form>
-          {rows.length === 0 && <EmptyState title="No portfolios yet" description="Group projects to see their tasks, risks and health together." />}
           <ul className="space-y-1">
             {rows.map((p) => (
               <li key={p.id}>
@@ -115,6 +119,24 @@ export function PortfoliosPage() {
           )}
         </div>
       </div>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent size="sm">
+          <form onSubmit={add}>
+            <DialogHeader>
+              <DialogTitle>New portfolio</DialogTitle>
+              <DialogDescription>A portfolio groups projects. You can add them once it exists.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-1 py-4">
+              <Label htmlFor="pf-name">Portfolio name</Label>
+              <Input id="pf-name" required maxLength={120} value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button type="submit" disabled={!name.trim()}>Create portfolio</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

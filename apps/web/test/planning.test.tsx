@@ -9,7 +9,7 @@ import { WorkloadPage } from '@/components/planning/workload-page';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string }[] }));
+const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string }[], noGoals: false }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -17,6 +17,8 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url });
+    if (url.endsWith('/work/goals') && method === 'GET' && state.noGoals) return json([]);
+    if (url.endsWith('/work/goals') && method === 'POST') return json({ id: 'g2' }, 201);
     if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }]);
     if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }] });
     if (url.includes('/work/workload')) return json([{ weekStart: '2026-03-02', people: [{ membershipId: 'm1', name: 'Tomas Herrera', estimatedMinutes: 3000, unestimatedTasks: 1, loggedMinutes: 60, busyMinutes: 300, capacityMinutes: 2400, availableMinutes: 2100, overloaded: true }] }]);
@@ -35,6 +37,20 @@ vi.mock('@/lib/session', () => ({
 }));
 
 describe('planning screens', () => {
+  it('centres an empty Goals state with a call to action that opens a dialog (no inline form)', async () => {
+    state.noGoals = true;
+    const { container } = render(<GoalsPage />);
+    const cta = await screen.findByRole('button', { name: /Add your first goal/ });
+    expect(screen.queryByLabelText('New goal')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add goal' })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(cta);
+    await userEvent.type(await screen.findByLabelText('Goal'), 'Grow revenue');
+    await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))).toBe(true));
+    state.noGoals = false;
+  });
+
   it('shows the goal tree and a key result linked to private work without its name', async () => {
     const { container } = render(<GoalsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));

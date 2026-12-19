@@ -115,6 +115,7 @@ describe('static components have no WCAG A/AA violations', () => {
         </Card>
         <MetricCard label="Overdue" value="5" icon="schedule" trend="+2" trendPositive={false} />
         <EmptyState icon="inbox" title="Nothing here" description="Add something." />
+        <EmptyState title="No goals yet" description="Set one." cta={{ label: 'Add your first goal', onClick: () => undefined }} />
         <AIGeneratingState />
       </main>,
     );

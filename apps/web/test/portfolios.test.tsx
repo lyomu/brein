@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { PortfoliosPage } from '@/components/work/portfolios-page';
@@ -7,11 +7,14 @@ import type { Project } from '@/lib/work';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
+const state = vi.hoisted(() => ({ none: false, posted: false }));
 vi.hoisted(() => {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
+    if (url.endsWith('/portfolios') && init?.method === 'POST') { state.posted = true; return json({ portfolio: { id: 'pf2' } }, 201); }
+    if (url.endsWith('/portfolios') && state.none) return json([]);
     if (url.includes('/portfolios/pf1')) {
       return json({ portfolio: { id: 'pf1', name: 'Launch', description: '', ownerId: 'm1', ownerName: 'Amara Okafor', visibleProjects: 1, hiddenProjects: 2, openTasks: 3, doneTasks: 1 },
         projects: [{ id: 'p1', key: 'ENG', name: 'Billing rebuild', status: 'active', taskCount: 4, doneCount: 1, openRisks: 2, health: 'at_risk', targetDate: null }], canEdit: true });
@@ -30,6 +33,19 @@ vi.mock('@/lib/session', () => ({ useMe: () => ({ permissions: [] }), can: () =>
 const project = { id: 'p1', key: 'ENG', name: 'Billing rebuild', access: 'owner', archived: false } as unknown as Project;
 
 describe('Portfolios', () => {
+  it('shows a centred empty state whose call to action opens a dialog (no inline form)', async () => {
+    state.none = true;
+    const { container } = render(<PortfoliosPage />);
+    const cta = await screen.findByRole('button', { name: /Create your first portfolio/ });
+    expect(screen.queryByPlaceholderText('New portfolio')).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(cta);
+    await userEvent.type(await screen.findByLabelText('Portfolio name'), 'Launch');
+    await userEvent.click(screen.getByRole('button', { name: 'Create portfolio' }));
+    await waitFor(() => expect(state.posted).toBe(true));
+    state.none = false;
+  });
+
   it('lists portfolios and shows the roll-up with a note about hidden projects, with no accessibility problems', async () => {
     const { container } = render(<PortfoliosPage />);
     await userEvent.click(await screen.findByRole('button', { name: /launch/i }));
