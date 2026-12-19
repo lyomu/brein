@@ -75,6 +75,8 @@ class SecurityConfig {
             .accessDeniedHandler((req, res, ex) -> problem(res, 403, "forbidden", "You don't have access to this.")))
         .authorizeHttpRequests(a -> a
             .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+            // Service metrics are for platform operators only
+            .requestMatchers("/actuator/metrics/**", "/actuator/metrics").access(platformSession(Authorities.PLATFORM_ADMIN))
             // Tenant sign-in and invitations
             .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/*").permitAll()
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",

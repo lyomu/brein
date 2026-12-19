@@ -38,11 +38,16 @@ server:
         same-site: lax
         secure: ${COOKIE_SECURE:false}
 
+logging:
+  pattern:
+    # The request id ties every line of one request together (see RequestIdFilter).
+    level: "%5p [%X{requestId:-}]"
+
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics
   endpoint:
     health:
       probes:
