@@ -36,6 +36,8 @@ public enum NotificationType {
   KNOWLEDGE_REVIEW("knowledge.review", "Pages to review", "When a page you created has not been reviewed or edited for a long time.", true, false),
   ALERT_RAISED("alert.raised", "Alerts", "When the system spots a risk, overload or waiting decision that concerns you.", true, false),
   PROJECT_HEALTH("project.health", "Project health reports", "When a project you own is reported as at risk or off track.", true, false),
+  MAIL_DOMAIN("mail.domain", "Mail domain problems", "When a verified mail domain stops passing its DNS checks.", true, true),
+  MAIL_MAILBOX("mail.mailbox", "Mailbox needs attention", "When a connected mailbox stops syncing.", true, true),
   REPORT_READY("report.ready", "Scheduled reports", "When a report you scheduled has run.", true, false),
   ACCESS_REQUESTED("access.requested", "Access requests", "When someone asks for a role and you can decide it.", true, false),
   ACCESS_DECIDED("access.decided", "Access request answers", "When your request for a role is approved or turned down.", true, false),
