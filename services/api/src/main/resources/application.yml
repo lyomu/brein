@@ -106,6 +106,9 @@ cb:
     # Shared with the chat service; signs its short-lived socket tokens.
     token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}
     token-ttl-seconds: 60
+  agents:
+    worker-enabled: ${AGENTS_WORKER_ENABLED:true}
+    poll-millis: 60000
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events

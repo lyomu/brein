@@ -20,6 +20,7 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "cb.trust-forwarded-host=true",
     "cb.events.publisher-enabled=false",
+    "cb.agents.worker-enabled=false",
     "spring.mail.host=127.0.0.1",
     "spring.mail.port=1",
 })

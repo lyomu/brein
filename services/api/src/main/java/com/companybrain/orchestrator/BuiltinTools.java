@@ -23,10 +23,14 @@ class BuiltinTools {
   }
 
   private static AiTool tool(String name, String description, Map<String, Object> schema, java.util.function.Function<Map<String, Object>, String> run) {
+    return tool(AiTool.Kind.READ, name, description, schema, run);
+  }
+
+  private static AiTool tool(AiTool.Kind kind, String name, String description, Map<String, Object> schema, java.util.function.Function<Map<String, Object>, String> run) {
     return new AiTool() {
       @Override public String name() { return name; }
       @Override public String description() { return description; }
-      @Override public Kind kind() { return Kind.READ; }
+      @Override public Kind kind() { return kind; }
       @Override public Map<String, Object> inputSchema() { return schema; }
       @Override public String run(Map<String, Object> input) { return run.apply(input); }
     };
@@ -75,6 +79,27 @@ class BuiltinTools {
       if (found.isEmpty()) return "Nothing remembered about that.";
       return found.stream().map(m -> m.title() + " (" + m.kind() + ")\n" + clip(m.body(), 1_500)).collect(Collectors.joining("\n---\n"));
     });
+  }
+
+  /** A change tool. Never runs from a model's call: an agent can only propose it, and a person's approval runs it as that person. */
+  @Bean
+  AiTool createTask(Tasks tasks) {
+    return tool(AiTool.Kind.CHANGE, "create_task", "Propose a new task in a project. A person must approve it before it exists.",
+        schema(Map.of("projectId", string("The project id."), "title", string("The task title."), "description", string("What needs doing, optional.")), "projectId", "title"), in -> {
+          UUID project = UUID.fromString(String.valueOf(in.get("projectId")));
+          var t = tasks.create(project, String.valueOf(in.get("title")), null, in.get("description") == null ? null : String.valueOf(in.get("description")), null, null, null, null, null, null);
+          return "Created " + t.key() + " " + t.title();
+        });
+  }
+
+  @Bean
+  AiTool commentOnTask(Tasks tasks) {
+    return tool(AiTool.Kind.CHANGE, "comment_on_task", "Propose a comment on a task. A person must approve it before it is posted.",
+        schema(Map.of("taskId", string("The task id."), "body", string("The comment.")), "taskId", "body"), in -> {
+          UUID id = UUID.fromString(String.valueOf(in.get("taskId")));
+          tasks.comment(id, String.valueOf(in.get("body")));
+          return "Comment posted";
+        });
   }
 
   private static String clip(String text, int max) {
