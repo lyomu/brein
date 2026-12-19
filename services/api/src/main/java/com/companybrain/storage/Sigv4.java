@@ -9,12 +9,12 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /** AWS Signature Version 4 for one request with the signed headers given. */
-final class Sigv4 {
+public final class Sigv4 {
   private Sigv4() {}
 
-  record Signed(String signature, String authorization, String signedHeaders) {}
+  public record Signed(String signature, String authorization, String signedHeaders) {}
 
-  static String sha256Hex(byte[] data) {
+  public static String sha256Hex(byte[] data) {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
     } catch (java.security.NoSuchAlgorithmException e) {
@@ -38,7 +38,7 @@ final class Sigv4 {
    * @param headers lower-case header names to the values that are signed (must include host, x-amz-content-sha256, x-amz-date)
    * @param amzDate yyyyMMdd'T'HHmmss'Z'
    */
-  static Signed sign(String method, String canonicalUri, String query, Map<String, String> headers, String payloadHash, String amzDate,
+  public static Signed sign(String method, String canonicalUri, String query, Map<String, String> headers, String payloadHash, String amzDate,
       String region, String service, String accessKey, String secretKey) {
     var sorted = new TreeMap<>(headers);
     var canonicalHeaders = new StringBuilder();

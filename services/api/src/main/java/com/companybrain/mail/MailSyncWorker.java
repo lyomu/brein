@@ -8,16 +8,18 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Every minute, syncs the mailboxes that are due in every active workspace, and clears out long-disconnected ones. */
+/** Every minute, sends what is queued, syncs the mailboxes that are due in every active workspace, and clears out long-disconnected ones. */
 @Component
 @ConditionalOnProperty(name = "cb.mail.worker-enabled", havingValue = "true")
 class MailSyncWorker {
   private static final Logger log = LoggerFactory.getLogger(MailSyncWorker.class);
   private final MailSync sync;
+  private final MailOutbox outbox;
   private final TenantDirectory tenants;
 
-  MailSyncWorker(MailSync sync, TenantDirectory tenants) {
+  MailSyncWorker(MailSync sync, MailOutbox outbox, TenantDirectory tenants) {
     this.sync = sync;
+    this.outbox = outbox;
     this.tenants = tenants;
   }
 
@@ -33,6 +35,19 @@ class MailSyncWorker {
         });
       } catch (RuntimeException e) {
         log.warn("Mail sync failed for a workspace: {}", e.toString());
+      }
+    }
+  }
+
+  /** Sending is checked every few seconds so the undo window is the only delay people notice. */
+  @Scheduled(fixedDelayString = "${cb.mail.send-poll-millis:5000}", initialDelayString = "${cb.mail.send-poll-millis:5000}")
+  void sendTick() {
+    for (var tenant : tenants.all()) {
+      if (!tenant.active()) continue;
+      try {
+        TenantContext.callAs(tenant.id(), outbox::processDue);
+      } catch (RuntimeException e) {
+        log.warn("Mail sending failed for a workspace: {}", e.toString());
       }
     }
   }

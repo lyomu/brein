@@ -25,8 +25,10 @@ class MailController {
   private final Mailboxes mailboxes;
   private final MailInbox inbox;
   private final MailSync sync;
+  private final MailOutbox outbox;
 
-  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync) {
+  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox) {
+    this.outbox = outbox;
     this.domains = domains;
     this.mailboxes = mailboxes;
     this.inbox = inbox;
@@ -34,6 +36,8 @@ class MailController {
   }
 
   record SetFlag(@NotBlank String flag, boolean on) {}
+
+  record SendMail(List<String> to, List<String> cc, @NotBlank String subject, @NotBlank String body, UUID replyToMessageId, String idempotencyKey) {}
 
   record AddDomain(@NotBlank String domain) {}
 
@@ -116,5 +120,27 @@ class MailController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteMessage(@PathVariable UUID id) {
     sync.delete(id);
+  }
+
+  @PostMapping("/mailboxes/{id}/send")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  MailOutbox.Queued send(@PathVariable UUID id, @RequestBody SendMail req) {
+    return outbox.queue(id, req.to(), req.cc(), req.subject(), req.body(), req.replyToMessageId(), req.idempotencyKey());
+  }
+
+  @GetMapping("/mailboxes/{id}/outbox")
+  List<MailOutbox.OutboundView> outbox(@PathVariable UUID id) {
+    return outbox.recent(id);
+  }
+
+  @DeleteMapping("/outbound/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void undoSend(@PathVariable UUID id) {
+    outbox.cancel(id);
+  }
+
+  @GetMapping("/webhook-urls")
+  java.util.Map<String, String> webhookUrls() {
+    return outbox.webhookUrls();
   }
 }

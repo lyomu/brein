@@ -2,7 +2,7 @@
 
 Status: Proposed, for the owner to review. Source: the "Brain email module: build spec" doc and its architecture whiteboard.
 
-## What is built so far (slice 1 of 8)
+## What is built so far (slices 1 to 3 of 8; see the updates at the end)
 
 Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 
@@ -35,3 +35,13 @@ Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 
 - No mail can be read or sent yet; this slice only sets up and proves the connection.
 - Until the real Brain mail domain is set, the DNS records shown are placeholders.
+
+## Update: slices 2 and 3 (sync and sending)
+
+**Sync (layer 3).** A worker (`cb.mail.worker-enabled=true`) syncs each mailbox about every minute. One worker owns a mailbox at a time through a lease in the database. New mail is fetched by UID in batches of 100 per folder; the first sync honours the mailbox's backfill days and skips older mail. Threads join by Message-ID, In-Reply-To and References, and by subject plus shared people (30 days) only when those headers are missing. Flags and removals are mirrored for the newest 200 messages per folder. A changed UIDVALIDITY wipes and refetches that folder. Reading, starring and deleting in Brain are written back to the mail host. Reading to sync never marks mail read (IMAP peek). Raw messages and attachments go to object storage when it is configured. A mailbox that fails goes to "needs attention", its creator is notified once, and Brain retries hourly. Tested against a real IMAP server (GreenMail, test-only dependency).
+
+**Not as the spec says:** live updates use **polling every minute, not IMAP IDLE**, so new mail can take up to a minute, not 10 seconds. IDLE needs a long-lived connection per mailbox and is a separate piece of work. QRESYNC/CONDSTORE is not used (UID comparison only). Older mail beyond the backfill window is not loaded in the background.
+
+**Sending (layer 4).** Send puts the message in a queue, held 8 seconds (undo send). A sender checks every 5 seconds and tries Amazon SES, then Postmark, then the company's own SMTP server. A refused or unreachable route moves on to the next; a refusal of the message itself (4xx other than 401, 403, 429) stops and shows the reason; if every route is down the message waits and retries with backoff (up to 6 tries, then fails). Brain's routes are used only for a verified domain; a mailbox can be set to use its own SMTP only. A copy is saved to the Sent folder for Brain routes. Bounce and complaint notices arrive at a per-workspace address (shown to managers) and put the address on a suppression list; later sends drop those addresses. Tested with stand-in SES and Postmark servers and a real SMTP/IMAP server. `Sigv4` in the storage module is now public so SES requests can be signed.
+
+**Known gaps in sending:** if the process dies between the provider accepting a message and Brain recording it, the message is re-sent after 10 minutes, so a duplicate is possible. DKIM signing is done by SES or Postmark through the CNAME records, not by Brain. SNS subscription confirmations for SES must be confirmed by hand. Real SES and Postmark accounts have not been used.

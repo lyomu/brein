@@ -31,4 +31,15 @@ public class MailVault {
   public String open(String sealed) {
     return box().decrypt(sealed);
   }
+
+  /** A secret tied to this workspace and a purpose (for example the address a provider posts bounces to). Not stored anywhere. */
+  public String tag(String purpose) {
+    try {
+      var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+      mac.init(new javax.crypto.spec.SecretKeySpec(master.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+      return java.util.HexFormat.of().formatHex(mac.doFinal((purpose + ":" + TenantContext.require()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    } catch (java.security.GeneralSecurityException e) {
+      throw new IllegalStateException(e);
+    }
+  }
 }
