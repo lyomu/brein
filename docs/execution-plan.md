@@ -235,9 +235,9 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
 | [ ] | p5-10 | Integration ecosystem: HubSpot, Salesforce, Figma, Zoom, Dropbox, MCP | In review. HubSpot, Salesforce, Figma, Zoom and Dropbox added to the integration framework (sign-in, sealed tokens, account name, health check), plus MCP servers: managers add one, discover its tools, switch on exact tools; agents propose calls through a change-kind tool that a person must approve; results wrapped as data; address safety checks. Built and tested against stand-in servers, NOT run against any real provider or MCP server (needs your OAuth apps). Not built: indexing their content into search, exposing Company Brain as an MCP server, MCP resources and prompts. Not tried by eye in a browser. | §12 |
-| [ ] | p5-11 | Custom applications and artifacts | Not started | §14 |
-| [ ] | p5-12 | Mobile experience (technology decided then) | Not started | §19.1 |
-| [ ] | p5-13 | Desktop and voice companion | Not started | §5.5 |
+| [ ] | p5-11 | Custom applications and artifacts | In review. Trackers (typed columns, rows) and calculators (server-evaluated formulas) as validated specs, never code; private/people/workspace sharing, versions with restore, AI drafts that a person must save. Screen: AI > Apps. Tested with AppsIT, FormulaTest and a web test with axe. Not built: workspace data inside apps, charts, column editor in the screen, per-row permissions. Not tried by eye in a browser. | §14 |
+| [ ] | p5-12 | Mobile experience (technology decided then) | Blocked: needs decision d-13 (mobile technology). Nothing built; see ADR 0034. | §19.1 |
+| [ ] | p5-13 | Desktop and voice companion | Blocked: needs product and privacy decisions (operating systems, voice scope, audio processing, consent). Nothing built; see ADR 0034. | §5.5 |
 
 ## Phase 6: Launch readiness
 

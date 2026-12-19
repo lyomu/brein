@@ -170,6 +170,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   ai: [{ links: [
     { label: 'Ask', href: '/ai', icon: 'auto_awesome' },
     { label: 'Studio', href: '/ai/studio', icon: 'edit_note' },
+    { label: 'Apps', href: '/ai/apps', icon: 'widgets' },
   ] }],
   workforce: [{ links: [
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
