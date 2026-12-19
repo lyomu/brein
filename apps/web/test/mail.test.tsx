@@ -16,11 +16,12 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push(`${method} ${url}`);
+    if (url.includes('/mail/attachments/a9') || url.includes('/mail/messages/x9/image')) return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'content-type': 'application/octet-stream' } });
     if (url.includes('/mail/mailboxes') && url.includes('/threads')) return json([{ id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: 'Where is my order?' }]);
     if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true }]);
     if (url.includes('/mail/threads/t1/presence')) return json([{ membershipId: 'm2', name: 'Tomas Herrera', mode: 'replying' }]);
     if (url.includes('/mail/threads/t1/notes') || url.includes('/mail/threads/t1/links')) return json([]);
-    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [{ id: 'a1', fileName: 'notes.txt', contentType: 'text/plain', sizeBytes: 5, scanStatus: 'clean' }, { id: 'a2', fileName: 'bad.exe', contentType: 'application/octet-stream', sizeBytes: 5, scanStatus: 'infected' }] }] });
+    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [{ id: 'a1', fileName: 'notes.txt', contentType: 'text/plain', sizeBytes: 5, scanStatus: 'clean', contentId: null }, { id: 'a2', fileName: 'bad.exe', contentType: 'application/octet-stream', sizeBytes: 5, scanStatus: 'infected', contentId: null }] }] });
     if (url.includes('/mail/domains')) return json([{ id: 'd1', domain: 'demo.example.com', status: 'pending', lastChecked: null, records: [{ type: 'TXT', host: '_brain.demo.example.com', value: 'brain-verify=abc', required: true, purpose: 'Proves you own the domain', status: 'missing', found: null }] }]);
     if (url.includes('/mail/health')) return json({ mailboxes: [{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', health: 'ok', healthDetail: '', lastSync: null, lagSeconds: 30, behind: false, live: true, queued: 1, failedLastDay: 0, sentLastDay: 4, attachmentsWaiting: 2, attachmentsBlocked: 1 }], suppressedAddresses: 3, bouncesLastWeek: 1, oldestQueuedSeconds: 120, domainsBroken: 0, scannerConfigured: false, fileStoreEnabled: true, liveUpdatesEnabled: true, brainDomainIsPlaceholder: true });
     if (url.includes('/mail/webhook-urls')) return json({ postmark: 'https://x.test/postmark', ses: 'https://x.test/ses' });
@@ -72,10 +73,49 @@ describe('Formatted mail', () => {
     expect(held.html).toContain('data:image/png');
     expect(held.html).toContain('rel="noopener noreferrer nofollow"');
     expect(held.blockedImages).toBe(1);
-    const shown = cleanMailHtml(dirty, true);
-    expect(shown.html).toContain('tracker.test');
-    expect(mailFrameDocument(held.html, false)).toContain('img-src data:"');
-    expect(mailFrameDocument(shown.html, true)).toContain('img-src data: https: http:');
+    // even when pictures are allowed, a linked picture only appears once the page has fetched it through the proxy
+    const waiting = cleanMailHtml(dirty, true);
+    expect(waiting.html).not.toContain('tracker.test');
+    expect(waiting.loadingImages).toBe(1);
+    const shown = cleanMailHtml(dirty, true, { cid: {}, remote: { 'https://tracker.test/p.gif': 'data:image/gif;base64,R0lG' } });
+    expect(shown.html).toContain('data:image/gif;base64,R0lG');
+    expect(shown.html).not.toContain('tracker.test');
+    expect(shown.loadingImages).toBe(0);
+    // the frame never allows an outside picture request, whatever the reader chose
+    expect(mailFrameDocument(held.html)).toContain('img-src data:"');
+    expect(mailFrameDocument(shown.html)).toContain("img-src data:\"");
+  });
+
+  it('swaps inline cid pictures for data and drops unknown ones', async () => {
+    const { cleanMailHtml, pictureRefs, cidKey } = await import('@/lib/mail-html');
+    const html = '<img src="cid:logo%40acme.test"><img src="cid:other@acme.test"><img src="https://x.test/a.png">';
+    expect(cidKey('cid:<logo@acme.test>')).toBe('logo@acme.test');
+    expect(pictureRefs(html)).toEqual({ cids: ['logo@acme.test', 'other@acme.test'], urls: ['https://x.test/a.png'] });
+    const out = cleanMailHtml(html, false, { cid: { 'logo@acme.test': 'data:image/png;base64,AAAA' }, remote: {} });
+    expect(out.html).toContain('data:image/png;base64,AAAA');
+    expect(out.html).not.toContain('cid:');
+    expect(out.blockedImages).toBe(1);
+  });
+
+  it('fetches inline pictures on its own and linked ones only after Show pictures', async () => {
+    const { MessageBody } = await import('@/components/mail/message-body');
+    state.calls.length = 0;
+    render(
+      <MessageBody
+        messageId="x9"
+        text="Hi"
+        html={'<p>Hi</p><img src="cid:logo@acme.test"><img src="https://pics.test/a.png?x=1&y=2">'}
+        from="Shop"
+        attachments={[{ id: 'a9', fileName: 'logo.png', contentType: 'image/png', sizeBytes: 4, scanStatus: 'clean', contentId: 'logo@acme.test' }]}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTitle('Message from Shop').getAttribute('srcdoc')).toContain('data:image/png;base64'));
+    expect(state.calls.some((c) => c.includes('/mail/attachments/a9'))).toBe(true);
+    expect(state.calls.some((c) => c.includes('/image?url='))).toBe(false);
+    expect(screen.getByTitle('Message from Shop').getAttribute('srcdoc')).not.toContain('pics.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Show pictures' }));
+    await waitFor(() => expect(state.calls.some((c) => c.includes('/mail/messages/x9/image?url=' + encodeURIComponent('https://pics.test/a.png?x=1&y=2')))).toBe(true));
+    expect(screen.getByTitle('Message from Shop').getAttribute('srcdoc')).not.toContain('pics.test');
   });
 
   it('shows the formatted message in a sandboxed frame, and plain text on request', async () => {

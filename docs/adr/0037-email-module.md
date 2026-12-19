@@ -72,3 +72,24 @@ Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 - Known gap: the stored raw copy of a message (`.eml`) still contains the attachment inside it. Nothing can download it today; if a "view source" feature is added it must apply the same scan result.
 
 **Mail health.** Managers see, per mailbox: state, time since the last sync (shown as behind after 10 minutes), whether a live connection is held, sent, waiting and failed in the last day, attachments waiting for a scan or blocked. Workspace-wide: addresses blocked after bounces, the oldest message waiting to send, broken sending domains, and warnings when the scanner, file store or live updates are off or the placeholder domain is in use. It is a view, not an alert; a mailbox that stops syncing still notifies as before.
+
+## Update: inline pictures and the picture proxy
+
+**The problem.** A formatted message can show pictures two ways: pictures that arrived inside it (inline, linked by `cid:`) and pictures it links to on the sender's server. The second kind is how senders learn that a message was opened, and fetching them from the reader's browser also reveals the reader's address and browser details. The frame that shows a message is locked down (no scripts, sandboxed), and it has no sign-in, so it cannot ask our server for anything itself.
+
+**What I built.**
+- **Inline pictures** are shown always, once the virus scan has marked the attachment clean (png, jpeg, gif, webp, up to 2 MB). The page fetches each one with the reader's own sign-in and hands it to the frame as data. The API now lists each attachment's `contentId` so the page can match `cid:` links.
+- **Linked pictures** stay held back until the reader presses "Show pictures". Then the page asks `GET /api/v1/mail/messages/{id}/image?url=...`, and our server fetches the picture, so the sender sees our server's address, no cookies and a generic browser name. This does **not** stop the sender learning the message was opened, which is why it stays behind the button.
+- The frame's content rule is now `img-src data:` always. It never allows an outside address, so even a bug in the cleaning step cannot make the frame contact a sender.
+
+**Why the proxy is built so carefully.** A proxy that fetches addresses on request is a classic way into a company's internal network (a hidden link to a database or to a cloud metadata address). The defences, all tested:
+1. It only fetches links that appear in the message the reader can open. It is not an open proxy.
+2. Only `https` and the usual ports, no user name in the link. Every address the host resolves to must be public: loopback, private ranges, link-local (including 169.254.169.254), shared 100.64/10, multicast, unique-local IPv6 and IPv4-mapped IPv6 are refused.
+3. It connects to the address it vetted, not to the name again, so a host cannot answer "public" for the check and "private" for the connection. Secure connections still verify the certificate against the host name.
+4. At most 3 redirects, each vetted again.
+5. Only real png, jpeg, gif and webp files (judged by their first bytes, not the server's claim), up to 5 MB, no compressed answers, 8 s timeouts. Vector pictures are refused because they can carry scripts.
+6. 300 pictures a minute per person, a browser cache of an hour, `nosniff` and a sandbox rule on the answer.
+
+**Settings.** `cb.mail.image-proxy.max-bytes` (5 MB), `timeout-millis` (8000), and two switches that exist only so tests can use a stand-in on the loopback address: `allow-private-hosts` and `allow-plain-http`, both off. Leave them off in any real deployment.
+
+**Not done / honest limits.** The secure-connection path (certificate check, SNI) was not exercised against a real https server, only the plain path was, with the stand-in. Pictures inside CSS (`background-image`) are not loaded, which can make some newsletters look plainer. Linked pictures are fetched one request each with no server-side cache, so a long newsletter means many requests while it is opened.

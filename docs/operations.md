@@ -73,5 +73,6 @@ Keys live in the environment (`infra/compose/.env`, or Kubernetes secrets for He
 ### Mail settings added with attachments and health
 
 - `CB_MAIL_CLAMAV_HOST` (compose sets `clamav`) and `cb.mail.clamav.port` (default 3310): the virus scanner. Blank means attachments stay unscanned and downloads are off.
+- `cb.mail.image-proxy.max-bytes` (5 MB) and `timeout-millis` (8000): the picture proxy for linked pictures in mail. `allow-private-hosts` and `allow-plain-http` exist for tests only and must stay off. Rate limit: `cb.rate-limit.mail-image-per-minute` (300).
 - `cb.mail.route-order` (default `postmark,ses`): the order sending providers are tried.
 - Admin > Mail setup shows a Mail health section for managers. Look there first when someone says mail is late.

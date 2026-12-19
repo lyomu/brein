@@ -192,7 +192,7 @@ export function MailPage() {
                       <span className="text-muted-foreground">to {m.to.join(', ')}</span>
                       <span className="ml-auto text-muted-foreground">{new Date(m.sentAt).toLocaleString()}</span>
                     </div>
-                    <MessageBody text={m.body} html={m.html} from={m.fromName || m.fromAddr} />
+                    <MessageBody messageId={m.id} text={m.body} html={m.html} from={m.fromName || m.fromAddr} attachments={m.attachments} />
                     {m.attachments.length > 0 && (
                       <ul aria-label="Attachments" className="mt-2 flex flex-wrap gap-1">
                         {m.attachments.map((a) => (

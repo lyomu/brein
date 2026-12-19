@@ -5,7 +5,7 @@ const call = makeCall('/api/v1/mail');
 
 export interface Mailbox { id: string; address: string; kind: 'personal' | 'shared'; ownerId: string | null; displayName: string; imapHost: string; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; memberCount: number; canManage: boolean }
 export interface ThreadRow { id: string; mailboxId: string; subject: string; participants: string[]; lastMessageAt: string; messageCount: number; status: 'open' | 'waiting' | 'closed'; assigneeId: string | null; unread: boolean; snippet: string }
-export interface MailAttachment { id: string; fileName: string; contentType: string; sizeBytes: number; scanStatus: 'pending' | 'clean' | 'infected' | 'skipped' }
+export interface MailAttachment { id: string; fileName: string; contentType: string; sizeBytes: number; scanStatus: 'pending' | 'clean' | 'infected' | 'skipped'; contentId: string | null }
 export interface MailMessage { id: string; fromAddr: string; fromName: string; to: string[]; cc: string[]; subject: string; sentAt: string; body: string; hasHtml: boolean; html: string | null; flags: string[]; direction: 'in' | 'out'; attachments: MailAttachment[] }
 export interface ThreadDetail { thread: ThreadRow; messages: MailMessage[] }
 export interface Note { id: string; authorId: string; authorName: string; body: string; createdAt: string }

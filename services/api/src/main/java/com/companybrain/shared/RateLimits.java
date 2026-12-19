@@ -33,7 +33,8 @@ public class RateLimits implements WebMvcConfigurer, HandlerInterceptor {
   RateLimits(StringRedisTemplate redis,
       @Value("${cb.rate-limit.ai-per-minute:20}") int ai,
       @Value("${cb.rate-limit.export-per-minute:6}") int export,
-      @Value("${cb.rate-limit.search-per-minute:120}") int search) {
+      @Value("${cb.rate-limit.search-per-minute:120}") int search,
+      @Value("${cb.rate-limit.mail-image-per-minute:300}") int mailImage) {
     this.redis = redis;
     this.kinds = List.of(
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(assistant|studio|ai/evals|insights/briefings)(/.*)?$"), ai),
@@ -42,6 +43,7 @@ public class RateLimits implements WebMvcConfigurer, HandlerInterceptor {
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(apps/generate|meetings/[^/]+/transcript/summary)$"), ai),
         new Kind("export", "GET", Pattern.compile("^/api/v1/(governance/export/.*|insights/reports/[^/]+/export)$"), export),
         new Kind("export", "POST", Pattern.compile("^/api/v1/governance/retention/run$"), export),
+        new Kind("mailimage", "GET", Pattern.compile("^/api/v1/mail/messages/[^/]+/image$"), mailImage),
         new Kind("search", "GET", Pattern.compile("^/api/v1/(search|chat/search)$"), search));
   }
 

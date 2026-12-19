@@ -29,9 +29,11 @@ class MailController {
   private final MailThreads threads;
   private final MailAttachments attachments;
   private final MailHealth health;
+  private final MailImageProxy imageProxy;
 
   MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads, MailAttachments attachments,
-      MailHealth health) {
+      MailHealth health, MailImageProxy imageProxy) {
+    this.imageProxy = imageProxy;
     this.attachments = attachments;
     this.health = health;
     this.threads = threads;
@@ -74,6 +76,18 @@ class MailController {
         .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "private, no-store")
         .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
         .body(d.bytes());
+  }
+
+  /** A picture a message links to, fetched through the server for a reader who chose to show pictures. Never cached by shared caches. */
+  @GetMapping("/messages/{id}/image")
+  org.springframework.http.ResponseEntity<byte[]> image(@PathVariable UUID id, @RequestParam String url) {
+    var pic = imageProxy.fetch(id, url);
+    return org.springframework.http.ResponseEntity.ok()
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", "default-src 'none'; sandbox")
+        .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+        .contentType(org.springframework.http.MediaType.parseMediaType(pic.contentType()))
+        .body(pic.bytes());
   }
 
   @GetMapping("/health")
