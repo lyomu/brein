@@ -106,6 +106,20 @@ cb:
     # Shared with the chat service; signs its short-lived socket tokens.
     token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}
     token-ttl-seconds: 60
+  storage:
+    endpoint: ${STORAGE_ENDPOINT:}
+    bucket: ${STORAGE_BUCKET:company-brain}
+    region: ${STORAGE_REGION:us-east-1}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
+  transcription:
+    url: ${TRANSCRIPTION_URL:}
+    model: ${TRANSCRIPTION_MODEL:Systran/faster-whisper-small}
+    api-key: ${TRANSCRIPTION_API_KEY:}
+  transcripts:
+    worker-enabled: ${TRANSCRIPTS_WORKER_ENABLED:true}
+    retention-days: ${TRANSCRIPT_RETENTION_DAYS:90}
+    poll-millis: 21600000
   alerts:
     worker-enabled: ${ALERTS_WORKER_ENABLED:true}
     poll-millis: 3600000

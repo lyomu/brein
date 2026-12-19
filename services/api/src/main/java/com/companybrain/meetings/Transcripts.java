@@ -91,6 +91,27 @@ public class Transcripts {
   }
 
   public TranscriptState record(UUID meetingId, String text) {
+    return record(meetingId, text, "upload");
+  }
+
+  /** Checks who may add a transcript and that everyone agreed, before audio is sent anywhere. */
+  @Transactional(readOnly = true)
+  public void prepareAudio(UUID meetingId) {
+    var c = ctx(meetingId);
+    if (!c.event().canEdit()) throw ApiException.forbidden("Only the organiser can add a transcript.");
+    var s = state(meetingId);
+    if (!s.allGranted()) {
+      String waiting = String.join(", ", s.consents().stream().filter(x -> !x.status().equals("granted")).map(ConsentView::name).toList());
+      throw ApiException.conflict("consent_missing", "Everyone invited has to agree first. Waiting for: " + waiting + ".");
+    }
+  }
+
+  /** Saves text made from audio. Consent is checked again, in case someone withdrew while it was being transcribed. */
+  public TranscriptState recordFromAudio(UUID meetingId, String text) {
+    return record(meetingId, text, "audio");
+  }
+
+  private TranscriptState record(UUID meetingId, String text, String source) {
     var c = ctx(meetingId);
     if (!c.event().canEdit()) throw ApiException.forbidden("Only the organiser can add a transcript.");
     String body = text == null ? "" : text.strip();
@@ -101,10 +122,10 @@ public class Transcripts {
       throw ApiException.conflict("consent_missing", "Everyone invited has to agree first. Waiting for: " + waiting + ".");
     }
     jdbc.sql("""
-            insert into meeting_transcripts (id, tenant_id, meeting_id, body, created_by) values (?, ?, ?, ?, ?)
-            on conflict (meeting_id) do update set body = excluded.body, summary = null, created_by = excluded.created_by, created_at = now()""")
-        .params(UUID.randomUUID(), TenantContext.require(), meetingId, body, c.me()).update();
-    audit.record("meeting.transcript_added", "meeting", meetingId, java.util.Map.of("characters", body.length()));
+            insert into meeting_transcripts (id, tenant_id, meeting_id, body, source, created_by) values (?, ?, ?, ?, ?, ?)
+            on conflict (meeting_id) do update set body = excluded.body, summary = null, source = excluded.source, created_by = excluded.created_by, created_at = now()""")
+        .params(UUID.randomUUID(), TenantContext.require(), meetingId, body, source, c.me()).update();
+    audit.record("meeting.transcript_added", "meeting", meetingId, java.util.Map.of("characters", body.length(), "source", source));
     return state(meetingId);
   }
 
@@ -185,5 +206,13 @@ public class Transcripts {
     jdbc.sql("update meeting_transcripts set summary = ? where meeting_id = ?").params(summary.strip(), meetingId).update();
     audit.record("meeting.summary_made", "meeting", meetingId, java.util.Map.of());
     return state(meetingId);
+  }
+
+  /** Deletes transcripts (and their summaries) older than the retention period, in the current workspace. Returns how many. */
+  public int purgeOlderThan(int days) {
+    var gone = jdbc.sql("delete from meeting_transcripts where created_at < now() - make_interval(days => ?) returning meeting_id")
+        .param(days).query(UUID.class).list();
+    for (UUID id : gone) audit.record("meeting.transcript_erased", "meeting", id, java.util.Map.of("reason", "retention period of " + days + " days"));
+    return gone.size();
   }
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button, Label, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
-import { addTranscript, deleteTranscript, getTranscript, setConsent, summariseTranscript, type TranscriptState } from '@/lib/integrations';
+import { addAudio, addTranscript, deleteTranscript, getTranscript, setConsent, summariseTranscript, type TranscriptState } from '@/lib/integrations';
 import { useData } from '@/lib/use-data';
 
 const LABEL = { granted: 'Agreed', declined: 'Said no', pending: 'Not answered' } as const;
@@ -45,6 +45,14 @@ export function TranscriptPanel({ meetingId, meId }: { meetingId: string; meId: 
           <Textarea id={`tr-${meetingId}`} value={text} onChange={(e) => setText(e.target.value)} />
           <Button type="submit" size="sm" disabled={busy || !text.trim()}>Save transcript</Button>
         </form>
+      )}
+      {d.canRecord && d.allGranted && (
+        <div className="space-y-1">
+          <Label htmlFor={`au-${meetingId}`}>Or upload the recording</Label>
+          <input id={`au-${meetingId}`} type="file" accept="audio/*,video/mp4,video/webm" disabled={busy} className="block w-full text-xs"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(() => addAudio(meetingId, f)); e.target.value = ''; }} />
+          <p className="text-xs text-muted-foreground">The recording is turned into text and then thrown away. Only the text is kept, and only for 90 days.</p>
+        </div>
       )}
       {d.hasTranscript && (
         <div className="space-y-1">

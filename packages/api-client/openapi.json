@@ -10793,6 +10793,58 @@
         "tags" : [ "meetings-controller" ]
       }
     },
+    "/api/v1/meetings/{id}/transcript/audio" : {
+      "post" : {
+        "operationId" : "addAudio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/octet-stream" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TranscriptState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meetings-controller" ]
+      }
+    },
     "/api/v1/meetings/{id}/transcript/consent" : {
       "put" : {
         "operationId" : "consent",

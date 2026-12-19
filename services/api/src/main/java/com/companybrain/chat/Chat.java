@@ -11,6 +11,7 @@ import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
+import com.companybrain.storage.ObjectStore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -26,7 +27,12 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Channels, groups and direct messages. A public channel is open to every member; a private
@@ -44,8 +50,13 @@ public class Chat {
   private final Outbox outbox;
   private final Notifications notifications;
   private final AuditLog audit;
+  private final ObjectStore store;
+  private final TransactionTemplate tx;
 
-  Chat(JdbcClient jdbc, PermissionService permissions, Outbox outbox, Notifications notifications, AuditLog audit) {
+  Chat(JdbcClient jdbc, PermissionService permissions, Outbox outbox, Notifications notifications, AuditLog audit, ObjectStore store,
+      PlatformTransactionManager txManager) {
+    this.store = store;
+    this.tx = new TransactionTemplate(txManager);
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.outbox = outbox;
@@ -491,7 +502,18 @@ public class Chat {
     var a = access(m.channelId(), me);
     if (!m.authorId().equals(me) && !a.admin() && !manages(me)) throw ApiException.forbidden("You can delete only your own messages.");
     jdbc.sql("update chat_messages set body = '', deleted_at = coalesce(deleted_at, now()) where id = ?").param(messageId).update();
+    var keys = jdbc.sql("select storage_key from chat_files where message_id = ? and storage_key is not null").param(messageId).query(String.class).list();
     jdbc.sql("delete from chat_files where message_id = ?").param(messageId).update();
+    if (!keys.isEmpty()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          for (String k : keys) {
+            try { store.delete(k); } catch (RuntimeException ignored) { /* the row is gone; a stray object is harmless */ }
+          }
+        }
+      });
+    }
     jdbc.sql("delete from chat_reactions where message_id = ?").param(messageId).update();
     publish(m);
   }
@@ -567,10 +589,9 @@ public class Chat {
 
   // ---- files --------------------------------------------------------------------------------
 
+  /** Checks and the database row are in short transactions; the bytes go to the object store in between, outside any transaction. */
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public FileView upload(UUID channelId, String name, @Nullable String contentType, byte[] bytes) {
-    UUID me = me();
-    var a = access(channelId, me);
-    if (!canPost(a, me)) throw ApiException.forbidden("You can't post here.");
     if (bytes == null || bytes.length == 0) throw ApiException.badRequest("empty_file", "The file is empty.");
     if (bytes.length > MAX_FILE) throw ApiException.badRequest("file_too_large", "Files are up to 10 MB.");
     String clean = (name == null ? "" : name.replaceAll("[\\\\/\\r\\n\"]", "_").trim());
@@ -578,19 +599,40 @@ public class Chat {
     if (clean.length() > 200) clean = clean.substring(clean.length() - 200);
     String type = contentType == null || contentType.isBlank() ? "application/octet-stream" : contentType.trim();
     if (type.length() > 100 || !type.matches("[\\w.+-]+/[\\w.+-]+")) type = "application/octet-stream";
+    final String fileName = clean;
+    final String fileType = type;
+    UUID me = tx.execute(st -> {
+      UUID who = me();
+      if (!canPost(access(channelId, who), who)) throw ApiException.forbidden("You can't post here.");
+      return who;
+    });
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into chat_files (id, tenant_id, channel_id, uploaded_by, name, content_type, size, data) values (?, ?, ?, ?, ?, ?, ?, ?)")
-        .params(id, TenantContext.require(), channelId, me, clean, type, bytes.length, bytes).update();
+    UUID tenant = TenantContext.require();
+    String key = store.enabled() ? tenant + "/chat/" + id : null;
+    if (key != null) store.put(key, bytes, fileType);
+    try {
+      tx.executeWithoutResult(st -> jdbc.sql("insert into chat_files (id, tenant_id, channel_id, uploaded_by, name, content_type, size, data, storage_key) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .params(id, tenant, channelId, me, fileName, fileType, bytes.length, key == null ? bytes : null, key).update());
+    } catch (RuntimeException e) {
+      if (key != null) {
+        try { store.delete(key); } catch (RuntimeException ignored) { /* nothing more to do */ }
+      }
+      throw e;
+    }
     return new FileView(id, clean, type, bytes.length);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public FileData file(UUID id) {
-    UUID me = me();
-    var f = jdbc.sql("select channel_id, name, content_type, data from chat_files where id = ? and message_id is not null")
-        .param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBytes(4)}).optional()
-        .orElseThrow(() -> ApiException.notFound("File not found."));
-    access((UUID) f[0], me);
-    return new FileData((String) f[1], (String) f[2], (byte[]) f[3]);
+    var f = tx.execute(st -> {
+      UUID who = me();
+      var row = jdbc.sql("select channel_id, name, content_type, data, storage_key from chat_files where id = ? and message_id is not null")
+          .param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBytes(4), rs.getString(5)}).optional()
+          .orElseThrow(() -> ApiException.notFound("File not found."));
+      access((UUID) row[0], who);
+      return row;
+    });
+    byte[] bytes = f[3] != null ? (byte[]) f[3] : store.get((String) f[4]);
+    return new FileData((String) f[1], (String) f[2], bytes);
   }
 }

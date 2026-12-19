@@ -1,4 +1,6 @@
 /* Integrations, meeting transcripts and reports. Shapes mirror services/api integrations, meetings and insights. */
+import { ApiError } from './api';
+import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
 
 const call = makeCall('/api/v1');
@@ -27,6 +29,17 @@ const meet = makeCall('/api/v1/meetings');
 export const getTranscript = (meetingId: string) => meet<TranscriptState>('GET', `/${meetingId}/transcript`);
 export const setConsent = (meetingId: string, granted: boolean) => meet<TranscriptState>('PUT', `/${meetingId}/transcript/consent`, { granted });
 export const addTranscript = (meetingId: string, text: string) => meet<TranscriptState>('POST', `/${meetingId}/transcript`, { text });
+export async function addAudio(meetingId: string, file: File): Promise<TranscriptState> {
+  const token = await csrfToken();
+  const r = await fetch(`/api/v1/meetings/${meetingId}/transcript/audio?name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type || 'application/octet-stream')}`, {
+    method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', ...(token ? { 'x-xsrf-token': token } : {}) }, body: file,
+  });
+  if (!r.ok) {
+    const problem = (await r.json().catch(() => ({}))) as { code?: string; detail?: string };
+    throw new ApiError(r.status, problem.code ?? 'error', problem.detail ?? 'That did not work. Try again.');
+  }
+  return (await r.json()) as TranscriptState;
+}
 export const deleteTranscript = (meetingId: string) => meet<TranscriptState>('DELETE', `/${meetingId}/transcript`);
 export const summariseTranscript = (meetingId: string) => meet<TranscriptState>('POST', `/${meetingId}/transcript/summary`, {});
 

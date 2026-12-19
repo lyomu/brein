@@ -55,12 +55,30 @@ services:
     volumes: ["embeddingsdata:/data"]
     expose: ["80"]
 
+  # Optional self-hosted speech-to-text for meeting audio: `docker compose --profile transcription up`, then set
+  # TRANSCRIPTION_URL=http://whisper:8000/v1 in .env (ADR 0032). Audio is never stored; the model downloads on first use.
+  whisper:
+    image: fedirz/faster-whisper-server:latest-cpu
+    profiles: ["transcription"]
+    environment:
+      WHISPER__MODEL: ${TRANSCRIPTION_MODEL:-Systran/faster-whisper-small}
+    volumes: ["whispercache:/root/.cache/huggingface"]
+    expose: ["8000"]
+
   api:
     build: ../../services/api
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      minio: { condition: service_started }
     environment:
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-company-brain}
+      STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:-companybrain}
+      STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      TRANSCRIPTION_URL: ${TRANSCRIPTION_URL:-}
+      TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-Systran/faster-whisper-small}
+      TRANSCRIPT_RETENTION_DAYS: ${TRANSCRIPT_RETENTION_DAYS:-90}
       DATABASE_URL: jdbc:postgresql://postgres:5432/companybrain
       DATABASE_OWNER_USER: cb_owner
       DATABASE_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
@@ -123,3 +141,4 @@ volumes:
   pgdata:
   miniodata:
   embeddingsdata:
+  whispercache:
