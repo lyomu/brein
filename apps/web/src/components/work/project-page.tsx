@@ -249,6 +249,8 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           {p && <span className="rounded-full border border-border px-2 py-0.5 text-xs text-body">{p.key}</span>}
           {p?.archived && <span className="text-xs text-muted-foreground">Archived</span>}
           <a href={`/work/projects/${projectId}/timeline`} className="text-xs text-primary underline">Timeline</a>
+          <a href={`/work/projects/${projectId}/backlog`} className="text-xs text-primary underline">Backlog</a>
+          <a href={`/work/projects/${projectId}/gallery`} className="text-xs text-primary underline">Gallery</a>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Segmented

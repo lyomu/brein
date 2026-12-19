@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExtrasPanel } from '@/components/planning/task-extras-panel';
 import { EffortPanel } from '@/components/planning/effort-panel';
 import { useEffect, useState } from 'react';
 import {
@@ -371,6 +372,7 @@ export function TaskSheet({
               </section>
 
               <EffortPanel taskId={task.id} editable={editable} />
+              <TaskExtrasPanel taskId={task.id} editable={editable} />
 
               <section aria-label="Comments">
                 <h3 className="mb-1 text-xs font-semibold text-foreground">Comments</h3>
