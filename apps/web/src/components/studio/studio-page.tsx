@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Badge, Button, Checkbox, Label, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
+import { listProjects } from '@/lib/work';
 import { DRAFT_KINDS, deleteDraft, draftToTasks, generateDraft, getDrafts, getVersions, type Draft, type DraftKind } from '@/lib/insights-ai';
 import { useData } from '@/lib/use-data';
 
@@ -27,6 +28,9 @@ export function StudioPage() {
   const [current, setCurrent] = useState<Draft | null>(null);
   const [versions, setVersions] = useState<Draft[]>([]);
   const [projectId, setProjectId] = useState('');
+  const projects = useData('studio-projects', () => listProjects(), []);
+  // Only projects the person can edit can take new tasks.
+  const editable = (Array.isArray(projects.data) ? projects.data : []).filter((p) => !p.archived && (p.access === 'editor' || p.access === 'owner'));
   const list = Array.isArray(drafts.data) ? drafts.data : [];
   const needsText = kind === 'rewrite' || kind === 'translate';
 
@@ -103,7 +107,13 @@ export function StudioPage() {
               </div>
               {current.kind === 'tracker' && (
                 <div className="flex items-end gap-2">
-                  <div className="grow"><Label htmlFor="st-proj">Project id for the tasks</Label><input id="st-proj" className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)} /></div>
+                  <div className="grow">
+                    <Label htmlFor="st-proj">Project for the tasks</Label>
+                    <select id="st-proj" className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                      <option value="">Choose a project</option>
+                      {editable.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
+                    </select>
+                  </div>
                   <Button size="sm" disabled={projectId.trim() === ''} onClick={() => void tasks()}>Create tasks</Button>
                 </div>
               )}

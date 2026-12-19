@@ -25,6 +25,7 @@ vi.hoisted(() => {
     if (url.endsWith('/studio/generate')) return json(draft);
     if (url.endsWith('/versions')) return json([draft]);
     if (url.endsWith('/drafts/d1/tasks')) return json({ created: 2 });
+    if (url.includes('/work/projects?archived')) return json([{ id: 'p1', key: 'LAUNCH', name: 'Launch', archived: false, access: 'editor' }, { id: 'p2', key: 'OLD', name: 'Read only', archived: false, access: 'viewer' }]);
     return json({});
   }) as typeof fetch;
 });
@@ -57,7 +58,9 @@ describe('Studio', () => {
     await userEvent.type(screen.getByLabelText('What it should say'), 'Launch event');
     await userEvent.click(screen.getByRole('button', { name: 'Write draft' }));
     expect(await screen.findByText('Book venue')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Project id for the tasks'), 'p1');
+    const picker = await screen.findByLabelText('Project for the tasks');
+    expect(screen.queryByRole('option', { name: /Read only/ })).not.toBeInTheDocument(); // viewers cannot add tasks
+    await userEvent.selectOptions(picker, 'p1');
     await userEvent.click(screen.getByRole('button', { name: 'Create tasks' }));
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/drafts/d1/tasks'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);
