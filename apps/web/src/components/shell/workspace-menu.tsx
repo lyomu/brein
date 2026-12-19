@@ -64,7 +64,7 @@ export function WorkspaceMenu() {
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={() => router.push('/admin/general')}>
+          <DropdownMenuItem onSelect={() => router.push('/admin')}>
             <Icon name="settings" size={18} /> Settings
           </DropdownMenuItem>
           {can(me, 'members.invite') && (

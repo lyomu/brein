@@ -8,7 +8,9 @@ import { balances, decideLeave, leaveRequests, leaveTypes, processes, requestLea
 import { useData } from '@/lib/use-data';
 
 /** Operations → People: onboarding and offboarding steps, leave with balances, and reviews. */
-export function PeopleOpsPage() {
+const tabs = ['steps', 'leave', 'reviews'] as const;
+
+export function PeopleOpsPage({ tab }: { tab?: string } = {}) {
   const procs = useData('lifecycle', () => processes(), []);
   const types = useData('leave-types', () => leaveTypes(), []);
   const bal = useData('balances', () => balances(), []);
@@ -42,7 +44,7 @@ export function PeopleOpsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">People operations</h1></header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <Tabs defaultValue="steps">
+        <Tabs defaultValue={tabs.find((t) => t === tab) ?? 'steps'}>
           <TabsList>
             <TabsTrigger value="steps">Onboarding and offboarding</TabsTrigger>
             <TabsTrigger value="leave">Leave</TabsTrigger>

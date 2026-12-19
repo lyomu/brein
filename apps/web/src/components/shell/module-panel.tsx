@@ -26,7 +26,6 @@ function PanelItem({ link, active, indent = false }: { link: PanelLink; active: 
       >
         <Icon name={link.icon} size={18} filled={active} />
         <span className="flex-1 truncate">{link.label}</span>
-        {link.count !== undefined && <span className="text-xs text-sidebar-muted">{link.count}</span>}
       </Link>
     </li>
   );

@@ -135,6 +135,15 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p2-13 | AI project manager | In review: built and tested (ADR 0020). On a project page, "AI" writes a summary, a status update or a stand-up from the project's own tasks, and proposes tasks from a brief that you tick and create. It reads and drafts only. Scheduled digests and acting on tasks remain. Not tried against a real model by eye; use demo data until d-06 is settled. | §5.2 |
 | [ ] | p2-14 | Usability test of the two navigation designs with design partners; keep the winner, delete the other | Not started | §7.2 |
 
+### Personal work queues
+
+| | ID | Item | Status | Ref |
+| --- | --- | --- | --- | --- |
+| [ ] | p2-15 | Menu clean-up: no link leads to a placeholder page | In review. Leave points at Operations → People ops (Leave tab, chosen by ?tab=leave); /work and /people send people to My tasks and the directory; links to unbuilt screens removed (Views, Documents, Meetings, Agent activity, Admin General, the demo "Your teams" group and its sample task list); fixed counts removed; the "is coming" catch-all is gone. test/nav-routes.test.ts checks that every menu link has a route file. Not tried by eye in a browser. | §7.2 |
+| [ ] | p2-16 | Work Inbox: what needs you, in one list | Not started. | §7.2, §14 |
+| [ ] | p2-17 | Reviews: work waiting for your approval or review | Not started. | §7.2 |
+| [ ] | p2-18 | Drafts: your unfinished things | Not started. | §7.2 |
+
 ## Phase 3: Collaboration and operations
 
 **Goal:** Native chat on the Elixir service, plus the operational modules that run a company day to day.  

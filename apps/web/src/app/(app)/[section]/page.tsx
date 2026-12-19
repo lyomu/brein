@@ -1,10 +1,12 @@
-import { notFound } from 'next/navigation';
-import { EmptyState } from '@company-brain/design-system';
+import { notFound, redirect } from 'next/navigation';
 
-import { navItems } from '@/components/shell/nav';
-import { PageContainer, PageHeader } from '@/components/shell/page-header';
+import { navItems, sectionLanding } from '@/components/shell/nav';
 
-/** Placeholder page for each top-level section until its module is built. */
+/**
+ * A section without a landing page of its own (such as /work or /people)
+ * sends people to its first real screen. Sections with their own page.tsx
+ * (calendar, mail, ai) never reach this route.
+ */
 
 const sections = navItems.filter((i) => i.href !== '/');
 
@@ -16,20 +18,9 @@ export const dynamicParams = false;
 
 type Props = { params: Promise<{ section: string }> };
 
-export async function generateMetadata({ params }: Props) {
-  const { section } = await params;
-  return { title: sections.find((i) => i.href === `/${section}`)?.label };
-}
-
 export default async function SectionPage({ params }: Props) {
   const { section } = await params;
   const item = sections.find((i) => i.href === `/${section}`);
   if (!item) notFound();
-
-  return (
-    <PageContainer>
-      <PageHeader title={item.label} description={item.description} />
-      <EmptyState icon={item.icon} title={`${item.label} is coming`} description="This section is a placeholder in the app shell." />
-    </PageContainer>
-  );
+  redirect(sectionLanding(item));
 }

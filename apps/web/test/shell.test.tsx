@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TooltipProvider } from '@company-brain/design-system';
 
 import { Gallery } from '@/components/gallery/gallery';
-import { activeHref, moduleNav, navItems, panelLinks, subRoutes } from '@/components/shell/nav';
+import { activeHref, navItems } from '@/components/shell/nav';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
@@ -88,7 +88,7 @@ describe('rail and panel', () => {
     expect(screen.getByRole('button', { name: 'Hide side panel' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('shows the Work panel with its teams, with no WCAG A/AA violations', async () => {
+  it('shows the Work panel, with no WCAG A/AA violations', async () => {
     const { ModulePanel } = await import('@/components/shell/module-panel');
     render(
       <TooltipProvider>
@@ -100,19 +100,11 @@ describe('rail and panel', () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Work navigation' });
     expect(within(nav).getByRole('link', { name: /My tasks/ })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Engineering' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).getByRole('link', { name: /Projects/ })).toHaveAttribute('href', '/work/projects');
     expect(screen.getByRole('button', { name: /Workspace menu/ })).toBeInTheDocument();
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('gives every panel link a placeholder route, with no duplicates', () => {
-    const hrefs = Object.values(moduleNav).flatMap(panelLinks).map((l) => l.href);
-    const routed = new Set(subRoutes().map((r) => `/${[r.section, ...r.rest].join('/')}`));
-    for (const href of hrefs) {
-      if (href.split('/').filter(Boolean).length > 1) expect(routed.has(href), href).toBe(true);
-    }
-    expect(routed.has('/work/tasks')).toBe(true);
-  });
 });
 
 describe('task list', () => {

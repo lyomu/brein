@@ -9,6 +9,8 @@ export interface NavItem {
   /** Material Symbols name. */
   icon: string;
   description: string;
+  /** Where the bare section address sends people when the section has no page of its own. Defaults to the panel's first link. */
+  landing?: string;
 }
 
 export interface NavGroup {
@@ -21,7 +23,7 @@ export const navGroups: NavGroup[] = [
   {
     items: [
       { id: 'overview', label: 'Overview', href: '/', icon: 'space_dashboard', description: 'Your role-aware home.' },
-      { id: 'work', label: 'Work', href: '/work', icon: 'task_alt', description: 'Projects, tasks, goals and sprints.' },
+      { id: 'work', label: 'Work', href: '/work', icon: 'task_alt', description: 'Projects, tasks, goals and sprints.', landing: '/work/my-tasks' },
       { id: 'people', label: 'People', href: '/people', icon: 'group', description: 'Directory, org chart and teams.' },
       { id: 'knowledge', label: 'Knowledge', href: '/knowledge', icon: 'menu_book', description: 'Wiki, docs and decisions.' },
       { id: 'calendar', label: 'Calendar', href: '/calendar', icon: 'calendar_month', description: 'Events, meetings and availability.' },
@@ -57,15 +59,13 @@ export function activeHref(pathname: string): string | undefined {
 
 /* ------------------------------------------------------------------------ */
 /* Contextual navigation: the panel beside the rail (blueprint §7.2).        */
-/* Placeholder structure until each module is built.                        */
+/* Every link must lead to a real screen: test/nav-routes.test.ts checks it. */
 /* ------------------------------------------------------------------------ */
 
 export interface PanelLink {
   label: string;
   href: string;
   icon: string;
-  /** Unread or open count shown on the right. */
-  count?: number;
 }
 
 export interface PanelSection {
@@ -81,7 +81,6 @@ export const moduleNav: Record<string, PanelSection[]> = {
     {
       links: [
         { label: 'Home', href: '/', icon: 'home' },
-        { label: 'Inbox', href: '/work/inbox', icon: 'inbox', count: 4 },
         { label: 'My tasks', href: '/work/my-tasks', icon: 'check_circle' },
       ],
     },
@@ -89,10 +88,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   work: [
     {
       links: [
-        { label: 'Inbox', href: '/work/inbox', icon: 'inbox', count: 4 },
         { label: 'My tasks', href: '/work/my-tasks', icon: 'check_circle' },
-        { label: 'Reviews', href: '/work/reviews', icon: 'rate_review' },
-        { label: 'Drafts', href: '/work/drafts', icon: 'edit_note', count: 1 },
       ],
     },
     {
@@ -102,29 +98,6 @@ export const moduleNav: Record<string, PanelSection[]> = {
         { label: 'Portfolios', href: '/work/portfolios', icon: 'folder' },
         { label: 'Goals', href: '/work/goals', icon: 'flag' },
         { label: 'Workload', href: '/work/workload', icon: 'stacked_bar_chart' },
-        { label: 'Views', href: '/work/views', icon: 'layers' },
-      ],
-    },
-    {
-      label: 'Your teams',
-      groups: [
-        {
-          label: 'Engineering',
-          icon: 'code',
-          links: [
-            { label: 'Tasks', href: '/work/tasks', icon: 'task_alt' },
-            { label: 'Cycles', href: '/work/engineering/cycles', icon: 'autorenew' },
-            { label: 'Projects', href: '/work/engineering/projects', icon: 'deployed_code' },
-          ],
-        },
-        {
-          label: 'Marketing',
-          icon: 'campaign',
-          links: [
-            { label: 'Tasks', href: '/work/marketing/tasks', icon: 'task_alt' },
-            { label: 'Campaigns', href: '/work/marketing/campaigns', icon: 'event_note' },
-          ],
-        },
       ],
     },
   ],
@@ -132,11 +105,11 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Directory', href: '/people/directory', icon: 'badge' },
     { label: 'Org chart', href: '/people/org-chart', icon: 'account_tree' },
     { label: 'Teams', href: '/people/teams', icon: 'groups' },
-    { label: 'Leave', href: '/people/leave', icon: 'beach_access' },
+    // Leave lives with the rest of people operations; the tab is chosen from the address.
+    { label: 'Leave', href: '/operations/people?tab=leave', icon: 'beach_access' },
   ] }],
   knowledge: [{ links: [
     { label: 'Wiki', href: '/knowledge/wiki', icon: 'menu_book' },
-    { label: 'Documents', href: '/knowledge/documents', icon: 'description' },
     { label: 'Decisions', href: '/knowledge/decisions', icon: 'gavel' },
     { label: 'Memory', href: '/knowledge/memory', icon: 'psychology' },
     { label: 'Keep it true', href: '/knowledge/maintenance', icon: 'fact_check' },
@@ -144,7 +117,6 @@ export const moduleNav: Record<string, PanelSection[]> = {
   calendar: [{ links: [
     { label: 'My calendar', href: '/calendar/me', icon: 'calendar_today' },
     { label: 'Team calendars', href: '/calendar/teams', icon: 'calendar_month' },
-    { label: 'Meetings', href: '/calendar/meetings', icon: 'groups' },
     { label: 'Rooms', href: '/calendar/rooms', icon: 'meeting_room' },
   ] }],
   mail: [{ links: [
@@ -179,11 +151,9 @@ export const moduleNav: Record<string, PanelSection[]> = {
   ] }],
   workforce: [{ links: [
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
-    { label: 'Activity', href: '/workforce/activity', icon: 'timeline' },
     { label: 'Approvals', href: '/workforce/approvals', icon: 'approval' },
   ] }],
   admin: [{ links: [
-    { label: 'General', href: '/admin/general', icon: 'settings' },
     { label: 'Members', href: '/admin/members', icon: 'group' },
     { label: 'Locations', href: '/admin/locations', icon: 'location_on' },
     { label: 'Workflows', href: '/admin/workflows', icon: 'account_tree' },
@@ -205,16 +175,9 @@ export function panelLinks(sections: PanelSection[]): PanelLink[] {
   return sections.flatMap((s) => [...(s.links ?? []), ...(s.groups ?? []).flatMap((g) => g.links)]);
 }
 
-/** Sub-pages under a section (two or more path segments), for placeholder routes. */
-export function subRoutes(): { section: string; rest: string[]; label: string }[] {
-  const seen = new Map<string, { section: string; rest: string[]; label: string }>();
-  for (const sections of Object.values(moduleNav)) {
-    for (const link of panelLinks(sections)) {
-      const [section, ...rest] = link.href.split('/').filter(Boolean);
-      if (section && rest.length > 0 && !seen.has(link.href)) seen.set(link.href, { section, rest, label: link.label });
-    }
-  }
-  return [...seen.values()];
+/** Where the bare section address (such as /work) sends people. */
+export function sectionLanding(item: NavItem): string {
+  return item.landing ?? panelLinks(moduleNav[item.id] ?? [])[0]?.href ?? '/';
 }
 
 /** The section whose panel to show for a path. */
