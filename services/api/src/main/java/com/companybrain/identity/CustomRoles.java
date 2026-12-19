@@ -55,6 +55,8 @@ public class CustomRoles {
 
   @Transactional(readOnly = true)
   public List<RoleView> list() {
+    // Guests hold no permissions at all and have no business seeing how the workspace is organised.
+    if (mine().isEmpty()) throw ApiException.forbidden("Roles are for members of the workspace.");
     var perms = jdbc.sql("select role_id, permission from role_permissions order by permission")
         .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2))).list();
     var counts = jdbc.sql("select role_id, count(distinct principal_id) from role_assignments where expires_at is null or expires_at > now() group by role_id")
