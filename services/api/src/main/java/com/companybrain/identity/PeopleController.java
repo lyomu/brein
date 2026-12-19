@@ -119,9 +119,10 @@ class PeopleController {
   }
 
   @GetMapping("/api/v1/audit")
-  List<AuditLog.Entry> audit(@RequestParam(defaultValue = "100") int limit) {
+  List<AuditLog.Entry> audit(@RequestParam(defaultValue = "100") int limit, @RequestParam(required = false) String action,
+      @RequestParam(required = false) String actor, @RequestParam(required = false) java.time.OffsetDateTime before) {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.AUDIT_READ, Scope.TENANT);
-    return audit.recent(limit);
+    return audit.find(limit, action, actor, before);
   }
 }

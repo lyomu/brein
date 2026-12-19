@@ -95,4 +95,26 @@ class AuditCoverageIT extends IntegrationTest {
       }
     }
   }
+
+  @Test
+  void theAuditLogCanBeFilteredPagedAndIsForAuditReadersOnly() {
+    var ws = signUp("audit-read");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    ws.owner().post("/api/v1/departments", Map.of("name", "Finance"));
+    ws.owner().post("/api/v1/departments", Map.of("name", "People"));
+    var all = ws.owner().get("/api/v1/audit?limit=500").body();
+    assertThat(all.size()).isGreaterThanOrEqualTo(3);
+    var onlyDepartments = ws.owner().get("/api/v1/audit?action=department.").body();
+    assertThat(onlyDepartments).hasSize(2);
+    for (var row : onlyDepartments) assertThat(row.path("action").asString()).startsWith("department.");
+    // A % in the filter is text, not a wildcard
+    assertThat(ws.owner().get("/api/v1/audit?action=%25").body()).isEmpty();
+    assertThat(ws.owner().get("/api/v1/audit?actor=amara").body().size()).isGreaterThanOrEqualTo(2);
+    assertThat(ws.owner().get("/api/v1/audit?actor=nobody-called-this").body()).isEmpty();
+    // Paging back: ask for rows older than the newest one
+    String newest = all.get(0).path("occurredAt").asString();
+    var older = ws.owner().get("/api/v1/audit?limit=500&before=" + java.net.URLEncoder.encode(newest, java.nio.charset.StandardCharsets.UTF_8)).body();
+    assertThat(older.size()).isLessThan(all.size());
+    assertThat(kofi.get("/api/v1/audit").status()).isEqualTo(403);
+  }
 }
