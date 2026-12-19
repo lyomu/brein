@@ -129,6 +129,9 @@ cb:
   knowledge:
     worker-enabled: ${KNOWLEDGE_WORKER_ENABLED:true}
     poll-millis: 86400000
+  reports:
+    worker-enabled: ${REPORTS_WORKER_ENABLED:true}
+    poll-millis: 600000
   agents:
     worker-enabled: ${AGENTS_WORKER_ENABLED:true}
     poll-millis: 60000

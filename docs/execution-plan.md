@@ -228,7 +228,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | --- | --- | --- | --- | --- |
 | [ ] | p5-07 | Finance administration and procurement: vendors, POs, invoices, cost centres | In review. Cost centres, vendors, purchase orders (decided by cost centre owner or finance, never the requester), invoices with order checks, new finance.manage permission, audit and notifications. Screen: Operations > Procurement. Tested with BusinessIT and a web test with axe. Not built: multi-currency, attachments, tax, approval limits, accounting export. Not tried by eye in a browser. | §4.5 |
 | [ ] | p5-08 | CRM expansion: leads, opportunities, contracts, onboarding | In review. Leads, customers, opportunities, contracts and onboarding steps behind a new crm.manage permission; winning a deal drafts the contract and starts onboarding. Screen: Operations > Customers. Tested with BusinessIT and a web test with axe. Not built: contacts, email sync, quotes, renewal reminders, import, an opportunity form. Not tried by eye in a browser. | §4.5 |
-| [ ] | p5-09 | Advanced BI: custom and scheduled reports, exports | Not started | §4.6 |
+| [ ] | p5-09 | Advanced BI: custom and scheduled reports, exports | In review. Saved reports from a fixed catalogue (tasks, requests, expenses, purchase orders, opportunities; one grouping, one measure, date range), permission checked on every run, CSV export with formula escaping, daily/weekly/monthly schedules that notify the owner. Screen: Insights > Reports. Tested with ReportsIT and a web test with axe. Not built: charts, PDF, emailing files, multi-group, dashboards of reports. Not tried by eye in a browser. | §4.6 |
 
 ### Ecosystem
 

@@ -24,6 +24,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.knowledge.worker-enabled=false",
     "cb.alerts.worker-enabled=false",
     "cb.access.worker-enabled=false",
+    "cb.reports.worker-enabled=false",
     "cb.transcripts.worker-enabled=false",
     "spring.mail.host=127.0.0.1",
     "spring.mail.port=1",
