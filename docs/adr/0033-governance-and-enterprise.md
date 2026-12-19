@@ -31,3 +31,12 @@ Status: proposed, for the owner to review. Covers p5-01 to p5-06 as they are bui
 - **SCIM 2.0** (users only): an owner makes a token (shown once, stored as a hash, revocable). The provider can create, find (by email), rename, switch on or off, and "delete" (which deactivates) people. Switching off ends sessions at once. A token can do nothing else: it can't read content or change roles, and it can't remove the last owner. Groups are not mapped to roles (the provider can't change anyone's role).
 - **Not built:** SAML, SCIM groups, IdP-initiated sign-in, a per-domain "home realm" for several providers, session lifetime rules per workspace.
 - **Tested against** a stand-in provider (a local server that signs real RS256 tokens), not against Okta, Entra or Google.
+
+## p5-04 Platform operations
+
+- **Counts, never content.** Platform admins see per-workspace numbers (people, tasks, AI calls and cost, failed events, failing integrations) through three security-definer database functions that return only aggregates. They still cannot open a workspace's pages, chats or tasks.
+- **Plans and seats.** Each workspace has a plan, an optional seat limit and an optional licence expiry. Seats count active people, not guests. Inviting, accepting an invite, SCIM provisioning and reactivation all stop with 409 `seat_limit` when the workspace is full.
+- **Feature switches** are opt-out: everything is on unless a platform admin switches it off. Four are enforced today: studio, sso, meeting_audio, agents (409 `feature_off`). Only switched-off flags are stored.
+- **Deletion** is two steps: "request" suspends the workspace and starts a 14-day grace period; "delete now" is only accepted after the grace period and when the operator types the workspace address. Deleting removes every tenant row (iterating over all tables with a `tenant_id`) and the workspace's MinIO files. All of it is written to the platform audit trail. The platform admin can cancel during the grace period.
+- **Consequences / not built.** User accounts are global, so a deleted workspace's people accounts remain as orphans (no memberships). There is no per-workspace release or migration rollout, because all workspaces share one schema. Billing belongs to p5-06.
+- **Tested** against a real database (`PlatformOpsIT`, `PlatformAdminIT`, `TenantIsolationIT`) and in the web console (`platform-ops.test.tsx`, with an accessibility check). Not tried in a browser.

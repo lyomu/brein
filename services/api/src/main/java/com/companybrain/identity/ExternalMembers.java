@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.tenancy.Seats;
 import com.companybrain.access.Principal;
 import com.companybrain.access.RoleAdministration;
 import com.companybrain.access.Scope;
@@ -33,9 +34,11 @@ class ExternalMembers {
   private final SearchIndex search;
   private final AuditLog audit;
   private final Outbox outbox;
+  private final Seats seats;
 
   ExternalMembers(Users users, Memberships memberships, Passwords passwords, RoleAdministration roles, OrgStructure org, SearchIndex search,
-      AuditLog audit, Outbox outbox) {
+      AuditLog audit, Outbox outbox, Seats seats) {
+    this.seats = seats;
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -66,6 +69,7 @@ class ExternalMembers {
     if (existing.isPresent()) {
       var f = existing.get();
       if (!f.active()) {
+        seats.requireRoom();
         memberships.setStatus(f.membershipId(), "active");
         audit.recordAs("system", null, source, "member.reactivated", "membership", f.membershipId(), Map.of("source", source));
         search.refreshPerson(f.membershipId());
@@ -75,6 +79,7 @@ class ExternalMembers {
     }
     var user = users.findByEmail(clean);
     UUID userId = user.map(Users.User::id).orElseGet(() -> users.create(clean, name == null || name.isBlank() ? clean : name.strip(), passwords.hash(Tokens.random() + "Aa1!")));
+    seats.requireRoom();
     if (!roles.roleExists(roleKey)) throw ApiException.badRequest("unknown_role", "The default role no longer exists.");
     UUID membershipId = memberships.create(tenant, userId, "member");
     roles.assign(tenant, Principal.membership(membershipId), roleKey, Scope.TENANT);

@@ -1,5 +1,6 @@
 package com.companybrain.studio;
 
+import com.companybrain.tenancy.FeatureFlags;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
@@ -66,6 +67,7 @@ public class Studio {
   public record GenerateRequest(String kind, String prompt, @Nullable String title, @Nullable String tone, @Nullable String audience, @Nullable String language,
       @Nullable String sourceText, @Nullable Boolean useCompanyKnowledge, @Nullable UUID reviseDraftId) {}
 
+  private final FeatureFlags flags;
   private final JdbcClient jdbc;
   private final AiGateway gateway;
   private final ContextEngine context;
@@ -74,7 +76,8 @@ public class Studio {
   private final Tasks tasks;
   private final TransactionTemplate tx;
 
-  Studio(JdbcClient jdbc, AiGateway gateway, ContextEngine context, PermissionService permissions, AuditLog audit, Tasks tasks, PlatformTransactionManager txManager) {
+  Studio(JdbcClient jdbc, AiGateway gateway, ContextEngine context, PermissionService permissions, AuditLog audit, Tasks tasks, PlatformTransactionManager txManager, FeatureFlags flags) {
+    this.flags = flags;
     this.jdbc = jdbc;
     this.gateway = gateway;
     this.context = context;
@@ -92,6 +95,7 @@ public class Studio {
 
   /** Makes a draft, or a new version of one the person already made. */
   public DraftView generate(GenerateRequest in) {
+    flags.require(FeatureFlags.STUDIO);
     UUID me = member();
     String kind = in.kind() == null ? "" : in.kind();
     if (!KINDS.containsKey(kind)) throw ApiException.badRequest("bad_kind", "Choose one of: " + String.join(", ", KINDS.keySet()) + ".");

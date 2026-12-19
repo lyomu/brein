@@ -1,5 +1,6 @@
 package com.companybrain.agents;
 
+import com.companybrain.tenancy.FeatureFlags;
 import com.companybrain.orchestrator.AiTool;
 import com.companybrain.orchestrator.Orchestrator;
 import com.companybrain.orchestrator.Registry;
@@ -56,6 +57,7 @@ public class AgentRunner {
       @Schema(allowableValues = {"queued", "running", "ok", "invalid", "failed", "stopped"}) String status, String result, @Nullable String problem,
       int modelCalls, List<AgentRunStep> steps, int proposals, OffsetDateTime createdAt, @Nullable OffsetDateTime finishedAt) {}
 
+  private final FeatureFlags flags;
   private final JdbcClient jdbc;
   private final Agents agents;
   private final AgentApprovals approvals;
@@ -63,7 +65,8 @@ public class AgentRunner {
   private final Registry registry;
   private final TransactionTemplate tx;
 
-  AgentRunner(JdbcClient jdbc, Agents agents, AgentApprovals approvals, Orchestrator orchestrator, Registry registry, PlatformTransactionManager txManager) {
+  AgentRunner(JdbcClient jdbc, Agents agents, AgentApprovals approvals, Orchestrator orchestrator, Registry registry, PlatformTransactionManager txManager, FeatureFlags flags) {
+    this.flags = flags;
     this.jdbc = jdbc;
     this.agents = agents;
     this.approvals = approvals;
@@ -76,6 +79,7 @@ public class AgentRunner {
 
   /** A person runs an agent now. It acts for them. */
   public AgentRunView runManual(UUID agentId, String input) {
+    flags.require(FeatureFlags.AGENTS);
     var me = CurrentUser.require();
     var agent = agents.get(agentId);
     if (!"active".equals(agent.status())) throw ApiException.conflict("agent_paused", "That agent is paused.");

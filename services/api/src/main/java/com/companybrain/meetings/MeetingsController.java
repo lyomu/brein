@@ -31,8 +31,10 @@ class MeetingsController {
 
   private static final int MAX_AUDIO = 50 * 1024 * 1024;
   private final SpeechToText speech;
+  private final com.companybrain.tenancy.FeatureFlags flags;
 
-  MeetingsController(Meetings meetings, Decisions decisions, Transcripts transcripts, com.companybrain.ai.AiGateway gateway, SpeechToText speech) {
+  MeetingsController(Meetings meetings, Decisions decisions, Transcripts transcripts, com.companybrain.ai.AiGateway gateway, SpeechToText speech, com.companybrain.tenancy.FeatureFlags flags) {
+    this.flags = flags;
     this.speech = speech;
     this.meetings = meetings;
     this.decisions = decisions;
@@ -64,6 +66,7 @@ class MeetingsController {
   @PostMapping(value = "/{id}/transcript/audio", consumes = org.springframework.http.MediaType.APPLICATION_OCTET_STREAM_VALUE)
   Transcripts.TranscriptState addAudio(@PathVariable UUID id, @org.springframework.web.bind.annotation.RequestParam String name,
       @org.springframework.web.bind.annotation.RequestParam(required = false) String type, @org.springframework.web.bind.annotation.RequestBody byte[] audio) {
+    flags.require(com.companybrain.tenancy.FeatureFlags.MEETING_AUDIO);
     if (!speech.enabled()) throw com.companybrain.shared.ApiException.conflict("transcription_off", "Audio transcription is not set up for this installation.");
     if (audio == null || audio.length == 0) throw com.companybrain.shared.ApiException.badRequest("empty_file", "The recording is empty.");
     if (audio.length > MAX_AUDIO) throw com.companybrain.shared.ApiException.badRequest("file_too_large", "Recordings are up to 50 MB.");

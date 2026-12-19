@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.tenancy.Seats;
 import com.companybrain.search.SearchIndex;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.Mailer;
@@ -61,10 +62,12 @@ public class Invitations {
   private final Mailer mailer;
   private final CbProperties props;
   private final SearchIndex search;
+  private final Seats seats;
 
   Invitations(JdbcClient jdbc, PermissionService permissions, RoleAdministration roles, OrgStructure org,
       Memberships memberships, Users users, Passwords passwords, TenantDirectory tenants, AuditLog audit,
-      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search) {
+      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search, Seats seats) {
+    this.seats = seats;
     this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
@@ -91,6 +94,7 @@ public class Invitations {
         && !permissions.can(Principal.membership(me.membershipId()), Permissions.ROLES_MANAGE, Scope.TENANT)) {
       throw ApiException.forbidden("Only an owner can invite another owner.");
     }
+    if (role != null) seats.requireRoom();
     return create(email, kind, role, me.name());
   }
 
@@ -199,6 +203,7 @@ public class Invitations {
       displayName = name.strip();
       mfa = false;
     }
+    if ("member".equals(row.kind())) seats.requireRoom();
     UUID membershipId = memberships.create(tenantId, userId, row.kind());
     if (row.roleKey() != null) roles.assign(tenantId, Principal.membership(membershipId), row.roleKey(), Scope.TENANT);
     // Members are indexed with their new profile; guests have none, so index them here.

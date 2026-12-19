@@ -25,6 +25,7 @@ import { AuthCard, Field, FormError } from '@/components/auth/auth-card';
 import { CodeForm } from '@/components/auth/code-form';
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
+import { OperationsPanel } from '@/components/platform/operations-panel';
 import { client, errorMessage, unwrap, type PlatformTenant } from '@/lib/api';
 
 type Step = 'loading' | 'password' | 'mfa' | 'enrol' | 'console';
@@ -210,6 +211,7 @@ function Tenants({ onSignOut }: { onSignOut: () => void }) {
           </TableBody>
         </Table>
       </Card>
+      <OperationsPanel />
       <CreateTenantDialog open={creating} onOpenChange={setCreating} onCreated={load} />
     </PageContainer>
   );

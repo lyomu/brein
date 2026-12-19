@@ -1,5 +1,6 @@
 package com.companybrain.identity;
 
+import com.companybrain.tenancy.FeatureFlags;
 import com.companybrain.access.PermissionService;
 import com.companybrain.audit.AuditLog;
 import com.companybrain.shared.ApiException;
@@ -45,10 +46,12 @@ public class Sso {
   private final CbProperties props;
   private final TenantDirectory tenants;
   private final ExternalMembers members;
+  private final FeatureFlags flags;
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
   Sso(JdbcClient jdbc, PlatformTransactionManager txManager, SecretBox secrets, PermissionService permissions, AuditLog audit, CbProperties props,
-      TenantDirectory tenants, ExternalMembers members) {
+      TenantDirectory tenants, ExternalMembers members, FeatureFlags flags) {
+    this.flags = flags;
     this.jdbc = jdbc;
     this.tx = new TransactionTemplate(txManager);
     this.secrets = secrets;
@@ -122,6 +125,7 @@ public class Sso {
 
   public Config save(ConfigChange c) {
     requireOwner();
+    flags.require(FeatureFlags.SSO);
     String issuer = c.issuer() == null ? "" : c.issuer().strip().replaceAll("/+$", "");
     if (!issuer.matches("https?://.+") || c.clientId() == null || c.clientId().isBlank()) throw ApiException.badRequest("bad_provider", "Enter the provider's address and the client id.");
     var existing = tx.execute(s -> row());

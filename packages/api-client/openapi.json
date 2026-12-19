@@ -1432,6 +1432,78 @@
         "required" : [ "authorName", "body", "createdAt", "id" ],
         "type" : "object"
       },
+      "Config" : {
+        "properties" : {
+          "allowedDomains" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "clientId" : {
+            "type" : "string"
+          },
+          "defaultRole" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "enforced" : {
+            "type" : "boolean"
+          },
+          "hasSecret" : {
+            "type" : "boolean"
+          },
+          "issuer" : {
+            "type" : "string"
+          },
+          "provisionNewPeople" : {
+            "type" : "boolean"
+          },
+          "redirectUri" : {
+            "type" : "string"
+          },
+          "scimBaseUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allowedDomains", "clientId", "defaultRole", "enabled", "enforced", "hasSecret", "issuer", "provisionNewPeople", "redirectUri", "scimBaseUrl" ],
+        "type" : "object"
+      },
+      "ConfigChange" : {
+        "properties" : {
+          "allowedDomains" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "clientId" : {
+            "type" : "string"
+          },
+          "clientSecret" : {
+            "type" : [ "string", "null" ]
+          },
+          "defaultRole" : {
+            "type" : [ "string", "null" ]
+          },
+          "enabled" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "enforced" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "issuer" : {
+            "type" : "string"
+          },
+          "provisionNewPeople" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "clientId", "issuer" ],
+        "type" : "object"
+      },
       "ConnectRequest" : {
         "properties" : {
           "provider" : {
@@ -2108,6 +2180,27 @@
         "required" : [ "canEdit", "decidedById", "decidedByName", "decidedOn", "followedBy", "hiddenTaskCount", "id", "rationale", "status", "title" ],
         "type" : "object"
       },
+      "DecisionBody" : {
+        "properties" : {
+          "approve" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "approve", "note" ],
+        "type" : "object"
+      },
+      "DeleteBody" : {
+        "properties" : {
+          "confirm" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "confirm" ],
+        "type" : "object"
+      },
       "DepLink" : {
         "properties" : {
           "finished" : {
@@ -2753,6 +2846,30 @@
         "required" : [ "contentType", "id", "name", "size" ],
         "type" : "object"
       },
+      "Flag" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "key" ],
+        "type" : "object"
+      },
+      "FlagsBody" : {
+        "properties" : {
+          "flags" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [ "flags" ],
+        "type" : "object"
+      },
       "FollowedBy" : {
         "properties" : {
           "key" : {
@@ -2953,6 +3070,44 @@
         "required" : [ "archived", "id", "level", "overridden", "ownerId", "ownerName", "progress", "title" ],
         "type" : "object"
       },
+      "Health" : {
+        "properties" : {
+          "database" : {
+            "type" : "boolean"
+          },
+          "integrationsFailing" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "notes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "outboxDead" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "outboxPending" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "schemaVersion" : {
+            "type" : "string"
+          },
+          "suspended" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "database", "integrationsFailing", "notes", "outboxDead", "outboxPending", "schemaVersion", "suspended", "workspaces" ],
+        "type" : "object"
+      },
       "Hit" : {
         "properties" : {
           "authorName" : {
@@ -3140,6 +3295,7 @@
         },
         "type" : "object"
       },
+      "JsonNode" : { },
       "KeyLink" : {
         "properties" : {
           "id" : {
@@ -4088,6 +4244,23 @@
         "required" : [ "tasks" ],
         "type" : "object"
       },
+      "PlanChange" : {
+        "properties" : {
+          "licenceExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "seatLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "licenceExpiresAt", "plan", "seatLimit" ],
+        "type" : "object"
+      },
       "PlanRequest" : {
         "properties" : {
           "brief" : {
@@ -4142,6 +4315,56 @@
           }
         },
         "required" : [ "next" ],
+        "type" : "object"
+      },
+      "Policy" : {
+        "properties" : {
+          "aiHistoryDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "chatDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "dataRegion" : {
+            "type" : "string"
+          },
+          "installRegion" : {
+            "type" : "string"
+          },
+          "notificationDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "transcriptDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dataRegion", "installRegion", "transcriptDays" ],
+        "type" : "object"
+      },
+      "PolicyChange" : {
+        "properties" : {
+          "aiHistoryDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "chatDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "notificationDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "transcriptDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "transcriptDays" ],
         "type" : "object"
       },
       "PostMessage" : {
@@ -4571,6 +4794,74 @@
         "required" : [ "canHandle", "createdAt", "data", "escalated", "formId", "formName", "id", "overdue", "requesterId", "requesterName", "status", "title" ],
         "type" : "object"
       },
+      "RequestBody2" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "roleKey" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "reason", "roleKey" ],
+        "type" : "object"
+      },
+      "RequestView" : {
+        "properties" : {
+          "canDecide" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "decidedByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "decisionNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requesterId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "requesterName" : {
+            "type" : "string"
+          },
+          "roleKey" : {
+            "type" : "string"
+          },
+          "roleName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "pending", "approved", "denied", "cancelled" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "canDecide", "createdAt", "days", "id", "mine", "reason", "requesterId", "requesterName", "roleKey", "roleName", "status" ],
+        "type" : "object"
+      },
       "ResetPasswordRequest" : {
         "properties" : {
           "password" : {
@@ -4672,6 +4963,53 @@
         "required" : [ "body", "changedAt", "changedByName", "id", "note", "title" ],
         "type" : "object"
       },
+      "RoleBody" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "permissions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "description", "name", "permissions" ],
+        "type" : "object"
+      },
+      "RoleView" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "permissions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "system" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "description", "key", "name", "people", "permissions", "system" ],
+        "type" : "object"
+      },
       "Room" : {
         "properties" : {
           "active" : {
@@ -4706,6 +5044,82 @@
           }
         },
         "required" : [ "expiresInSeconds", "token", "topic" ],
+        "type" : "object"
+      },
+      "Row" : {
+        "properties" : {
+          "aiCalls" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "aiCostMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "deleteAfter" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deletionRequestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "flags" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "integrationsFailing" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lastActive" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "licenceExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "members" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outboxDead" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "outboxPending" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "seatLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "tasks" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "aiCalls", "aiCostMicros", "deleteAfter", "deletionRequestedAt", "flags", "id", "integrationsFailing", "lastActive", "licenceExpiresAt", "members", "name", "outboxDead", "outboxPending", "plan", "seatLimit", "slug", "status", "tasks" ],
         "type" : "object"
       },
       "Rule" : {
@@ -5208,6 +5622,18 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "SsoStatus" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "enforced" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "enforced" ],
+        "type" : "object"
+      },
       "StalePage" : {
         "properties" : {
           "canReview" : {
@@ -5545,6 +5971,54 @@
         "required" : [ "url" ],
         "type" : "object"
       },
+      "TemporaryBody" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roleKey" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "membershipId", "roleKey" ],
+        "type" : "object"
+      },
+      "TemporaryGrant" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grantedByName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberName" : {
+            "type" : "string"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roleKey" : {
+            "type" : "string"
+          },
+          "roleName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "grantedByName", "id", "memberName", "membershipId", "roleKey", "roleName" ],
+        "type" : "object"
+      },
       "TenantRow" : {
         "properties" : {
           "createdAt" : {
@@ -5767,6 +6241,31 @@
         "required" : [ "expiresIn", "token" ],
         "type" : "object"
       },
+      "TokenBody" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "label" ],
+        "type" : "object"
+      },
+      "TokenCreated" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "label", "token" ],
+        "type" : "object"
+      },
       "TokenRequest" : {
         "properties" : {
           "token" : {
@@ -5775,6 +6274,30 @@
           }
         },
         "required" : [ "token" ],
+        "type" : "object"
+      },
+      "TokenView" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "lastUsed" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "revoked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "label", "lastUsed", "revoked" ],
         "type" : "object"
       },
       "ToolInfo" : {
@@ -7198,9 +7721,407 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/access/requests" : {
+      "get" : {
+        "operationId" : "requests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RequestView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      },
+      "post" : {
+        "operationId" : "request",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequestBody2"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/requests/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/requests/{id}/decision" : {
+      "post" : {
+        "operationId" : "decide_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/roles" : {
+      "get" : {
+        "operationId" : "list_7",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoleView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_10",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoleView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/roles/{key}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoleView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/scim-tokens" : {
+      "get" : {
+        "operationId" : "tokens",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TokenView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      },
+      "post" : {
+        "operationId" : "createToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TokenBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenCreated"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
+    "/api/v1/access/scim-tokens/{id}" : {
+      "delete" : {
+        "operationId" : "revokeToken",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
+    "/api/v1/access/sso" : {
+      "delete" : {
+        "operationId" : "remove_1",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      },
+      "get" : {
+        "operationId" : "config",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Config"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfigChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Config"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
+    "/api/v1/access/temporary" : {
+      "get" : {
+        "operationId" : "temporary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TemporaryGrant"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      },
+      "post" : {
+        "operationId" : "grant",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TemporaryBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemporaryGrant"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
+    "/api/v1/access/temporary/{id}" : {
+      "delete" : {
+        "operationId" : "revoke_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "access-controller" ]
+      }
+    },
     "/api/v1/agents" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -7219,7 +8140,7 @@
         "tags" : [ "agent-controller" ]
       },
       "post" : {
-        "operationId" : "create_8",
+        "operationId" : "create_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7341,7 +8262,7 @@
     },
     "/api/v1/agents/{id}" : {
       "delete" : {
-        "operationId" : "delete_4",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7359,7 +8280,7 @@
         "tags" : [ "agent-controller" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7384,7 +8305,7 @@
         "tags" : [ "agent-controller" ]
       },
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7421,7 +8342,7 @@
     },
     "/api/v1/agents/{id}/run" : {
       "post" : {
-        "operationId" : "run_3",
+        "operationId" : "run_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7559,7 +8480,7 @@
     },
     "/api/v1/ai/evals" : {
       "get" : {
-        "operationId" : "overview_1",
+        "operationId" : "overview_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -7577,7 +8498,7 @@
     },
     "/api/v1/ai/evals/run" : {
       "post" : {
-        "operationId" : "run_2",
+        "operationId" : "run_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7605,7 +8526,7 @@
     },
     "/api/v1/ai/evals/{id}" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7632,7 +8553,7 @@
     },
     "/api/v1/ai/policy" : {
       "get" : {
-        "operationId" : "policy",
+        "operationId" : "policy_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -7694,7 +8615,7 @@
     },
     "/api/v1/ai/skills/{name}/run" : {
       "post" : {
-        "operationId" : "run_1",
+        "operationId" : "run_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "name",
@@ -7730,7 +8651,7 @@
     },
     "/api/v1/ai/status" : {
       "get" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -7776,7 +8697,7 @@
     },
     "/api/v1/alerts" : {
       "get" : {
-        "operationId" : "mine_2",
+        "operationId" : "mine_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -8267,6 +9188,61 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/sso/callback" : {
+      "get" : {
+        "operationId" : "callback_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
+    "/api/v1/auth/sso/start" : {
+      "get" : {
+        "operationId" : "start_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
+    "/api/v1/auth/sso/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SsoStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
     "/api/v1/auth/subdomains/{slug}" : {
       "get" : {
         "operationId" : "availability",
@@ -8400,7 +9376,7 @@
         "tags" : [ "automation-controller" ]
       },
       "post" : {
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8428,7 +9404,7 @@
     },
     "/api/v1/automation/rules/{id}" : {
       "delete" : {
-        "operationId" : "delete_3",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8446,7 +9422,7 @@
         "tags" : [ "automation-controller" ]
       },
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8582,7 +9558,7 @@
     },
     "/api/v1/calendar/calendars" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -8601,7 +9577,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "post" : {
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8693,7 +9669,7 @@
     },
     "/api/v1/calendar/events/{id}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8736,7 +9712,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "patch" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8974,7 +9950,7 @@
         "tags" : [ "chat-controller" ]
       },
       "post" : {
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9027,7 +10003,7 @@
         "tags" : [ "chat-controller" ]
       },
       "patch" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9413,7 +10389,7 @@
     },
     "/api/v1/chat/messages/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9639,6 +10615,141 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/governance/export/me" : {
+      "get" : {
+        "operationId" : "mine_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      }
+    },
+    "/api/v1/governance/export/workspace" : {
+      "get" : {
+        "operationId" : "workspace",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      }
+    },
+    "/api/v1/governance/members/{id}/erase" : {
+      "post" : {
+        "operationId" : "erase",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int32",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      }
+    },
+    "/api/v1/governance/policy" : {
+      "get" : {
+        "operationId" : "policy",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PolicyChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      }
+    },
+    "/api/v1/governance/retention/run" : {
+      "post" : {
+        "operationId" : "run_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int32",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "governance-controller" ]
+      }
+    },
     "/api/v1/insights/briefings" : {
       "get" : {
         "operationId" : "mine",
@@ -9660,7 +10771,7 @@
         "tags" : [ "briefings-controller" ]
       },
       "post" : {
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9688,7 +10799,7 @@
     },
     "/api/v1/insights/briefings/{id}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9715,7 +10826,7 @@
     },
     "/api/v1/insights/overview" : {
       "get" : {
-        "operationId" : "overview",
+        "operationId" : "overview_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -9733,7 +10844,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "content" : {
@@ -10229,7 +11340,7 @@
         "tags" : [ "meetings-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11039,7 +12150,7 @@
     },
     "/api/v1/memory" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "kind",
@@ -11073,7 +12184,7 @@
         "tags" : [ "memory-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11139,7 +12250,7 @@
     },
     "/api/v1/memory/{id}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11157,7 +12268,7 @@
         "tags" : [ "memory-controller" ]
       },
       "get" : {
-        "operationId" : "get",
+        "operationId" : "get_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12227,7 +13338,7 @@
     },
     "/api/v1/operations/requests/{id}" : {
       "get" : {
-        "operationId" : "request",
+        "operationId" : "request_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12594,9 +13705,69 @@
         "tags" : [ "platform-controller" ]
       }
     },
+    "/api/v1/platform/features" : {
+      "get" : {
+        "operationId" : "features_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Flag"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/health" : {
+      "get" : {
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Health"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/operations" : {
+      "get" : {
+        "operationId" : "overview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Row"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
     "/api/v1/platform/tenants" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -12615,7 +13786,7 @@
         "tags" : [ "platform-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12639,6 +13810,134 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/delete" : {
+      "post" : {
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/deletion" : {
+      "delete" : {
+        "operationId" : "cancelDeletion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      },
+      "post" : {
+        "operationId" : "requestDeletion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/features" : {
+      "put" : {
+        "operationId" : "features",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlagsBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/plan" : {
+      "put" : {
+        "operationId" : "plan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
       }
     },
     "/api/v1/platform/tenants/{id}/reactivate" : {
@@ -12713,6 +14012,317 @@
         "tags" : [ "realtime-controller" ]
       }
     },
+    "/api/v1/scim/v2/ServiceProviderConfig" : {
+      "get" : {
+        "operationId" : "config_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      }
+    },
+    "/api/v1/scim/v2/Users" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startIndex",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "count",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            },
+            "application/scim+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      }
+    },
+    "/api/v1/scim/v2/Users/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      },
+      "patch" : {
+        "operationId" : "patch",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            },
+            "application/scim+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      },
+      "put" : {
+        "operationId" : "replace",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            },
+            "application/scim+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              },
+              "application/scim+json" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scim-controller" ]
+      }
+    },
     "/api/v1/search" : {
       "get" : {
         "operationId" : "search",
@@ -12761,7 +14371,7 @@
     },
     "/api/v1/studio/drafts" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -12782,7 +14392,7 @@
     },
     "/api/v1/studio/drafts/{id}" : {
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12846,7 +14456,7 @@
     },
     "/api/v1/studio/drafts/{rootId}" : {
       "delete" : {
-        "operationId" : "delete_5",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "rootId",
@@ -13363,7 +14973,7 @@
         "tags" : [ "wiki-controller" ]
       },
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14977,7 +16587,7 @@
     },
     "/api/v1/work/projects/{id}/ai/plan" : {
       "post" : {
-        "operationId" : "plan",
+        "operationId" : "plan_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
