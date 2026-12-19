@@ -1,5 +1,6 @@
 package com.companybrain.operations;
 
+import com.companybrain.audit.AuditLog;
 import com.companybrain.automation.Automation;
 import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
@@ -35,8 +36,10 @@ public class ServiceDesk {
   private final Staff staff;
   private final Notifications notifications;
   private final Automation automation;
+  private final AuditLog audit;
 
-  ServiceDesk(JdbcClient jdbc, Staff staff, Notifications notifications, Automation automation) {
+  ServiceDesk(JdbcClient jdbc, Staff staff, Notifications notifications, Automation automation, AuditLog audit) {
+    this.audit = audit;
     this.jdbc = jdbc;
     this.staff = staff;
     this.notifications = notifications;
@@ -213,6 +216,7 @@ public class ServiceDesk {
     if (status != null) {
       if (!List.of("open", "in_progress", "resolved", "closed").contains(status)) throw ApiException.badRequest("bad_status", "A request is open, in progress, resolved or closed.");
       jdbc.sql("update requests set status = ?, resolved_at = case when ? in ('resolved','closed') then coalesce(resolved_at, now()) end where id = ?").params(status, status, id).update();
+      audit.record("request." + status, "request", id, java.util.Map.of("title", r.title()));
       notifications.notify(r.requesterId(), NotificationType.REQUEST_UPDATED, "Your request is now " + status.replace('_', ' ') + ": " + r.title(), null, "/operations/requests", me.membershipId());
     }
     if (assigneeId != null) {

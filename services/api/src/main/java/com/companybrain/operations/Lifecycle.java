@@ -1,5 +1,6 @@
 package com.companybrain.operations;
 
+import com.companybrain.audit.AuditLog;
 import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.ApiException;
@@ -29,8 +30,10 @@ public class Lifecycle {
   private final JdbcClient jdbc;
   private final Staff staff;
   private final Notifications notifications;
+  private final AuditLog audit;
 
-  Lifecycle(JdbcClient jdbc, Staff staff, Notifications notifications) {
+  Lifecycle(JdbcClient jdbc, Staff staff, Notifications notifications, AuditLog audit) {
+    this.audit = audit;
     this.jdbc = jdbc;
     this.staff = staff;
     this.notifications = notifications;
@@ -80,6 +83,7 @@ public class Lifecycle {
           .params(UUID.randomUUID(), TenantContext.require(), id, parts[0], owner, start.plusDays(7)).update();
       if (owner != null) notifications.notify(owner, NotificationType.LIFECYCLE_TASK, parts[0] + " (" + kind + " for " + staff.name(personId) + ")", null, "/operations/people", me());
     }
+    audit.record("lifecycle." + kind + "_started", "membership", personId, java.util.Map.of("process", id.toString()));
     return process(id);
   }
 
@@ -185,6 +189,7 @@ public class Lifecycle {
     if (!"pending".equals(l.status())) throw ApiException.conflict("already_decided", "This was already decided.");
     if (!l.canDecide()) throw ApiException.notFound("That leave request doesn't exist.");
     jdbc.sql("update leave_requests set status = ?, approver_id = ?, decided_at = now() where id = ?").params(approve ? "approved" : "rejected", me, id).update();
+    audit.record(approve ? "leave.approved" : "leave.declined", "leave_request", id, java.util.Map.of("person", l.personId().toString(), "days", l.days()));
     notifications.notify(l.personId(), NotificationType.PEOPLE_DECISION, "Your leave was " + (approve ? "approved" : "declined") + " (" + l.from() + " to " + l.to() + ")", null, "/operations/people", me);
     return leave(id);
   }

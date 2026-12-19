@@ -1,5 +1,6 @@
 package com.companybrain.operations;
 
+import com.companybrain.audit.AuditLog;
 import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.ApiException;
@@ -26,8 +27,10 @@ public class Finance {
   private final JdbcClient jdbc;
   private final Staff staff;
   private final Notifications notifications;
+  private final AuditLog audit;
 
-  Finance(JdbcClient jdbc, Staff staff, Notifications notifications) {
+  Finance(JdbcClient jdbc, Staff staff, Notifications notifications, AuditLog audit) {
+    this.audit = audit;
     this.jdbc = jdbc;
     this.staff = staff;
     this.notifications = notifications;
@@ -80,6 +83,7 @@ public class Finance {
     if (personId != null) {
       if (!staff.activeMember(personId)) throw ApiException.badRequest("bad_person", "Choose someone in this workspace.");
       jdbc.sql("update assets set assigned_to = ?, status = 'in_use' where id = ?").params(personId, id).update();
+      audit.record("asset.assigned", "asset", id, java.util.Map.of("person", personId.toString()));
     } else if (status != null) {
       if (!List.of("in_stock", "repair", "retired").contains(status)) throw ApiException.badRequest("bad_status", "Choose in stock, repair or retired.");
       jdbc.sql("update assets set status = ?, assigned_to = null where id = ?").params(status, id).update();
@@ -147,6 +151,7 @@ public class Finance {
     if (!staff.activeMember(owner)) throw ApiException.badRequest("bad_owner", "Choose someone in this workspace.");
     jdbc.sql("insert into budgets (id, tenant_id, name, department_id, year, amount_cents, owner_id) values (?, ?, ?, ?, ?, ?, ?)")
         .params(UUID.randomUUID(), TenantContext.require(), name.strip(), departmentId, year, amountCents, owner).update();
+    audit.record("budget.created", "budget", name.strip(), java.util.Map.of("year", year, "amountCents", amountCents));
     return budgets();
   }
 
@@ -203,6 +208,7 @@ public class Finance {
       throw ApiException.notFound("That expense doesn't exist.");
     }
     jdbc.sql("update expense_requests set status = ?, decided_by = ?, decided_at = now(), decision_note = ? where id = ?").params(approve ? "approved" : "rejected", me, note == null ? "" : note.strip(), id).update();
+    audit.record(approve ? "expense.approved" : "expense.declined", "expense", id, java.util.Map.of("amountCents", e.amountCents(), "category", e.category()));
     notifications.notify(e.requesterId(), NotificationType.PEOPLE_DECISION, "Your expense was " + (approve ? "approved" : "declined") + ": " + e.category() + " " + money(e.amountCents()), note, "/operations/assets", me);
     return expense(id);
   }
@@ -212,6 +218,7 @@ public class Finance {
     var e = expense(id);
     if (!"approved".equals(e.status())) throw ApiException.conflict("not_approved", "Only approved expenses can be marked paid.");
     jdbc.sql("update expense_requests set status = 'paid' where id = ?").param(id).update();
+    audit.record("expense.paid", "expense", id, java.util.Map.of("amountCents", e.amountCents()));
     return expense(id);
   }
 }
