@@ -1,6 +1,7 @@
 package com.companybrain.mail;
 
 import jakarta.validation.constraints.NotBlank;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -20,11 +23,17 @@ import org.springframework.web.bind.annotation.RestController;
 class MailController {
   private final MailDomains domains;
   private final Mailboxes mailboxes;
+  private final MailInbox inbox;
+  private final MailSync sync;
 
-  MailController(MailDomains domains, Mailboxes mailboxes) {
+  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync) {
     this.domains = domains;
     this.mailboxes = mailboxes;
+    this.inbox = inbox;
+    this.sync = sync;
   }
+
+  record SetFlag(@NotBlank String flag, boolean on) {}
 
   record AddDomain(@NotBlank String domain) {}
 
@@ -79,5 +88,33 @@ class MailController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void disconnect(@PathVariable UUID id) {
     mailboxes.disconnect(id);
+  }
+
+  @PostMapping("/mailboxes/{id}/sync")
+  MailSync.SyncResult syncNow(@PathVariable UUID id) {
+    return sync.syncNow(id);
+  }
+
+  @GetMapping("/mailboxes/{id}/threads")
+  List<MailInbox.ThreadRow> threads(@PathVariable UUID id, @RequestParam(required = false) String folder, @RequestParam(required = false) String q,
+      @RequestParam(required = false) String status, @RequestParam(defaultValue = "50") int limit, @RequestParam(required = false) OffsetDateTime before) {
+    return inbox.threads(id, folder, q, status, limit, before);
+  }
+
+  @GetMapping("/threads/{id}")
+  MailInbox.ThreadDetail thread(@PathVariable UUID id) {
+    return inbox.thread(id);
+  }
+
+  @PatchMapping("/messages/{id}/flag")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void flag(@PathVariable UUID id, @RequestBody SetFlag req) {
+    sync.setFlag(id, req.flag(), req.on());
+  }
+
+  @DeleteMapping("/messages/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteMessage(@PathVariable UUID id) {
+    sync.delete(id);
   }
 }

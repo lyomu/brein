@@ -1,0 +1,140 @@
+package com.companybrain.mail;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.companybrain.support.Browser;
+import com.companybrain.support.IntegrationTest;
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.GreenMailUtil;
+import com.icegreen.greenmail.util.ServerSetup;
+import jakarta.mail.Flags;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** Mail sync against a real IMAP server (GreenMail): fetch, threading, flags, deletions, write-back, access (ADR 0037). */
+class MailSyncIT extends IntegrationTest {
+  static GreenMail server;
+  static int imapPort;
+
+  @BeforeAll
+  static void start() {
+    server = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_IMAP));
+    server.start();
+    imapPort = server.getImap().getPort();
+  }
+
+  @AfterAll
+  static void stop() {
+    server.stop();
+  }
+
+  private static MimeMessage mail(String from, String to, String subject, String body, String messageId, String inReplyTo) throws Exception {
+    var m = new MimeMessage(GreenMailUtil.getSession(new ServerSetup(0, "127.0.0.1", "smtp"))) {
+      @Override
+      protected void updateMessageID() {
+        // keep the Message-ID the test set, so replies can point at it
+      }
+    };
+    m.setFrom(new InternetAddress(from));
+    m.setRecipients(jakarta.mail.Message.RecipientType.TO, to);
+    m.setSubject(subject);
+    m.setText(body);
+    m.setHeader("Message-ID", messageId);
+    if (inReplyTo != null) m.setHeader("In-Reply-To", inReplyTo);
+    m.setSentDate(new java.util.Date());
+    return m;
+  }
+
+  private static Map<String, Object> connect(String address, String kind) {
+    var m = new HashMap<String, Object>();
+    m.put("address", address);
+    m.put("kind", kind);
+    m.put("username", address);
+    m.put("password", "pw-" + address);
+    m.put("server", Map.of("imapHost", "127.0.0.1", "imapPort", imapPort, "imapTls", "none", "source", "guess"));
+    return m;
+  }
+
+  @Test
+  void newMailIsFetchedThreadedAndSearchable() throws Exception {
+    String address = "amara-" + System.nanoTime() + "@sync.test";
+    var user = server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-sync");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    user.deliver(mail("client@acme.test", address, "Quote for the office", "Can you send a quote for forty desks?", "<m1@acme.test>", null));
+    user.deliver(mail(address, "client@acme.test", "Re: Quote for the office", "Sure, attached soon.", "<m2@sync.test>", "<m1@acme.test>"));
+    user.deliver(mail("other@acme.test", address, "Lunch on Friday", "Pizza?", "<m3@acme.test>", null));
+    var first = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body();
+    assertThat(first.path("received").asInt()).isEqualTo(3);
+    assertThat(first.path("error").isNull() || first.path("error").isMissingNode()).isTrue();
+    var threads = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body();
+    assertThat(threads).hasSize(2);
+    var quote = StreamSupport.stream(threads.spliterator(), false).filter(t -> t.path("subject").asString().equals("Quote for the office")).findFirst().orElseThrow();
+    assertThat(quote.path("messageCount").asInt()).isEqualTo(2);
+    var detail = ws.owner().get("/api/v1/mail/threads/" + quote.path("id").asString()).body();
+    assertThat(detail.path("messages")).hasSize(2);
+    assertThat(detail.path("messages").get(0).path("body").asString()).contains("forty desks");
+    assertThat(detail.path("messages").get(1).path("direction").asString()).isEqualTo("out");
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all&q=pizza").body()).hasSize(1);
+    // a second sync finds nothing new and doesn't duplicate
+    assertThat(ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body().path("received").asInt()).isZero();
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes").body().get(0).path("health").asString()).isEqualTo("ok");
+  }
+
+  @Test
+  void readingAndDeletingInBrainAreWrittenBackToTheMailHost() throws Exception {
+    String address = "kofi-" + System.nanoTime() + "@sync.test";
+    var user = server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-back");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    user.deliver(mail("a@x.test", address, "One", "first", "<w1@x.test>", null));
+    user.deliver(mail("b@x.test", address, "Two", "second", "<w2@x.test>", null));
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of());
+    var threads = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body();
+    assertThat(threads).hasSize(2);
+    assertThat(threads.get(0).path("unread").asBoolean()).isTrue();
+    String threadOne = StreamSupport.stream(threads.spliterator(), false).filter(t -> t.path("subject").asString().equals("One")).findFirst().orElseThrow().path("id").asString();
+    String msgOne = ws.owner().get("/api/v1/mail/threads/" + threadOne).body().path("messages").get(0).path("id").asString();
+    assertThat(ws.owner().patch("/api/v1/mail/messages/" + msgOne + "/flag", Map.of("flag", "seen", "on", true)).status()).isEqualTo(204);
+    // another mail app sees it as read
+    var inbox = server.getManagers().getImapHostManager().getInbox(user);
+    assertThat(inbox.getMessages().stream().filter(m -> m.getFlags().contains(Flags.Flag.SEEN)).count()).isEqualTo(1);
+    assertThat(ws.owner().get("/api/v1/mail/threads/" + threadOne).body().path("thread").path("unread").asBoolean()).isFalse();
+    // deleted in Brain: gone on the host and from the list
+    assertThat(ws.owner().delete("/api/v1/mail/messages/" + msgOne).status()).isEqualTo(204);
+    assertThat(inbox.getMessageCount()).isEqualTo(1);
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body()).hasSize(1);
+    // read and removed elsewhere shows up in Brain on the next sync
+    var remaining = inbox.getMessages().get(0);
+    remaining.setFlag(Flags.Flag.SEEN, true);
+    var again = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body();
+    assertThat(again.path("flagsUpdated").asInt()).isEqualTo(1);
+    remaining.setFlag(Flags.Flag.DELETED, true);
+    inbox.expunge();
+    assertThat(ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body().path("removed").asInt()).isEqualTo(1);
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body()).isEmpty();
+  }
+
+  @Test
+  void aBrokenPasswordMarksTheMailboxAndOtherPeopleCannotReadIt() throws Exception {
+    String address = "zainab-" + System.nanoTime() + "@sync.test";
+    server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-health");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    assertThat(kofi.post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).status()).isEqualTo(404);
+    assertThat(kofi.get("/api/v1/mail/mailboxes/" + box + "/threads").status()).isEqualTo(404);
+    // the host changes the password
+    server.setUser(address, address, "changed-password");
+    var failed = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body();
+    assertThat(failed.path("error").asString()).isNotBlank();
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes").body().get(0).path("health").asString()).isEqualTo("needs_attention");
+    assertThat(ws.owner().get("/api/v1/notifications").body().toString()).contains("stopped syncing");
+  }
+}

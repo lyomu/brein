@@ -1,0 +1,39 @@
+package com.companybrain.mail;
+
+import com.companybrain.shared.TenantContext;
+import com.companybrain.tenancy.TenantDirectory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/** Every minute, syncs the mailboxes that are due in every active workspace, and clears out long-disconnected ones. */
+@Component
+@ConditionalOnProperty(name = "cb.mail.worker-enabled", havingValue = "true")
+class MailSyncWorker {
+  private static final Logger log = LoggerFactory.getLogger(MailSyncWorker.class);
+  private final MailSync sync;
+  private final TenantDirectory tenants;
+
+  MailSyncWorker(MailSync sync, TenantDirectory tenants) {
+    this.sync = sync;
+    this.tenants = tenants;
+  }
+
+  @Scheduled(fixedDelayString = "${cb.mail.sync-poll-millis:60000}", initialDelayString = "${cb.mail.sync-poll-millis:60000}")
+  void tick() {
+    for (var tenant : tenants.all()) {
+      if (!tenant.active()) continue;
+      try {
+        TenantContext.callAs(tenant.id(), () -> {
+          sync.syncDue();
+          sync.purgeDisconnected();
+          return null;
+        });
+      } catch (RuntimeException e) {
+        log.warn("Mail sync failed for a workspace: {}", e.toString());
+      }
+    }
+  }
+}

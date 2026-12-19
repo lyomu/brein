@@ -42,12 +42,14 @@ public interface MailConnector {
       return null;
     }
 
-    private static Properties props(String proto, String tls) {
+    static Properties props(String proto, String tls) {
       var p = new Properties();
       String prefix = "mail." + ("tls".equals(tls) ? proto + "s" : proto) + ".";
       p.put(prefix + "connectiontimeout", "8000");
       p.put(prefix + "timeout", "10000");
       p.put(prefix + "auth", "true");
+      // reading a message to sync it must never mark it read on the mail host
+      p.put(prefix + "peek", "true");
       if ("starttls".equals(tls)) {
         p.put(prefix + "starttls.enable", "true");
         p.put(prefix + "starttls.required", "true");
