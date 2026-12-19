@@ -30,7 +30,9 @@ public abstract class IntegrationTest {
   @SuppressWarnings("resource")
   static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
       DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"))
-      .withDatabaseName("companybrain").withUsername("cb_owner").withPassword("cb_owner_test_password");
+      .withDatabaseName("companybrain").withUsername("cb_owner").withPassword("cb_owner_test_password")
+      // Every distinct test configuration keeps its own cached app context and connection pool; the default 100 runs out.
+      .withCommand("postgres", "-c", "max_connections=500");
 
   @SuppressWarnings("resource")
   static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
