@@ -9614,6 +9614,41 @@
         "required" : [ "relation", "subjectId", "subjectType" ],
         "type" : "object"
       },
+      "WorkItem" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "task", "approval", "review", "mention", "draft" ],
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "due" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft", "agent_proposal" ],
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "category", "detail", "id", "kind", "link", "title" ],
+        "type" : "object"
+      },
       "WorkProject" : {
         "properties" : {
           "access" : {
@@ -9711,6 +9746,43 @@
           }
         },
         "required" : [ "access", "grants", "workspaceAccess" ],
+        "type" : "object"
+      },
+      "WorkQueueCounts" : {
+        "properties" : {
+          "drafts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inbox" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviews" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "drafts", "inbox", "reviews" ],
+        "type" : "object"
+      },
+      "WorkQueueView" : {
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/WorkQueueCounts"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkItem"
+            },
+            "type" : "array"
+          },
+          "view" : {
+            "enum" : [ "inbox", "reviews", "drafts" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "counts", "items", "view" ],
         "type" : "object"
       },
       "WorkTask" : {
@@ -14229,6 +14301,51 @@
           }
         },
         "tags" : [ "governance-controller" ]
+      }
+    },
+    "/api/v1/inbox" : {
+      "get" : {
+        "operationId" : "view_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "default" : "inbox",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkQueueView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/v1/inbox/counts" : {
+      "get" : {
+        "operationId" : "counts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkQueueCounts"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inbox-controller" ]
       }
     },
     "/api/v1/insights/briefings" : {

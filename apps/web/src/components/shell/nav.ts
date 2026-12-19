@@ -66,6 +66,8 @@ export interface PanelLink {
   label: string;
   href: string;
   icon: string;
+  /** Shows the live count of this work queue (ADR 0038). Never a fixed number. */
+  badge?: 'inbox' | 'reviews' | 'drafts';
 }
 
 export interface PanelSection {
@@ -81,6 +83,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     {
       links: [
         { label: 'Home', href: '/', icon: 'home' },
+        { label: 'Inbox', href: '/work/inbox', icon: 'inbox', badge: 'inbox' },
         { label: 'My tasks', href: '/work/my-tasks', icon: 'check_circle' },
       ],
     },
@@ -88,6 +91,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   work: [
     {
       links: [
+        { label: 'Inbox', href: '/work/inbox', icon: 'inbox', badge: 'inbox' },
         { label: 'My tasks', href: '/work/my-tasks', icon: 'check_circle' },
       ],
     },

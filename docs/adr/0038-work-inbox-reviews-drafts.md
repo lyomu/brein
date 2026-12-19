@@ -1,0 +1,53 @@
+# ADR 0038: Work Inbox, Reviews and Drafts
+
+Status: Proposed, for the owner to review. The meanings of Reviews and Drafts below are proposals for you to confirm.
+
+## Context
+
+The Work menu listed Inbox, Reviews and Drafts before any of them existed, with fixed demo counts (Inbox 4, Drafts 1). They opened "X is coming" placeholder pages. No plan item covered them. This ADR records what they now mean and how they are built.
+
+## Decisions
+
+### 1. Inbox shows what is waiting on you now, not a copy of your notifications
+
+The Inbox gathers, for the signed-in person:
+
+- **Tasks:** open tasks assigned to you (not started or in progress). Backlog tasks stay in My tasks only.
+- **Approvals:** workflow approvals where you are the approver, and leave and expense requests you can decide.
+- **Review requests:** open suggested edits on wiki pages you own.
+- **Mentions:** unread chat mentions and direct messages, and shared-inbox assignments and notes.
+
+Each item is read from its source when you open the Inbox. When you act on it where it lives (approve the leave, finish the task, read the mention), it leaves the Inbox. Nothing is copied, so the Inbox cannot drift from the real state.
+
+Why not reuse the notification bell: notifications record what happened, and stay after you have dealt with the thing. The Inbox answers "what still needs me". Mentions are the exception: a mention has no state of its own, so it comes from the notification and leaves when you mark it read (in the Inbox or the bell).
+
+Every item links to its source. Mark-read is offered for mentions. Snooze is not built.
+
+### 2. One small module that asks each feature module
+
+A new `inbox` module owns no tables and needs no migration. It defines one interface, `WorkQueueSource`. Each feature module that has something for the queues contributes one class that answers with its **own** access rules:
+
+| Module | What it contributes | Rule it reuses |
+| --- | --- | --- |
+| work | your open tasks | My tasks (only projects you can open) |
+| automation | workflow approvals | you are the named approver |
+| operations | leave and expense requests | the same conditions as deciding them: never your own; leave goes to its approver or a manager; an expense to a manager, or to the budget owner while it stays within the budget |
+| wiki | suggested edits | you hold an owner grant on the page and can still open it |
+| notifications | mentions | your own unread notifications of the two mention types |
+
+Why: the inbox code never decides who may see what, so it cannot show someone a thing they may not open. A module that is changed later keeps its rule in one place. Spring Modulith's dependency check still passes: feature modules depend on `inbox`, and `inbox` depends on none of them.
+
+Two read endpoints: `GET /api/v1/inbox?view=inbox|reviews|drafts` (items, newest first, at most 100) and `GET /api/v1/inbox/counts` (three numbers).
+
+### 3. The menu badge is a real count, kept fresh by events
+
+The fixed counts are gone. The Inbox link in the panel shows the count from `/inbox/counts`, and only when it is above zero. It refreshes when a notification reaches you, when a task changes, and when you move to another page. There is no polling.
+
+## Consequences
+
+- The count endpoint runs a handful of small queries per call. The task count loads your open-task list rather than counting in the database; fine at today's sizes, and the first thing to change if it shows up as slow.
+- People who manage the organisation see every pending leave and expense request in their Inbox, because they may decide all of them. That is the existing rule, now more visible.
+- A mention's title can name a conversation you have since lost access to, exactly as the notification bell already does. Opening it is still refused by the conversation itself.
+- Not included, and candidates for later: service-desk requests assigned to you, onboarding steps, access requests, snooze, and finishing a task from the Inbox.
+- The classic sidebar layout shows only the main menu, so Inbox is reached there by address or from Work. This is part of the navigation decision (d-16).
+- No new dependencies.

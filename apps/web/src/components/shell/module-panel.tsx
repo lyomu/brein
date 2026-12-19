@@ -7,10 +7,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn, Icon, toast, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
 
-import { activeSection, moduleNav, type PanelLink } from './nav';
+import { activeSection, moduleNav, panelLinks, type PanelLink } from './nav';
+import { useQueueCounts } from './use-queue-counts';
 import { WorkspaceMenu } from './workspace-menu';
 
-function PanelItem({ link, active, indent = false }: { link: PanelLink; active: boolean; indent?: boolean }) {
+function PanelItem({ link, active, indent = false, count }: { link: PanelLink; active: boolean; indent?: boolean; count?: number }) {
   return (
     <li>
       <Link
@@ -26,6 +27,12 @@ function PanelItem({ link, active, indent = false }: { link: PanelLink; active: 
       >
         <Icon name={link.icon} size={18} filled={active} />
         <span className="flex-1 truncate">{link.label}</span>
+        {count !== undefined && count > 0 && (
+          <>
+            <span aria-hidden="true" className="text-xs text-sidebar-muted">{count}</span>
+            <span className="sr-only">, {count} waiting</span>
+          </>
+        )}
       </Link>
     </li>
   );
@@ -64,6 +71,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
   const pathname = usePathname() ?? '/';
   const section = activeSection(pathname);
   const sections = (section && moduleNav[section.id]) || [];
+  const counts = useQueueCounts(panelLinks(sections).some((l) => l.badge), pathname);
 
   return (
     <div className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
@@ -103,7 +111,9 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
           <div key={i} className={cn(i > 0 && 'mt-6')}>
             {s.label && <p className="mb-2 px-2.5 text-xs font-medium text-sidebar-muted">{s.label}</p>}
             <ul className="space-y-1">
-              {s.links?.map((l) => <PanelItem key={l.href} link={l} active={pathname === l.href} />)}
+              {s.links?.map((l) => (
+                <PanelItem key={l.href} link={l} active={pathname === l.href} count={l.badge && counts ? counts[l.badge] : undefined} />
+              ))}
               {s.groups?.map((g) => <TeamGroup key={g.label} group={g} pathname={pathname} />)}
             </ul>
           </div>

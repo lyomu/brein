@@ -1940,6 +1940,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inbox/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/briefings": {
         parameters: {
             query?: never;
@@ -2642,6 +2674,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["flag"];
+        trace?: never;
+    };
+    "/api/v1/mail/messages/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/mail/outbound/{id}": {
@@ -6217,6 +6265,7 @@ export interface components {
             pageId: string;
         };
         AttachmentView: {
+            contentId?: string | null;
             contentType: string;
             fileName: string;
             /** Format: uuid */
@@ -9398,6 +9447,21 @@ export interface components {
             /** @enum {string} */
             subjectType: "membership" | "team";
         };
+        WorkItem: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            category: "task" | "approval" | "review" | "mention" | "draft";
+            detail: string;
+            /** Format: date */
+            due?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "task" | "workflow_approval" | "leave" | "expense" | "wiki_suggestion" | "mention" | "mail_draft" | "studio_draft" | "agent_proposal";
+            link: string;
+            title: string;
+        };
         WorkProject: {
             /** @enum {string} */
             access: "viewer" | "commenter" | "editor" | "owner";
@@ -9438,6 +9502,20 @@ export interface components {
             grants: components["schemas"]["WorkGrant"][];
             /** @enum {string} */
             workspaceAccess: "none" | "viewer" | "commenter" | "editor";
+        };
+        WorkQueueCounts: {
+            /** Format: int32 */
+            drafts: number;
+            /** Format: int32 */
+            inbox: number;
+            /** Format: int32 */
+            reviews: number;
+        };
+        WorkQueueView: {
+            counts: components["schemas"]["WorkQueueCounts"];
+            items: components["schemas"]["WorkItem"][];
+            /** @enum {string} */
+            view: "inbox" | "reviews" | "drafts";
         };
         WorkTask: {
             /** @enum {string} */
@@ -13149,6 +13227,48 @@ export interface operations {
             };
         };
     };
+    view_1: {
+        parameters: {
+            query?: {
+                view?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkQueueView"];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkQueueCounts"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: never;
@@ -14311,6 +14431,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    image: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
             };
         };
     };
