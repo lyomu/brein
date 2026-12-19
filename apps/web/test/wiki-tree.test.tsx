@@ -11,6 +11,7 @@ const page = (id: string, parentId: string | null, position: number): WikiPageNo
   title: id.toUpperCase(),
   updatedAt: '2026-01-01T00:00:00Z',
   visibility: 'workspace',
+  draft: false,
 });
 
 // A, B, C at the top; B has subpages B1, B2.

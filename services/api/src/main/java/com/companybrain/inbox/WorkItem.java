@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public record WorkItem(
     @Schema(allowableValues = {"task", "approval", "review", "mention", "draft"}) String category,
-    @Schema(allowableValues = {"task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft",
+    @Schema(allowableValues = {"task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft", "wiki_draft",
         "agent_proposal"}) String kind,
     UUID id,
     String title,

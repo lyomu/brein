@@ -14,6 +14,7 @@ export type ItemKind =
   | 'mention'
   | 'mail_draft'
   | 'studio_draft'
+  | 'wiki_draft'
   | 'agent_proposal';
 
 export interface WorkItem { category: ItemCategory; kind: ItemKind; id: string; title: string; detail: string; link: string; at: string; due: string | null }
@@ -38,5 +39,6 @@ export const KIND: Record<ItemKind, { icon: string; label: string }> = {
   mention: { icon: 'alternate_email', label: 'Mention' },
   mail_draft: { icon: 'drafts', label: 'Mail draft' },
   studio_draft: { icon: 'edit_note', label: 'Studio draft' },
+  wiki_draft: { icon: 'menu_book', label: 'Wiki draft' },
   agent_proposal: { icon: 'smart_toy', label: 'AI proposal' },
 };

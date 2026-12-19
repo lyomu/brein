@@ -13,7 +13,7 @@ const now = new Date().toISOString();
 const page = (over: Partial<WikiPage> = {}): WikiPage => ({
   id: 'p-1', title: 'Handbook', parentId: null, path: [], access: 'owner', workspaceAccess: 'editor', state: null,
   stateSeq: 0, updates: [], children: [], createdBy: 'Amara Okafor', createdAt: now, updatedBy: 'Kofi Mensah', updatedAt: now,
-  archived: false, locked: false, lockedBy: null, favourite: false, notifyMode: 'comments', ...over,
+  archived: false, locked: false, lockedBy: null, favourite: false, notifyMode: 'comments', draft: false, ...over,
 });
 const all: PageMenuFlags = { canEdit: true, canLock: true, canDuplicate: true };
 const appearance: Appearance = { font: 'default', small: false, wide: false };
@@ -47,6 +47,18 @@ describe('the page menu', () => {
     expect(option(/Notify me/)).toHaveTextContent('Comments');
     expect(screen.getByText('Last edited')).toBeInTheDocument();
     expect(screen.getByText(/Kofi Mensah/)).toBeInTheDocument();
+  });
+
+  it('publishes a draft and moves a published page back to drafts', async () => {
+    const draft = await open(page({ draft: true }), all, { ...handlers(), setDraft: vi.fn() });
+    await userEvent.click(option(/Publish/));
+    expect(draft.h.setDraft).toHaveBeenCalledWith(false);
+  });
+
+  it('offers "Move back to drafts" on a published page', async () => {
+    const { h } = await open(page(), all, { ...handlers(), setDraft: vi.fn() });
+    await userEvent.click(option(/Move back to drafts/));
+    expect(h.setDraft).toHaveBeenCalledWith(true);
   });
 
   it('runs an action and closes', async () => {

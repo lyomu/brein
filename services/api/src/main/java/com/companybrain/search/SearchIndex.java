@@ -121,7 +121,7 @@ public class SearchIndex {
     var row = jdbc.sql("""
             select p.title, p.content_text, p.workspace_access, parent.title
             from wiki_pages p left join wiki_pages parent on parent.id = p.parent_id
-            where p.id = ? and p.archived_at is null""")
+            where p.id = ? and p.archived_at is null and not p.draft""")
         .param(pageId)
         .query((rs, n) -> {
           String title = rs.getString(1).isBlank() ? "Untitled" : rs.getString(1);
@@ -194,7 +194,7 @@ public class SearchIndex {
     jdbc.sql("select id from departments").query(UUID.class).list().forEach(this::refreshDepartment);
     jdbc.sql("select id from teams").query(UUID.class).list().forEach(this::refreshTeam);
     jdbc.sql("select id from locations").query(UUID.class).list().forEach(this::refreshLocation);
-    jdbc.sql("select id from wiki_pages where archived_at is null").query(UUID.class).list().forEach(this::refreshPage);
+    jdbc.sql("select id from wiki_pages where archived_at is null and not draft").query(UUID.class).list().forEach(this::refreshPage);
     jdbc.sql("select id from projects where archived_at is null").query(UUID.class).list().forEach(this::refreshProject);
     jdbc.sql("""
             insert into search_index_state (tenant_id, version) values (?, ?)

@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { Button, EmptyState, Icon, toast } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
-import { errorMessage } from '@/lib/api';
 import { decideProposal } from '@/lib/agents';
+import { client, errorMessage, unwrap } from '@/lib/api';
 import { deleteDraft } from '@/lib/insights-ai';
 import { KIND, markMentionRead, workQueue, type QueueView, type WorkItem } from '@/lib/inbox';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -69,7 +69,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
                 key={`${item.kind}-${item.id}`}
                 item={item}
                 onRead={() => void act(markMentionRead(item.id))}
-                onDiscard={() => void act(item.kind === 'studio_draft' ? deleteDraft(item.id) : decideProposal(item.id, false))}
+                onDiscard={() => void act(discard(item))}
               />
             ))}
           </ul>
@@ -77,6 +77,12 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
       </div>
     </div>
   );
+}
+
+function discard(item: WorkItem) {
+  if (item.kind === 'studio_draft') return deleteDraft(item.id);
+  if (item.kind === 'wiki_draft') return unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: item.id } } }));
+  return decideProposal(item.id, false);
 }
 
 function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; onDiscard: () => void }) {
@@ -100,7 +106,7 @@ function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; 
           {item.category === 'draft' ? 'Resume' : 'Open'}
         </Link>
       </Button>
-      {(item.kind === 'studio_draft' || item.kind === 'agent_proposal') && (
+      {(item.kind === 'studio_draft' || item.kind === 'agent_proposal' || item.kind === 'wiki_draft') && (
         <Button size="sm" variant="ghost" onClick={onDiscard} aria-label={`Discard: ${item.title}`}>
           Discard
         </Button>

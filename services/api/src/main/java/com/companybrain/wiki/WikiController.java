@@ -42,7 +42,7 @@ class WikiController {
     this.tokens = tokens;
   }
 
-  record WikiCreatePage(@Nullable UUID parentId, @Nullable @Size(max = 300) String title) {}
+  record WikiCreatePage(@Nullable UUID parentId, @Nullable @Size(max = 300) String title, @Nullable Boolean draft) {}
 
   record WikiRenamePage(@NotNull @Size(max = 300) String title) {}
 
@@ -79,7 +79,19 @@ class WikiController {
   @PostMapping("/pages")
   @ResponseStatus(HttpStatus.CREATED)
   WikiPages.WikiPageNode create(@Valid @RequestBody WikiCreatePage req) {
-    return pages.create(req.parentId(), req.title());
+    return pages.create(req.parentId(), req.title(), Boolean.TRUE.equals(req.draft()));
+  }
+
+  @PostMapping("/pages/{id}/publish")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void publish(@PathVariable UUID id) {
+    pages.publish(id);
+  }
+
+  @PostMapping("/pages/{id}/unpublish")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void unpublish(@PathVariable UUID id) {
+    pages.unpublish(id);
   }
 
   @GetMapping("/pages/{id}")

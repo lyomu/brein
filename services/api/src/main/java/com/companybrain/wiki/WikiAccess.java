@@ -45,10 +45,12 @@ class WikiAccess {
 
   /** The person's level on the page, or empty when they can't see it (or it doesn't exist). */
   Optional<PageAccess> of(UUID pageId, UUID membershipId) {
-    record Row(String workspace, boolean archived) {}
-    var page = jdbc.sql("select workspace_access, archived_at is not null from wiki_pages where id = ?")
-        .param(pageId).query((rs, n) -> new Row(rs.getString(1), rs.getBoolean(2))).optional();
+    record Row(String workspace, boolean archived, boolean draft, UUID creator) {}
+    var page = jdbc.sql("select workspace_access, archived_at is not null, draft, created_by from wiki_pages where id = ?")
+        .param(pageId).query((rs, n) -> new Row(rs.getString(1), rs.getBoolean(2), rs.getBoolean(3), rs.getObject(4, UUID.class))).optional();
     if (page.isEmpty()) return Optional.empty();
+    // A draft is the creator's alone, whatever it was shared with before.
+    if (page.get().draft() && !page.get().creator().equals(membershipId)) return Optional.empty();
     var held = new ArrayList<String>(grants(pageId, membershipId));
     if (!"none".equals(page.get().workspace()) && isMember(membershipId)) held.add(page.get().workspace());
     return held.stream().max(Comparator.comparingInt(PermissionEvaluator::rank))
@@ -85,11 +87,12 @@ class WikiAccess {
   /** SQL condition (on alias p) that the person can see the page; binds :me and :member. */
   static String visibleTo() {
     return """
-        ((p.workspace_access <> 'none' and :member)
-          or exists (select 1 from resource_grants g
-                     where g.resource_type = 'page' and g.resource_id = p.id
-                       and ((g.subject_type = 'membership' and g.subject_id = :me)
-                         or (g.subject_type = 'team' and g.subject_id in
-                             (select team_id from team_members where membership_id = :me)))))""";
+        ((not p.draft or p.created_by = :me)
+          and ((p.workspace_access <> 'none' and :member)
+            or exists (select 1 from resource_grants g
+                       where g.resource_type = 'page' and g.resource_id = p.id
+                         and ((g.subject_type = 'membership' and g.subject_id = :me)
+                           or (g.subject_type = 'team' and g.subject_id in
+                               (select team_id from team_members where membership_id = :me))))))""";
   }
 }

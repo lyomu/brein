@@ -28,15 +28,27 @@ export function WikiSidebar() {
     <div className="mt-6">
       <div className="mb-1 flex items-center justify-between px-2.5">
         <p className="text-xs font-medium text-sidebar-muted">Pages</p>
-        <button
-          type="button"
-          onClick={() => void create()}
-          disabled={busy}
-          aria-label="New page"
-          className="flex size-6 items-center justify-center rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Icon name="add" size={16} />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => void create(undefined, true)}
+            disabled={busy}
+            aria-label="New draft"
+            title="New draft: only you can see it until you publish it"
+            className="flex size-6 items-center justify-center rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Icon name="edit_note" size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void create()}
+            disabled={busy}
+            aria-label="New page"
+            className="flex size-6 items-center justify-center rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Icon name="add" size={16} />
+          </button>
+        </div>
       </div>
       {!pages.data?.length ? (
         <p className="px-2.5 text-xs text-sidebar-muted">{pages.data ? 'No pages yet.' : 'Loading…'}</p>

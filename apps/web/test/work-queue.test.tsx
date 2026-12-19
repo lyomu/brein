@@ -79,6 +79,7 @@ describe('Drafts', () => {
   const drafts = [
     { category: 'draft', kind: 'studio_draft', id: 'r1', title: 'Expense Claims Procedure', detail: 'Studio · sop', link: '/ai/studio?draft=r1', at: now, due: null },
     { category: 'draft', kind: 'mail_draft', id: 'x1', title: 'Quote for Zainab', detail: 'Mail draft in amara@demo.example.com', link: '/mail?mailbox=b1&folder=drafts', at: now, due: null },
+    { category: 'draft', kind: 'wiki_draft', id: 'w1', title: 'Zebrafish plan', detail: 'Wiki page, not published', link: '/knowledge/wiki/w1', at: now, due: null },
     { category: 'draft', kind: 'agent_proposal', id: 'a1', title: 'Create task “Order oboe reeds”', detail: 'Proposed by Doer · waiting for your approval', link: '/workforce/approvals', at: now, due: null },
   ];
 
@@ -103,6 +104,9 @@ describe('Drafts', () => {
     await userEvent.click(screen.getByRole('button', { name: /Discard: Create task/ }));
     await waitFor(() => expect(state.calls).toContain('POST /api/v1/agents/approvals/a1/decision'));
     expect(screen.queryByRole('button', { name: 'Discard: Quote for Zainab' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Discard: Zebrafish plan' }));
+    await waitFor(() => expect(state.calls.some((c) => c.startsWith('DELETE ') && c.endsWith('/api/v1/wiki/pages/w1'))).toBe(true));
+    expect(screen.getByRole('link', { name: 'Resume: Zebrafish plan' })).toHaveAttribute('href', '/knowledge/wiki/w1');
   });
 
   it('says so when there are no drafts', async () => {

@@ -4564,6 +4564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wiki/pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wiki/pages/{id}/reactions": {
         parameters: {
             query?: never;
@@ -4686,6 +4702,22 @@ export interface paths {
         get?: never;
         put: operations["rename"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wiki/pages/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unpublish"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9242,6 +9274,7 @@ export interface components {
             resolvedBy?: string | null;
         };
         WikiCreatePage: {
+            draft?: boolean | null;
             /** Format: uuid */
             parentId?: string | null;
             title?: string | null;
@@ -9289,6 +9322,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy: string;
+            draft: boolean;
             favourite: boolean;
             /** Format: uuid */
             id: string;
@@ -9311,6 +9345,7 @@ export interface components {
             workspaceAccess: "none" | "viewer" | "commenter" | "editor";
         };
         WikiPageNode: {
+            draft: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -9458,7 +9493,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "task" | "workflow_approval" | "leave" | "expense" | "wiki_suggestion" | "mention" | "mail_draft" | "studio_draft" | "agent_proposal";
+            kind: "task" | "workflow_approval" | "leave" | "expense" | "wiki_suggestion" | "mention" | "mail_draft" | "studio_draft" | "wiki_draft" | "agent_proposal";
             link: string;
             title: string;
         };
@@ -18025,6 +18060,26 @@ export interface operations {
             };
         };
     };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list: {
         parameters: {
             query?: never;
@@ -18297,6 +18352,26 @@ export interface operations {
                 "application/json": components["schemas"]["WikiRenamePage"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

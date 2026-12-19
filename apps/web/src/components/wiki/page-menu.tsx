@@ -39,6 +39,8 @@ export type PageMenuHandlers = {
   appearance: (patch: Partial<Appearance>) => void;
   /** Runs an AI skill on the whole page; when absent the menu has no AI entry. */
   ai?: (skill: WikiAiSkill) => void;
+  /** Publishes a draft (false) or moves a published page back to drafts (true); only its creator may. Absent hides the entry. */
+  setDraft?: (draft: boolean) => void;
   /** Keeps this page on this device so it opens without a connection; absent hides the switch. */
   availableOffline?: boolean;
   setAvailableOffline?: (on: boolean) => void;
@@ -136,6 +138,17 @@ export function PageMenu({
               checked: page.locked,
               stay: true,
               run: () => handlers.lock(!page.locked),
+            },
+          ]
+        : []),
+      ...(flags.canEdit && handlers.setDraft
+        ? [
+            {
+              id: 'draft',
+              label: page.draft ? 'Publish' : 'Move back to drafts',
+              icon: page.draft ? 'publish' : 'edit_note',
+              keywords: 'publish draft unpublish share visible',
+              run: () => handlers.setDraft?.(!page.draft),
             },
           ]
         : []),

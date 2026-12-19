@@ -227,6 +227,15 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
         void reload();
       },
     );
+  const setDraft = (draft: boolean) =>
+    attempt(
+      () => unwrap(client.POST(draft ? '/api/v1/wiki/pages/{id}/unpublish' : '/api/v1/wiki/pages/{id}/publish', path)),
+      () => {
+        toast.success(draft ? 'Moved back to drafts. Only you can see it.' : 'Published. People it is shared with can now see it.');
+        void reload();
+        void reloadTree();
+      },
+    );
   const toggleFavourite = () =>
     attempt(
       () => unwrap(page.favourite ? client.DELETE('/api/v1/wiki/pages/{id}/favourite', path) : client.PUT('/api/v1/wiki/pages/{id}/favourite', path)),
@@ -417,6 +426,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
                     () => void reload(),
                   ),
                 lock: (locked) => void setLocked(locked),
+                setDraft: (draft) => void setDraft(draft),
                 trash: () => void remove(),
                 exportAs: (format) => {
                   const e = editorRef.current;
@@ -449,6 +459,16 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
               {atLeast(page.access, 'editor') && (
                 <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void restore()}>
                   Restore
+                </Button>
+              )}
+            </div>
+          )}
+          {page.draft && !page.archived && (
+            <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground">
+              <Icon name="edit_note" size={16} /> This is a draft. Only you can see it until you publish it.
+              {editable && (
+                <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void setDraft(false)}>
+                  Publish
                 </Button>
               )}
             </div>
@@ -648,5 +668,6 @@ function previewPage(id: string): WikiPage {
     lockedBy: null,
     favourite: false,
     notifyMode: 'comments',
+    draft: false,
   };
 }

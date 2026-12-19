@@ -55,23 +55,31 @@ The Reviews link in the panel has its own live count.
 
 ### 5. Drafts means your own unfinished things (for you to confirm)
 
-Proposed meaning: things you started and have not finished, in one list with a type, a last-edited time and a way to resume or discard.
+Proposed meaning: things you started and have not finished, in one list with a type, a time and a way to resume or discard.
 
 | Type | Where it comes from | Resume | Discard |
 | --- | --- | --- | --- |
-| Mail draft | Drafts folder of your own connected mailbox, as synced | opens Mail on that mailbox and folder | in Mail |
+| Wiki draft | a wiki page you made as a draft and have not published | opens the page | here (moves it to the trash) |
+| Mail draft | the Drafts folder of your own connected mailbox, as synced | opens Mail on that mailbox and folder | in Mail |
+| Team draft | the Drafts folder of a shared inbox you belong to | opens Mail on that inbox | in Mail |
 | Studio draft | your AI Studio drafts (private to you; latest version of each) | opens the draft in Studio | here |
 | AI proposal | a change an agent drafted for you to approve, from a run you started or an agent you own (agents only read and draft; ADR 0029) | opens Workforce → Approvals | here (rejects the proposal) |
 
-Not included:
+**Wiki draft state (built, migration V44).** A page has a `draft` flag. A draft is visible to its creator only, whatever it was shared with: one rule in the page access check, the page tree, search (a draft is not indexed until published, so even you will not find it by search), the workspace export, and the stale-page and duplicate checks. A subpage of a draft is a draft. Publishing (creator only) makes the page and the subpages that were drafts because of it visible as the page's sharing says; "Move back to drafts" reverses it. Existing pages stay published, and new pages are published unless made with "New draft" in the wiki panel, so nothing changes for anyone who does not use drafts. Publishing does not send a notification (nobody could have followed a draft).
 
-- **Unpublished wiki pages.** Wiki pages have no draft state: a new page is saved and visible to its sharing list at once, and no "published" flag exists. Adding one is a wiki change of its own, so it is left out rather than faked with "recently created".
-- **Drafts in shared inboxes.** They belong to whoever wrote them, and a shared mailbox is not a personal queue.
-- **Mail written in Brain's own composer.** Replies are sent through the outbound queue and are not stored as drafts yet; only drafts synced from your mailbox appear. Saving a reply as a draft would be a mail change.
+**Team drafts.** A synced draft carries only the shared address, not who wrote it, so it appears for every member of that shared inbox, labelled "Team draft in <address>". Members can already open that folder, so nothing new is exposed. If you would rather see only drafts you wrote, that needs Brain's own "save reply as draft" first.
+
+Still not included:
+
+- **Replies written in Brain's own composer.** They go through the outbound queue and are not stored as drafts; only drafts synced from a mailbox appear.
 
 Drafts is not part of the Inbox: a draft is not waiting on anyone else. A manager's Drafts shows only their own proposals, even though managers may decide anyone's.
 
 The Drafts link in the panel has its own live count, refreshed on page changes (a draft has no realtime event). The time shown is when the draft was made or last synced, not a keystroke-level "last edited".
+
+### 6. Empty states end in a call to action
+
+An empty state's call to action is a plain semibold link in the primary colour, last in the message, and the message is centred across the page. Goals and Portfolios no longer add inline: "New goal" and "New portfolio" open a dialog from the header and from the empty state.
 
 ## Consequences
 

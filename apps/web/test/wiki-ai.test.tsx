@@ -25,7 +25,7 @@ const now = new Date().toISOString();
 const page: WikiPage = {
   id: 'p-1', title: 'Handbook', parentId: null, path: [], access: 'owner', workspaceAccess: 'editor', state: null, stateSeq: 0,
   updates: [], children: [], createdBy: 'Amara Okafor', createdAt: now, updatedBy: null, updatedAt: now, archived: false,
-  locked: false, lockedBy: null, favourite: false, notifyMode: 'comments',
+  locked: false, lockedBy: null, favourite: false, notifyMode: 'comments', draft: false,
 };
 
 describe('wiki AI', () => {

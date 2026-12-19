@@ -132,6 +132,7 @@ export function WikiTree({
                 <Link href={`/knowledge/wiki/${p.id}`} className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-body hover:text-foreground">
                   <Icon name={p.visibility === 'private' ? 'lock' : 'description'} size={16} className="shrink-0 text-muted-foreground" />
                   <span className={cn('truncate', !p.title.trim() && 'text-muted-foreground')}>{pageTitle(p.title)}</span>
+                  {p.draft && <span className="shrink-0 text-xs text-sidebar-muted">Draft</span>}
                 </Link>
                 {onAddChild && (
                   <button

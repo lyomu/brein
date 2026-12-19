@@ -20,10 +20,10 @@ import { WikiTree } from './wiki-tree';
 export function useCreatePage() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  async function create(parentId?: string) {
+  async function create(parentId?: string, draft = false) {
     setBusy(true);
     try {
-      const page = await unwrap(client.POST('/api/v1/wiki/pages', { body: { parentId: parentId ?? null, title: '' } }));
+      const page = await unwrap(client.POST('/api/v1/wiki/pages', { body: { parentId: parentId ?? null, title: '', draft } }));
       router.push(`/knowledge/wiki/${page.id}`);
     } catch (e) {
       toast.error(errorMessage(e));

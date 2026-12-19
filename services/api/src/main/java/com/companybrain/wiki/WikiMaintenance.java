@@ -70,7 +70,7 @@ public class WikiMaintenance {
               left join wiki_reviews r on r.page_id = p.id
               left join memberships rm on rm.id = r.reviewed_by left join users ru on ru.id = rm.user_id
               join memberships cm on cm.id = p.created_by join users cu on cu.id = cm.user_id
-              where p.archived_at is null and length(p.content_text) >= :min) t
+              where p.archived_at is null and not p.draft and length(p.content_text) >= :min) t
             where touched < now() - make_interval(days => every) and (not :unprompted or prompted_at is null or prompted_at < touched)
             order by touched limit 500""").param("days", defaultDays).param("min", MIN_TEXT).param("unprompted", onlyUnprompted)
         .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, OffsetDateTime.class), rs.getInt(4), rs.getString(5), rs.getString(6),
@@ -114,7 +114,7 @@ public class WikiMaintenance {
     double min = threshold == null ? 0.6 : Math.max(0.3, Math.min(threshold, 1.0));
     record Page(UUID id, String title, Set<String> shingles) {}
     var pages = new ArrayList<Page>();
-    var rows = jdbc.sql("select id, title, content_text from wiki_pages where archived_at is null and length(content_text) >= ? order by updated_at desc limit ?")
+    var rows = jdbc.sql("select id, title, content_text from wiki_pages where archived_at is null and not draft and length(content_text) >= ? order by updated_at desc limit ?")
         .params(MIN_TEXT, MAX_PAGES_COMPARED * 2).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)}).list();
     for (var r : rows) {
       if (pages.size() >= MAX_PAGES_COMPARED) break;

@@ -48,7 +48,8 @@ public class WikiPages {
       String title,
       double position,
       @Schema(allowableValues = {"workspace", "private"}) String visibility,
-      Instant updatedAt) {}
+      Instant updatedAt,
+      boolean draft) {}
 
   public record WikiCrumb(UUID id, String title) {}
 
@@ -73,7 +74,8 @@ public class WikiPages {
       boolean locked,
       @Nullable String lockedBy,
       boolean favourite,
-      @Schema(allowableValues = {"comments", "all", "none"}) String notifyMode) {}
+      @Schema(allowableValues = {"comments", "all", "none"}) String notifyMode,
+      boolean draft) {}
 
   @Transactional(readOnly = true)
   public List<WikiPageNode> tree() {
@@ -82,7 +84,7 @@ public class WikiPages {
     nodes.forEach(n -> ids.add(n.id()));
     return nodes.stream()
         .map(n -> n.parentId() != null && !ids.contains(n.parentId())
-            ? new WikiPageNode(n.id(), null, n.title(), n.position(), n.visibility(), n.updatedAt()) : n)
+            ? new WikiPageNode(n.id(), null, n.title(), n.position(), n.visibility(), n.updatedAt(), n.draft()) : n)
         .toList();
   }
 
@@ -102,13 +104,13 @@ public class WikiPages {
     all.put("me", me.membershipId());
     all.put("member", access.isMember(me.membershipId()));
     return jdbc.sql("""
-            select p.id, p.parent_id, p.title, p.position, p.workspace_access, coalesce(p.archived_at, p.updated_at)
+            select p.id, p.parent_id, p.title, p.position, p.workspace_access, coalesce(p.archived_at, p.updated_at), p.draft
             from wiki_pages p where %s and %s
             order by p.position, lower(p.title)""".formatted(where, WikiAccess.visibleTo()))
         .params(all)
         .query((rs, n) -> new WikiPageNode(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
             rs.getDouble(4), "none".equals(rs.getString(5)) ? "private" : "workspace",
-            rs.getObject(6, OffsetDateTime.class).toInstant()))
+            rs.getObject(6, OffsetDateTime.class).toInstant(), rs.getBoolean(7)))
         .list();
   }
 
@@ -117,12 +119,19 @@ public class WikiPages {
    * a top-level page is open to every member to edit. The creator always becomes an owner.
    */
   public WikiPageNode create(@Nullable UUID parentId, @Nullable String title) {
+    return create(parentId, title, false);
+  }
+
+  /** As {@link #create(UUID, String)}; a draft stays the creator's alone until published. A subpage of a draft is a draft. */
+  public WikiPageNode create(@Nullable UUID parentId, @Nullable String title, boolean asDraft) {
     var me = CurrentUser.require();
     String workspaceAccess = "editor";
+    boolean draft = asDraft;
     if (parentId != null) {
       access.require(parentId, me.membershipId(), WikiAccess.EDITOR, false);
       workspaceAccess = jdbc.sql("select workspace_access from wiki_pages where id = ?").param(parentId)
           .query(String.class).single();
+      draft = draft || jdbc.sql("select draft from wiki_pages where id = ?").param(parentId).query(Boolean.class).single();
     } else if (!access.isMember(me.membershipId())) {
       throw ApiException.forbidden("Guests can't create pages. Ask a member to share one with you.");
     }
@@ -131,9 +140,9 @@ public class WikiPages {
     double position = jdbc.sql("select coalesce(max(position), 0) + 1 from wiki_pages where parent_id is not distinct from ?")
         .param(parentId).query(Double.class).single();
     jdbc.sql("""
-            insert into wiki_pages (id, tenant_id, parent_id, title, position, workspace_access, created_by, updated_by)
-            values (?, ?, ?, ?, ?, ?, ?, ?)""")
-        .params(id, TenantContext.require(), parentId, clean, position, workspaceAccess, me.membershipId(), me.membershipId())
+            insert into wiki_pages (id, tenant_id, parent_id, title, position, workspace_access, created_by, updated_by, draft)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, TenantContext.require(), parentId, clean, position, workspaceAccess, me.membershipId(), me.membershipId(), draft)
         .update();
     if (parentId != null) {
       jdbc.sql("""
@@ -146,7 +155,7 @@ public class WikiPages {
     audit.record("wiki.page_created", "page", id, Map.of("title", clean));
     outbox.publish("wiki.page_created", Map.of("pageId", id));
     search.refreshPage(id);
-    return new WikiPageNode(id, parentId, clean, position, "none".equals(workspaceAccess) ? "private" : "workspace", Instant.now());
+    return new WikiPageNode(id, parentId, clean, position, "none".equals(workspaceAccess) ? "private" : "workspace", Instant.now(), draft);
   }
 
   void grantOwner(UUID pageId, UUID membershipId) {
@@ -163,11 +172,11 @@ public class WikiPages {
     String relation = access.require(id, me.membershipId(), WikiAccess.VIEWER, true);
     record Row(String title, UUID parentId, String workspace, byte[] state, long stateSeq, String createdBy,
         Instant createdAt, String updatedBy, Instant updatedAt, boolean archived, boolean locked, String lockedBy,
-        boolean favourite) {}
+        boolean favourite, boolean draft) {}
     var row = jdbc.sql("""
             select p.title, p.parent_id, p.workspace_access, p.state, p.state_seq, cu.name, p.created_at, uu.name,
                    p.updated_at, p.archived_at is not null, p.locked_at is not null, lu.name,
-                   exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = ?)
+                   exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = ?), p.draft
             from wiki_pages p
             join memberships cm on cm.id = p.created_by join users cu on cu.id = cm.user_id
             left join memberships um on um.id = p.updated_by left join users uu on uu.id = um.user_id
@@ -177,13 +186,13 @@ public class WikiPages {
         .query((rs, n) -> new Row(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBytes(4),
             rs.getLong(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class).toInstant(), rs.getString(8),
             rs.getObject(9, OffsetDateTime.class).toInstant(), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12),
-            rs.getBoolean(13)))
+            rs.getBoolean(13), rs.getBoolean(14)))
         .single();
     var children = visible("p.archived_at is null and p.parent_id = :page", Map.of("page", id));
     return new WikiPage(id, row.title(), row.parentId(), path(row.parentId(), me.membershipId()), relation, row.workspace(),
         row.state() == null ? null : Base64.getEncoder().encodeToString(row.state()), row.stateSeq(),
         updatesAfter(id, row.stateSeq()), children, row.createdBy(), row.createdAt(), row.updatedBy(), row.updatedAt(),
-        row.archived(), row.locked(), row.lockedBy(), row.favourite(), extras.modeOf(id, me.membershipId()));
+        row.archived(), row.locked(), row.lockedBy(), row.favourite(), extras.modeOf(id, me.membershipId()), row.draft());
   }
 
   /**
@@ -202,9 +211,9 @@ public class WikiPages {
   public WikiPageNode duplicate(UUID id) {
     var me = CurrentUser.require();
     access.require(id, me.membershipId(), WikiAccess.VIEWER, false);
-    record Source(UUID parentId, String title, String workspace) {}
-    var src = jdbc.sql("select parent_id, title, workspace_access from wiki_pages where id = ?").param(id)
-        .query((rs, n) -> new Source(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).single();
+    record Source(UUID parentId, String title, String workspace, boolean draft) {}
+    var src = jdbc.sql("select parent_id, title, workspace_access, draft from wiki_pages where id = ?").param(id)
+        .query((rs, n) -> new Source(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4))).single();
     if (src.parentId() != null) {
       access.require(src.parentId(), me.membershipId(), WikiAccess.EDITOR, false);
     } else if (!access.isMember(me.membershipId())) {
@@ -218,8 +227,8 @@ public class WikiPages {
     // Copy the stored state and the edits after it as they are, so the copy is exact.
     jdbc.sql("""
             insert into wiki_pages (id, tenant_id, parent_id, title, position, workspace_access, state, state_seq,
-                                    last_seq, content, content_text, created_by, updated_by)
-            select ?, tenant_id, parent_id, ?, ?, workspace_access, state, state_seq, last_seq, content, content_text, ?, ?
+                                    last_seq, content, content_text, created_by, updated_by, draft)
+            select ?, tenant_id, parent_id, ?, ?, workspace_access, state, state_seq, last_seq, content, content_text, ?, ?, draft
             from wiki_pages where id = ?""")
         .params(copy, title, position, me.membershipId(), me.membershipId(), id).update();
     jdbc.sql("""
@@ -235,7 +244,7 @@ public class WikiPages {
     audit.record("wiki.page_duplicated", "page", copy, Map.of("from", id));
     outbox.publish("wiki.page_created", Map.of("pageId", copy));
     search.refreshPage(copy);
-    return new WikiPageNode(copy, src.parentId(), title, position, "none".equals(src.workspace()) ? "private" : "workspace", Instant.now());
+    return new WikiPageNode(copy, src.parentId(), title, position, "none".equals(src.workspace()) ? "private" : "workspace", Instant.now(), src.draft());
   }
 
   /** The pages the signed-in person starred, that they can still open. */
@@ -324,6 +333,37 @@ public class WikiPages {
     audit.record("wiki.page_moved", "page", id, details);
     outbox.publish("wiki.page_changed", Map.of("pageId", id));
     search.refreshPage(id);
+  }
+
+  /**
+   * Publishes a draft (its creator only): it becomes visible to whoever it is shared with, as a page
+   * would have been, and it is searchable. Subpages that are drafts because this page was go with it.
+   */
+  public void publish(UUID id) {
+    setDraft(id, false);
+  }
+
+  /** Takes a published page back to a draft that only its creator can see. */
+  public void unpublish(UUID id) {
+    setDraft(id, true);
+  }
+
+  private void setDraft(UUID id, boolean draft) {
+    var me = CurrentUser.require();
+    access.require(id, me.membershipId(), WikiAccess.EDITOR, false);
+    UUID creator = jdbc.sql("select created_by from wiki_pages where id = ?").param(id).query(UUID.class).single();
+    if (!creator.equals(me.membershipId())) throw ApiException.forbidden("Only the person who created a page can publish it or move it back to drafts.");
+    var ids = jdbc.sql("""
+            with recursive down(id) as (
+              select id from wiki_pages where id = ?
+              union all
+              select p.id from wiki_pages p join down on p.parent_id = down.id where p.archived_at is null and p.draft = ? and p.created_by = ?)
+            update wiki_pages set draft = ?, updated_at = now() where id in (select id from down) and draft <> ?
+            returning id""")
+        .params(id, !draft, me.membershipId(), draft, draft).query(UUID.class).list();
+    audit.record(draft ? "wiki.unpublished" : "wiki.published", "page", id, Map.of("pages", ids.size()));
+    outbox.publish("wiki.page_changed", Map.of("pageId", id));
+    ids.forEach(search::refreshPage);
   }
 
   /** Moves a page and everything under it to the trash. */

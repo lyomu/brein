@@ -43,7 +43,7 @@ public class Exports {
       WORKSPACE_TABLES.put(t, "true");
     }
     WORKSPACE_TABLES.put("chat_channels", "kind = 'channel' and not is_private");
-    WORKSPACE_TABLES.put("wiki_pages", "workspace_access <> 'none'");
+    WORKSPACE_TABLES.put("wiki_pages", "workspace_access <> 'none' and not draft");
     WORKSPACE_TABLES.put("memories", "scope = 'workspace'");
     WORKSPACE_TABLES.put("calendars", "kind <> 'personal'");
   }

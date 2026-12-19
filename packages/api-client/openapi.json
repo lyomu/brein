@@ -9072,6 +9072,9 @@
       },
       "WikiCreatePage" : {
         "properties" : {
+          "draft" : {
+            "type" : [ "boolean", "null" ]
+          },
           "parentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -9190,6 +9193,9 @@
           "createdBy" : {
             "type" : "string"
           },
+          "draft" : {
+            "type" : "boolean"
+          },
           "favourite" : {
             "type" : "boolean"
           },
@@ -9245,11 +9251,14 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "archived", "children", "createdAt", "createdBy", "favourite", "id", "locked", "notifyMode", "path", "stateSeq", "title", "updatedAt", "updates", "workspaceAccess" ],
+        "required" : [ "access", "archived", "children", "createdAt", "createdBy", "draft", "favourite", "id", "locked", "notifyMode", "path", "stateSeq", "title", "updatedAt", "updates", "workspaceAccess" ],
         "type" : "object"
       },
       "WikiPageNode" : {
         "properties" : {
+          "draft" : {
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -9274,7 +9283,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "position", "title", "updatedAt", "visibility" ],
+        "required" : [ "draft", "id", "position", "title", "updatedAt", "visibility" ],
         "type" : "object"
       },
       "WikiPageSharing" : {
@@ -9636,7 +9645,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft", "agent_proposal" ],
+            "enum" : [ "task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft", "wiki_draft", "agent_proposal" ],
             "type" : "string"
           },
           "link" : {
@@ -20248,6 +20257,26 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/reactions" : {
       "delete" : {
         "operationId" : "remove",
@@ -20596,6 +20625,26 @@
           },
           "required" : true
         },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/unpublish" : {
+      "post" : {
+        "operationId" : "unpublish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
