@@ -1,0 +1,292 @@
+package com.companybrain.operations;
+
+import com.companybrain.shared.Nullable;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Service desk, lifecycle, assets and budgets (ADR 0023). */
+@RestController
+@RequestMapping("/api/v1/operations")
+class OperationsController {
+  private final ServiceDesk desk;
+  private final Lifecycle lifecycle;
+  private final Finance finance;
+
+  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance) {
+    this.desk = desk;
+    this.lifecycle = lifecycle;
+    this.finance = finance;
+  }
+
+  record SaveForm(@NotBlank String name, @NotBlank String category, @Nullable String description, @NotNull List<ServiceDesk.FormField> fields,
+      @Nullable Integer slaHours, @Nullable UUID handlerTeamId, boolean published) {}
+
+  record Submit(@NotNull Map<String, String> data) {}
+
+  record UpdateRequest(@Nullable String status, @Nullable UUID assigneeId) {}
+
+  record Body(@NotBlank String body) {}
+
+  record StartProcess(@NotNull UUID personId, @NotBlank String kind, @Nullable LocalDate startDate) {}
+
+  record Tick(boolean done) {}
+
+  record LeaveTypeRequest(@NotBlank String name, int daysPerYear) {}
+
+  record LeaveRequest(@NotNull UUID typeId, @NotNull LocalDate from, @NotNull LocalDate to, @Nullable String reason) {}
+
+  record Decide(boolean approve, @Nullable String note) {}
+
+  record CycleRequest(@NotBlank String name, @NotNull LocalDate startsOn, @NotNull LocalDate endsOn) {}
+
+  record SubmitReview(int rating, @Nullable String notes) {}
+
+  record OneOnOneRequest(@NotNull UUID reportId, @Nullable LocalDate scheduledFor, @Nullable String agenda) {}
+
+  record OneOnOnePatch(@Nullable String agenda, @Nullable String notes) {}
+
+  record AssetRequest(@NotBlank String name, @NotBlank String tag, @Nullable String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents) {}
+
+  record AssignAsset(@Nullable UUID personId, @Nullable String status) {}
+
+  record LicenceRequest(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents) {}
+
+  record Seat(@NotNull UUID personId) {}
+
+  record BudgetRequest(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @Nullable UUID ownerId) {}
+
+  record ExpenseRequest(@Nullable UUID budgetId, long amountCents, @NotBlank String category, @Nullable String description) {}
+
+  // ---- Service desk ----
+
+  @GetMapping("/forms")
+  List<ServiceDesk.Form> forms() {
+    return desk.forms();
+  }
+
+  @PostMapping("/forms")
+  @ResponseStatus(HttpStatus.CREATED)
+  ServiceDesk.Form createForm(@Valid @RequestBody SaveForm req) {
+    return desk.saveForm(null, req.name(), req.category(), req.description(), req.fields(), req.slaHours(), req.handlerTeamId(), req.published());
+  }
+
+  @PutMapping("/forms/{id}")
+  ServiceDesk.Form updateForm(@PathVariable UUID id, @Valid @RequestBody SaveForm req) {
+    return desk.saveForm(id, req.name(), req.category(), req.description(), req.fields(), req.slaHours(), req.handlerTeamId(), req.published());
+  }
+
+  @PostMapping("/forms/{id}/submit")
+  @ResponseStatus(HttpStatus.CREATED)
+  ServiceDesk.Request submit(@PathVariable UUID id, @Valid @RequestBody Submit req) {
+    return desk.submit(id, req.data());
+  }
+
+  @GetMapping("/requests/mine")
+  List<ServiceDesk.Request> mine() {
+    return desk.mine();
+  }
+
+  @GetMapping("/requests/queue")
+  List<ServiceDesk.Request> queue() {
+    return desk.queue();
+  }
+
+  @GetMapping("/requests/{id}")
+  ServiceDesk.Request request(@PathVariable UUID id) {
+    return desk.get(id);
+  }
+
+  @PatchMapping("/requests/{id}")
+  ServiceDesk.Request updateRequest(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
+    return desk.update(id, req.status(), req.assigneeId());
+  }
+
+  @GetMapping("/requests/{id}/comments")
+  List<ServiceDesk.Comment> comments(@PathVariable UUID id) {
+    return desk.comments(id);
+  }
+
+  @PostMapping("/requests/{id}/comments")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<ServiceDesk.Comment> comment(@PathVariable UUID id, @Valid @RequestBody Body req) {
+    return desk.comment(id, req.body());
+  }
+
+  // ---- Lifecycle ----
+
+  @GetMapping("/lifecycle")
+  List<Lifecycle.Process> processes() {
+    return lifecycle.processes();
+  }
+
+  @PostMapping("/lifecycle")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.Process start(@Valid @RequestBody StartProcess req) {
+    return lifecycle.start(req.personId(), req.kind(), req.startDate());
+  }
+
+  @PutMapping("/lifecycle/items/{id}")
+  Lifecycle.Process tick(@PathVariable UUID id, @Valid @RequestBody Tick req) {
+    return lifecycle.tick(id, req.done());
+  }
+
+  @GetMapping("/leave/types")
+  List<Lifecycle.LeaveType> leaveTypes() {
+    return lifecycle.leaveTypes();
+  }
+
+  @PostMapping("/leave/types")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<Lifecycle.LeaveType> addLeaveType(@Valid @RequestBody LeaveTypeRequest req) {
+    return lifecycle.addLeaveType(req.name(), req.daysPerYear());
+  }
+
+  @GetMapping("/leave/balances")
+  List<Lifecycle.Balance> balances() {
+    return lifecycle.balances();
+  }
+
+  @GetMapping("/leave")
+  List<Lifecycle.Leave> leave() {
+    return lifecycle.leaveRequests();
+  }
+
+  @PostMapping("/leave")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.Leave requestLeave(@Valid @RequestBody LeaveRequest req) {
+    return lifecycle.requestLeave(req.typeId(), req.from(), req.to(), req.reason());
+  }
+
+  @PostMapping("/leave/{id}/decision")
+  Lifecycle.Leave decideLeave(@PathVariable UUID id, @Valid @RequestBody Decide req) {
+    return lifecycle.decideLeave(id, req.approve());
+  }
+
+  @PostMapping("/leave/{id}/cancel")
+  Lifecycle.Leave cancelLeave(@PathVariable UUID id) {
+    return lifecycle.cancelLeave(id);
+  }
+
+  @GetMapping("/reviews/cycles")
+  List<Lifecycle.Cycle> cycles() {
+    return lifecycle.cycles();
+  }
+
+  @PostMapping("/reviews/cycles")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.Cycle startCycle(@Valid @RequestBody CycleRequest req) {
+    return lifecycle.startCycle(req.name(), req.startsOn(), req.endsOn());
+  }
+
+  @GetMapping("/reviews")
+  List<Lifecycle.Review> reviews() {
+    return lifecycle.reviews();
+  }
+
+  @PostMapping("/reviews/{id}")
+  List<Lifecycle.Review> submitReview(@PathVariable UUID id, @Valid @RequestBody SubmitReview req) {
+    return lifecycle.submitReview(id, req.rating(), req.notes());
+  }
+
+  @GetMapping("/one-on-ones")
+  List<Lifecycle.OneOnOne> oneOnOnes() {
+    return lifecycle.oneOnOnes();
+  }
+
+  @PostMapping("/one-on-ones")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.OneOnOne scheduleOneOnOne(@Valid @RequestBody OneOnOneRequest req) {
+    return lifecycle.scheduleOneOnOne(req.reportId(), req.scheduledFor(), req.agenda());
+  }
+
+  @PatchMapping("/one-on-ones/{id}")
+  Lifecycle.OneOnOne updateOneOnOne(@PathVariable UUID id, @Valid @RequestBody OneOnOnePatch req) {
+    return lifecycle.updateOneOnOne(id, req.agenda(), req.notes());
+  }
+
+  // ---- Assets, licences, budgets, expenses ----
+
+  @GetMapping("/assets")
+  List<Finance.Asset> assets() {
+    return finance.assets();
+  }
+
+  @PostMapping("/assets")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<Finance.Asset> addAsset(@Valid @RequestBody AssetRequest req) {
+    return finance.addAsset(req.name(), req.tag(), req.category(), req.purchasedOn(), req.costCents());
+  }
+
+  @PutMapping("/assets/{id}")
+  List<Finance.Asset> assignAsset(@PathVariable UUID id, @Valid @RequestBody AssignAsset req) {
+    return finance.assignAsset(id, req.personId(), req.status());
+  }
+
+  @GetMapping("/licences")
+  List<Finance.Licence> licences() {
+    return finance.licences();
+  }
+
+  @PostMapping("/licences")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<Finance.Licence> addLicence(@Valid @RequestBody LicenceRequest req) {
+    return finance.addLicence(req.name(), req.vendor(), req.seats(), req.renewsOn(), req.costCents());
+  }
+
+  @PostMapping("/licences/{id}/seats")
+  List<Finance.Licence> assignSeat(@PathVariable UUID id, @Valid @RequestBody Seat req) {
+    return finance.assignSeat(id, req.personId());
+  }
+
+  @org.springframework.web.bind.annotation.DeleteMapping("/licences/{id}/seats/{personId}")
+  List<Finance.Licence> releaseSeat(@PathVariable UUID id, @PathVariable UUID personId) {
+    return finance.releaseSeat(id, personId);
+  }
+
+  @GetMapping("/budgets")
+  List<Finance.Budget> budgets() {
+    return finance.budgets();
+  }
+
+  @PostMapping("/budgets")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<Finance.Budget> addBudget(@Valid @RequestBody BudgetRequest req) {
+    return finance.addBudget(req.name(), req.departmentId(), req.year(), req.amountCents(), req.ownerId());
+  }
+
+  @GetMapping("/expenses")
+  List<Finance.Expense> expenses() {
+    return finance.expenses();
+  }
+
+  @PostMapping("/expenses")
+  @ResponseStatus(HttpStatus.CREATED)
+  Finance.Expense requestExpense(@Valid @RequestBody ExpenseRequest req) {
+    return finance.requestExpense(req.budgetId(), req.amountCents(), req.category(), req.description());
+  }
+
+  @PostMapping("/expenses/{id}/decision")
+  Finance.Expense decideExpense(@PathVariable UUID id, @Valid @RequestBody Decide req) {
+    return finance.decideExpense(id, req.approve(), req.note());
+  }
+
+  @PostMapping("/expenses/{id}/paid")
+  Finance.Expense paid(@PathVariable UUID id) {
+    return finance.markPaid(id);
+  }
+}
