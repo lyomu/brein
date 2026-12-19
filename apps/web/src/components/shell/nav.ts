@@ -147,6 +147,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Rooms', href: '/calendar/rooms', icon: 'meeting_room' },
   ] }],
   communication: [{ links: [
+    { label: 'Mail', href: '/mail', icon: 'mail' },
     { label: 'Channels', href: '/communication/channels', icon: 'tag' },
     { label: 'Direct messages', href: '/communication/dms', icon: 'chat' },
     { label: 'Threads', href: '/communication/threads', icon: 'forum' },
@@ -186,6 +187,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Single sign-on', href: '/admin/sso', icon: 'passkey' },
     { label: 'Data and privacy', href: '/admin/data', icon: 'privacy_tip' },
     { label: 'Audit log', href: '/admin/audit', icon: 'history' },
+    { label: 'Mail setup', href: '/admin/mail', icon: 'mark_email_read' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
     { label: 'AI skills', href: '/admin/ai-skills', icon: 'construction' },

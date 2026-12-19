@@ -45,3 +45,10 @@ Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 **Sending (layer 4).** Send puts the message in a queue, held 8 seconds (undo send). A sender checks every 5 seconds and tries Amazon SES, then Postmark, then the company's own SMTP server. A refused or unreachable route moves on to the next; a refusal of the message itself (4xx other than 401, 403, 429) stops and shows the reason; if every route is down the message waits and retries with backoff (up to 6 tries, then fails). Brain's routes are used only for a verified domain; a mailbox can be set to use its own SMTP only. A copy is saved to the Sent folder for Brain routes. Bounce and complaint notices arrive at a per-workspace address (shown to managers) and put the address on a suppression list; later sends drop those addresses. Tested with stand-in SES and Postmark servers and a real SMTP/IMAP server. `Sigv4` in the storage module is now public so SES requests can be signed.
 
 **Known gaps in sending:** if the process dies between the provider accepting a message and Brain recording it, the message is re-sent after 10 minutes, so a duplicate is possible. DKIM signing is done by SES or Postmark through the CNAME records, not by Brain. SNS subscription confirmations for SES must be confirmed by hand. Real SES and Postmark accounts have not been used.
+
+## Update: slice 4 and web screens
+
+- Shared inboxes: assignment, status, internal notes, links to tasks, pages and CRM leads (auto-linked by sender address), and a collision warning. The warning uses Redis keys with a 30 second life, not the Elixir gateway.
+- Managers can see that a shared inbox exists, but can read its mail only if they are members.
+- Web: the inbox is at `/mail` (under Communication) and the setup screen at `/admin/mail`. Messages show as plain text only; formatted mail is not rendered yet.
+- Still not built: IDLE, sanitised HTML, attachment scanning and download, AI features (mail is not an approved AI source), monitoring.
