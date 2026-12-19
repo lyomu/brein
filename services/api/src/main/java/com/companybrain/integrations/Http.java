@@ -52,7 +52,16 @@ final class Http {
   }
 
   static JsonNode postForm(String url, Map<String, String> fields) {
-    return send("POST", url, null, Map.of(), "application/x-www-form-urlencoded", form(fields));
+    return postForm(url, fields, Map.of());
+  }
+
+  static JsonNode postForm(String url, Map<String, String> fields, Map<String, String> headers) {
+    return send("POST", url, null, headers, "application/x-www-form-urlencoded", form(fields));
+  }
+
+  /** A POST with no body at all (some APIs, such as Dropbox, reject an empty JSON object for "no arguments"). */
+  static JsonNode postEmpty(String url, @Nullable String bearer) {
+    return send("POST", url, bearer, Map.of(), null, null);
   }
 
   static void delete(String url, @Nullable String bearer) {

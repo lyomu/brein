@@ -49,24 +49,34 @@ final class OAuth {
     return c.authUrl() + (c.authUrl().contains("?") ? "&" : "?") + Http.form(q);
   }
 
-  static Tokens exchange(IntegrationProperties.ProviderConfig c, String code, String redirect, @Nullable String verifier) {
+  static Tokens exchange(IntegrationProperties.ProviderConfig c, String code, String redirect, @Nullable String verifier, boolean basic) {
     var f = new LinkedHashMap<String, String>();
     f.put("grant_type", "authorization_code");
     f.put("code", code);
     f.put("redirect_uri", redirect);
-    f.put("client_id", c.clientId());
-    if (c.clientSecret() != null) f.put("client_secret", c.clientSecret());
     if (verifier != null) f.put("code_verifier", verifier);
-    return parse(Http.postForm(c.tokenUrl(), f), null);
+    return parse(Http.postForm(c.tokenUrl(), withClient(c, f, basic), basicHeader(c, basic)), null);
   }
 
-  static Tokens refresh(IntegrationProperties.ProviderConfig c, String refreshToken) {
+  static Tokens refresh(IntegrationProperties.ProviderConfig c, String refreshToken, boolean basic) {
     var f = new LinkedHashMap<String, String>();
     f.put("grant_type", "refresh_token");
     f.put("refresh_token", refreshToken);
-    f.put("client_id", c.clientId());
-    if (c.clientSecret() != null) f.put("client_secret", c.clientSecret());
-    return parse(Http.postForm(c.tokenUrl(), f), refreshToken);
+    return parse(Http.postForm(c.tokenUrl(), withClient(c, f, basic), basicHeader(c, basic)), refreshToken);
+  }
+
+  private static java.util.Map<String, String> withClient(IntegrationProperties.ProviderConfig c, java.util.Map<String, String> f, boolean basic) {
+    if (!basic) {
+      f.put("client_id", c.clientId());
+      if (c.clientSecret() != null) f.put("client_secret", c.clientSecret());
+    }
+    return f;
+  }
+
+  private static java.util.Map<String, String> basicHeader(IntegrationProperties.ProviderConfig c, boolean basic) {
+    if (!basic) return java.util.Map.of();
+    String pair = c.clientId() + ":" + (c.clientSecret() == null ? "" : c.clientSecret());
+    return java.util.Map.of("Authorization", "Basic " + java.util.Base64.getEncoder().encodeToString(pair.getBytes(StandardCharsets.UTF_8)));
   }
 
   private static Tokens parse(JsonNode n, @Nullable String keepRefresh) {

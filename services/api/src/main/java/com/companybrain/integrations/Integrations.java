@@ -69,7 +69,7 @@ public class Integrations {
     this.audit = audit;
     this.urls = urls;
     this.calendarSync = calendarSync;
-    for (Adapter a : List.of(new Adapters.Google(), new Adapters.Microsoft(), new Adapters.GitHub(), new Adapters.Slack(), new Adapters.Teams())) adapters.put(a.id(), a);
+    for (Adapter a : List.of(new Adapters.Google(), new Adapters.Microsoft(), new Adapters.GitHub(), new Adapters.Slack(), new Adapters.Teams(), new Adapters.HubSpot(), new Adapters.Salesforce(), new Adapters.Figma(), new Adapters.Zoom(), new Adapters.Dropbox())) adapters.put(a.id(), a);
   }
 
   // ---- views --------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ public class Integrations {
     });
     if (verifier == null) return back + "?error=" + Http.enc("That sign-in link was not valid or has expired. Try again.");
     try {
-      var tokens = OAuth.exchange(cfg, code, redirectUri(provider), verifier.isEmpty() ? null : verifier);
+      var tokens = OAuth.exchange(cfg, code, redirectUri(provider), verifier.isEmpty() ? null : verifier, adapters.get(provider).tokenBasicAuth());
       String account = a.account(cfg, tokens.access());
       String scopes = tokens.scope() != null ? tokens.scope() : cfg.scopes() == null ? "" : cfg.scopes();
       UUID id = inTx(() -> {
@@ -300,7 +300,7 @@ public class Integrations {
     if (c.access() == null) throw new Http.Failure(0, "Not signed in. Reconnect.");
     if (c.expiresAt() != null && c.expiresAt().isBefore(Instant.now().plusSeconds(60))) {
       if (c.refresh() == null) throw new Http.Failure(0, "The sign-in expired. Reconnect.");
-      var t = OAuth.refresh(props.of(c.provider()), c.refresh());
+      var t = OAuth.refresh(props.of(c.provider()), c.refresh(), adapters.get(c.provider()).tokenBasicAuth());
       inTx(() -> jdbc.sql("update integrations set access_token = ?, refresh_token = coalesce(?, refresh_token), expires_at = ? where id = ?")
           .params(box.seal(t.access()), t.refresh() == null ? null : box.seal(t.refresh()), at(t.expiresAt()), c.id()).update());
       return t.access();

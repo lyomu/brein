@@ -54,6 +54,11 @@ interface Adapter {
     throw new UnsupportedOperationException();
   }
 
+  /** Zoom and Figma want the client id and secret in a Basic header when trading a code for a token; the rest take them in the form. */
+  default boolean tokenBasicAuth() {
+    return false;
+  }
+
   /** How a webhook from this provider proves itself. */
   default String signature() {
     return "secret";

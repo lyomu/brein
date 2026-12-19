@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
-/** The five providers. Each is a few calls; the shapes follow each provider's published API. */
+/** The providers. Each is a few calls; the shapes follow each provider's published API. */
 final class Adapters {
   private Adapters() {}
 
@@ -151,6 +151,83 @@ final class Adapters {
 
     public void post(IntegrationProperties.ProviderConfig c, String webhook, @Nullable String channel, String text) {
       Http.postJson(webhook, null, Map.of("text", text));
+    }
+  }
+
+  /** HubSpot (CRM). Account name from the account-info API; the check reads one contact to prove the scope. */
+  static final class HubSpot implements Adapter {
+    public String id() { return "hubspot"; }
+    public String label() { return "HubSpot"; }
+    public boolean workspaceLevel() { return true; }
+
+    public String account(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/account-info/v3/details", token, Map.of());
+      return "HubSpot account " + r.path("portalId").asString("");
+    }
+
+    public String check(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/crm/v3/objects/contacts?limit=1", token, Map.of());
+      return "Can read contacts" + (r.path("results").isArray() ? "" : " (none returned)");
+    }
+  }
+
+  /** Salesforce (CRM). The login host answers the OpenID user-info call for the signed-in person. */
+  static final class Salesforce implements Adapter {
+    public String id() { return "salesforce"; }
+    public String label() { return "Salesforce"; }
+    public boolean workspaceLevel() { return true; }
+
+    public String account(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/services/oauth2/userinfo", token, Map.of());
+      return r.path("organization_id").asString("").isBlank() ? r.path("name").asString("Salesforce user") : r.path("name").asString("Salesforce user") + " (" + r.path("organization_id").asString() + ")";
+    }
+  }
+
+  /** Figma (design files). */
+  static final class Figma implements Adapter {
+    public String id() { return "figma"; }
+    public String label() { return "Figma"; }
+    public boolean workspaceLevel() { return false; }
+    public boolean tokenBasicAuth() { return true; }
+
+    public String account(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/v1/me", token, Map.of());
+      return r.path("handle").asString(r.path("email").asString("Figma account"));
+    }
+  }
+
+  /** Zoom (meetings). The check counts upcoming meetings. */
+  static final class Zoom implements Adapter {
+    public String id() { return "zoom"; }
+    public String label() { return "Zoom"; }
+    public boolean workspaceLevel() { return false; }
+    public boolean tokenBasicAuth() { return true; }
+
+    public String account(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/users/me", token, Map.of());
+      return r.path("email").asString(r.path("display_name").asString("Zoom account"));
+    }
+
+    public String check(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.get(c.apiBase() + "/users/me/meetings?type=upcoming&page_size=30", token, Map.of());
+      return "Can see " + (r.path("meetings").isArray() ? r.path("meetings").size() : 0) + " upcoming meetings";
+    }
+  }
+
+  /** Dropbox (documents). Its API takes POST with no body for "no arguments". */
+  static final class Dropbox implements Adapter {
+    public String id() { return "dropbox"; }
+    public String label() { return "Dropbox"; }
+    public boolean workspaceLevel() { return false; }
+
+    public String account(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.postEmpty(c.apiBase() + "/users/get_current_account", token);
+      return r.path("name").path("display_name").asString("Dropbox account");
+    }
+
+    public String check(IntegrationProperties.ProviderConfig c, String token) {
+      var r = Http.postJson(c.apiBase() + "/files/list_folder", token, Map.of("path", "", "limit", 20));
+      return "Can list " + (r.path("entries").isArray() ? r.path("entries").size() : 0) + " items at the top level";
     }
   }
 }

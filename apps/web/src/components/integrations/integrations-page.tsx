@@ -8,6 +8,7 @@ import {
   connectTeams, connectionLog, disconnect, listProviders, makeWebhook, sendTest, startConnect, syncNow,
   type Connection, type LogEntry, type Provider,
 } from '@/lib/integrations';
+import { McpPanel } from '@/components/integrations/mcp-panel';
 import { useData } from '@/lib/use-data';
 
 const STATUS: Record<Connection['status'], string> = { connected: 'Working', degraded: 'Trouble syncing', error: 'Needs attention' };
@@ -33,6 +34,7 @@ export function IntegrationsPage() {
         <ul className="grid gap-3 lg:grid-cols-2">
           {list.map((p) => <ProviderCard key={p.id} provider={p} onChanged={() => void providers.reload()} />)}
         </ul>
+        <McpPanel />
       </div>
     </div>
   );

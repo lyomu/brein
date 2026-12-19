@@ -99,6 +99,43 @@ cb:
         api-base: https://slack.com/api
         scopes: chat:write,commands
         pkce: false
+      hubspot:
+        client-id: ${HUBSPOT_CLIENT_ID:}
+        client-secret: ${HUBSPOT_CLIENT_SECRET:}
+        auth-url: https://app.hubspot.com/oauth/authorize
+        token-url: https://api.hubapi.com/oauth/v1/token
+        api-base: https://api.hubapi.com
+        scopes: oauth crm.objects.contacts.read
+        pkce: false
+      salesforce:
+        client-id: ${SALESFORCE_CLIENT_ID:}
+        client-secret: ${SALESFORCE_CLIENT_SECRET:}
+        auth-url: https://login.salesforce.com/services/oauth2/authorize
+        token-url: https://login.salesforce.com/services/oauth2/token
+        api-base: https://login.salesforce.com
+        scopes: openid refresh_token api
+      figma:
+        client-id: ${FIGMA_CLIENT_ID:}
+        client-secret: ${FIGMA_CLIENT_SECRET:}
+        auth-url: https://www.figma.com/oauth
+        token-url: https://api.figma.com/v1/oauth/token
+        api-base: https://api.figma.com
+        scopes: file_content:read
+        pkce: false
+      zoom:
+        client-id: ${ZOOM_CLIENT_ID:}
+        client-secret: ${ZOOM_CLIENT_SECRET:}
+        auth-url: https://zoom.us/oauth/authorize
+        token-url: https://zoom.us/oauth/token
+        api-base: https://api.zoom.us/v2
+        scopes: meeting:read user:read
+      dropbox:
+        client-id: ${DROPBOX_CLIENT_ID:}
+        client-secret: ${DROPBOX_CLIENT_SECRET:}
+        auth-url: https://www.dropbox.com/oauth2/authorize
+        token-url: https://api.dropboxapi.com/oauth2/token
+        api-base: https://api.dropboxapi.com/2
+        scopes: account_info.read files.metadata.read
       teams:
         # Teams posts through an incoming-webhook address the admin pastes in; there is no sign-in.
         client-id: configured
