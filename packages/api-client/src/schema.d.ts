@@ -36,6 +36,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/skills/{name}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -3938,6 +3970,10 @@ export interface components {
             kind: "personal" | "team" | "department" | "organisation";
             name: string;
         };
+        Catalogue: {
+            skills: components["schemas"]["SkillInfo"][];
+            tools: components["schemas"]["ToolInfo"][];
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -5142,6 +5178,24 @@ export interface components {
             status: "succeeded" | "failed" | "waiting" | "rejected" | "skipped";
             trigger: string;
         };
+        RunResult: {
+            /** Format: int32 */
+            modelCalls: number;
+            problem?: string | null;
+            skill: string;
+            steps: components["schemas"]["RunStep"][];
+            text: string;
+            valid: boolean;
+        };
+        RunSkillRequest: {
+            input?: string | null;
+        };
+        RunStep: {
+            kind: string;
+            name: string;
+            note?: string | null;
+            ok: boolean;
+        };
         SaveForm: {
             category: string;
             description?: string | null;
@@ -5210,6 +5264,13 @@ export interface components {
             organisationName: string;
             password: string;
             subdomain: string;
+        };
+        SkillInfo: {
+            description: string;
+            /** Format: int32 */
+            maxSteps: number;
+            name: string;
+            tools: string[];
         };
         Skip: {
             /** Format: date-time */
@@ -5440,6 +5501,12 @@ export interface components {
         };
         TokenRequest: {
             token: string;
+        };
+        ToolInfo: {
+            description: string;
+            /** @enum {string} */
+            kind: "READ" | "DRAFT" | "CHANGE";
+            name: string;
         };
         Total: {
             /** Format: int64 */
@@ -6068,6 +6135,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiPolicyView"];
+                };
+            };
+        };
+    };
+    catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Catalogue"];
+                };
+            };
+        };
+    };
+    run_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunSkillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunResult"];
                 };
             };
         };

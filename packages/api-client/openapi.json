@@ -873,6 +873,24 @@
         "required" : [ "canEdit", "id", "kind", "name" ],
         "type" : "object"
       },
+      "Catalogue" : {
+        "properties" : {
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkillInfo"
+            },
+            "type" : "array"
+          },
+          "tools" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToolInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "skills", "tools" ],
+        "type" : "object"
+      },
       "ChangePasswordRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -4110,6 +4128,60 @@
         "required" : [ "id", "log", "ruleId", "ruleName", "startedAt", "status", "trigger" ],
         "type" : "object"
       },
+      "RunResult" : {
+        "properties" : {
+          "modelCalls" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "problem" : {
+            "type" : [ "string", "null" ]
+          },
+          "skill" : {
+            "type" : "string"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RunStep"
+            },
+            "type" : "array"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "valid" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "modelCalls", "skill", "steps", "text", "valid" ],
+        "type" : "object"
+      },
+      "RunSkillRequest" : {
+        "properties" : {
+          "input" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RunStep" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "name", "ok" ],
+        "type" : "object"
+      },
       "SaveForm" : {
         "properties" : {
           "category" : {
@@ -4329,6 +4401,28 @@
           }
         },
         "required" : [ "email", "name", "organisationName", "password", "subdomain" ],
+        "type" : "object"
+      },
+      "SkillInfo" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "maxSteps" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "tools" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "description", "maxSteps", "name", "tools" ],
         "type" : "object"
       },
       "Skip" : {
@@ -4947,6 +5041,22 @@
           }
         },
         "required" : [ "token" ],
+        "type" : "object"
+      },
+      "ToolInfo" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "READ", "DRAFT", "CHANGE" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "kind", "name" ],
         "type" : "object"
       },
       "Total" : {
@@ -6440,6 +6550,60 @@
           }
         },
         "tags" : [ "ai-controller" ]
+      }
+    },
+    "/api/v1/ai/skills" : {
+      "get" : {
+        "operationId" : "catalogue",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalogue"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "orchestrator-controller" ]
+      }
+    },
+    "/api/v1/ai/skills/{name}/run" : {
+      "post" : {
+        "operationId" : "run_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunSkillRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "orchestrator-controller" ]
       }
     },
     "/api/v1/ai/status" : {

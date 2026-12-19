@@ -180,6 +180,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
+    { label: 'AI skills', href: '/admin/ai-skills', icon: 'construction' },
     { label: 'Billing', href: '/admin/billing', icon: 'credit_card' },
   ] }],
 };
