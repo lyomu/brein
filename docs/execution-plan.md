@@ -180,7 +180,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p4-01 | Company memory (explicit, operational, conversational, procedural, historical) with correction and deletion | Not started | §5.1 |
+| [ ] | p4-01 | Company memory (explicit, operational, conversational, procedural, historical) with correction and deletion | In review. Memory with five kinds, three scopes (workspace by managers, team, private), recall filtered by permission, corrections with notes and history, real deletion, expiry. Screen at Knowledge > Memory. API and web tests with axe pass. Remains: the AI does not read it yet (needs p4-02), not in global search, review prompts. Not tried by eye in a browser. ADR 0026. | §5.1 |
 | [ ] | p4-02 | Context engine: relationship-aware retrieval; permissions checked before any model call | Not started | §6.1 |
 | [ ] | p4-03 | AI orchestrator: routing, fallback, tool selection, output validation | Not started | §6.1 |
 | [ ] | p4-04 | Skills registry and tool registry | Not started | §6.1 |
@@ -193,7 +193,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p4-06 | Agent runtime and builder: identity, owner, triggers, limits, memory, audit | Not started | §5.4 |
 | [ ] | p4-07 | Scheduled and event-driven agents; bounded multi-agent delegation | Not started | §5.4 |
 | [ ] | p4-08 | Human approval checkpoints across action levels 1–3 | Not started | §6.2 |
-| [ ] | p4-09 | Agent performance and AI cost analytics; budgets, limits and alerts | Not started | §13.1 |
+| [ ] | p4-09 | Agent performance and AI cost analytics; budgets, limits and alerts | In review (cost and budget part). Usage by feature, model, person, agent and day; monthly budget with warning at a percentage and optional hard stop; alerts to managers once per threshold. Screen at Admin > AI usage. Remains: agent performance analytics (needs agents p4-06), per-agent and per-person limits. Not tried by eye in a browser. ADR 0026. | §13.1 |
 
 ### Intelligence
 
