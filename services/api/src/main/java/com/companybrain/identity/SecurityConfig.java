@@ -61,7 +61,7 @@ class SecurityConfig {
     http
         .csrf(csrf -> {
           csrf.spa();
-          csrf.ignoringRequestMatchers("/api/v1/webhooks/**");
+          csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
         .addFilterAfter(new SessionFreshnessFilter(memberships),
@@ -80,6 +80,8 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
                 "/api/v1/auth/logout", "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
             .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
+            .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback").permitAll()
+            .requestMatchers("/api/v1/scim/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
             .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
             // Platform admin

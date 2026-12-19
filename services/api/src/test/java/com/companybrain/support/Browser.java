@@ -63,6 +63,12 @@ public class Browser {
     return send("POST", path, body);
   }
 
+  /** Sends one extra header with the next request, whatever its method. */
+  public Browser withHeader(String header, String value) {
+    this.extraHeader = new String[] {header, value};
+    return this;
+  }
+
   public Response put(String path, Object body) {
     return send("PUT", path, body);
   }
@@ -120,6 +126,8 @@ public class Browser {
 
   private HttpResponse<String> exchange(String method, String path, Object body) {
     try {
+      String[] extra = extraHeader;
+      extraHeader = null;
       if (!method.equals("GET") && !cookies.containsKey("XSRF-TOKEN")) send("GET", "/api/v1/auth/csrf", null);
       var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
           .header("X-Forwarded-Host", host)
@@ -128,10 +136,7 @@ public class Browser {
         builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
       }
       if (cookies.containsKey("XSRF-TOKEN")) builder.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
-      if (extraHeader != null) {
-        builder.header(extraHeader[0], extraHeader[1]);
-        extraHeader = null;
-      }
+      if (extra != null) builder.header(extra[0], extra[1]);
       if (body instanceof byte[] raw) {
         builder.header("Content-Type", "application/octet-stream");
         builder.method(method, HttpRequest.BodyPublishers.ofByteArray(raw));

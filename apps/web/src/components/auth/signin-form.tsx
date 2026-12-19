@@ -26,6 +26,14 @@ export function SigninForm() {
   const finish = () => window.location.assign(next);
 
   useEffect(() => setHost(window.location.host), []);
+  const [sso, setSso] = useState(false);
+  useEffect(() => {
+    void fetch('/api/v1/auth/sso/status', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s: { enabled?: boolean } | null) => setSso(s?.enabled === true))
+      .catch(() => undefined);
+  }, []);
+  const ssoProblem = params.get('sso');
 
   // Arriving from sign-up or a workspace switch: trade the one-time token for a session.
   useEffect(() => {
@@ -109,10 +117,15 @@ export function SigninForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
-        <FormError message={error} />
+        <FormError message={error ?? (ssoProblem === 'not-a-member' ? 'Your account is not a member of this workspace. Ask an admin to add you.' : ssoProblem ? 'Single sign-on did not work. Try again.' : null)} />
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
+        {sso && (
+          <a href="/api/v1/auth/sso/start" className="inline-flex h-9 w-full items-center justify-center rounded border border-border text-sm font-medium text-foreground">
+            Sign in with single sign-on
+          </a>
+        )}
       </form>
     </AuthCard>
   );

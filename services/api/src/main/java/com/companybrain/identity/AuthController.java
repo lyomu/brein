@@ -106,12 +106,14 @@ class AuthController {
   private final SecurityEvents events;
   private final PasswordResets resets;
   private final SearchIndex search;
+  private final Sso sso;
 
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
       CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
-      SearchIndex search) {
+      SearchIndex search, Sso sso) {
+    this.sso = sso;
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -183,6 +185,9 @@ class AuthController {
     if (membership == null) {
       throttle.failed(scope, req.email());
       throw ApiException.unauthorized("That email and password don't match an account in this workspace.");
+    }
+    if (sso.status().enforced() && !permissions.tenantRoles(membership.id()).contains("owner")) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "sso_required", "This workspace uses single sign-on. Use the single sign-on button instead.");
     }
     throttle.succeeded(scope, req.email());
     return establish(user, membership.id(), false, http, res);

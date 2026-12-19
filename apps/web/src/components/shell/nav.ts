@@ -181,6 +181,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Locations', href: '/admin/locations', icon: 'location_on' },
     { label: 'Workflows', href: '/admin/workflows', icon: 'account_tree' },
     { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
+    { label: 'Single sign-on', href: '/admin/sso', icon: 'passkey' },
     { label: 'Data and privacy', href: '/admin/data', icon: 'privacy_tip' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
