@@ -116,6 +116,10 @@ cb:
     url: ${TRANSCRIPTION_URL:}
     model: ${TRANSCRIPTION_MODEL:Systran/faster-whisper-small}
     api-key: ${TRANSCRIPTION_API_KEY:}
+  licence:
+    required: ${LICENCE_REQUIRED:false}
+    key: ${LICENCE_KEY:}
+    public-key: ${LICENCE_PUBLIC_KEY:}
   billing:
     provider-url: ${BILLING_PROVIDER_URL:}
     api-key: ${BILLING_API_KEY:}

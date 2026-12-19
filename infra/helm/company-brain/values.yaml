@@ -1,0 +1,43 @@
+# Company Brain on Kubernetes (ADR 0034). Not yet installed on a real cluster: see docs/self-hosting.md.
+image:
+  registry: ghcr.io/your-org
+  tag: ""            # required: the release you are running, for example 1.0.0
+  pullPolicy: IfNotPresent
+
+# The address people use. Workspaces live at <slug>.<baseDomain>; platform admins at admin.<baseDomain>.
+baseDomain: example.com
+publicUrlPattern: "https://{slug}.example.com"
+cookieSecure: true
+ingress:
+  className: ""
+  tlsSecretName: ""   # a wildcard certificate for *.baseDomain
+
+# Everything below the line comes from your own Secret, so no secret sits in this file. Create it first:
+#   kubectl create secret generic company-brain --from-literal=SECRETS_KEY=... (see docs/self-hosting.md for the names)
+existingSecret: company-brain
+
+database:
+  url: jdbc:postgresql://postgres.example.internal:5432/companybrain
+  ownerUser: cb_owner
+  appUser: cb_app
+redis:
+  url: redis://redis.example.internal:6379
+storage:
+  endpoint: http://minio.example.internal:9000
+  bucket: company-brain
+smtp:
+  host: smtp.example.internal
+  port: "587"
+
+licence:
+  required: false     # true on a vendor-issued install; the key and public key go in the Secret
+
+replicas:
+  api: 2
+  web: 2
+  chat: 1
+
+resources:
+  api: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1536Mi } }
+  web: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+  chat: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }

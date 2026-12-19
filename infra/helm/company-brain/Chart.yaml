@@ -1,0 +1,6 @@
+apiVersion: v2
+name: company-brain
+description: Company Brain: API, web app and chat gateway. Postgres (with pgvector), Redis and S3-compatible storage are provided separately.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -27,9 +27,11 @@ public class TenantProvisioning {
   private final RoleAdministration roles;
   private final AuditLog audit;
   private final Outbox outbox;
+  private final Licence licence;
 
   TenantProvisioning(JdbcClient jdbc, TransactionTemplate tx, TenantDirectory directory, OrgStructure org,
-      RoleAdministration roles, AuditLog audit, Outbox outbox) {
+      RoleAdministration roles, AuditLog audit, Outbox outbox, Licence licence) {
+    this.licence = licence;
     this.jdbc = jdbc;
     this.tx = tx;
     this.directory = directory;
@@ -42,6 +44,7 @@ public class TenantProvisioning {
   public record Provisioned(UUID tenantId, String slug, String name) {}
 
   public Provisioned provision(String name, String requestedSlug, String plan, Consumer<Provisioned> andThen) {
+    licence.requireRoomForOneMore();
     String slug = SlugRules.normalise(requestedSlug);
     String cleanName = name.strip();
     if (cleanName.isEmpty()) throw ApiException.badRequest("invalid_name", "Give the organisation a name.");

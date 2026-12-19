@@ -1,0 +1,28 @@
+# Self-hosted overrides (ADR 0034). Use on top of the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.selfhost.yml --env-file .env up -d
+# Pulls published images instead of building, restarts services on failure, drops the dev mail catcher's
+# public ports and keeps data stores off the host network. Set CB_VERSION in .env to the release you run.
+services:
+  api:
+    image: ${CB_REGISTRY:-ghcr.io/your-org}/company-brain-api:${CB_VERSION:?set CB_VERSION to the release you are running}
+    build: !reset null
+    restart: unless-stopped
+  web:
+    image: ${CB_REGISTRY:-ghcr.io/your-org}/company-brain-web:${CB_VERSION:?set CB_VERSION to the release you are running}
+    build: !reset null
+    restart: unless-stopped
+  chat:
+    image: ${CB_REGISTRY:-ghcr.io/your-org}/company-brain-chat:${CB_VERSION:?set CB_VERSION to the release you are running}
+    build: !reset null
+    restart: unless-stopped
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+  minio:
+    ports: !reset []
+    restart: unless-stopped
+  mailpit:
+    profiles: ["dev-mail"]

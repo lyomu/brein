@@ -38,6 +38,11 @@ class PlatformOpsController {
     return ops.flagList();
   }
 
+  @GetMapping("/licence")
+  com.companybrain.tenancy.Licence.LicenceStatus licence() {
+    return ops.licence();
+  }
+
   @GetMapping("/health")
   PlatformOps.Health health() {
     return ops.health();

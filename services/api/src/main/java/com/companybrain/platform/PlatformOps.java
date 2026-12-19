@@ -31,8 +31,10 @@ public class PlatformOps {
   private final TransactionTemplate tx;
   private final AuditLog audit;
   private final ObjectStore store;
+  private final com.companybrain.tenancy.Licence licence;
 
-  PlatformOps(JdbcClient jdbc, PlatformTransactionManager txManager, AuditLog audit, ObjectStore store) {
+  PlatformOps(JdbcClient jdbc, PlatformTransactionManager txManager, AuditLog audit, ObjectStore store, com.companybrain.tenancy.Licence licence) {
+    this.licence = licence;
     this.jdbc = jdbc;
     this.tx = new TransactionTemplate(txManager);
     this.audit = audit;
@@ -87,6 +89,10 @@ public class PlatformOps {
       audit.recordAs("platform", me.id(), me.name(), action, "workspace", tenantId, details);
       return null;
     }));
+  }
+
+  public com.companybrain.tenancy.Licence.LicenceStatus licence() {
+    return licence.status();
   }
 
   public void setPlan(UUID id, PlanChange c) {

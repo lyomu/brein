@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-chat
+spec:
+  replicas: {{ .Values.replicas.chat }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }}-chat }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }}-chat }
+    spec:
+      containers:
+        - name: chat
+          image: {{ .Values.image.registry }}/company-brain-chat:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ containerPort: 4000 }]
+          env:
+            - { name: BASE_DOMAIN, value: {{ .Values.baseDomain | quote }} }
+            - { name: REDIS_URL, value: {{ .Values.redis.url | quote }} }
+          envFrom:
+            - secretRef: { name: {{ .Values.existingSecret }} }
+          resources: {{ toYaml .Values.resources.chat | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-chat
+spec:
+  selector: { app: {{ .Release.Name }}-chat }
+  ports: [{ port: 4000, targetPort: 4000 }]

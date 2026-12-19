@@ -1,0 +1,50 @@
+{{- if not .Values.image.tag }}{{ fail "Set image.tag to the release you are running" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+spec:
+  replicas: {{ .Values.replicas.api }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }}-api }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }}-api }
+    spec:
+      containers:
+        - name: api
+          image: {{ .Values.image.registry }}/company-brain-api:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: DATABASE_URL, value: {{ .Values.database.url | quote }} }
+            - { name: DATABASE_OWNER_USER, value: {{ .Values.database.ownerUser | quote }} }
+            - { name: DATABASE_APP_USER, value: {{ .Values.database.appUser | quote }} }
+            - { name: REDIS_URL, value: {{ .Values.redis.url | quote }} }
+            - { name: STORAGE_ENDPOINT, value: {{ .Values.storage.endpoint | quote }} }
+            - { name: STORAGE_BUCKET, value: {{ .Values.storage.bucket | quote }} }
+            - { name: SMTP_HOST, value: {{ .Values.smtp.host | quote }} }
+            - { name: SMTP_PORT, value: {{ .Values.smtp.port | quote }} }
+            - { name: BASE_DOMAIN, value: {{ .Values.baseDomain | quote }} }
+            - { name: PUBLIC_URL_PATTERN, value: {{ .Values.publicUrlPattern | quote }} }
+            - { name: COOKIE_SECURE, value: {{ .Values.cookieSecure | quote }} }
+            - { name: TRUST_FORWARDED_HOST, value: "true" }
+            - { name: LICENCE_REQUIRED, value: {{ .Values.licence.required | quote }} }
+          envFrom:
+            - secretRef: { name: {{ .Values.existingSecret }}, optional: false }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources: {{ toYaml .Values.resources.api | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-api
+spec:
+  selector: { app: {{ .Release.Name }}-api }
+  ports: [{ port: 8080, targetPort: 8080 }]
