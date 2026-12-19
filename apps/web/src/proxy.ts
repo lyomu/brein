@@ -13,25 +13,65 @@ import { classifyHost, PREVIEW } from '@/lib/host';
 const ROOT_PAGES = ['/start', '/gallery'];
 const TENANT_ONLY_BLOCKED = ['/start', '/platform'];
 
+/*
+ * Content-Security-Policy with a fresh nonce per request (release gate p6-12, ADR 0036). Scripts run
+ * only if they carry the nonce, which Next.js adds to its own scripts when it sees the header on the
+ * request. By default the policy is REPORT-ONLY: the browser logs what it would block to
+ * /api/csp-report (visible in the web container's log) and nothing breaks. Once a browsing session
+ * shows no violations, set CSP_ENFORCE=true on the web container to turn it into a real block.
+ */
+const ENFORCE = process.env.CSP_ENFORCE === 'true';
+const DEV = process.env.NODE_ENV !== 'production';
+
+function policy(nonce: string) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${DEV ? " 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'", // component libraries set inline styles; scripts are what matters
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws: wss:", // the chat gateway is another origin, reached by WebSocket
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+    ...(ENFORCE ? [] : ['report-uri /api/csp-report']),
+  ].join('; ');
+}
+
 export function proxy(request: NextRequest) {
-  if (PREVIEW) return NextResponse.next();
+  const nonce = btoa(crypto.randomUUID());
+  const csp = policy(nonce);
+  const header = ENFORCE ? 'content-security-policy' : 'content-security-policy-report-only';
+  const forward = new Headers(request.headers);
+  forward.set('x-nonce', nonce);
+  forward.set(header, csp);
+  const finish = (res: NextResponse) => {
+    res.headers.set(header, csp);
+    return res;
+  };
+  const next = () => NextResponse.next({ request: { headers: forward } });
+  const rewrite = (url: URL) => NextResponse.rewrite(url, { request: { headers: forward } });
+  if (PREVIEW) return finish(next());
   const { kind } = classifyHost(request.headers.get('host'));
   const { pathname } = request.nextUrl;
-  const to = (path: string) => NextResponse.rewrite(new URL(path, request.url));
+  const to = (path: string) => rewrite(new URL(path, request.url));
 
   switch (kind) {
     case 'root':
-      if (pathname === '/') return to('/start');
-      if (ROOT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
+      if (pathname === '/') return finish(to('/start'));
+      if (ROOT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return finish(next());
       return NextResponse.redirect(new URL('/', request.url));
     case 'platform':
-      if (pathname === '/platform' || pathname === '/gallery') return NextResponse.next();
-      return to('/platform');
+      if (pathname === '/platform' || pathname === '/gallery') return finish(next());
+      return finish(to('/platform'));
     case 'tenant':
       if (TENANT_ONLY_BLOCKED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
         return NextResponse.redirect(new URL('/', request.url));
       }
-      return NextResponse.next();
+      return finish(next());
     default:
       return new NextResponse('Not found', { status: 404 });
   }
