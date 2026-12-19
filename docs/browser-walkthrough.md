@@ -1,0 +1,73 @@
+# Browser walkthrough checklist (Phases 2 to 5)
+
+Nothing built in Phases 2 to 5 has been looked at by eye. This list takes you through every screen in a sensible order. Tick a box when it works; write down anything odd under "Notes" at the end.
+
+**Setup:** `docker compose -f infra/compose/docker-compose.yml up --build -d mailpit minio api web chat`, then open http://demo.localhost:3000. Password for everyone: `demo password 2026`. Logins: amara (owner), tomas, priya, kofi, zainab @demo.example.com. Email arrives at http://localhost:8025.
+
+**For every screen, also check:** it loads without an error banner; empty states read sensibly; keyboard Tab reaches every control; dark mode is neutral grey; both navigation layouts work (account menu > switch layout); a narrow window doesn't break it.
+
+Use two browser profiles (or one normal and one private window): amara in one, kofi in the other. That lets you test sharing, permissions and live updates.
+
+---
+
+## 1. Work (as amara)
+- [ ] `/work/projects`: create a project; open it. Add tasks, a subtask, an assignee, a comment.
+- [ ] Task detail: add a checklist, a custom field, an estimate, a manual time entry, make it recurring.
+- [ ] Select several tasks: bulk change status or assignee.
+- [ ] Views on the project: list, board, table, gallery, calendar (by due date).
+- [ ] `/work/projects/<id>/timeline`: bars show; add a dependency; arrow appears; critical path is highlighted; a blocked task warns but isn't forbidden.
+- [ ] `/work/projects/<id>/backlog`: epics, sprint start and finish, bugs, a release; link a GitHub or GitLab record (no real server needed).
+- [ ] `/work/my-tasks` shows only your tasks.
+- [ ] `/work/workload`: weekly hours against calendar busy time; overload is flagged (give one person more estimated hours than a week).
+- [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project; progress moves; manual override works.
+
+## 2. Calendar and meetings
+- [ ] `/calendar`: create an event, invite kofi; kofi sees it and can answer.
+- [ ] `/calendar/me`, `/calendar/teams`, `/calendar/rooms`: find-a-time; book a room twice (second must refuse).
+- [ ] Make an event a meeting: agenda, notes (a real wiki page opens), a decision, an action item that becomes a task.
+- [ ] Transcript: paste text, summary appears. Consent rules: a person who hasn't consented is not included.
+
+## 3. Knowledge
+- [ ] `/knowledge/wiki`: page tree, drag to reorder, edit with two people at once (live cursors).
+- [ ] `/knowledge/decisions`: add a decision linked to a meeting and a task.
+- [ ] `/knowledge/memory`: add a workspace memory (amara only; kofi should not be able to).
+- [ ] `/knowledge/maintenance`: stale and duplicate pages listed.
+- [ ] `/search` and Ctrl/Cmd+K: kofi must not find pages amara hasn't shared.
+
+## 4. Chat (needs the `chat` container)
+- [ ] `/communication/dms`, `/channels`, `/threads`, `/announcements`: send, reply in a thread, react, attach a file (it goes to MinIO at http://localhost:9001), message appears live in the other window; typing and presence dots show.
+- [ ] Search finds a message in a channel you're in, not one you aren't in.
+
+## 5. Operations
+- [ ] `/operations/requests`: submit an HR or IT request as kofi; amara sees it, approves; SLA and escalation show.
+- [ ] `/operations/workflows` and `/admin/workflows`: build a workflow with a trigger, condition and approval; run it; run history lists.
+- [ ] `/operations/people`: onboarding checklist, leave request, review, one-to-one.
+- [ ] `/operations/assets`: asset, licence, budget, expense request and approval.
+- [ ] `/operations/finance`, `/operations/procurement`: vendor, cost centre, purchase order, invoice.
+- [ ] `/operations/customers`: lead > convert to customer, opportunity, contract, onboarding items.
+
+## 6. AI and workforce
+- [ ] `/ai`: ask a question; answer cites sources and only ones you may read. (Demo data only until you settle d-06.)
+- [ ] `/ai/studio`: draft a document; `/ai/apps`: build a tracker and a calculator, share one, add rows.
+- [ ] `/workforce/agents`: create an agent with an owner and limits; `/workforce/approvals`: anything it drafts waits for you.
+- [ ] `/insights/briefings`, `/insights/risks`, `/insights/dashboards`: load with real numbers.
+- [ ] `/insights/reports`: build a report, export CSV, add a schedule.
+- [ ] `/admin/ai-usage`, `/admin/ai-skills`, `/admin/ai-evaluation`: usage and budget, skills list, evaluation run.
+
+## 7. Administration (as amara)
+- [ ] `/admin/members`, `/admin/roles` (make a custom role, give temporary access, request access as kofi), `/admin/locations`.
+- [ ] `/admin/sso`: shows the settings form (no real identity provider to test).
+- [ ] `/admin/data`: retention rules, export, erasure request.
+- [ ] `/admin/integrations`: provider cards show "not configured" cleanly; MCP panel adds a server.
+- [ ] `/admin/billing`: shows the plan and "no provider configured".
+- [ ] `/platform` (platform admin login only): tenant list, plan, seats, feature flags, health.
+
+## 8. Accessibility spot check
+- [ ] On three busy screens (task detail, timeline, reports) use only the keyboard.
+- [ ] Zoom to 200%; nothing overlaps.
+- [ ] A screen reader reads buttons that only have icons.
+
+---
+
+## Notes
+Write what you find here: screen, what you did, what you expected, what happened.
