@@ -66,7 +66,14 @@ public class Assistant {
    * transaction, because search may call an embedding model first.
    */
   public Prepared prepare(Principal asker, String question, List<Turn> history) {
-    var passages = context.gather(asker, question);
+    return prepareFrom(context.gather(asker, question), question, history);
+  }
+
+  /**
+   * Builds the request from sources already chosen. The assistant uses it after its permission-aware
+   * retrieval; the AI evaluation uses it with fixed made-up sources, so it tests the very same prompt.
+   */
+  public Prepared prepareFrom(List<ContextEngine.Item> passages, String question, List<Turn> history) {
     if (passages.isEmpty()) return new Prepared(List.of(), null);
 
     var sources = new ArrayList<AnswerSource>();
