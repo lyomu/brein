@@ -494,6 +494,49 @@
         "required" : [ "available" ],
         "type" : "object"
       },
+      "Alert" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "firstSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "project_overdue", "person_overload", "bottleneck", "approval_waiting", "decision_waiting" ],
+            "type" : "string"
+          },
+          "lastSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "severity" : {
+            "enum" : [ "info", "warning", "critical" ],
+            "type" : "string"
+          },
+          "subjectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "detail", "firstSeen", "id", "kind", "lastSeen", "severity", "subjectId", "subjectType", "title" ],
+        "type" : "object"
+      },
       "AnswerSource" : {
         "properties" : {
           "link" : {
@@ -956,6 +999,33 @@
           }
         },
         "required" : [ "bookedBy", "endsAt", "eventId", "roomId", "startsAt" ],
+        "type" : "object"
+      },
+      "BriefingView" : {
+        "properties" : {
+          "ai" : {
+            "type" : "boolean"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "facts" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "period" : {
+            "enum" : [ "daily", "weekly" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "ai", "body", "createdAt", "facts", "id", "period" ],
         "type" : "object"
       },
       "Budget" : {
@@ -1427,6 +1497,14 @@
             "type" : [ "string", "null" ]
           },
           "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CreateBriefing" : {
+        "properties" : {
+          "period" : {
             "type" : [ "string", "null" ]
           }
         },
@@ -2138,6 +2216,47 @@
         "required" : [ "text" ],
         "type" : "object"
       },
+      "DraftView" : {
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "sop", "policy", "brief", "email", "announcement", "agenda", "report", "rewrite", "translate", "deck", "tracker" ],
+            "type" : "string"
+          },
+          "prompt" : {
+            "type" : "string"
+          },
+          "rootId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sources" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "content", "createdAt", "id", "kind", "prompt", "rootId", "sources", "title", "version" ],
+        "type" : "object"
+      },
       "DuplicatePair" : {
         "properties" : {
           "firstId" : {
@@ -2723,6 +2842,40 @@
           }
         },
         "required" : [ "key", "label", "options", "required", "type" ],
+        "type" : "object"
+      },
+      "GenerateRequest" : {
+        "properties" : {
+          "audience" : {
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "language" : {
+            "type" : [ "string", "null" ]
+          },
+          "prompt" : {
+            "type" : "string"
+          },
+          "reviseDraftId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "sourceText" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "tone" : {
+            "type" : [ "string", "null" ]
+          },
+          "useCompanyKnowledge" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "kind", "prompt" ],
         "type" : "object"
       },
       "GoalDetail" : {
@@ -4756,6 +4909,16 @@
         "required" : [ "statuses" ],
         "type" : "object"
       },
+      "ScanResult" : {
+        "properties" : {
+          "found" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "found" ],
+        "type" : "object"
+      },
       "ScheduleRequest" : {
         "properties" : {
           "clearEstimate" : {
@@ -5326,6 +5489,26 @@
           }
         },
         "required" : [ "taskId" ],
+        "type" : "object"
+      },
+      "TasksRequest" : {
+        "properties" : {
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "projectId" ],
+        "type" : "object"
+      },
+      "TasksResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created" ],
         "type" : "object"
       },
       "Team" : {
@@ -7036,7 +7219,7 @@
         "tags" : [ "agent-controller" ]
       },
       "post" : {
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7422,7 +7605,7 @@
     },
     "/api/v1/ai/evals/{id}" : {
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7589,6 +7772,65 @@
           }
         },
         "tags" : [ "ai-usage-controller" ]
+      }
+    },
+    "/api/v1/alerts" : {
+      "get" : {
+        "operationId" : "mine_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Alert"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alerts-controller" ]
+      }
+    },
+    "/api/v1/alerts/scan" : {
+      "post" : {
+        "operationId" : "scan",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScanResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alerts-controller" ]
+      }
+    },
+    "/api/v1/alerts/{id}/dismiss" : {
+      "post" : {
+        "operationId" : "dismiss",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "alerts-controller" ]
       }
     },
     "/api/v1/assistant/ask" : {
@@ -8158,7 +8400,7 @@
         "tags" : [ "automation-controller" ]
       },
       "post" : {
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8359,7 +8601,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "post" : {
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8732,7 +8974,7 @@
         "tags" : [ "chat-controller" ]
       },
       "post" : {
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9397,6 +9639,80 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/insights/briefings" : {
+      "get" : {
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBriefing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BriefingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
+    "/api/v1/insights/briefings/{id}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BriefingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
     "/api/v1/insights/overview" : {
       "get" : {
         "operationId" : "overview",
@@ -9417,7 +9733,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "content" : {
@@ -11817,7 +12133,7 @@
     },
     "/api/v1/operations/requests/mine" : {
       "get" : {
-        "operationId" : "mine",
+        "operationId" : "mine_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -12389,6 +12705,169 @@
           }
         },
         "tags" : [ "search-controller" ]
+      }
+    },
+    "/api/v1/studio/drafts" : {
+      "get" : {
+        "operationId" : "list_6",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DraftView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/studio/drafts/{id}" : {
+      "get" : {
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/studio/drafts/{id}/tasks" : {
+      "post" : {
+        "operationId" : "tasks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TasksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TasksResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/studio/drafts/{rootId}" : {
+      "delete" : {
+        "operationId" : "delete_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "rootId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/studio/drafts/{rootId}/versions" : {
+      "get" : {
+        "operationId" : "versions_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "rootId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DraftView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/studio/generate" : {
+      "post" : {
+        "operationId" : "generate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "studio-controller" ]
       }
     },
     "/api/v1/teams" : {
