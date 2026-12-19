@@ -4500,6 +4500,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/portfolios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portfolios"];
+        put?: never;
+        post: operations["createPortfolio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/portfolios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portfolio"];
+        put?: never;
+        post?: never;
+        delete: operations["deletePortfolio"];
+        options?: never;
+        head?: never;
+        patch: operations["updatePortfolio"];
+        trace?: never;
+    };
+    "/api/v1/work/portfolios/{id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addPortfolioProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/portfolios/{id}/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removePortfolioProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/project-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/project-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/project-templates/{id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fromTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects": {
         parameters: {
             query?: never;
@@ -4788,6 +4900,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{projectId}/risks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["risks"];
+        put?: never;
+        post: operations["addRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{projectId}/save-as-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{projectId}/status-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/releases/{id}/release": {
         parameters: {
             query?: never;
@@ -4818,6 +4978,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/risks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteRisk"];
+        options?: never;
+        head?: never;
+        patch: operations["updateRisk"];
         trace?: never;
     };
     "/api/v1/work/sprints/{id}": {
@@ -5228,6 +5404,10 @@ export interface components {
         };
         AddMembers: {
             memberIds: string[];
+        };
+        AddPortfolioProject: {
+            /** Format: uuid */
+            projectId: string;
         };
         AddTeamMember: {
             /** Format: uuid */
@@ -6034,6 +6214,10 @@ export interface components {
             dueDate?: string | null;
             name: string;
         };
+        CreatePortfolio: {
+            description?: string | null;
+            name: string;
+        };
         CreateProject: {
             /** Format: uuid */
             departmentId?: string | null;
@@ -6047,6 +6231,22 @@ export interface components {
             targetDate?: string | null;
             /** @enum {string|null} */
             workspaceAccess?: "none" | "viewer" | "commenter" | "editor" | null;
+        };
+        CreateReport: {
+            /** @enum {string} */
+            health: "on_track" | "at_risk" | "off_track";
+            summary: string;
+        };
+        CreateRisk: {
+            description?: string | null;
+            /** Format: int32 */
+            impact: number;
+            /** Format: int32 */
+            likelihood: number;
+            mitigation?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            title: string;
         };
         CreateRoom: {
             /** Format: int32 */
@@ -6480,6 +6680,12 @@ export interface components {
             required: boolean;
             /** @enum {string} */
             type: "text" | "number" | "date" | "select";
+        };
+        FromTemplate: {
+            key: string;
+            name: string;
+            /** Format: date */
+            startDate?: string | null;
         };
         GenerateRequest: {
             audience?: string | null;
@@ -7174,6 +7380,45 @@ export interface components {
             /** Format: int32 */
             transcriptDays: number;
         };
+        PortfolioDetail: {
+            canEdit: boolean;
+            portfolio: components["schemas"]["PortfolioSummary"];
+            projects: components["schemas"]["PortfolioProject"][];
+        };
+        PortfolioProject: {
+            /** Format: int32 */
+            doneCount: number;
+            /** @enum {string|null} */
+            health?: "on_track" | "at_risk" | "off_track" | null;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            /** Format: int32 */
+            openRisks: number;
+            status: string;
+            /** Format: date */
+            targetDate?: string | null;
+            /** Format: int32 */
+            taskCount: number;
+        };
+        PortfolioSummary: {
+            description: string;
+            /** Format: int32 */
+            doneTasks: number;
+            /** Format: int32 */
+            hiddenProjects: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            openTasks: number;
+            /** Format: uuid */
+            ownerId: string;
+            ownerName: string;
+            /** Format: int32 */
+            visibleProjects: number;
+        };
         PostMessage: {
             body?: string | null;
             fileIds?: string[] | null;
@@ -7466,6 +7711,28 @@ export interface components {
             note: string;
             title: string;
         };
+        Risk: {
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            impact: number;
+            /** Format: int32 */
+            likelihood: number;
+            mitigation: string;
+            /** Format: uuid */
+            ownerId?: string | null;
+            ownerName?: string | null;
+            /** Format: uuid */
+            projectId: string;
+            /** Format: int32 */
+            score: number;
+            /** @enum {string} */
+            status: "open" | "mitigating" | "closed";
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         RoleBody: {
             description: string;
             name: string;
@@ -7591,6 +7858,10 @@ export interface components {
             published: boolean;
             /** Format: int32 */
             slaHours?: number | null;
+        };
+        SaveTemplate: {
+            description?: string | null;
+            name: string;
         };
         SaveWorkflow: {
             moves?: components["schemas"]["StatusMove"][] | null;
@@ -7756,6 +8027,20 @@ export interface components {
             key: string;
             moveTo: string;
         };
+        StatusReport: {
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            health: "on_track" | "at_risk" | "off_track";
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            summary: string;
+        };
         StatusRequest: {
             status: string;
         };
@@ -7839,6 +8124,16 @@ export interface components {
         };
         TeamsWebhook: {
             url: string;
+        };
+        TemplateSummary: {
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            milestoneCount: number;
+            name: string;
+            /** Format: int32 */
+            taskCount: number;
         };
         TemporaryBody: {
             /** Format: int32 */
@@ -8040,6 +8335,10 @@ export interface components {
             /** @enum {string|null} */
             status?: "open" | "reached" | null;
         };
+        UpdatePortfolio: {
+            description?: string | null;
+            name?: string | null;
+        };
         UpdateProject: {
             clearDepartment?: boolean | null;
             /** Format: uuid */
@@ -8060,6 +8359,19 @@ export interface components {
             /** Format: uuid */
             assigneeId?: string | null;
             status?: string | null;
+        };
+        UpdateRisk: {
+            description?: string | null;
+            /** Format: int32 */
+            impact?: number | null;
+            /** Format: int32 */
+            likelihood?: number | null;
+            mitigation?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            /** @enum {string|null} */
+            status?: "open" | "mitigating" | "closed" | null;
+            title?: string | null;
         };
         UpdateRoom: {
             active?: boolean | null;
@@ -9874,6 +10186,9 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                action?: string;
+                actor?: string;
+                before?: string;
             };
             header?: never;
             path?: never;
@@ -17024,6 +17339,233 @@ export interface operations {
             };
         };
     };
+    portfolios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioSummary"][];
+                };
+            };
+        };
+    };
+    createPortfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePortfolio"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioDetail"];
+                };
+            };
+        };
+    };
+    portfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioDetail"];
+                };
+            };
+        };
+    };
+    deletePortfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePortfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortfolio"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioDetail"];
+                };
+            };
+        };
+    };
+    addPortfolioProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPortfolioProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioDetail"];
+                };
+            };
+        };
+    };
+    removePortfolioProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioDetail"];
+                };
+            };
+        };
+    };
+    templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemplateSummary"][];
+                };
+            };
+        };
+    };
+    deleteTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fromTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromTemplate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
     listProjects: {
         parameters: {
             query?: {
@@ -17646,6 +18188,128 @@ export interface operations {
             };
         };
     };
+    risks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Risk"][];
+                };
+            };
+        };
+    };
+    addRisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRisk"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Risk"];
+                };
+            };
+        };
+    };
+    saveTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTemplate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemplateSummary"];
+                };
+            };
+        };
+    };
+    reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusReport"][];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReport"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusReport"];
+                };
+            };
+        };
+    };
     release: {
         parameters: {
             query?: never;
@@ -17685,6 +18349,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    deleteRisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateRisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRisk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Risk"];
+                };
             };
         };
     };

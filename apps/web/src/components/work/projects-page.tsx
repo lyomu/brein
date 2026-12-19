@@ -20,6 +20,7 @@ import {
 
 import { errorMessage } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime';
+import { listTemplates, startFromTemplate } from '@/lib/portfolios';
 import { createProject, listProjects, parseTags } from '@/lib/work';
 import { useData } from '@/lib/use-data';
 
@@ -27,6 +28,8 @@ import { useData } from '@/lib/use-data';
 export function ProjectsPage() {
   const router = useRouter();
   const { data, error, reload } = useData('work-projects', () => listProjects(), []);
+  const templates = useData('project-templates', () => listTemplates(), []);
+  const [template, setTemplate] = useState('');
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
@@ -46,7 +49,10 @@ export function ProjectsPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const p = await createProject({ key: key || suggestKey(name), name, description, labels: parseTags(tags) });
+      const code = key || suggestKey(name);
+      const p = template
+        ? await startFromTemplate(template, code, name)
+        : await createProject({ key: code, name, description, labels: parseTags(tags) });
       setOpen(false);
       router.push(`/work/projects/${p.id}`);
     } catch (err) {
@@ -125,6 +131,15 @@ export function ProjectsPage() {
                 />
                 <p className="text-xs text-muted-foreground">Two to six capitals. Tasks are numbered with it, like ENG-12.</p>
               </div>
+              {Array.isArray(templates.data) && templates.data.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="project-template">Start from</Label>
+                  <select id="project-template" className="w-full rounded border border-border bg-background px-2 py-1 text-xs" value={template} onChange={(e) => setTemplate(e.target.value)}>
+                    <option value="">A blank project</option>
+                    {templates.data.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.taskCount} tasks)</option>)}
+                  </select>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="project-description">Description</Label>
                 <Textarea id="project-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />

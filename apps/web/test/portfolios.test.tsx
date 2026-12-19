@@ -1,0 +1,48 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { PortfoliosPage } from '@/components/work/portfolios-page';
+import { ProjectHealth } from '@/components/work/project-health';
+import type { Project } from '@/lib/work';
+
+import { axeViolations } from '../../../packages/design-system/test/axe';
+
+vi.hoisted(() => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+    if (url.includes('/auth/csrf')) return json({ token: 't' });
+    if (url.includes('/portfolios/pf1')) {
+      return json({ portfolio: { id: 'pf1', name: 'Launch', description: '', ownerId: 'm1', ownerName: 'Amara Okafor', visibleProjects: 1, hiddenProjects: 2, openTasks: 3, doneTasks: 1 },
+        projects: [{ id: 'p1', key: 'ENG', name: 'Billing rebuild', status: 'active', taskCount: 4, doneCount: 1, openRisks: 2, health: 'at_risk', targetDate: null }], canEdit: true });
+    }
+    if (url.includes('/portfolios')) return json([{ id: 'pf1', name: 'Launch', description: '', ownerId: 'm1', ownerName: 'Amara Okafor', visibleProjects: 1, hiddenProjects: 2, openTasks: 3, doneTasks: 1 }]);
+    if (url.includes('/work/projects') && !url.includes('/risks') && !url.includes('/status-reports')) {
+      return json([{ id: 'p1', key: 'ENG', name: 'Billing rebuild', description: '', status: 'active', labels: [], archived: false, access: 'owner', taskCount: 4, doneCount: 1 }]);
+    }
+    if (url.includes('/risks')) return json([{ id: 'r1', projectId: 'p1', title: 'Vendor delay', description: '', likelihood: 3, impact: 2, score: 6, status: 'open', mitigation: '', ownerId: null, ownerName: null, updatedAt: '2026-03-01T00:00:00Z' }]);
+    if (url.includes('/status-reports')) return json([{ id: 's1', projectId: 'p1', health: 'at_risk', summary: 'Vendor is late', authorId: 'm1', authorName: 'Amara Okafor', createdAt: '2026-03-01T00:00:00Z' }]);
+    return json({});
+  }) as typeof fetch;
+});
+vi.mock('@/lib/session', () => ({ useMe: () => ({ permissions: [] }), can: () => true }));
+
+const project = { id: 'p1', key: 'ENG', name: 'Billing rebuild', access: 'owner', archived: false } as unknown as Project;
+
+describe('Portfolios', () => {
+  it('lists portfolios and shows the roll-up with a note about hidden projects, with no accessibility problems', async () => {
+    const { container } = render(<PortfoliosPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /launch/i }));
+    expect(await screen.findByText('Billing rebuild')).toBeInTheDocument();
+    expect(screen.getByText(/2 more you can't open are not counted/i)).toBeInTheDocument();
+    expect(screen.getByText('At risk')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows a project\'s risks and status reports, with no accessibility problems', async () => {
+    const { container } = render(<ProjectHealth project={project} />);
+    expect(await screen.findByText('Vendor delay')).toBeInTheDocument();
+    expect(await screen.findByText('Vendor is late')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

@@ -106,6 +106,16 @@
         "required" : [ "memberIds" ],
         "type" : "object"
       },
+      "AddPortfolioProject" : {
+        "properties" : {
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "projectId" ],
+        "type" : "object"
+      },
       "AddTeamMember" : {
         "properties" : {
           "membershipId" : {
@@ -2218,6 +2228,19 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "CreatePortfolio" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "CreateProject" : {
         "properties" : {
           "departmentId" : {
@@ -2259,6 +2282,49 @@
           }
         },
         "required" : [ "key", "name" ],
+        "type" : "object"
+      },
+      "CreateReport" : {
+        "properties" : {
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "summary" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "health", "summary" ],
+        "type" : "object"
+      },
+      "CreateRisk" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "impact" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "likelihood" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mitigation" : {
+            "type" : [ "string", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "impact", "likelihood", "title" ],
         "type" : "object"
       },
       "CreateRoom" : {
@@ -3443,6 +3509,24 @@
           }
         },
         "required" : [ "key", "label", "options", "required", "type" ],
+        "type" : "object"
+      },
+      "FromTemplate" : {
+        "properties" : {
+          "key" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "key", "name" ],
         "type" : "object"
       },
       "GenerateRequest" : {
@@ -5237,6 +5321,102 @@
         "required" : [ "transcriptDays" ],
         "type" : "object"
       },
+      "PortfolioDetail" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "portfolio" : {
+            "$ref" : "#/components/schemas/PortfolioSummary"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PortfolioProject"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canEdit", "portfolio", "projects" ],
+        "type" : "object"
+      },
+      "PortfolioProject" : {
+        "properties" : {
+          "doneCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openRisks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "targetDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "taskCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "doneCount", "id", "key", "name", "openRisks", "status", "taskCount" ],
+        "type" : "object"
+      },
+      "PortfolioSummary" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "doneTasks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hiddenProjects" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openTasks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "visibleProjects" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "doneTasks", "hiddenProjects", "id", "name", "openTasks", "ownerId", "ownerName", "visibleProjects" ],
+        "type" : "object"
+      },
       "PostMessage" : {
         "properties" : {
           "body" : {
@@ -6011,6 +6191,56 @@
         "required" : [ "body", "changedAt", "changedByName", "id", "note", "title" ],
         "type" : "object"
       },
+      "Risk" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "impact" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "likelihood" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mitigation" : {
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "ownerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "score" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "open", "mitigating", "closed" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "impact", "likelihood", "mitigation", "projectId", "score", "status", "title", "updatedAt" ],
+        "type" : "object"
+      },
       "RoleBody" : {
         "properties" : {
           "description" : {
@@ -6346,6 +6576,19 @@
           }
         },
         "required" : [ "category", "fields", "name", "published" ],
+        "type" : "object"
+      },
+      "SaveTemplate" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
         "type" : "object"
       },
       "SaveWorkflow" : {
@@ -6803,6 +7046,38 @@
         "required" : [ "key", "moveTo" ],
         "type" : "object"
       },
+      "StatusReport" : {
+        "properties" : {
+          "authorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorId", "authorName", "createdAt", "health", "id", "projectId", "summary" ],
+        "type" : "object"
+      },
       "StatusRequest" : {
         "properties" : {
           "status" : {
@@ -7044,6 +7319,30 @@
           }
         },
         "required" : [ "url" ],
+        "type" : "object"
+      },
+      "TemplateSummary" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "milestoneCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "taskCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "id", "milestoneCount", "name", "taskCount" ],
         "type" : "object"
       },
       "TemporaryBody" : {
@@ -7577,6 +7876,17 @@
         },
         "type" : "object"
       },
+      "UpdatePortfolio" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "UpdateProject" : {
         "properties" : {
           "clearDepartment" : {
@@ -7628,6 +7938,36 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateRisk" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "impact" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "likelihood" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mitigation" : {
+            "type" : [ "string", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "open", "mitigating", "closed" ],
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
             "type" : [ "string", "null" ]
           }
         },
@@ -10405,6 +10745,28 @@
             "default" : 100,
             "format" : "int32",
             "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "actor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -19190,6 +19552,283 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/portfolios" : {
+      "get" : {
+        "operationId" : "portfolios",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PortfolioSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "post" : {
+        "operationId" : "createPortfolio",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePortfolio"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/portfolios/{id}" : {
+      "delete" : {
+        "operationId" : "deletePortfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "get" : {
+        "operationId" : "portfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updatePortfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdatePortfolio"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/portfolios/{id}/projects" : {
+      "post" : {
+        "operationId" : "addPortfolioProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddPortfolioProject"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/portfolios/{id}/projects/{projectId}" : {
+      "delete" : {
+        "operationId" : "removePortfolioProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/project-templates" : {
+      "get" : {
+        "operationId" : "templates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TemplateSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/project-templates/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/project-templates/{id}/projects" : {
+      "post" : {
+        "operationId" : "fromTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FromTemplate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkProject"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
     "/api/v1/work/projects" : {
       "get" : {
         "operationId" : "listProjects",
@@ -20044,6 +20683,173 @@
         "tags" : [ "planning-controller" ]
       }
     },
+    "/api/v1/work/projects/{projectId}/risks" : {
+      "get" : {
+        "operationId" : "risks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Risk"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "post" : {
+        "operationId" : "addRisk",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRisk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Risk"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{projectId}/save-as-template" : {
+      "post" : {
+        "operationId" : "saveTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveTemplate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemplateSummary"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{projectId}/status-reports" : {
+      "get" : {
+        "operationId" : "reports",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StatusReport"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "post" : {
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateReport"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusReport"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
     "/api/v1/work/releases/{id}/release" : {
       "post" : {
         "operationId" : "release",
@@ -20089,6 +20895,61 @@
           }
         },
         "tags" : [ "engineering-controller" ]
+      }
+    },
+    "/api/v1/work/risks/{id}" : {
+      "delete" : {
+        "operationId" : "deleteRisk",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateRisk",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRisk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Risk"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
       }
     },
     "/api/v1/work/sprints/{id}" : {
