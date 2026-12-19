@@ -93,6 +93,12 @@ public class Browser {
     return new RawResponse(res.statusCode(), res.body());
   }
 
+  /** Any method, any answer: just the status and the raw text. Used by sweeps over every endpoint. */
+  public RawResponse raw(String method, String path, Object body) {
+    var res = exchange(method, path, body);
+    return new RawResponse(res.statusCode(), res.body());
+  }
+
   public RawResponse getForText(String path) {
     var res = exchange("GET", path, null);
     return new RawResponse(res.statusCode(), res.body());
