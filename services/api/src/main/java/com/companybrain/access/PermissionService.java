@@ -56,7 +56,8 @@ public class PermissionService {
             select distinct a.principal_id from role_assignments a
             join role_permissions rp on rp.role_id = a.role_id
             join memberships m on m.id = a.principal_id
-            where a.principal_type = 'membership' and a.scope_type = 'tenant' and rp.permission = ? and m.status = 'active'""")
+            where a.principal_type = 'membership' and a.scope_type = 'tenant' and rp.permission = ? and m.status = 'active'
+              and (a.expires_at is null or a.expires_at > now())""")
         .param(permission).query(UUID.class).list();
   }
 
@@ -65,6 +66,7 @@ public class PermissionService {
     return jdbc.sql("""
             select r.key from role_assignments a join roles r on r.id = a.role_id
             where a.principal_type = 'membership' and a.principal_id = ? and a.scope_type = 'tenant'
+              and (a.expires_at is null or a.expires_at > now())
             order by r.key""")
         .param(membershipId).query(String.class).list();
   }
@@ -106,7 +108,7 @@ public class PermissionService {
     record Row(UUID roleId, String scopeType, UUID scopeId) {}
     var rows = jdbc.sql("""
             select role_id, scope_type, scope_id from role_assignments
-            where principal_type = ? and principal_id = ?""")
+            where principal_type = ? and principal_id = ? and (expires_at is null or expires_at > now())""")
         .params(principal.db(), principal.id())
         .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class)))
         .list();

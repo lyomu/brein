@@ -73,7 +73,7 @@ public class Memberships {
   public List<Member> list() {
     var roles = jdbc.sql("""
             select a.principal_id, r.key from role_assignments a join roles r on r.id = a.role_id
-            where a.principal_type = 'membership' and a.scope_type = 'tenant'""")
+            where a.principal_type = 'membership' and a.scope_type = 'tenant' and (a.expires_at is null or a.expires_at > now())""")
         .query((rs, n) -> java.util.Map.entry(rs.getObject(1, UUID.class), rs.getString(2)))
         .list().stream()
         .collect(java.util.stream.Collectors.groupingBy(java.util.Map.Entry::getKey,

@@ -40,7 +40,7 @@ public class RoleAdministration {
 
   /** Replaces a member's workspace-wide role. Scoped roles (department, team) are left alone. */
   public void replaceTenantRole(UUID tenantId, UUID membershipId, String roleKey) {
-    jdbc.sql("delete from role_assignments where principal_type = 'membership' and principal_id = ? and scope_type = 'tenant'")
+    jdbc.sql("delete from role_assignments where principal_type = 'membership' and principal_id = ? and scope_type = 'tenant' and expires_at is null")
         .param(membershipId).update();
     assign(tenantId, Principal.membership(membershipId), roleKey, Scope.TENANT);
   }
@@ -51,8 +51,13 @@ public class RoleAdministration {
             select count(distinct a.principal_id) from role_assignments a
             join roles r on r.id = a.role_id
             join memberships m on m.id = a.principal_id
-            where a.principal_type = 'membership' and a.scope_type = 'tenant' and r.key = 'owner' and m.status = 'active'""")
+            where a.principal_type = 'membership' and a.scope_type = 'tenant' and r.key = 'owner' and m.status = 'active'
+              and (a.expires_at is null or a.expires_at > now())""")
         .query(Integer.class).single();
+  }
+
+  public String roleName(String roleKey) {
+    return jdbc.sql("select name from roles where key = ?").param(roleKey).query(String.class).optional().orElse(roleKey);
   }
 
   public boolean roleExists(String roleKey) {

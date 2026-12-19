@@ -120,6 +120,9 @@ cb:
     worker-enabled: ${TRANSCRIPTS_WORKER_ENABLED:true}
     retention-days: ${TRANSCRIPT_RETENTION_DAYS:90}
     poll-millis: 21600000
+  access:
+    worker-enabled: ${ACCESS_WORKER_ENABLED:true}
+    poll-millis: 3600000
   alerts:
     worker-enabled: ${ALERTS_WORKER_ENABLED:true}
     poll-millis: 3600000

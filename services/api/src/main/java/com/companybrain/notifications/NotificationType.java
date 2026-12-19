@@ -35,6 +35,8 @@ public enum NotificationType {
   AI_BUDGET("ai.budget", "AI budget alerts", "When the workspace has used most of its monthly AI budget.", true, true),
   KNOWLEDGE_REVIEW("knowledge.review", "Pages to review", "When a page you created has not been reviewed or edited for a long time.", true, false),
   ALERT_RAISED("alert.raised", "Alerts", "When the system spots a risk, overload or waiting decision that concerns you.", true, false),
+  ACCESS_REQUESTED("access.requested", "Access requests", "When someone asks for a role and you can decide it.", true, false),
+  ACCESS_DECIDED("access.decided", "Access request answers", "When your request for a role is approved or turned down.", true, false),
   CHAT_MENTION("chat.mention", "Chat mentions and direct messages", "When someone mentions you in chat or sends you a direct message.", true, false);
 
   public final String key;

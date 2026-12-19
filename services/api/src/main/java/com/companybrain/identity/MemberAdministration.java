@@ -49,7 +49,7 @@ public class MemberAdministration {
     if (!"member".equals(target.kind())) {
       throw ApiException.badRequest("guest", "Guests can't hold workspace roles. Invite them as a member instead.");
     }
-    if (!Permissions.BY_KEY.containsKey(roleKey)) throw ApiException.badRequest("unknown_role", "That role doesn't exist.");
+    if (!roles.roleExists(roleKey)) throw ApiException.badRequest("unknown_role", "That role doesn't exist.");
     var current = permissions.tenantRoles(membershipId);
     boolean ownerInvolved = "owner".equals(roleKey) || current.contains("owner");
     if (ownerInvolved) requireOwner("Only an owner can make someone an owner or change an owner's role.");
@@ -60,7 +60,7 @@ public class MemberAdministration {
     }
     audit.record("member.role_changed", "membership", membershipId, Map.of("from", String.join(",", current), "to", roleKey));
     outbox.publish("member.role_changed", Map.of("membershipId", membershipId, "role", roleKey));
-    String label = Permissions.BY_KEY.get(roleKey).name();
+    String label = Permissions.BY_KEY.containsKey(roleKey) ? Permissions.BY_KEY.get(roleKey).name() : roles.roleName(roleKey);
     notifications.notify(membershipId, com.companybrain.notifications.NotificationType.ROLE_CHANGED,
         "You're now " + (label.equals("Admin") ? "an " : "a ") + label,
         "Your role in this workspace changed. What you can see and do changes with it.", "/account/profile",
