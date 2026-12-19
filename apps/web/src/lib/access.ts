@@ -11,6 +11,8 @@ export const PERMISSIONS: { key: string; label: string }[] = [
   { key: 'roles.manage', label: 'Manage roles and answer access requests' },
   { key: 'audit.read', label: 'Read the audit log' },
   { key: 'agents.manage', label: 'Manage AI agents' },
+  { key: 'finance.manage', label: 'Manage finance and procurement' },
+  { key: 'crm.manage', label: 'Manage customers' },
 ];
 
 export interface RoleView { key: string; name: string; description: string; system: boolean; permissions: string[]; people: number }

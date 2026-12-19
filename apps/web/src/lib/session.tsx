@@ -22,7 +22,7 @@ export const previewMe: Me = {
   user: { id: 'preview', membershipId: 'preview', name: 'Alex Morgan', email: 'alex@acme.example', kind: 'member', mfaEnabled: false, recoveryCodesRemaining: 0 },
   tenant: { id: 'preview', slug: 'acme', name: 'Acme Inc.', plan: 'trial' },
   roles: ['owner'],
-  permissions: ['members.view', 'members.invite', 'members.manage', 'org.manage', 'roles.manage', 'audit.read', 'agents.manage'],
+  permissions: ['members.view', 'members.invite', 'members.manage', 'org.manage', 'roles.manage', 'audit.read', 'agents.manage', 'finance.manage', 'crm.manage'],
   workspaces: [
     { slug: 'acme', name: 'Acme Inc.', kind: 'member', url: 'http://acme.localhost:3000', current: true },
     { slug: 'globex', name: 'Globex', kind: 'member', url: 'http://globex.localhost:3000', current: false },

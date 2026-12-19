@@ -1,0 +1,227 @@
+package com.companybrain.business;
+
+import com.companybrain.access.Permissions;
+import com.companybrain.audit.AuditLog;
+import com.companybrain.notifications.NotificationType;
+import com.companybrain.notifications.Notifications;
+import com.companybrain.shared.ApiException;
+import com.companybrain.shared.Nullable;
+import com.companybrain.shared.TenantContext;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Vendors, cost centres, purchase orders and invoices (ADR 0034). Money is whole cents. Anyone who is a
+ * member can ask for a purchase order; it is decided by the cost centre's owner or by finance, never by
+ * the person who asked. Invoices belong to finance: an invoice tied to an order can only be approved when
+ * the order is approved and the invoices together don't exceed it.
+ */
+@Service
+@Transactional
+public class Procurement {
+  private final JdbcClient jdbc;
+  private final Access access;
+  private final Notifications notifications;
+  private final AuditLog audit;
+
+  Procurement(JdbcClient jdbc, Access access, Notifications notifications, AuditLog audit) {
+    this.jdbc = jdbc;
+    this.access = access;
+    this.notifications = notifications;
+    this.audit = audit;
+  }
+
+  public record CostCentre(UUID id, String code, String name, UUID ownerId, String ownerName, boolean active) {}
+
+  public record Vendor(UUID id, String name, String contactEmail, @Schema(allowableValues = {"active", "blocked"}) String status, String notes) {}
+
+  public record PurchaseOrder(UUID id, int number, UUID vendorId, String vendorName, UUID costCentreId, String costCentreName, String description, long amountCents,
+      @Schema(allowableValues = {"submitted", "approved", "rejected", "received", "closed"}) String status, UUID requestedBy, String requesterName, String decisionNote,
+      long invoicedCents, boolean canDecide) {}
+
+  public record Invoice(UUID id, UUID vendorId, String vendorName, @Nullable UUID poId, @Nullable Integer poNumber, String number, long amountCents, @Nullable LocalDate dueOn,
+      @Schema(allowableValues = {"received", "approved", "paid", "disputed"}) String status, boolean overOrder) {}
+
+  private boolean finance(UUID me) {
+    return access.has(me, Permissions.FINANCE_MANAGE);
+  }
+
+  // ---- Cost centres and vendors ---------------------------------------------------------------
+
+  @Transactional(readOnly = true)
+  public List<CostCentre> costCentres() {
+    access.member();
+    return jdbc.sql("select c.id, c.code, c.name, c.owner_id, u.name, c.active from cost_centres c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id order by c.code")
+        .query((rs, n) -> new CostCentre(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getBoolean(6))).list();
+  }
+
+  public List<CostCentre> addCostCentre(String code, String name, UUID ownerId) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    if (code == null || code.isBlank() || code.strip().length() > 20 || name == null || name.isBlank() || name.strip().length() > 120) {
+      throw ApiException.badRequest("bad_cost_centre", "Give the cost centre a short code and a name.");
+    }
+    if (ownerId == null || !access.activeMember(ownerId)) throw ApiException.badRequest("bad_owner", "Choose someone in this workspace as the owner.");
+    try {
+      jdbc.sql("insert into cost_centres (id, tenant_id, code, name, owner_id) values (?, ?, ?, ?, ?)").params(UUID.randomUUID(), TenantContext.require(), code.strip(), name.strip(), ownerId).update();
+    } catch (DuplicateKeyException e) {
+      throw ApiException.conflict("code_exists", "Another cost centre already uses that code.");
+    }
+    audit.record("cost_centre.created", "cost_centre", code.strip(), Map.of("name", name.strip()));
+    return costCentres();
+  }
+
+  @Transactional(readOnly = true)
+  public List<Vendor> vendors() {
+    access.member();
+    return jdbc.sql("select id, name, contact_email, status, notes from vendors order by lower(name)")
+        .query((rs, n) -> new Vendor(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5))).list();
+  }
+
+  public List<Vendor> addVendor(String name, @Nullable String contactEmail, @Nullable String notes) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    if (name == null || name.isBlank() || name.strip().length() > 120) throw ApiException.badRequest("bad_vendor", "Give the vendor a name.");
+    try {
+      jdbc.sql("insert into vendors (id, tenant_id, name, contact_email, notes) values (?, ?, ?, ?, ?)")
+          .params(UUID.randomUUID(), TenantContext.require(), name.strip(), contactEmail == null ? "" : contactEmail.strip(), notes == null ? "" : notes.strip()).update();
+    } catch (DuplicateKeyException e) {
+      throw ApiException.conflict("vendor_exists", "That vendor is already listed.");
+    }
+    audit.record("vendor.created", "vendor", name.strip(), Map.of());
+    return vendors();
+  }
+
+  public List<Vendor> setVendorStatus(UUID id, String status) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    if (!List.of("active", "blocked").contains(status)) throw ApiException.badRequest("bad_status", "Choose active or blocked.");
+    if (jdbc.sql("update vendors set status = ? where id = ?").params(status, id).update() == 0) throw ApiException.notFound("That vendor doesn't exist.");
+    audit.record("vendor." + status, "vendor", id, Map.of());
+    return vendors();
+  }
+
+  // ---- Purchase orders ---------------------------------------------------------------------------
+
+  @Transactional(readOnly = true)
+  public List<PurchaseOrder> orders() {
+    UUID me = access.member();
+    boolean all = finance(me);
+    return jdbc.sql("""
+            select p.id, p.number, p.vendor_id, v.name, p.cost_centre_id, c.name, p.description, p.amount_cents, p.status, p.requested_by, ru.name, p.decision_note,
+                   coalesce((select sum(i.amount_cents) from invoices i where i.po_id = p.id), 0), c.owner_id
+            from purchase_orders p join vendors v on v.id = p.vendor_id join cost_centres c on c.id = p.cost_centre_id
+              join memberships rm on rm.id = p.requested_by join users ru on ru.id = rm.user_id
+            where ? or p.requested_by = ? or c.owner_id = ?
+            order by p.number desc""").params(all, me, me)
+        .query((rs, n) -> {
+          UUID requester = rs.getObject(10, UUID.class);
+          UUID owner = rs.getObject(14, UUID.class);
+          boolean canDecide = "submitted".equals(rs.getString(9)) && !requester.equals(me) && (all || owner.equals(me));
+          return new PurchaseOrder(rs.getObject(1, UUID.class), rs.getInt(2), rs.getObject(3, UUID.class), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7),
+              rs.getLong(8), rs.getString(9), requester, rs.getString(11), rs.getString(12), rs.getLong(13), canDecide);
+        }).list();
+  }
+
+  public PurchaseOrder requestOrder(UUID vendorId, UUID costCentreId, String description, long amountCents) {
+    UUID me = access.member();
+    if (description == null || description.isBlank() || description.strip().length() > 500 || amountCents <= 0) throw ApiException.badRequest("bad_order", "Say what you need and how much it costs.");
+    var vendor = jdbc.sql("select status from vendors where id = ?").param(vendorId).query(String.class).optional().orElseThrow(() -> ApiException.badRequest("bad_vendor", "Choose a vendor from the list."));
+    if (!"active".equals(vendor)) throw ApiException.conflict("vendor_blocked", "That vendor is blocked.");
+    UUID owner = jdbc.sql("select owner_id from cost_centres where id = ? and active").param(costCentreId).query(UUID.class).optional().orElseThrow(() -> ApiException.badRequest("bad_cost_centre", "Choose an active cost centre."));
+    int number = jdbc.sql("select coalesce(max(number), 0) + 1 from purchase_orders").query(Integer.class).single();
+    UUID id = UUID.randomUUID();
+    jdbc.sql("insert into purchase_orders (id, tenant_id, number, vendor_id, cost_centre_id, description, amount_cents, requested_by) values (?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(id, TenantContext.require(), number, vendorId, costCentreId, description.strip(), amountCents, me).update();
+    audit.record("purchase_order.requested", "purchase_order", id, Map.of("number", number, "amountCents", amountCents));
+    if (!owner.equals(me)) notifications.notify(owner, NotificationType.PEOPLE_DECISION, access.name(me) + " asked for purchase order PO-" + number, description.strip(), "/operations/procurement", me);
+    return order(id);
+  }
+
+  public PurchaseOrder decideOrder(UUID id, boolean approve, @Nullable String note) {
+    UUID me = access.member();
+    var po = order(id);
+    if (!"submitted".equals(po.status())) throw ApiException.conflict("already_decided", "That order has already been decided.");
+    if (po.requestedBy().equals(me)) throw ApiException.forbidden("You can't decide your own order.");
+    if (!po.canDecide()) throw ApiException.forbidden("Only the cost centre's owner or finance can decide this.");
+    jdbc.sql("update purchase_orders set status = ?, decided_by = ?, decision_note = ? where id = ?").params(approve ? "approved" : "rejected", me, note == null ? "" : note.strip(), id).update();
+    audit.record("purchase_order." + (approve ? "approved" : "rejected"), "purchase_order", id, Map.of("number", po.number()));
+    notifications.notify(po.requestedBy(), NotificationType.PEOPLE_DECISION, "PO-" + po.number() + " was " + (approve ? "approved" : "declined"), note, "/operations/procurement", me);
+    return order(id);
+  }
+
+  public PurchaseOrder setOrderStatus(UUID id, String status) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    var po = order(id);
+    boolean ok = ("received".equals(status) && "approved".equals(po.status())) || ("closed".equals(status) && ("received".equals(po.status()) || "approved".equals(po.status())));
+    if (!ok) throw ApiException.conflict("bad_transition", "An order must be approved before it is received, and received before it is closed.");
+    jdbc.sql("update purchase_orders set status = ? where id = ?").params(status, id).update();
+    audit.record("purchase_order." + status, "purchase_order", id, Map.of("number", po.number()));
+    return order(id);
+  }
+
+  private PurchaseOrder order(UUID id) {
+    return orders().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That order doesn't exist."));
+  }
+
+  // ---- Invoices -------------------------------------------------------------------------------------
+
+  @Transactional(readOnly = true)
+  public List<Invoice> invoices() {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    return jdbc.sql("""
+            select i.id, i.vendor_id, v.name, i.po_id, p.number, i.number, i.amount_cents, i.due_on, i.status,
+                   p.id is not null and (select sum(x.amount_cents) from invoices x where x.po_id = p.id) > p.amount_cents
+            from invoices i join vendors v on v.id = i.vendor_id left join purchase_orders p on p.id = i.po_id order by i.created_at desc""")
+        .query((rs, n) -> new Invoice(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getObject(5, Integer.class), rs.getString(6),
+            rs.getLong(7), rs.getObject(8, LocalDate.class), rs.getString(9), rs.getBoolean(10))).list();
+  }
+
+  public List<Invoice> addInvoice(UUID vendorId, @Nullable UUID poId, String number, long amountCents, @Nullable LocalDate dueOn) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    if (number == null || number.isBlank() || number.strip().length() > 60 || amountCents <= 0) throw ApiException.badRequest("bad_invoice", "Give the invoice number and amount.");
+    if (jdbc.sql("select count(*) from vendors where id = ?").param(vendorId).query(Integer.class).single() == 0) throw ApiException.badRequest("bad_vendor", "Choose a vendor from the list.");
+    if (poId != null) {
+      var po = jdbc.sql("select vendor_id, status from purchase_orders where id = ?").param(poId).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
+          .orElseThrow(() -> ApiException.badRequest("bad_order", "That purchase order doesn't exist."));
+      if (!vendorId.equals(po[0])) throw ApiException.badRequest("vendor_mismatch", "That order is with a different vendor.");
+    }
+    try {
+      jdbc.sql("insert into invoices (id, tenant_id, vendor_id, po_id, number, amount_cents, due_on) values (?, ?, ?, ?, ?, ?, ?)")
+          .params(UUID.randomUUID(), TenantContext.require(), vendorId, poId, number.strip(), amountCents, dueOn).update();
+    } catch (DuplicateKeyException e) {
+      throw ApiException.conflict("invoice_exists", "That vendor's invoice number is already recorded.");
+    }
+    audit.record("invoice.received", "invoice", number.strip(), Map.of("amountCents", amountCents));
+    return invoices();
+  }
+
+  public List<Invoice> setInvoiceStatus(UUID id, String status) {
+    access.require(access.me(), Permissions.FINANCE_MANAGE);
+    var inv = invoices().stream().filter(i -> i.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That invoice doesn't exist."));
+    switch (status) {
+      case "approved" -> {
+        if (!"received".equals(inv.status()) && !"disputed".equals(inv.status())) throw ApiException.conflict("bad_transition", "Only a received or disputed invoice can be approved.");
+        if (inv.poId() != null) {
+          String poStatus = jdbc.sql("select status from purchase_orders where id = ?").param(inv.poId()).query(String.class).single();
+          if (!List.of("approved", "received", "closed").contains(poStatus)) throw ApiException.conflict("order_not_approved", "The purchase order hasn't been approved.");
+          if (inv.overOrder()) throw ApiException.conflict("over_order", "The invoices for this order add up to more than the order.");
+        }
+      }
+      case "paid" -> {
+        if (!"approved".equals(inv.status())) throw ApiException.conflict("not_approved", "Approve the invoice before paying it.");
+      }
+      case "disputed" -> {
+        if ("paid".equals(inv.status())) throw ApiException.conflict("bad_transition", "A paid invoice can't be disputed.");
+      }
+      default -> throw ApiException.badRequest("bad_status", "Choose approved, paid or disputed.");
+    }
+    jdbc.sql("update invoices set status = ? where id = ?").params(status, id).update();
+    audit.record("invoice." + status, "invoice", id, Map.of("number", inv.number()));
+    return invoices();
+  }
+}
