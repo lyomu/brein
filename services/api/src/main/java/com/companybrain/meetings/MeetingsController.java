@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,10 +26,53 @@ import org.springframework.web.bind.annotation.RestController;
 class MeetingsController {
   private final Meetings meetings;
   private final Decisions decisions;
+  private final Transcripts transcripts;
+  private final com.companybrain.ai.AiGateway gateway;
 
-  MeetingsController(Meetings meetings, Decisions decisions) {
+  MeetingsController(Meetings meetings, Decisions decisions, Transcripts transcripts, com.companybrain.ai.AiGateway gateway) {
     this.meetings = meetings;
     this.decisions = decisions;
+    this.transcripts = transcripts;
+    this.gateway = gateway;
+  }
+
+  record ConsentRequest(boolean granted) {}
+
+  record TranscriptRequest(@NotBlank String text) {}
+
+  @GetMapping("/{id}/transcript")
+  Transcripts.TranscriptState transcript(@PathVariable UUID id) {
+    return transcripts.state(id);
+  }
+
+  @PutMapping("/{id}/transcript/consent")
+  Transcripts.TranscriptState consent(@PathVariable UUID id, @RequestBody ConsentRequest req) {
+    return transcripts.setConsent(id, req.granted());
+  }
+
+  @PostMapping("/{id}/transcript")
+  @ResponseStatus(HttpStatus.CREATED)
+  Transcripts.TranscriptState addTranscript(@PathVariable UUID id, @Valid @RequestBody TranscriptRequest req) {
+    return transcripts.record(id, req.text());
+  }
+
+  @DeleteMapping("/{id}/transcript")
+  Transcripts.TranscriptState deleteTranscript(@PathVariable UUID id) {
+    return transcripts.delete(id);
+  }
+
+  /** Access and consent are checked before the model is called; the model is called outside any transaction. */
+  @PostMapping("/{id}/transcript/summary")
+  Transcripts.TranscriptState summarise(@PathVariable UUID id) {
+    var request = transcripts.prepareSummary(id);
+    if (!gateway.availability().available()) {
+      throw new com.companybrain.shared.ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_not_configured", "AI is not set up for this workspace yet. Ask an admin to connect a model.");
+    }
+    var answer = gateway.complete(com.companybrain.ai.AiGateway.Caller.current(), request);
+    if (answer.refused() || answer.text().isBlank()) {
+      throw new com.companybrain.shared.ApiException(HttpStatus.BAD_GATEWAY, "ai_declined", "The model gave no result. Try again.");
+    }
+    return transcripts.saveSummary(id, answer.text());
   }
 
   record CreateMeeting(@NotNull UUID eventId) {}
