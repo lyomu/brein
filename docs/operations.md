@@ -14,7 +14,7 @@ For whoever runs an install: what to watch, what to do when it breaks, how to sh
 | Integration health | Admin > Integrations: `connected`, `degraded` (1 to 2 failures), `error` (3+) | `connected` |
 | Backups | run `infra/tools/backup-restore-check.sh` | `RESTORE CHECK PASSED` |
 
-A real metrics pipeline (Prometheus or similar) needs one added library, `micrometer-registry-prometheus`; I did not add a dependency without asking. Until then the JSON metrics above and the logs are what there is.
+Prometheus: `/actuator/prometheus` answers only to `Authorization: Bearer $METRICS_TOKEN` (closed when unset). The older note follows: a real metrics pipeline needed one library, `micrometer-registry-prometheus`, now added (ADR 0036); I did not add a dependency without asking. Until then the JSON metrics above and the logs are what there is.
 
 ## Service-level objectives (*proposed*, for d-14)
 
@@ -54,10 +54,18 @@ A leaked key or a suspected data exposure is a different process: rotate the key
 ## Backups
 
 - **Postgres:** `pg_dump -Fc` daily, kept 30 days, copied off the machine. `infra/tools/backup-restore-check.sh` proves the dump restores: same tables, same row counts, same row-level-security policies, same migrations.
-- **Files (MinIO):** mirror the bucket (`mc mirror`) on the same schedule. Not scripted yet; the restore check covers the database only.
+- **Files (MinIO):** `infra/tools/backup.sh` also tars the MinIO volume. Set `BACKUP_PASSPHRASE` to encrypt both files (AES-256) and `KEEP_DAYS` to change how long they are kept (default 30). Schedule it daily (cron or the Jenkins job) and copy `backups/` off the machine. The restore check covers the database and the uploaded-file count.
+- **MinIO user for production:** do not run the app as the MinIO root user. With the `mc` tool: `mc admin policy create local cb-files policy.json` (allow `s3:*` on `arn:aws:s3:::<bucket>` and `/*` only), `mc admin user add local cb-app <secret>`, `mc admin policy attach local cb-files --user cb-app`, then set the app's `MINIO_*` keys to that user. Not run here.
 - **Redis:** holds only throttles and short-lived state; no backup needed.
 - Backups contain every workspace's data and must be encrypted and access-controlled like production. A workspace erased at a customer's request stays in older backups until they age out (30 days); say so in the privacy notice.
 
 ## Secrets
 
 Keys live in the environment (`infra/compose/.env`, or Kubernetes secrets for Helm), never in the repository. Set `COOKIE_SECURE=true` behind HTTPS, and send `Strict-Transport-Security` from the HTTPS proxy.
+
+## Switches added in ADR 0036
+
+- `CSP_ENFORCE=true` (web): enforce the script-blocking policy. Default is report-only; look for `[csp]` lines in the web log first.
+- `METRICS_TOKEN` (API): bearer token for `/actuator/prometheus`.
+- `cb.rate-limit.ai-per-minute` (20), `export-per-minute` (6), `search-per-minute` (120): per person.
+- Large workspaces: the wiki tree, project list and member list are not paged; expect slow responses past a few thousand pages or hundreds of projects (`infra/tools/load-volume.sh` reproduces this).

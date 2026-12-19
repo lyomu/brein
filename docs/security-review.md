@@ -22,8 +22,8 @@ A review I did of my own work, from the code and from probing the running stack.
 ## Not done, in order of importance
 
 1. **Independent penetration test** by a person (SSO, SCIM, file upload, the editor's live relay, the chat gateway's sockets).
-2. **Full Content-Security-Policy** with a `script-src` (needs per-request nonces in Next.js); today's CSP stops framing and form hijacking but not injected scripts.
-3. **General rate limiting.** Only sign-in and password reset are throttled. Put a limit on expensive endpoints (AI, export, search) at the proxy or add one in the API.
+2. **Enforce the script-blocking Content-Security-Policy.** Built with per-request nonces and sent report-only; set `CSP_ENFORCE=true` after a browsing session shows no `[csp]` log lines.
+3. **Rate limiting** is now on sign-in, password reset, AI, export and search (per person). Other endpoints are not limited.
 4. **Java dependency scanning** and image scanning in CI.
 5. **HSTS** at the HTTPS proxy, and TLS itself: nothing here terminates TLS.
 6. **Upload checks:** chat files and audio are size-limited; they are not virus-scanned.
