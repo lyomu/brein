@@ -73,7 +73,7 @@ export function ReactionBar({
                   type="button"
                   aria-label={r.name}
                   onClick={() => void toggle(r.emoji, !here.some((h) => h.emoji === r.emoji && h.mine))}
-                  className="flex size-8 items-center justify-center rounded-md text-base hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex size-8 items-center justify-center rounded-md text-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span aria-hidden>{r.emoji}</span>
                 </button>
