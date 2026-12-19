@@ -32,6 +32,7 @@ public enum NotificationType {
   REQUEST_ASSIGNED("request.assigned", "Requests for you to handle", "When a service request is assigned to you or escalated.", true, true),
   PEOPLE_DECISION("people.decision", "Leave and expense decisions", "When your leave or expense request is decided, or one needs your decision.", true, true),
   LIFECYCLE_TASK("lifecycle.task", "Onboarding and offboarding steps", "When a step in someone's onboarding or offboarding is yours.", true, false),
+  AI_BUDGET("ai.budget", "AI budget alerts", "When the workspace has used most of its monthly AI budget.", true, true),
   CHAT_MENTION("chat.mention", "Chat mentions and direct messages", "When someone mentions you in chat or sends you a direct message.", true, false);
 
   public final String key;

@@ -551,6 +551,20 @@ public class Chat {
         .list();
   }
 
+  /** Whether the signed-in person may read this message (their channel or a public one). Never throws. */
+  @Transactional(readOnly = true)
+  public boolean canSee(UUID messageId) {
+    try {
+      UUID me = me();
+      var channel = jdbc.sql("select channel_id from chat_messages where id = ? and deleted_at is null").param(messageId).query(UUID.class).optional();
+      if (channel.isEmpty()) return false;
+      access(channel.get(), me);
+      return true;
+    } catch (ApiException e) {
+      return false;
+    }
+  }
+
   // ---- files --------------------------------------------------------------------------------
 
   public FileView upload(UUID channelId, String name, @Nullable String contentType, byte[] bytes) {

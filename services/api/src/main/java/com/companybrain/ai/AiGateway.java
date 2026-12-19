@@ -52,8 +52,10 @@ public class AiGateway {
   private final AiProviders providers;
   private final AiPolicy policy;
   private final AiUsage usage;
+  private final AiBudget budget;
 
-  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage) {
+  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget) {
+    this.budget = budget;
     this.props = props;
     this.providers = providers;
     this.policy = policy;
@@ -120,6 +122,10 @@ public class AiGateway {
             : new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code, "AI is not set up yet. Ask an admin to connect a model.");
       }
 
+      if (budget.blocked()) {
+        record(caller, request, targets.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "budget_reached");
+        throw new ApiException(HttpStatus.FORBIDDEN, "ai_budget_reached", "This workspace has used its AI budget for the month. An admin can raise it.");
+      }
       AiProviderException last = null;
       boolean[] sentText = {false};
       for (Target t : targets) {
@@ -135,6 +141,11 @@ public class AiGateway {
           // A refusal is a normal answer, not a failure; it is noted so it can be counted.
           record(caller, request, new Target(t.provider(), response.model()), response.usage(), elapsedMs(started), "ok",
               response.refused() ? "refusal" : null);
+          try {
+            budget.afterCall();
+          } catch (RuntimeException e) {
+            log.error("AI budget check failed: {}", e.toString());
+          }
           return response;
         } catch (AiProviderException e) {
           last = e;
