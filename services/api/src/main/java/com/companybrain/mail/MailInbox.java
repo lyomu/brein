@@ -29,7 +29,7 @@ public class MailInbox {
   public record AttachmentView(UUID id, String fileName, String contentType, long sizeBytes) {}
 
   public record MailMessageView(UUID id, String fromAddr, String fromName, List<String> to, List<String> cc, String subject, OffsetDateTime sentAt,
-      String body, boolean hasHtml, List<String> flags, @Schema(allowableValues = {"in", "out"}) String direction, List<AttachmentView> attachments) {}
+      String body, boolean hasHtml, @Nullable String html, List<String> flags, @Schema(allowableValues = {"in", "out"}) String direction, List<AttachmentView> attachments) {}
 
   public record ThreadDetail(ThreadRow thread, List<MailMessageView> messages) {}
 
@@ -76,11 +76,11 @@ public class MailInbox {
         .orElseThrow(() -> ApiException.notFound("That conversation doesn't exist."));
     if (!mailboxes.canOpen(row.mailboxId(), me())) throw ApiException.notFound("That conversation doesn't exist.");
     var messages = jdbc.sql("""
-        select id, from_addr, from_name, to_addrs, cc_addrs, subject, sent_at, body_text, has_html, flags, direction
+        select id, from_addr, from_name, to_addrs, cc_addrs, subject, sent_at, body_text, has_html, body_html, flags, direction
         from mail_messages where thread_id = :t order by sent_at""").param("t", id)
         .query((rs, n) -> new MailMessageView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), list(rs, 4), list(rs, 5), rs.getString(6),
-            rs.getObject(7, OffsetDateTime.class), rs.getString(8), rs.getBoolean(9), list(rs, 10), rs.getString(11), List.of()))
-        .list().stream().map(m -> new MailMessageView(m.id(), m.fromAddr(), m.fromName(), m.to(), m.cc(), m.subject(), m.sentAt(), m.body(), m.hasHtml(), m.flags(),
+            rs.getObject(7, OffsetDateTime.class), rs.getString(8), rs.getBoolean(9), rs.getString(10), list(rs, 11), rs.getString(12), List.of()))
+        .list().stream().map(m -> new MailMessageView(m.id(), m.fromAddr(), m.fromName(), m.to(), m.cc(), m.subject(), m.sentAt(), m.body(), m.hasHtml(), m.html(), m.flags(),
             m.direction(), jdbc.sql("select id, file_name, content_type, size_bytes from mail_attachments where message_id = :m order by file_name").param("m", m.id())
                 .query((rs, n) -> new AttachmentView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4))).list())).toList();
     return new ThreadDetail(row, messages);

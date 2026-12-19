@@ -20,7 +20,7 @@ vi.hoisted(() => {
     if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true }]);
     if (url.includes('/mail/threads/t1/presence')) return json([{ membershipId: 'm2', name: 'Tomas Herrera', mode: 'replying' }]);
     if (url.includes('/mail/threads/t1/notes') || url.includes('/mail/threads/t1/links')) return json([]);
-    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, flags: [], direction: 'in', attachments: [] }] });
+    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [] }] });
     if (url.includes('/mail/domains')) return json([{ id: 'd1', domain: 'demo.example.com', status: 'pending', lastChecked: null, records: [{ type: 'TXT', host: '_brain.demo.example.com', value: 'brain-verify=abc', required: true, purpose: 'Proves you own the domain', status: 'missing', found: null }] }]);
     if (url.includes('/mail/webhook-urls')) return json({ postmark: 'https://x.test/postmark', ses: 'https://x.test/ses' });
     if (url.includes('/work/projects')) return json([]);
@@ -51,6 +51,37 @@ describe('Mail setup', () => {
     const { container } = render(<MailAdminPage />);
     expect(await screen.findByText('Proves you own the domain')).toBeInTheDocument();
     expect(await screen.findByText('support@demo.example.com')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('Formatted mail', () => {
+  it('removes scripts, event handlers and outside pictures, and counts what it held back', async () => {
+    const { cleanMailHtml, mailFrameDocument } = await import('@/lib/mail-html');
+    const dirty = '<p onclick="x()">Hi <b>there</b></p><script>alert(1)</script><img src="https://tracker.test/p.gif"><img src="data:image/png;base64,AAAA"><a href="javascript:alert(1)">bad</a><a href="https://ok.test">ok</a><form action="/x"><input name="a"></form>';
+    const held = cleanMailHtml(dirty, false);
+    expect(held.html).not.toMatch(/script|onclick|tracker\.test|javascript:|<form|<input/);
+    expect(held.html).toContain('<b>there</b>');
+    expect(held.html).toContain('data:image/png');
+    expect(held.html).toContain('rel="noopener noreferrer nofollow"');
+    expect(held.blockedImages).toBe(1);
+    const shown = cleanMailHtml(dirty, true);
+    expect(shown.html).toContain('tracker.test');
+    expect(mailFrameDocument(held.html, false)).toContain('img-src data:"');
+    expect(mailFrameDocument(shown.html, true)).toContain('img-src data: https: http:');
+  });
+
+  it('shows the formatted message in a sandboxed frame, and plain text on request', async () => {
+    const { MessageBody } = await import('@/components/mail/message-body');
+    const { container } = render(<MessageBody text="Total: 40" html={'<p>Total: <b>40</b></p><img src="https://t.test/a.gif">'} from="Shop" />);
+    const frame = screen.getByTitle('Message from Shop');
+    expect(frame.getAttribute('sandbox')).toBe('allow-popups allow-popups-to-escape-sandbox');
+    expect(frame.getAttribute('srcdoc')).toContain('<b>40</b>');
+    expect(frame.getAttribute('srcdoc')).not.toContain('t.test');
+    expect(screen.getByText(/1 picture not loaded/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show plain text' }));
+    expect(screen.getByText('Total: 40')).toBeInTheDocument();
+    // axe cannot inspect a frame inside jsdom, so the check runs on the plain-text view; the frame is covered by its title and sandbox above
     expect(await axeViolations(container)).toEqual([]);
   });
 });

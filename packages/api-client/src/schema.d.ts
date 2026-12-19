@@ -7486,6 +7486,7 @@ export interface components {
             fromAddr: string;
             fromName: string;
             hasHtml: boolean;
+            html?: string | null;
             /** Format: uuid */
             id: string;
             /** Format: date-time */

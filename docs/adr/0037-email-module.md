@@ -52,3 +52,9 @@ Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 - Managers can see that a shared inbox exists, but can read its mail only if they are members.
 - Web: the inbox is at `/mail` (under Communication) and the setup screen at `/admin/mail`. Messages show as plain text only; formatted mail is not rendered yet.
 - Still not built: IDLE, sanitised HTML, attachment scanning and download, AI features (mail is not an approved AI source), monitoring.
+
+## Update: IDLE and formatted mail
+
+- **IDLE.** `MailIdleWatcher` holds an IMAP IDLE connection to the inbox of every healthy mailbox, so the host tells Brain when mail arrives and the sync runs at once. One shared thread watches all connections (the Angus `IdleManager`). Connections are renewed every 20 minutes, since many hosts drop a silent IDLE after 30. The one-minute poll stays as the safety net, so a dropped connection only costs seconds. Only the inbox is watched; other folders arrive on the poll. The Angus mail library was already on the runtime path through the mail starter; it is now named at compile scope so this class can use it. New switch: `cb.mail.idle-reconcile-millis` (default 30000).
+- **Formatted mail.** The server keeps the HTML as received (up to 500 KB, V42). The browser cleans it with DOMPurify (a new web dependency, chosen by the spec: it is the standard, maintained cleaner), then shows it in a frame with `sandbox` (no scripts, no same-origin), a content rule that allows no scripts, frames or outside requests, and `no-referrer`. Pictures from other servers are held back until the reader presses "Show pictures", because loading them tells the sender the mail was opened. Links open in a new tab with `noopener`. A reader can switch to plain text.
+- **Not done:** inline (cid) pictures, an image proxy that hides the reader's address when pictures are shown, IDLE on folders other than the inbox.

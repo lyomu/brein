@@ -137,4 +137,29 @@ class MailSyncIT extends IntegrationTest {
     assertThat(ws.owner().get("/api/v1/mail/mailboxes").body().get(0).path("health").asString()).isEqualTo("needs_attention");
     assertThat(ws.owner().get("/api/v1/notifications").body().toString()).contains("stopped syncing");
   }
+
+  @Test
+  void formattedMailKeepsItsHtmlAndItsPlainText() throws Exception {
+    String address = "html-" + System.nanoTime() + "@sync.test";
+    var user = server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-html");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    var m = mail("shop@acme.test", address, "Your receipt", "ignored", "<h1@acme.test>", null);
+    var alt = new jakarta.mail.internet.MimeMultipart("alternative");
+    var plain = new jakarta.mail.internet.MimeBodyPart();
+    plain.setText("Total: 40 dollars");
+    var html = new jakarta.mail.internet.MimeBodyPart();
+    html.setContent("<p>Total: <b>40</b> dollars</p><script>alert(1)</script>", "text/html; charset=utf-8");
+    alt.addBodyPart(plain);
+    alt.addBodyPart(html);
+    m.setContent(alt);
+    user.deliver(m);
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of());
+    var threads = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body();
+    var msg = ws.owner().get("/api/v1/mail/threads/" + threads.get(0).path("id").asString()).body().path("messages").get(0);
+    assertThat(msg.path("hasHtml").asBoolean()).isTrue();
+    assertThat(msg.path("body").asString()).contains("Total: 40 dollars");
+    // the server keeps the HTML as received; it is cleaned and sandboxed in the browser
+    assertThat(msg.path("html").asString()).contains("<b>40</b>");
+  }
 }

@@ -4611,6 +4611,9 @@
           "hasHtml" : {
             "type" : "boolean"
           },
+          "html" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"

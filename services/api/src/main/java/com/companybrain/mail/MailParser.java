@@ -25,13 +25,14 @@ final class MailParser {
   record Attachment(String fileName, String contentType, byte[] bytes, @Nullable String contentId) {}
 
   record Parsed(@Nullable String messageId, @Nullable String inReplyTo, List<String> refs, String fromAddr, String fromName, List<String> to,
-      List<String> cc, String subject, Instant sentAt, String body, boolean hasHtml, List<Attachment> attachments, byte[] raw) {
+      List<String> cc, String subject, Instant sentAt, String body, boolean hasHtml, @Nullable String html, List<Attachment> attachments, byte[] raw) {
     String snippet() {
       String flat = body.replaceAll("\\s+", " ").strip();
       return flat.length() > 200 ? flat.substring(0, 200) : flat;
     }
   }
 
+  static final int MAX_HTML = 500_000;
   static final int MAX_RAW = 25 * 1024 * 1024;
   static final int MAX_ATTACHMENT = 10 * 1024 * 1024;
 
@@ -58,7 +59,7 @@ final class MailParser {
     String irt = m.getHeader("In-Reply-To", " ");
     return new Parsed(m.getMessageID(), irt == null || irt.isBlank() ? null : irt.strip(), refs, from, fromName, addresses(m, Message.RecipientType.TO),
         addresses(m, Message.RecipientType.CC), subject, d == null ? Instant.now() : d.toInstant(), body.length() > 200_000 ? body.substring(0, 200_000) : body,
-        html.length() > 0, atts, rawBytes);
+        html.length() > 0, html.length() == 0 ? null : (html.length() > MAX_HTML ? html.substring(0, MAX_HTML) : html.toString()), atts, rawBytes);
   }
 
   private static List<String> addresses(MimeMessage m, Message.RecipientType type) throws MessagingException {

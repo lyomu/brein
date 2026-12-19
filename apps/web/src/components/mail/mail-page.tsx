@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Input, Label, Textarea, toast } from '@company-brain/design-system';
 
+import { MessageBody } from '@/components/mail/message-body';
 import { errorMessage } from '@/lib/api';
 import {
   addNote,
@@ -190,8 +191,7 @@ export function MailPage() {
                       <span className="text-muted-foreground">to {m.to.join(', ')}</span>
                       <span className="ml-auto text-muted-foreground">{new Date(m.sentAt).toLocaleString()}</span>
                     </div>
-                    <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-xs text-body">{m.body}</pre>
-                    {m.hasHtml && <p className="mt-1 text-xs text-muted-foreground">Formatting is not shown yet; this is the text of the message.</p>}
+                    <MessageBody text={m.body} html={m.html} from={m.fromName || m.fromAddr} />
                     {m.attachments.length > 0 && (
                       <ul aria-label="Attachments" className="mt-2 flex flex-wrap gap-1">
                         {m.attachments.map((a) => <li key={a.id} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-body">{a.fileName}</li>)}

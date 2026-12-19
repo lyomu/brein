@@ -88,6 +88,15 @@ public class MailSync {
     return ids.size();
   }
 
+  /** The mailboxes of this workspace that should hold a live IDLE connection. */
+  List<UUID> idleTargets() {
+    return tx.execute(s -> jdbc.sql("select id from mailboxes where disconnected_at is null and health <> 'needs_attention'").query(UUID.class).list());
+  }
+
+  @Nullable MailConnector.Settings idleSettings(UUID id) {
+    return tx.execute(s -> mailboxes.settings(id));
+  }
+
   MailSyncResult sync(UUID id) {
     boolean claimed = tx.execute(s -> jdbc.sql("""
         update mailboxes set sync_lease_until = now() + interval '5 minutes', last_attempt = now()
@@ -255,14 +264,14 @@ public class MailSync {
     UUID id = UUID.randomUUID();
     int added = jdbc.sql("""
         insert into mail_messages (id, tenant_id, mailbox_id, thread_id, folder_id, uid, message_id, in_reply_to, refs, from_addr, from_name, to_addrs, cc_addrs,
-          subject, sent_at, snippet, body_text, has_html, flags, direction, raw_key)
+          subject, sent_at, snippet, body_text, has_html, body_html, flags, direction, raw_key)
         values (:id, cb_current_tenant(), :b, :t, :f, :u, :mid, :irt, cast(:refs as text[]), :fa, :fn, cast(:to as text[]), cast(:cc as text[]),
-          :s, :at, :sn, :body, :html, cast(:flags as text[]), :dir, :raw)
+          :s, :at, :sn, :body, :hasHtml, :html, cast(:flags as text[]), :dir, :raw)
         on conflict do nothing""")
         .param("id", id).param("b", mailboxId).param("t", threadId).param("f", folderId).param("u", uid).param("mid", p.messageId()).param("irt", p.inReplyTo())
         .param("refs", p.refs().toArray(new String[0])).param("fa", p.fromAddr()).param("fn", p.fromName()).param("to", p.to().toArray(new String[0]))
         .param("cc", p.cc().toArray(new String[0])).param("s", p.subject()).param("at", OffsetDateTime.ofInstant(p.sentAt(), ZoneOffset.UTC))
-        .param("sn", p.snippet()).param("body", p.body()).param("html", p.hasHtml()).param("flags", flags.toArray(new String[0]))
+        .param("sn", p.snippet()).param("body", p.body()).param("hasHtml", p.hasHtml()).param("html", p.html()).param("flags", flags.toArray(new String[0]))
         .param("dir", out ? "out" : "in").param("raw", rawKey).update();
     if (added == 1) {
       for (int i = 0; i < p.attachments().size(); i++) {
