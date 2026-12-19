@@ -7,7 +7,7 @@ A review I did of my own work, from the code and from probing the running stack.
 | Area | Finding |
 |---|---|
 | **Tenant isolation** | Row-level security on every table with `tenant_id`, enforced by tests that read the database catalogue (`ReleaseGatesIT`): policy present, API role cannot bypass it, every link between tenant tables includes `tenant_id`. |
-| **Authentication** | Every endpoint in the published API contract (about 370 operations) refuses a stranger with 401/403, except the listed public ones (sign-in, invitations, signed webhooks, SCIM, SSO). Platform endpoints refuse workspace owners. Login is throttled per account (`LoginThrottle`). |
+| **Authentication** | Every endpoint in the published API contract (about 430 operations) refuses a stranger with 401/403, except the listed public ones (sign-in, invitations, signed webhooks, SCIM, SSO). Platform endpoints refuse workspace owners. Login is throttled per account (`LoginThrottle`). |
 | **Webhooks and SCIM** | Unsigned calls are rejected (4xx), tested for every webhook route. |
 | **Guests** | Cannot read members, audit, billing, vendors, leads; no endpoint answers them with a server error. |
 | **Server errors** | A sweep of every GET (as owner and as guest) and every write with an empty body found no 500s. It found one 503 (AI evaluation with no model configured), which is correct. |

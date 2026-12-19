@@ -250,27 +250,27 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p6-01 | Tenant isolation | Not started | §15.2 |
-| [ ] | p6-02 | Authentication and authorisation | Not started | §15.2 |
-| [ ] | p6-03 | Permission enforcement across APIs, jobs, search and AI | Not started | §15.2 |
-| [ ] | p6-04 | Data integrity and migrations | Not started | §15.2 |
-| [ ] | p6-05 | Audit coverage for sensitive operations | Not started | §15.2 |
-| [ ] | p6-06 | Backup and restoration | Not started | §15.2 |
-| [ ] | p6-07 | Critical user journeys (end-to-end tests) | Not started | §15.2 |
-| [ ] | p6-08 | Integration failure handling | Not started | §15.2 |
-| [ ] | p6-09 | AI tool permission enforcement | Not started | §15.2 |
-| [ ] | p6-10 | Agent approval and execution controls | Not started | §15.2 |
+| [ ] | p6-01 | Tenant isolation | In review. ReleaseGatesIT checks, from the database catalogue, that every tenant table has the isolation policy, the API role cannot bypass it and every link between tenant tables carries tenant_id; TenantIsolationIT as before. Open: rerun on a production-like copy. Not tried by eye in a browser. | §15.2 |
+| [ ] | p6-02 | Authentication and authorisation | In review. ReleaseGatesIT sweeps all 432 API operations: a stranger gets 401/403 except listed public routes, unsigned webhooks and SCIM get 4xx, workspace owners are refused on platform routes. Open: SAML not built; independent penetration test. Not tried by eye in a browser. | §15.2 |
+| [ ] | p6-03 | Permission enforcement across APIs, jobs, search and AI | In review. Guest sweep (no server errors, closed to admin and money routes), private-page walk across lists, search and by id, plus each module's own viewer/editor/outsider tests. Open: no endpoint-by-permission table, so over-broad access for a role is not machine-checked; manual review wanted. | §15.2 |
+| [ ] | p6-04 | Data integrity and migrations | In review. ReleaseGatesIT: no failed migration, no unvalidated constraint, tenant-safe foreign keys; all 38 migrations run from empty in every run. Open: rehearse upgrading a populated older database. | §15.2 |
+| [ ] | p6-05 | Audit coverage for sensitive operations | In review. AuditCoverageIT proves role changes, offboarding, leave, budgets, expenses, assets, service requests and exports write audit rows with an actor; this pass added audit for money, leave, offboarding and service-desk decisions, which had none. Open: no screen shows the audit log. | §15.2 |
+| [ ] | p6-06 | Backup and restoration | In review. infra/tools/backup-restore-check.sh dumps the running database, restores to a scratch database and compares tables, row counts, row-level security and migrations: passed on the demo database. Open: MinIO files not covered; scheduled off-machine encrypted backups are the operator's job (docs/operations.md). | §15.2 |
+| [ ] | p6-07 | Critical user journeys (end-to-end tests) | In review. JourneysIT runs the isolation, private-page, leaver and platform walks from the journeys spec. Open: no browser end-to-end tests (needs Playwright, your decision); dropped-connection walk is covered only by web unit tests. | §15.2 |
+| [ ] | p6-08 | Integration failure handling | In review. Provider failures move connections to degraded then error and heal; tokens never leak into errors; unsigned events refused; every outbound call has a timeout (IntegrationsIT, McpIT, EcosystemAdaptersIT, BillingIT). Stand-ins only; real providers will need fixes at first contact. | §15.2 |
+| [ ] | p6-09 | AI tool permission enforcement | In review. AiToolGatesIT runs every registered tool with nobody signed in (must refuse) and forbids data-changing tools in skills; plus OrchestratorIT, ContextEngineIT, AgentsIT. Open: real-model injection resistance is only measured by the evaluation suite on demo data (d-06). | §15.2 |
+| [ ] | p6-10 | Agent approval and execution controls | In review. AgentsIT covers level-1 agents never offered change tools, proposals waiting for a person, approval never reaching further than the approver, delegation limits, limits and pausing, workspace isolation. No gaps known beyond real-model testing. | §15.2 |
 
 ### Readiness
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p6-11 | Performance and load tests against p95 < 500 ms | Not started | §10.5 |
-| [ ] | p6-12 | Security review and penetration test | Not started | §10.3 |
-| [ ] | p6-13 | WCAG 2.2 AA accessibility audit | Not started | §10.5 |
-| [ ] | p6-14 | Observability, incident response and service-level objectives | Not started | §10.3 |
-| [ ] | p6-15 | Design partners onboarded and using it | Not started | §19.3 |
-| [ ] | p6-16 | Production deployment and CI/CD release pipeline | Not started | §20 |
+| [ ] | p6-11 | Performance and load tests against p95 < 500 ms | In review. infra/tools/load-test.mjs: 20 parallel users, 9 read endpoints, 2,365 requests, 0 errors, worst p95 238 ms against a 500 ms target. Open: demo data is tiny; needs a run on realistic volume and on write-heavy and AI-heavy mixes. | §10.5 |
+| [ ] | p6-12 | Security review and penetration test | In review. Own review in docs/security-review.md (not a penetration test); added browser security headers, X-Powered-By removed. Open: independent penetration test, full script-src CSP, general rate limiting, Java dependency scan, HSTS and TLS at the proxy. | §10.3 |
+| [ ] | p6-13 | WCAG 2.2 AA accessibility audit | In review. Every screen has an automated axe check (the projects list was the last gap). Open: a manual audit with keyboard only, 200% zoom, a screen reader and contrast in both themes; axe finds only part of the problems. | §10.5 |
+| [ ] | p6-14 | Observability, incident response and service-level objectives | In review. Request id in every log line and response header, slow-request log, metrics for platform operators only, docs/operations.md with signals, proposed SLOs, incident steps, release and rollback. Open: metrics pipeline and alerting (needs a library and a monitoring service); real SLOs are d-14. | §10.3 |
+| [ ] | p6-15 | Design partners onboarded and using it | Not started. Needs you: choose design partners (d-09), onboard and listen. Nothing to build. | §19.3 |
+| [ ] | p6-16 | Production deployment and CI/CD release pipeline | In review. Jenkinsfile (types, web, design system, whole API suite, chat tests, dependency audit, images, smoke test with load and restore check, manual deploy approval) and docs/operations.md. Never run on a real Jenkins; Helm chart never installed; no staging or production environment exists. | §20 |
 
 ## Decisions tracker
 
