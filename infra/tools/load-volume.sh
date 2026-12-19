@@ -15,6 +15,14 @@ cleanup() {
   [ "$KEEP" = 1 ] && return 0
   echo "4. delete the workspace and its data"
   psql_ <<'SQL'
+-- Bulk-delete the big tables with foreign-key triggers off (safe: the whole workspace is going), because the
+-- general routine checks every row one by one and takes many minutes at this size.
+set session_replication_role = replica;
+delete from search_documents where tenant_id = (select id from tenants where slug = 'loadvol');
+delete from wiki_pages where tenant_id = (select id from tenants where slug = 'loadvol');
+delete from tasks where tenant_id = (select id from tenants where slug = 'loadvol');
+delete from projects where tenant_id = (select id from tenants where slug = 'loadvol');
+set session_replication_role = origin;
 select cb_delete_tenant(id) from tenants where slug = 'loadvol';
 delete from users where email like '%@loadvol.example.com';
 SQL
