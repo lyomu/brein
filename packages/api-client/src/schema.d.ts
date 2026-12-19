@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/ai/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["budget"];
+        put: operations["setBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/policy": {
         parameters: {
             query?: never;
@@ -28,6 +44,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -381,7 +413,7 @@ export interface paths {
         };
         get: operations["rules"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -398,7 +430,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch: operations["update_2"];
@@ -459,9 +491,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -494,7 +526,7 @@ export interface paths {
         get: operations["event"];
         put?: never;
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch: operations["update_1"];
@@ -589,7 +621,7 @@ export interface paths {
         };
         get: operations["channels"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -782,7 +814,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch: operations["edit"];
@@ -891,7 +923,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1133,7 +1165,7 @@ export interface paths {
         };
         get: operations["recent"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1442,6 +1474,54 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["correct"];
         trace?: never;
     };
     "/api/v1/notification-preferences": {
@@ -2315,7 +2395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
         put?: never;
         post?: never;
         delete: operations["archive"];
@@ -3790,6 +3870,13 @@ export interface components {
             /** Format: int32 */
             year: number;
         };
+        BudgetUpdate: {
+            /** Format: int32 */
+            alertPercent: number;
+            hardStop: boolean;
+            /** Format: double */
+            limitDollars?: number | null;
+        };
         BulkRequest: {
             addLabel?: string | null;
             /** Format: uuid */
@@ -3920,6 +4007,14 @@ export interface components {
             /** @enum {string} */
             status: "granted" | "declined" | "pending";
         };
+        CorrectMemory: {
+            body?: string | null;
+            clearExpiry?: boolean | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            note?: string | null;
+            title?: string | null;
+        };
         CreateCalendar: {
             /** Format: uuid */
             departmentId?: string | null;
@@ -3980,6 +4075,20 @@ export interface components {
         CreateMeeting: {
             /** Format: uuid */
             eventId: string;
+        };
+        CreateMemory: {
+            body: string;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            kind: string;
+            scope: string;
+            /** Format: uuid */
+            sourceId?: string | null;
+            sourceLabel?: string | null;
+            sourceType?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
+            title: string;
         };
         CreateMilestone: {
             description?: string | null;
@@ -4620,6 +4729,31 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        MemoryEntry: {
+            body: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "explicit" | "operational" | "conversational" | "procedural" | "historical";
+            revisions: components["schemas"]["Revision"][];
+            /** @enum {string} */
+            scope: "workspace" | "team" | "private";
+            source: components["schemas"]["Source"];
+            /** Format: uuid */
+            teamId?: string | null;
+            teamName?: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         MessageView: {
             /** Format: uuid */
             authorId: string;
@@ -4956,6 +5090,16 @@ export interface components {
             reviewerName: string;
             status: string;
         };
+        Revision: {
+            body: string;
+            /** Format: date-time */
+            changedAt: string;
+            changedByName: string;
+            /** Format: uuid */
+            id: string;
+            note: string;
+            title: string;
+        };
         Room: {
             active: boolean;
             /** Format: int32 */
@@ -5071,6 +5215,21 @@ export interface components {
             /** Format: date-time */
             occursAt: string;
         };
+        Slice: {
+            /** Format: int64 */
+            costMicros: number;
+            label: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            tokens: number;
+        };
+        Source: {
+            /** Format: uuid */
+            id?: string | null;
+            label?: string | null;
+            type?: string | null;
+        };
         Sprint: {
             /** Format: int32 */
             doneCount: number;
@@ -5101,6 +5260,18 @@ export interface components {
             personId: string;
             /** Format: date */
             startDate?: string | null;
+        };
+        Status: {
+            /** Format: int32 */
+            alertPercent: number;
+            blocked: boolean;
+            hardStop: boolean;
+            /** Format: int64 */
+            limitMicros?: number | null;
+            /** Format: int32 */
+            percent: number;
+            /** Format: int64 */
+            spentMicros: number;
         };
         StatusInput: {
             key?: string | null;
@@ -5139,6 +5310,16 @@ export interface components {
             offsetMinutes: number;
             /** Format: date-time */
             to: string;
+        };
+        Summary: {
+            byAgent: components["schemas"]["Slice"][];
+            byDay: components["schemas"]["UsageDay"][];
+            byFeature: components["schemas"]["Slice"][];
+            byModel: components["schemas"]["Slice"][];
+            byPerson: components["schemas"]["Slice"][];
+            /** Format: int32 */
+            days: number;
+            total: components["schemas"]["Total"];
         };
         SwitchRequest: {
             slug: string;
@@ -5260,6 +5441,22 @@ export interface components {
         TokenRequest: {
             token: string;
         };
+        Total: {
+            /** Format: int64 */
+            blocked: number;
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            unpricedRequests: number;
+        };
         TranscriptRequest: {
             text: string;
         };
@@ -5364,6 +5561,14 @@ export interface components {
             priority?: number | null;
             status?: string | null;
             title?: string | null;
+        };
+        UsageDay: {
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            requests: number;
         };
         UserView: {
             email: string;
@@ -5779,6 +5984,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    setBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
     policy: {
         parameters: {
             query?: never;
@@ -5839,6 +6088,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiStatus"];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
                 };
             };
         };
@@ -6371,7 +6642,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6395,7 +6666,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6510,7 +6781,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6530,7 +6801,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6623,7 +6894,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6833,7 +7104,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7165,7 +7436,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7366,7 +7637,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -7771,7 +8042,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -8356,6 +8627,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
+                kind?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryEntry"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMemory"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryEntry"];
+                };
+            };
+        };
+    };
+    recall: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryEntry"][];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryEntry"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectMemory"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemoryEntry"];
+                };
             };
         };
     };
@@ -9928,7 +10337,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;

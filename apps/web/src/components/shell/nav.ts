@@ -137,6 +137,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Wiki', href: '/knowledge/wiki', icon: 'menu_book' },
     { label: 'Documents', href: '/knowledge/documents', icon: 'description' },
     { label: 'Decisions', href: '/knowledge/decisions', icon: 'gavel' },
+    { label: 'Memory', href: '/knowledge/memory', icon: 'psychology' },
   ] }],
   calendar: [{ links: [
     { label: 'My calendar', href: '/calendar/me', icon: 'calendar_today' },
@@ -178,6 +179,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Workflows', href: '/admin/workflows', icon: 'account_tree' },
     { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
+    { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
     { label: 'Billing', href: '/admin/billing', icon: 'credit_card' },
   ] }],
 };
