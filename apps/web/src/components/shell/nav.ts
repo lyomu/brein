@@ -93,6 +93,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
       links: [
         { label: 'Inbox', href: '/work/inbox', icon: 'inbox', badge: 'inbox' },
         { label: 'My tasks', href: '/work/my-tasks', icon: 'check_circle' },
+        { label: 'Reviews', href: '/work/reviews', icon: 'rate_review', badge: 'reviews' },
       ],
     },
     {

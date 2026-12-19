@@ -63,6 +63,18 @@ describe('Work Inbox', () => {
   });
 });
 
+describe('Reviews', () => {
+  it('shows only decisions waiting on you, with no accessibility problems', async () => {
+    state.items = [inboxItems[1], { category: 'review', kind: 'wiki_suggestion', id: 's1', title: 'Review a suggested edit to “Handbook”', detail: 'Suggested by Priya Raman', link: '/knowledge/wiki/w1', at: now, due: null }];
+    const { container } = render(<WorkQueuePage view="reviews" />);
+    expect(await screen.findByRole('link', { name: 'Review a suggested edit to “Handbook”' })).toHaveAttribute('href', '/knowledge/wiki/w1');
+    expect(screen.getByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
+    expect(state.calls).toContain('GET /api/v1/inbox?view=reviews');
+    expect(screen.queryByRole('button', { name: /Mark read/ })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
 describe('Inbox badge', () => {
   it('shows the real count beside Inbox in the Work panel', async () => {
     const { ModulePanel } = await import('@/components/shell/module-panel');
@@ -78,6 +90,7 @@ describe('Inbox badge', () => {
     const inbox = within(nav).getByRole('link', { name: /Inbox/ });
     expect(await within(inbox).findByText('3')).toBeInTheDocument();
     expect(inbox).toHaveAccessibleName('Inbox , 3 waiting');
+    expect(within(nav).getByRole('link', { name: /Reviews/ })).toHaveAccessibleName('Reviews , 1 waiting');
     expect(state.calls).toContain('GET /api/v1/inbox/counts');
   });
 });

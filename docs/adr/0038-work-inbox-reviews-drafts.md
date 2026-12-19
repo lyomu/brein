@@ -43,6 +43,16 @@ Two read endpoints: `GET /api/v1/inbox?view=inbox|reviews|drafts` (items, newest
 
 The fixed counts are gone. The Inbox link in the panel shows the count from `/inbox/counts`, and only when it is above zero. It refreshes when a notification reaches you, when a task changes, and when you move to another page. There is no polling.
 
+### 4. Reviews means work waiting for your approval or review (for you to confirm)
+
+Proposed meaning: everything someone is waiting on **you** to decide: workflow approvals, leave and expense decisions, and review requests (suggested edits on wiki pages you own).
+
+It is a filtered view of the Inbox (the approval and review items), not a separate store or new tables. So the same item shows in both places, and acting on it clears both.
+
+Not included: **task reviews**. Tasks have no reviewer today; their statuses are only backlog, not started, in progress, done and cancelled. If you want "review this task" as a step, it needs a reviewer on the task (a separate decision), and it would then appear here.
+
+The Reviews link in the panel has its own live count.
+
 ## Consequences
 
 - The count endpoint runs a handful of small queries per call. The task count loads your open-task list rather than counting in the database; fine at today's sizes, and the first thing to change if it shows up as slow.
