@@ -67,6 +67,41 @@ cb:
     # Encrypts MFA secrets at rest. At least 32 characters; the salt is 16 hex characters.
     key: ${SECRETS_KEY:dev-only-secrets-key-change-me-0123456789}
     salt: ${SECRETS_SALT:5c0744940b5c369b}
+  integrations:
+    # Real OAuth apps are the owner's to register. A provider with no client id is simply "not configured".
+    providers:
+      google:
+        client-id: ${GOOGLE_CLIENT_ID:}
+        client-secret: ${GOOGLE_CLIENT_SECRET:}
+        auth-url: https://accounts.google.com/o/oauth2/v2/auth
+        token-url: https://oauth2.googleapis.com/token
+        api-base: https://www.googleapis.com
+        scopes: openid email https://www.googleapis.com/auth/calendar
+      microsoft:
+        client-id: ${MICROSOFT_CLIENT_ID:}
+        client-secret: ${MICROSOFT_CLIENT_SECRET:}
+        auth-url: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+        token-url: https://login.microsoftonline.com/common/oauth2/v2.0/token
+        api-base: https://graph.microsoft.com
+        scopes: offline_access User.Read Calendars.ReadWrite
+      github:
+        client-id: ${GITHUB_CLIENT_ID:}
+        client-secret: ${GITHUB_CLIENT_SECRET:}
+        auth-url: https://github.com/login/oauth/authorize
+        token-url: https://github.com/login/oauth/access_token
+        api-base: https://api.github.com
+        scopes: read:user repo
+      slack:
+        client-id: ${SLACK_CLIENT_ID:}
+        client-secret: ${SLACK_CLIENT_SECRET:}
+        auth-url: https://slack.com/oauth/v2/authorize
+        token-url: https://slack.com/api/oauth.v2.access
+        api-base: https://slack.com/api
+        scopes: chat:write,commands
+        pkce: false
+      teams:
+        # Teams posts through an incoming-webhook address the admin pastes in; there is no sign-in.
+        client-id: configured
   chat:
     # Shared with the chat service; signs its short-lived socket tokens.
     token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}

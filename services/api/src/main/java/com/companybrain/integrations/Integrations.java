@@ -1,0 +1,517 @@
+package com.companybrain.integrations;
+
+import com.companybrain.access.PermissionService;
+import com.companybrain.access.Permissions;
+import com.companybrain.access.Principal;
+import com.companybrain.audit.AuditLog;
+import com.companybrain.automation.UrlGuard;
+import com.companybrain.identity.SecretBox;
+import com.companybrain.shared.ApiException;
+import com.companybrain.shared.CbProperties;
+import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.Nullable;
+import com.companybrain.shared.TenantContext;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Connections to outside services. Calls to a provider never happen inside a database transaction:
+ * each step reads or writes in a short transaction of its own, and the outside call happens between them.
+ * Tokens are sealed at rest and never returned by the API.
+ */
+@Service
+public class Integrations {
+  private static final int STATE_MINUTES = 10;
+
+  private final JdbcClient jdbc;
+  private final TransactionTemplate tx;
+  private final TransactionTemplate fresh;
+  private final IntegrationProperties props;
+  private final CbProperties cb;
+  private final SecretBox box;
+  private final PermissionService permissions;
+  private final AuditLog audit;
+  private final UrlGuard urls;
+  private final CalendarSync calendarSync;
+  private final Map<String, Adapter> adapters = new LinkedHashMap<>();
+
+  Integrations(JdbcClient jdbc, PlatformTransactionManager tm, IntegrationProperties props, CbProperties cb, SecretBox box, PermissionService permissions,
+      AuditLog audit, UrlGuard urls, CalendarSync calendarSync) {
+    this.jdbc = jdbc;
+    this.tx = new TransactionTemplate(tm);
+    this.fresh = new TransactionTemplate(tm);
+    this.fresh.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.props = props;
+    this.cb = cb;
+    this.box = box;
+    this.permissions = permissions;
+    this.audit = audit;
+    this.urls = urls;
+    this.calendarSync = calendarSync;
+    for (Adapter a : List.of(new Adapters.Google(), new Adapters.Microsoft(), new Adapters.GitHub(), new Adapters.Slack(), new Adapters.Teams())) adapters.put(a.id(), a);
+  }
+
+  // ---- views --------------------------------------------------------------------------------
+
+  public record IntegrationView(UUID id, String provider, String account, String scopes,
+      @Schema(allowableValues = {"connected", "degraded", "error"}) String status, int failures, @Nullable Instant lastSyncAt, @Nullable Instant lastWebhookAt,
+      @Nullable String lastError, String connectedByName, boolean mine, boolean hasWebhookSecret) {}
+
+  public record ProviderView(String id, String name, boolean configured, boolean workspaceLevel, boolean calendar, boolean canConnect, List<IntegrationView> connections) {}
+
+  public record LogEntry(UUID id, String kind, boolean ok, String detail, Instant at) {}
+
+  public record WebhookSetup(String url, String secret) {}
+
+  record Conn(UUID id, String provider, UUID by, @Nullable String access, @Nullable String refresh, @Nullable Instant expiresAt, String scopes, @Nullable String secret) {}
+
+  record WebhookResult(int status, String body, String contentType) {}
+
+  // ---- access -------------------------------------------------------------------------------
+
+  private UUID me() {
+    UUID id = CurrentUser.require().membershipId();
+    if (!permissions.tenantPermissions(Principal.membership(id)).contains(Permissions.MEMBERS_VIEW)) throw ApiException.forbidden("Integrations are for workspace members.");
+    return id;
+  }
+
+  private boolean manages(UUID me) {
+    return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE);
+  }
+
+  private <T> T inTx(Supplier<T> work) {
+    return tx.execute(s -> work.get());
+  }
+
+  private Adapter adapter(String provider) {
+    var a = adapters.get(provider);
+    if (a == null) throw ApiException.notFound("Unknown service.");
+    return a;
+  }
+
+  private static Instant instant(java.sql.ResultSet rs, int col) throws java.sql.SQLException {
+    var t = rs.getObject(col, OffsetDateTime.class);
+    return t == null ? null : t.toInstant();
+  }
+
+  private static OffsetDateTime at(Instant i) {
+    return i == null ? null : OffsetDateTime.ofInstant(i, ZoneOffset.UTC);
+  }
+
+  private String slug() {
+    return inTx(() -> jdbc.sql("select slug from tenants where id = ?").param(TenantContext.require()).query(String.class).single());
+  }
+
+  // ---- listing ------------------------------------------------------------------------------
+
+  public List<ProviderView> list() {
+    UUID me = me();
+    boolean manages = manages(me);
+    return inTx(() -> {
+      var rows = jdbc.sql("""
+
+              select i.id, i.provider, i.account_label, i.scopes, i.status, i.failures, i.last_sync_at, i.last_webhook_at, i.last_error, u.name,
+                     i.connected_by, i.signing_secret is not null
+              from integrations i join memberships m on m.id = i.connected_by join users u on u.id = m.user_id
+              order by i.created_at""")
+          .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6),
+              instant(rs, 7), instant(rs, 8), rs.getString(9), rs.getString(10), rs.getObject(11, UUID.class), rs.getBoolean(12)})
+          .list();
+      var out = new ArrayList<ProviderView>();
+      for (var a : adapters.values()) {
+        var cfg = props.of(a.id());
+        var conns = new ArrayList<IntegrationView>();
+        for (var r : rows) {
+          if (!r[1].equals(a.id())) continue;
+          boolean mine = r[10].equals(me);
+          if (!(mine || manages || a.workspaceLevel())) continue;
+          conns.add(new IntegrationView((UUID) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4], (int) r[5], (Instant) r[6], (Instant) r[7],
+              (String) r[8], (String) r[9], mine, (boolean) r[11]));
+        }
+        out.add(new ProviderView(a.id(), a.label(), cfg.configured(), a.workspaceLevel(), a.calendarScope() != null, cfg.configured() && (!a.workspaceLevel() || manages), conns));
+      }
+      return out;
+    });
+  }
+
+  private IntegrationView view(UUID id) {
+    for (var p : list()) for (var c : p.connections()) if (c.id().equals(id)) return c;
+    throw ApiException.notFound("Connection not found.");
+  }
+
+  public List<LogEntry> log(UUID id) {
+    UUID me = me();
+    boolean manages = manages(me);
+    return inTx(() -> {
+      var by = jdbc.sql("select connected_by from integrations where id = ?").param(id).query(UUID.class).optional().orElseThrow(() -> ApiException.notFound("Connection not found."));
+      if (!by.equals(me) && !manages) throw ApiException.notFound("Connection not found.");
+      return jdbc.sql("select id, kind, ok, detail, at from integration_log where integration_id = ? order by at desc limit 30").param(id)
+          .query((rs, n) -> new LogEntry(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getString(4), instant(rs, 5))).list();
+    });
+  }
+
+  // ---- connecting ---------------------------------------------------------------------------
+
+  private String redirectUri(String provider) {
+    return cb.tenantUrl(slug()) + "/api/v1/integrations/callback/" + provider;
+  }
+
+  /** The address to send the person to for signing in at the provider. */
+  public String startConnect(String provider) {
+    UUID me = me();
+    var a = adapter(provider);
+    var cfg = props.of(provider);
+    if (!cfg.configured() || cfg.authUrl() == null) throw ApiException.conflict("not_configured", a.label() + " isn't set up on this installation yet.");
+    if (a.workspaceLevel() && !manages(me)) throw ApiException.forbidden("Only people who manage the workspace can connect " + a.label() + ".");
+    if (provider.equals("teams")) throw ApiException.badRequest("use_webhook", "Teams connects with an incoming-webhook address.");
+    String state = OAuth.random();
+    String verifier = cfg.usesPkce() ? OAuth.random() : "";
+    return inTx(() -> {
+      jdbc.sql("delete from integration_states where created_at < now() - make_interval(mins => ?)").param(STATE_MINUTES).update();
+      jdbc.sql("insert into integration_states (state, tenant_id, membership_id, provider, verifier) values (?, ?, ?, ?, ?)")
+          .params(state, TenantContext.require(), me, provider, verifier).update();
+      return OAuth.authorizeUrl(cfg, redirectUri(provider), state, cfg.scopes() == null ? "" : cfg.scopes(), verifier.isEmpty() ? null : verifier);
+    });
+  }
+
+  /** Finishes the sign-in. Returns where to send the browser next; never throws for a provider problem. */
+  public String callback(String provider, @Nullable String code, @Nullable String state, @Nullable String error) {
+    UUID me = me();
+    var a = adapter(provider);
+    var cfg = props.of(provider);
+    String back = "/admin/integrations";
+    if (error != null || code == null || state == null) return back + "?error=" + Http.enc("The sign-in was cancelled.");
+    String verifier = inTx(() -> {
+      var row = jdbc.sql("select membership_id, verifier from integration_states where state = ? and provider = ? and created_at > now() - make_interval(mins => ?)")
+          .params(state, provider, STATE_MINUTES).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional();
+      jdbc.sql("delete from integration_states where state = ?").param(state).update();
+      return row.isPresent() && row.get()[0].equals(me.toString()) ? row.get()[1] : null;
+    });
+    if (verifier == null) return back + "?error=" + Http.enc("That sign-in link was not valid or has expired. Try again.");
+    try {
+      var tokens = OAuth.exchange(cfg, code, redirectUri(provider), verifier.isEmpty() ? null : verifier);
+      String account = a.account(cfg, tokens.access());
+      String scopes = tokens.scope() != null ? tokens.scope() : cfg.scopes() == null ? "" : cfg.scopes();
+      UUID id = inTx(() -> {
+        UUID existing = jdbc.sql("select id from integrations where provider = ? and connected_by = ?").params(provider, me).query(UUID.class).optional().orElse(null);
+        UUID target = existing != null ? existing : UUID.randomUUID();
+        if (existing == null) {
+          jdbc.sql("insert into integrations (id, tenant_id, provider, connected_by) values (?, ?, ?, ?)").params(target, TenantContext.require(), provider, me).update();
+        }
+        jdbc.sql("""
+                update integrations set account_label = ?, scopes = ?, access_token = ?, refresh_token = coalesce(?, refresh_token), expires_at = ?,
+                       status = 'connected', failures = 0, last_error = null where id = ?""")
+            .params(account, scopes, box.seal(tokens.access()), tokens.refresh() == null ? null : box.seal(tokens.refresh()), at(tokens.expiresAt()), target).update();
+        note(target, "connect", true, "Connected " + account);
+        audit.record("integration.connected", "integration", target, Map.of("provider", provider));
+        return target;
+      });
+      return back + "?connected=" + provider;
+    } catch (Http.Failure f) {
+      return back + "?error=" + Http.enc(f.getMessage());
+    }
+  }
+
+  /** Teams has no sign-in: a manager pastes the channel's incoming-webhook address. */
+  public IntegrationView connectTeams(String webhookUrl) {
+    UUID me = me();
+    if (!manages(me)) throw ApiException.forbidden("Only people who manage the workspace can connect Teams.");
+    var uri = urls.check(webhookUrl);
+    UUID id = inTx(() -> {
+      UUID existing = jdbc.sql("select id from integrations where provider = 'teams' and connected_by = ?").param(me).query(UUID.class).optional().orElse(null);
+      UUID target = existing != null ? existing : UUID.randomUUID();
+      if (existing == null) jdbc.sql("insert into integrations (id, tenant_id, provider, connected_by) values (?, ?, 'teams', ?)").params(target, TenantContext.require(), me).update();
+      jdbc.sql("update integrations set account_label = 'Teams channel', scopes = 'incoming-webhook', signing_secret = ?, status = 'connected', failures = 0, last_error = null where id = ?")
+          .params(box.seal(uri.toString()), target).update();
+      note(target, "connect", true, "Saved the Teams webhook address");
+      audit.record("integration.connected", "integration", target, Map.of("provider", "teams"));
+      return target;
+    });
+    return view(id);
+  }
+
+  public void disconnect(UUID id) {
+    UUID me = me();
+    boolean manages = manages(me);
+    inTx(() -> {
+      var row = jdbc.sql("select connected_by, provider from integrations where id = ?").param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
+          .orElseThrow(() -> ApiException.notFound("Connection not found."));
+      if (!row[0].equals(me) && !manages) throw ApiException.notFound("Connection not found.");
+      jdbc.sql("delete from integrations where id = ?").param(id).update();
+      audit.record("integration.disconnected", "integration", id, Map.of("provider", row[1]));
+      return null;
+    });
+  }
+
+  /** A secret the provider will sign webhook calls with. Shown once; stored sealed. Teams has no inbound webhooks. */
+  public WebhookSetup webhookSecret(UUID id, @Nullable String secret) {
+    UUID me = me();
+    boolean manages = manages(me);
+    String chosen = secret == null || secret.isBlank() ? OAuth.random() : secret.trim();
+    if (chosen.length() < 8 || chosen.length() > 200) throw ApiException.badRequest("bad_secret", "A webhook secret is 8 to 200 characters.");
+    String provider = inTx(() -> {
+      var row = jdbc.sql("select connected_by, provider from integrations where id = ?").param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
+          .orElseThrow(() -> ApiException.notFound("Connection not found."));
+      if (!row[0].equals(me) && !manages) throw ApiException.notFound("Connection not found.");
+      if (row[1].equals("teams")) throw ApiException.badRequest("no_webhooks", "Teams only receives messages from us.");
+      jdbc.sql("update integrations set signing_secret = ? where id = ?").params(box.seal(chosen), id).update();
+      return (String) row[1];
+    });
+    return new WebhookSetup(cb.tenantUrl(slug()) + "/api/v1/webhooks/integrations/" + id, chosen);
+  }
+
+  // ---- tokens and health --------------------------------------------------------------------
+
+  Conn conn(UUID id) {
+    return inTx(() -> jdbc.sql("select id, provider, connected_by, access_token, refresh_token, expires_at, scopes, signing_secret from integrations where id = ?")
+        .param(id)
+        .query((rs, n) -> new Conn(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), open(rs.getString(4)), open(rs.getString(5)), instant(rs, 6),
+            rs.getString(7), open(rs.getString(8))))
+        .optional().orElseThrow(() -> ApiException.notFound("Connection not found.")));
+  }
+
+  private String open(@Nullable String sealed) {
+    return sealed == null ? null : box.open(sealed);
+  }
+
+  /** The access token, refreshed first when it is about to expire. */
+  String freshToken(Conn c) {
+    if (c.access() == null) throw new Http.Failure(0, "Not signed in. Reconnect.");
+    if (c.expiresAt() != null && c.expiresAt().isBefore(Instant.now().plusSeconds(60))) {
+      if (c.refresh() == null) throw new Http.Failure(0, "The sign-in expired. Reconnect.");
+      var t = OAuth.refresh(props.of(c.provider()), c.refresh());
+      inTx(() -> jdbc.sql("update integrations set access_token = ?, refresh_token = coalesce(?, refresh_token), expires_at = ? where id = ?")
+          .params(box.seal(t.access()), t.refresh() == null ? null : box.seal(t.refresh()), at(t.expiresAt()), c.id()).update());
+      return t.access();
+    }
+    return c.access();
+  }
+
+  private void note(UUID integrationId, String kind, boolean ok, String detail) {
+    jdbc.sql("insert into integration_log (id, tenant_id, integration_id, kind, ok, detail) values (?, ?, ?, ?, ?, ?)")
+        .params(UUID.randomUUID(), TenantContext.require(), integrationId, kind, ok, detail.length() > 500 ? detail.substring(0, 500) : detail).update();
+  }
+
+  /** One failure makes a connection "degraded"; three in a row make it an "error". A success clears both. */
+  private void health(UUID id, String kind, boolean ok, String detail) {
+    fresh.executeWithoutResult(s -> {
+      note(id, kind, ok, detail);
+      if (kind.equals("sync")) {
+        if (ok) {
+          jdbc.sql("update integrations set failures = 0, status = 'connected', last_error = null, last_sync_at = now() where id = ?").param(id).update();
+        } else {
+          jdbc.sql("""
+                  update integrations set failures = failures + 1, last_error = ?,
+                         status = case when failures + 1 >= 3 then 'error' else 'degraded' end where id = ?""")
+              .params(detail.length() > 300 ? detail.substring(0, 300) : detail, id).update();
+        }
+      }
+    });
+  }
+
+  // ---- sync ---------------------------------------------------------------------------------
+
+  public record SyncResult(IntegrationView connection, String summary) {}
+
+  /** Runs one sync as the person who connected the account. */
+  public SyncResult sync(UUID id) {
+    UUID me = me();
+    var c = conn(id);
+    if (!c.by().equals(me)) throw ApiException.notFound("Connection not found.");
+    var a = adapter(c.provider());
+    var cfg = props.of(c.provider());
+    if (a.calendarScope() != null && !c.scopes().contains(a.calendarScope())) {
+      throw ApiException.conflict("missing_scope", "This connection was made without calendar access. Disconnect and connect again, and allow it.");
+    }
+    String summary;
+    try {
+      String token = a.workspaceLevel() ? null : freshToken(c);
+      if (a.calendarScope() != null) {
+        summary = calendarSync.run(id, me, a, cfg, token).summary();
+      } else if (c.provider().equals("teams")) {
+        summary = "Webhook address saved";
+      } else {
+        summary = a.check(cfg, c.access());
+      }
+      health(id, "sync", true, summary);
+    } catch (Http.Failure f) {
+      summary = f.getMessage();
+      health(id, "sync", false, summary);
+    }
+    return new SyncResult(view(id), summary);
+  }
+
+  // ---- webhooks in --------------------------------------------------------------------------
+
+  private static boolean same(String a, String b) {
+    return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static String hmac(String secret, String data) {
+    try {
+      var mac = Mac.getInstance("HmacSHA256");
+      mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+      return java.util.HexFormat.of().formatHex(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+    } catch (java.security.GeneralSecurityException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  /** Checks a call from a provider against the secret saved for that connection, records it, and answers. */
+  WebhookResult webhook(UUID id, Map<String, String> headers, @Nullable String validationToken, byte[] raw) {
+    Conn c;
+    try {
+      c = conn(id);
+    } catch (ApiException e) {
+      return new WebhookResult(404, "{}", "application/json");
+    }
+    var a = adapters.get(c.provider());
+    if (c.secret() == null || a == null || c.provider().equals("teams")) return new WebhookResult(404, "{}", "application/json");
+    String body = new String(raw, StandardCharsets.UTF_8);
+    JsonNode json = null;
+    try {
+      if (!body.isBlank() && body.strip().startsWith("{")) json = Http.JSON.readTree(body);
+    } catch (RuntimeException ignored) {
+      json = null;
+    }
+    boolean ok = false;
+    String what = "";
+    switch (a.signature()) {
+      case "hmac-sha256" -> {
+        String sig = headers.getOrDefault("x-hub-signature-256", "");
+        ok = sig.startsWith("sha256=") && same(sig.substring(7), hmac(c.secret(), body));
+        what = "event " + headers.getOrDefault("x-github-event", "?");
+      }
+      case "slack-v0" -> {
+        String ts = headers.getOrDefault("x-slack-request-timestamp", "");
+        String sig = headers.getOrDefault("x-slack-signature", "");
+        try {
+          boolean recent = Math.abs(Instant.now().getEpochSecond() - Long.parseLong(ts)) <= 300;
+          ok = recent && sig.startsWith("v0=") && same(sig.substring(3), hmac(c.secret(), "v0:" + ts + ":" + body));
+        } catch (NumberFormatException e) {
+          ok = false;
+        }
+        what = "slack " + (json == null ? "?" : json.path("type").asString("?"));
+      }
+      case "channel-token" -> {
+        ok = same(headers.getOrDefault("x-goog-channel-token", ""), c.secret());
+        what = "calendar " + headers.getOrDefault("x-goog-resource-state", "change");
+      }
+      case "client-state" -> {
+        if (validationToken != null) {
+          return new WebhookResult(200, validationToken, "text/plain");
+        }
+        int n = 0;
+        ok = json != null && json.path("value").isArray() && json.path("value").size() > 0;
+        if (ok) {
+          for (JsonNode v : json.path("value")) {
+            n++;
+            if (!same(v.path("clientState").asString(""), c.secret())) ok = false;
+          }
+        }
+        what = n + " calendar change(s)";
+      }
+      default -> ok = false;
+    }
+    final boolean valid = ok;
+    final String line = valid ? "Accepted " + what : "Rejected: the signature did not match";
+    fresh.executeWithoutResult(s -> {
+      note(id, "webhook", valid, line);
+      if (valid) jdbc.sql("update integrations set last_webhook_at = now() where id = ?").param(id).update();
+    });
+    if (!valid) return new WebhookResult(401, "{\"status\":401,\"code\":\"bad_signature\"}", "application/json");
+    if (json != null && "url_verification".equals(json.path("type").asString(""))) {
+      return new WebhookResult(200, Http.JSON.writeValueAsString(Map.of("challenge", json.path("challenge").asString(""))), "application/json");
+    }
+    return new WebhookResult(200, "{}", "application/json");
+  }
+
+  // ---- messages out (Slack, Teams) ----------------------------------------------------------
+
+  private Conn workspaceConn(String provider) {
+    return inTx(() -> jdbc.sql("select id from integrations where provider = ? and status <> 'error' order by created_at desc limit 1").param(provider)
+        .query(UUID.class).optional().map(this::conn).orElse(null));
+  }
+
+  private void deliver(Conn c, @Nullable String channel, String text) {
+    var a = adapter(c.provider());
+    try {
+      a.post(props.of(c.provider()), c.provider().equals("teams") ? c.secret() : c.access(), channel, text);
+      health(c.id(), "message", true, "Sent a message" + (channel == null ? "" : " to " + channel));
+    } catch (Http.Failure f) {
+      health(c.id(), "message", false, f.getMessage());
+      throw f;
+    }
+  }
+
+  /** Sends now (the "send a test message" button). Managers only. */
+  public String sendTest(String provider, @Nullable String channel, String text) {
+    UUID me = me();
+    if (!manages(me)) throw ApiException.forbidden("Only people who manage the workspace can send test messages.");
+    var c = workspaceConn(provider);
+    if (c == null) throw ApiException.conflict("not_connected", "Connect it first.");
+    try {
+      deliver(c, channel, text);
+      return "Sent";
+    } catch (Http.Failure f) {
+      throw ApiException.conflict("send_failed", f.getMessage());
+    }
+  }
+
+  /** For the workflow builder: sends once the surrounding transaction has committed. Returns a line for the run history. */
+  String queueMessage(String provider, @Nullable String channel, String text) {
+    if (!adapters.containsKey(provider) || !adapters.get(provider).workspaceLevel()) return "Refused: choose Slack or Teams";
+    var c = workspaceConn(provider);
+    if (c == null) return "Refused: " + adapters.get(provider).label() + " is not connected";
+    if (text.isBlank() || text.length() > 3000) return "Refused: the message is empty or too long";
+    Runnable send = () -> {
+      try {
+        deliver(c, channel, text);
+      } catch (RuntimeException ignored) {
+        // already recorded in the connection's health
+      }
+    };
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          send.run();
+        }
+      });
+    } else {
+      send.run();
+    }
+    return "Queued a message to " + adapters.get(provider).label();
+  }
+
+  /** Counts for the reports. */
+  public Map<String, Integer> counts() {
+    return inTx(() -> {
+      var m = new HashMap<String, Integer>();
+      m.put("connected", jdbc.sql("select count(*) from integrations where status = 'connected'").query(Integer.class).single());
+      m.put("attention", jdbc.sql("select count(*) from integrations where status <> 'connected'").query(Integer.class).single());
+      return m;
+    });
+  }
+}

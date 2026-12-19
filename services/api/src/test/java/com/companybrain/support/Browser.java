@@ -20,6 +20,12 @@ public class Browser {
   private final int port;
   private String host;
   private final Map<String, String> cookies = new LinkedHashMap<>();
+  private String lastLocation;
+
+  /** The Location header of the last answer, if it had one (a redirect). */
+  public String lastLocation() {
+    return lastLocation;
+  }
 
   public record Response(int status, JsonNode body) {
     public String text(String field) {
@@ -120,6 +126,7 @@ public class Browser {
         builder.method(method, HttpRequest.BodyPublishers.noBody());
       }
       var res = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+      lastLocation = res.headers().firstValue("Location").orElse(null);
       for (String setCookie : res.headers().allValues("Set-Cookie")) {
         String pair = setCookie.split(";", 2)[0];
         int eq = pair.indexOf('=');

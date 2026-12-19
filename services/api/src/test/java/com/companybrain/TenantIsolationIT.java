@@ -30,7 +30,8 @@ class TenantIsolationIT extends IntegrationTest {
       "sprints", "releases", "task_checklist_items", "custom_fields", "task_field_values", "code_repos", "code_links",
       "automation_rules", "automation_runs", "automation_approvals", "forms", "requests", "request_comments", "lifecycle_processes", "lifecycle_items",
       "leave_types", "leave_requests", "review_cycles", "reviews", "one_on_ones", "assets", "licences", "licence_assignments", "budgets", "expense_requests",
-      "chat_channels", "chat_members", "chat_messages", "chat_reactions", "chat_files");
+      "chat_channels", "chat_members", "chat_messages", "chat_reactions", "chat_files",
+      "integrations", "integration_states", "integration_log", "external_events", "transcript_consents", "meeting_transcripts");
 
   private Workspace a;
   private Workspace b;
