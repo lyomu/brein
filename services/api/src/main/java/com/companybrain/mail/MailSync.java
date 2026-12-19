@@ -276,9 +276,10 @@ public class MailSync {
     if (added == 1) {
       for (int i = 0; i < p.attachments().size(); i++) {
         var a = p.attachments().get(i);
-        jdbc.sql("insert into mail_attachments (id, tenant_id, message_id, file_name, content_type, size_bytes, storage_key, content_id) values (:id, cb_current_tenant(), :m, :n, :t, :s, :k, :c)")
+        jdbc.sql("insert into mail_attachments (id, tenant_id, message_id, file_name, content_type, size_bytes, storage_key, content_id, scan_status) values (:id, cb_current_tenant(), :m, :n, :t, :s, :k, :c, :ss)")
             .param("id", UUID.randomUUID()).param("m", id).param("n", a.fileName()).param("t", a.contentType()).param("s", (long) a.bytes().length)
-            .param("k", i < attKeys.size() ? attKeys.get(i) : null).param("c", a.contentId()).update();
+            .param("k", i < attKeys.size() ? attKeys.get(i) : null).param("c", a.contentId())
+            .param("ss", i < attKeys.size() && attKeys.get(i) != null ? "pending" : "skipped").update();
       }
       jdbc.sql("""
           update mail_threads set message_count = message_count + 1, last_message_at = greatest(last_message_at, :at),

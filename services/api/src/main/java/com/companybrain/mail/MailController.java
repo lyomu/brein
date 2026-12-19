@@ -27,8 +27,13 @@ class MailController {
   private final MailSync sync;
   private final MailOutbox outbox;
   private final MailThreads threads;
+  private final MailAttachments attachments;
+  private final MailHealth health;
 
-  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads) {
+  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads, MailAttachments attachments,
+      MailHealth health) {
+    this.attachments = attachments;
+    this.health = health;
     this.threads = threads;
     this.outbox = outbox;
     this.domains = domains;
@@ -58,6 +63,23 @@ class MailController {
   record Discover(@NotBlank String address) {}
 
   record Members(List<UUID> members) {}
+
+  /** The bytes of a clean attachment. Always sent as a download, never shown in the page. */
+  @GetMapping("/attachments/{id}")
+  org.springframework.http.ResponseEntity<byte[]> attachment(@PathVariable UUID id) {
+    var d = attachments.download(id);
+    return org.springframework.http.ResponseEntity.ok()
+        .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, org.springframework.http.ContentDisposition.attachment().filename(d.fileName(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+        .header("X-Content-Type-Options", "nosniff")
+        .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "private, no-store")
+        .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+        .body(d.bytes());
+  }
+
+  @GetMapping("/health")
+  MailHealth.MailHealthView health() {
+    return health.view();
+  }
 
   @GetMapping("/domains")
   List<MailDomains.DomainView> domains() {

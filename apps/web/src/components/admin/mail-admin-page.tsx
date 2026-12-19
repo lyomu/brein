@@ -12,6 +12,7 @@ import {
   discoverServer,
   listDomains,
   listMailboxes,
+  mailHealth,
   removeDomain,
   webhookUrls,
   type DnsRecord,
@@ -25,6 +26,7 @@ const STATUS: Record<DnsRecord['status'], string> = { ok: 'Correct', missing: 'N
 export function MailAdminPage() {
   const domains = useData('mail-domains', () => listDomains(), []);
   const boxes = useData('mail-admin-boxes', () => listMailboxes(), []);
+  const health = useData('mail-health', () => mailHealth(), null as import('@/lib/mail').MailHealthView | null);
   const hooks = useData('mail-webhooks', () => webhookUrls(), null as { postmark: string; ses: string } | null);
   const domainRows = Array.isArray(domains.data) ? domains.data : [];
   const boxRows = Array.isArray(boxes.data) ? boxes.data : [];
@@ -55,6 +57,8 @@ export function MailAdminPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-6">
       <h1 className="text-sm font-semibold text-foreground">Mail setup</h1>
+
+      {health.data && 'mailboxes' in health.data && <HealthSection h={health.data} />}
 
       <section aria-labelledby="mail-domains" className="space-y-3">
         <h2 id="mail-domains" className="text-xs text-foreground">Sending domains</h2>
@@ -135,5 +139,54 @@ export function MailAdminPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function ago(seconds: number | null) {
+  if (seconds === null) return 'never';
+  if (seconds < 90) return 'just now';
+  if (seconds < 5400) return `${Math.round(seconds / 60)} min ago`;
+  return `${Math.round(seconds / 3600)} h ago`;
+}
+
+/** Is mail flowing? Sync, live connections, sending, bounces and virus scanning at a glance. */
+function HealthSection({ h }: { h: import('@/lib/mail').MailHealthView }) {
+  const notes: string[] = [];
+  if (h.brainDomainIsPlaceholder) notes.push("Brain's own mail domain is not set yet, so the DNS records below use a placeholder and will not work.");
+  if (!h.scannerConfigured) notes.push('Virus scanning is not set up, so attachment downloads are off.');
+  if (!h.fileStoreEnabled) notes.push('No file store is set up, so attachments are not kept.');
+  if (!h.liveUpdatesEnabled) notes.push('Live updates are off; new mail arrives on the one-minute check.');
+  if (h.domainsBroken > 0) notes.push(`${h.domainsBroken} sending domain${h.domainsBroken === 1 ? ' has' : 's have'} a broken DNS record.`);
+  return (
+    <section aria-labelledby="mail-health" className="space-y-3">
+      <h2 id="mail-health" className="text-xs text-foreground">Mail health</h2>
+      {notes.length > 0 && (
+        <div role="status" className="rounded border border-border bg-muted px-3 py-2">
+          <ul className="space-y-1">
+            {notes.map((n) => <li key={n} className="text-xs text-foreground">{n}</li>)}
+          </ul>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {h.suppressedAddresses} address{h.suppressedAddresses === 1 ? '' : 'es'} blocked after bounces ({h.bouncesLastWeek} in the last week).
+        {h.oldestQueuedSeconds !== null && ` Oldest message waiting to send: ${ago(h.oldestQueuedSeconds).replace(' ago', '')}.`}
+      </p>
+      <table className="w-full text-left text-xs">
+        <caption className="sr-only">Health of each mailbox</caption>
+        <thead><tr className="text-muted-foreground"><th scope="col" className="py-1 pr-2">Mailbox</th><th scope="col" className="pr-2">State</th><th scope="col" className="pr-2">Last sync</th><th scope="col" className="pr-2">Live</th><th scope="col" className="pr-2">Sending (24 h)</th><th scope="col">Attachments</th></tr></thead>
+        <tbody>
+          {h.mailboxes.map((m) => (
+            <tr key={m.id} className="border-t border-border align-top">
+              <td className="py-1 pr-2 text-foreground">{m.address}</td>
+              <td className="pr-2 text-body">{m.health === 'needs_attention' ? `Needs attention: ${m.healthDetail}` : m.behind ? 'Behind' : m.health === 'new' ? 'Not synced yet' : 'Healthy'}</td>
+              <td className="pr-2 text-body">{ago(m.lagSeconds)}</td>
+              <td className="pr-2 text-body">{m.live ? 'Yes' : 'No'}</td>
+              <td className="pr-2 text-body">{m.sentLastDay} sent, {m.queued} waiting, {m.failedLastDay} failed</td>
+              <td className="text-body">{m.attachmentsWaiting} waiting for scan, {m.attachmentsBlocked} blocked</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }

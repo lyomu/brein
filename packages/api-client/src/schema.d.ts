@@ -2388,6 +2388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/discover": {
         parameters: {
             query?: never;
@@ -2446,6 +2462,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["health_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6189,6 +6221,8 @@ export interface components {
             fileName: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            scanStatus: "pending" | "clean" | "infected" | "skipped";
             /** Format: int64 */
             sizeBytes: number;
         };
@@ -7476,6 +7510,21 @@ export interface components {
             email: string;
             password: string;
         };
+        MailHealthView: {
+            /** Format: int32 */
+            bouncesLastWeek: number;
+            brainDomainIsPlaceholder: boolean;
+            /** Format: int32 */
+            domainsBroken: number;
+            fileStoreEnabled: boolean;
+            liveUpdatesEnabled: boolean;
+            mailboxes: components["schemas"]["MailboxHealthRow"][];
+            /** Format: int64 */
+            oldestQueuedSeconds?: number | null;
+            scannerConfigured: boolean;
+            /** Format: int32 */
+            suppressedAddresses: number;
+        };
         MailMessageView: {
             attachments: components["schemas"]["AttachmentView"][];
             body: string;
@@ -7502,6 +7551,32 @@ export interface components {
             received: number;
             /** Format: int32 */
             removed: number;
+        };
+        MailboxHealthRow: {
+            address: string;
+            /** Format: int32 */
+            attachmentsBlocked: number;
+            /** Format: int32 */
+            attachmentsWaiting: number;
+            behind: boolean;
+            /** Format: int32 */
+            failedLastDay: number;
+            /** @enum {string} */
+            health: "new" | "ok" | "needs_attention";
+            healthDetail: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "personal" | "shared";
+            /** Format: int64 */
+            lagSeconds?: number | null;
+            /** Format: date-time */
+            lastSync?: string | null;
+            live: boolean;
+            /** Format: int32 */
+            queued: number;
+            /** Format: int32 */
+            sentLastDay: number;
         };
         MailboxView: {
             address: string;
@@ -13835,6 +13910,28 @@ export interface operations {
             };
         };
     };
+    attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     discover: {
         parameters: {
             query?: never;
@@ -13941,6 +14038,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DomainView"];
+                };
+            };
+        };
+    };
+    health_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailHealthView"];
                 };
             };
         };

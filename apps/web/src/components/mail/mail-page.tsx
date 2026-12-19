@@ -7,6 +7,7 @@ import { MessageBody } from '@/components/mail/message-body';
 import { errorMessage } from '@/lib/api';
 import {
   addNote,
+  attachmentUrl,
   assignThread,
   deleteMessage,
   getThread,
@@ -194,7 +195,15 @@ export function MailPage() {
                     <MessageBody text={m.body} html={m.html} from={m.fromName || m.fromAddr} />
                     {m.attachments.length > 0 && (
                       <ul aria-label="Attachments" className="mt-2 flex flex-wrap gap-1">
-                        {m.attachments.map((a) => <li key={a.id} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-body">{a.fileName}</li>)}
+                        {m.attachments.map((a) => (
+                          <li key={a.id} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-body">
+                            {a.scanStatus === 'clean' ? (
+                              <a href={attachmentUrl(a.id)} className="text-foreground underline" download>{a.fileName}</a>
+                            ) : (
+                              <span>{a.fileName} · {a.scanStatus === 'infected' ? 'blocked, a virus was found' : a.scanStatus === 'pending' ? 'waiting for the virus scan' : 'not available to download'}</span>
+                            )}
+                          </li>
+                        ))}
                       </ul>
                     )}
                     <div className="mt-2 flex gap-1">

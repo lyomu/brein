@@ -15,9 +15,11 @@ class MailSyncWorker {
   private static final Logger log = LoggerFactory.getLogger(MailSyncWorker.class);
   private final MailSync sync;
   private final MailOutbox outbox;
+  private final MailAttachments attachments;
   private final TenantDirectory tenants;
 
-  MailSyncWorker(MailSync sync, MailOutbox outbox, TenantDirectory tenants) {
+  MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants) {
+    this.attachments = attachments;
     this.sync = sync;
     this.outbox = outbox;
     this.tenants = tenants;
@@ -31,6 +33,7 @@ class MailSyncWorker {
         TenantContext.callAs(tenant.id(), () -> {
           sync.syncDue();
           sync.purgeDisconnected();
+          attachments.scanPending();
           return null;
         });
       } catch (RuntimeException e) {

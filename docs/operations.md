@@ -69,3 +69,9 @@ Keys live in the environment (`infra/compose/.env`, or Kubernetes secrets for He
 - `METRICS_TOKEN` (API): bearer token for `/actuator/prometheus`.
 - `cb.rate-limit.ai-per-minute` (20), `export-per-minute` (6), `search-per-minute` (120): per person.
 - Large workspaces: the wiki tree, project list and member list are not paged; expect slow responses past a few thousand pages or hundreds of projects (`infra/tools/load-volume.sh` reproduces this).
+
+### Mail settings added with attachments and health
+
+- `CB_MAIL_CLAMAV_HOST` (compose sets `clamav`) and `cb.mail.clamav.port` (default 3310): the virus scanner. Blank means attachments stay unscanned and downloads are off.
+- `cb.mail.route-order` (default `postmark,ses`): the order sending providers are tried.
+- Admin > Mail setup shows a Mail health section for managers. Look there first when someone says mail is late.

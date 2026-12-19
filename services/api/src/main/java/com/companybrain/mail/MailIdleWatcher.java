@@ -54,6 +54,11 @@ class MailIdleWatcher implements DisposableBean {
     return watches.size();
   }
 
+  boolean isWatching(UUID mailboxId) {
+    var w = watches.get(mailboxId);
+    return w != null && w.inbox().isOpen();
+  }
+
   @Scheduled(fixedDelayString = "${cb.mail.idle-reconcile-millis:30000}", initialDelayString = "${cb.mail.idle-reconcile-millis:30000}")
   void reconcile() {
     var wanted = new HashSet<UUID>();

@@ -20,8 +20,9 @@ vi.hoisted(() => {
     if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true }]);
     if (url.includes('/mail/threads/t1/presence')) return json([{ membershipId: 'm2', name: 'Tomas Herrera', mode: 'replying' }]);
     if (url.includes('/mail/threads/t1/notes') || url.includes('/mail/threads/t1/links')) return json([]);
-    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [] }] });
+    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [{ id: 'a1', fileName: 'notes.txt', contentType: 'text/plain', sizeBytes: 5, scanStatus: 'clean' }, { id: 'a2', fileName: 'bad.exe', contentType: 'application/octet-stream', sizeBytes: 5, scanStatus: 'infected' }] }] });
     if (url.includes('/mail/domains')) return json([{ id: 'd1', domain: 'demo.example.com', status: 'pending', lastChecked: null, records: [{ type: 'TXT', host: '_brain.demo.example.com', value: 'brain-verify=abc', required: true, purpose: 'Proves you own the domain', status: 'missing', found: null }] }]);
+    if (url.includes('/mail/health')) return json({ mailboxes: [{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', health: 'ok', healthDetail: '', lastSync: null, lagSeconds: 30, behind: false, live: true, queued: 1, failedLastDay: 0, sentLastDay: 4, attachmentsWaiting: 2, attachmentsBlocked: 1 }], suppressedAddresses: 3, bouncesLastWeek: 1, oldestQueuedSeconds: 120, domainsBroken: 0, scannerConfigured: false, fileStoreEnabled: true, liveUpdatesEnabled: true, brainDomainIsPlaceholder: true });
     if (url.includes('/mail/webhook-urls')) return json({ postmark: 'https://x.test/postmark', ses: 'https://x.test/ses' });
     if (url.includes('/work/projects')) return json([]);
     return json({});
@@ -34,6 +35,9 @@ describe('Mail', () => {
     await userEvent.click(await screen.findByText('Order question'));
     expect(await screen.findByText('Where is my order?', { selector: 'pre' })).toBeInTheDocument();
     expect(await screen.findByText(/Tomas Herrera is replying/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'notes.txt' })).toHaveAttribute('href', '/api/v1/mail/attachments/a1');
+    expect(screen.queryByRole('link', { name: /bad.exe/ })).toBeNull();
+    expect(screen.getByText(/bad.exe · blocked, a virus was found/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -50,7 +54,10 @@ describe('Mail setup', () => {
   it('shows DNS records and mailboxes with no accessibility problems', async () => {
     const { container } = render(<MailAdminPage />);
     expect(await screen.findByText('Proves you own the domain')).toBeInTheDocument();
-    expect(await screen.findByText('support@demo.example.com')).toBeInTheDocument();
+    expect(await screen.findAllByText('support@demo.example.com')).not.toHaveLength(0);
+    expect(await screen.findByText(/own mail domain is not set yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Virus scanning is not set up/)).toBeInTheDocument();
+    expect(screen.getByText('2 waiting for scan, 1 blocked')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
 });

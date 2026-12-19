@@ -64,6 +64,7 @@ class MailSendIT extends IntegrationTest {
   @DynamicPropertySource
   static void props(DynamicPropertyRegistry r) {
     String base = "http://127.0.0.1:" + providers.getAddress().getPort();
+    r.add("cb.mail.route-order", () -> "ses,postmark");
     r.add("cb.mail.ses.endpoint", () -> base);
     r.add("cb.mail.ses.access-key", () -> "AKIATEST");
     r.add("cb.mail.ses.secret-key", () -> "secret-test-key");

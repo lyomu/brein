@@ -1122,12 +1122,16 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "scanStatus" : {
+            "enum" : [ "pending", "clean", "infected", "skipped" ],
+            "type" : "string"
+          },
           "sizeBytes" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "contentType", "fileName", "id", "sizeBytes" ],
+        "required" : [ "contentType", "fileName", "id", "scanStatus", "sizeBytes" ],
         "type" : "object"
       },
       "Availability" : {
@@ -4575,6 +4579,46 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "MailHealthView" : {
+        "properties" : {
+          "bouncesLastWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "brainDomainIsPlaceholder" : {
+            "type" : "boolean"
+          },
+          "domainsBroken" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileStoreEnabled" : {
+            "type" : "boolean"
+          },
+          "liveUpdatesEnabled" : {
+            "type" : "boolean"
+          },
+          "mailboxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MailboxHealthRow"
+            },
+            "type" : "array"
+          },
+          "oldestQueuedSeconds" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "scannerConfigured" : {
+            "type" : "boolean"
+          },
+          "suppressedAddresses" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "bouncesLastWeek", "brainDomainIsPlaceholder", "domainsBroken", "fileStoreEnabled", "liveUpdatesEnabled", "mailboxes", "scannerConfigured", "suppressedAddresses" ],
+        "type" : "object"
+      },
       "MailMessageView" : {
         "properties" : {
           "attachments" : {
@@ -4654,6 +4698,64 @@
           }
         },
         "required" : [ "flagsUpdated", "received", "removed" ],
+        "type" : "object"
+      },
+      "MailboxHealthRow" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "attachmentsBlocked" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "attachmentsWaiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "behind" : {
+            "type" : "boolean"
+          },
+          "failedLastDay" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "health" : {
+            "enum" : [ "new", "ok", "needs_attention" ],
+            "type" : "string"
+          },
+          "healthDetail" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "personal", "shared" ],
+            "type" : "string"
+          },
+          "lagSeconds" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "lastSync" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "live" : {
+            "type" : "boolean"
+          },
+          "queued" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sentLastDay" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "address", "attachmentsBlocked", "attachmentsWaiting", "behind", "failedLastDay", "health", "healthDetail", "id", "kind", "live", "queued", "sentLastDay" ],
         "type" : "object"
       },
       "MailboxView" : {
@@ -15028,6 +15130,34 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/mail/attachments/{id}" : {
+      "get" : {
+        "operationId" : "attachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
     "/api/v1/mail/discover" : {
       "post" : {
         "operationId" : "discover",
@@ -15141,6 +15271,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DomainView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/health" : {
+      "get" : {
+        "operationId" : "health_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailHealthView"
                 }
               }
             },

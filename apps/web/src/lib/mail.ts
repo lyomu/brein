@@ -5,7 +5,7 @@ const call = makeCall('/api/v1/mail');
 
 export interface Mailbox { id: string; address: string; kind: 'personal' | 'shared'; ownerId: string | null; displayName: string; imapHost: string; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; memberCount: number; canManage: boolean }
 export interface ThreadRow { id: string; mailboxId: string; subject: string; participants: string[]; lastMessageAt: string; messageCount: number; status: 'open' | 'waiting' | 'closed'; assigneeId: string | null; unread: boolean; snippet: string }
-export interface MailAttachment { id: string; fileName: string; contentType: string; sizeBytes: number }
+export interface MailAttachment { id: string; fileName: string; contentType: string; sizeBytes: number; scanStatus: 'pending' | 'clean' | 'infected' | 'skipped' }
 export interface MailMessage { id: string; fromAddr: string; fromName: string; to: string[]; cc: string[]; subject: string; sentAt: string; body: string; hasHtml: boolean; html: string | null; flags: string[]; direction: 'in' | 'out'; attachments: MailAttachment[] }
 export interface ThreadDetail { thread: ThreadRow; messages: MailMessage[] }
 export interface Note { id: string; authorId: string; authorName: string; body: string; createdAt: string }
@@ -42,3 +42,8 @@ export const discoverServer = (address: string) => call<ServerSettings>('POST', 
 export const connectMailbox = (b: Record<string, unknown>) => call<Mailbox>('POST', '/mailboxes', b);
 export const disconnectMailbox = (id: string) => call<void>('DELETE', `/mailboxes/${id}`);
 export const webhookUrls = () => call<{ postmark: string; ses: string }>('GET', '/webhook-urls');
+
+export interface MailboxHealth { id: string; address: string; kind: 'personal' | 'shared'; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; lagSeconds: number | null; behind: boolean; live: boolean; queued: number; failedLastDay: number; sentLastDay: number; attachmentsWaiting: number; attachmentsBlocked: number }
+export interface MailHealthView { mailboxes: MailboxHealth[]; suppressedAddresses: number; bouncesLastWeek: number; oldestQueuedSeconds: number | null; domainsBroken: number; scannerConfigured: boolean; fileStoreEnabled: boolean; liveUpdatesEnabled: boolean; brainDomainIsPlaceholder: boolean }
+export const mailHealth = () => call<MailHealthView>('GET', '/health');
+export const attachmentUrl = (id: string) => `/api/v1/mail/attachments/${id}`;

@@ -48,14 +48,21 @@ public class MailOutbox {
   private final TransactionTemplate tx;
   private final int undoSeconds;
 
+  /** Sending providers in the order they are tried; a provider not named in the setting goes last. */
+  static List<MailRoutes.Route> ordered(List<MailRoutes.Route> routes, String setting) {
+    var names = java.util.Arrays.stream(setting.split(",")).map(String::strip).toList();
+    return routes.stream().sorted(java.util.Comparator.comparingInt(r -> names.contains(r.name()) ? names.indexOf(r.name()) : names.size())).toList();
+  }
+
   MailOutbox(JdbcClient jdbc, Mailboxes mailboxes, MailDomains domains, MailVault vault, AuditLog audit, List<MailRoutes.Route> routes,
-      PlatformTransactionManager txManager, @Value("${cb.mail.undo-seconds:8}") int undoSeconds) {
+      PlatformTransactionManager txManager, @Value("${cb.mail.undo-seconds:8}") int undoSeconds,
+      @Value("${cb.mail.route-order:postmark,ses}") String routeOrder) {
     this.jdbc = jdbc;
     this.mailboxes = mailboxes;
     this.domains = domains;
     this.vault = vault;
     this.audit = audit;
-    this.routes = routes;
+    this.routes = ordered(routes, routeOrder);
     this.tx = new TransactionTemplate(txManager);
     this.undoSeconds = undoSeconds;
   }

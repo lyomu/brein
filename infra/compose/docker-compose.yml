@@ -41,6 +41,12 @@ services:
       - miniodata:/data
     ports: ["9000:9000", "9001:9001"]
 
+  # Virus scanner for mail attachments (ADR 0037). It loads its signatures for a few minutes after starting; downloads wait until a file is scanned.
+  clamav:
+    image: clamav/clamav:stable
+    volumes:
+      - clamavdata:/var/lib/clamav
+
   mailpit:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]
@@ -76,6 +82,7 @@ services:
       STORAGE_BUCKET: ${STORAGE_BUCKET:-company-brain}
       STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:-companybrain}
       STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      CB_MAIL_CLAMAV_HOST: ${MAIL_CLAMAV_HOST:-clamav}
       TRANSCRIPTION_URL: ${TRANSCRIPTION_URL:-}
       TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-Systran/faster-whisper-small}
       TRANSCRIPT_RETENTION_DAYS: ${TRANSCRIPT_RETENTION_DAYS:-90}
@@ -169,3 +176,4 @@ volumes:
   miniodata:
   embeddingsdata:
   whispercache:
+  clamavdata:
