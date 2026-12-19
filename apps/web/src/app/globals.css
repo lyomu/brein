@@ -149,6 +149,23 @@
 .wiki-content [data-type='callout'][data-color='purple'] { background: var(--wiki-purple-bg); }
 .wiki-content [data-type='callout'][data-color='pink'] { background: var(--wiki-pink-bg); }
 
+/* Live task views */
+.wiki-content [data-type='task-view'] {
+  @apply rounded-md border border-border p-2 text-xs;
+}
+.wiki-content [data-type='task-view'] .task-view-head a {
+  @apply font-semibold text-foreground no-underline hover:underline;
+}
+.wiki-content [data-type='task-view'] .task-view-body { @apply mt-1.5; }
+.wiki-content [data-type='task-view'] .task-view-row { @apply flex items-baseline gap-2 py-0.5; }
+.wiki-content [data-type='task-view'] .task-view-key { @apply shrink-0 text-muted-foreground; }
+.wiki-content [data-type='task-view'] .task-view-title { @apply min-w-0 flex-1 truncate text-foreground; }
+.wiki-content [data-type='task-view'] .task-view-meta { @apply shrink-0 text-muted-foreground; }
+.wiki-content [data-type='task-view'] .task-view-note { @apply text-muted-foreground; }
+.wiki-content [data-type='task-view'] .task-view-board { @apply grid gap-2; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wiki-content [data-type='task-view'] .task-view-col { @apply min-w-0 rounded border border-border p-1.5; }
+.wiki-content [data-type='task-view'] .task-view-col-head { @apply mb-1 font-semibold text-foreground; }
+
 /* Links to other pages */
 .wiki-content [data-type='page-link'] a {
   @apply inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-semibold text-foreground no-underline hover:bg-secondary;

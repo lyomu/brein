@@ -32,6 +32,7 @@ import { ReactionBar } from './reactions';
 import { SuggestCard } from './suggestions';
 import { PageMenu } from './page-menu';
 import { PagePicker, type PickedPage } from './page-picker';
+import { ProjectPicker, type PickedProject } from './project-picker';
 import { ShareDialog } from './share-dialog';
 import { useCreatePage } from './wiki-home';
 import { WikiTree } from './wiki-tree';
@@ -144,6 +145,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
   const [appearance, setAppearance] = useAppearance();
   const editorRef = useRef<Editor | null>(null);
   const [picker, setPicker] = useState<{ resolve: (page: PickedPage | null) => void } | null>(null);
+  const [projectPicker, setProjectPicker] = useState<{ resolve: (project: PickedProject | null) => void } | null>(null);
   const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
   const favourites = useData('wiki-favourites', () => unwrap(client.GET('/api/v1/wiki/favourites')), []);
   const { create } = useCreatePage();
@@ -270,6 +272,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
         }
       },
       pickPage: () => new Promise<PickedPage | null>((resolve) => setPicker({ resolve })),
+      pickProject: () => new Promise<PickedProject | null>((resolve) => setProjectPicker({ resolve })),
       comment: () => setPanel('comments'),
     }),
     [page.id, reloadTree],
@@ -558,6 +561,16 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
           }
         }}
         onPick={(p) => picker?.resolve(p)}
+      />
+      <ProjectPicker
+        open={projectPicker !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            projectPicker?.resolve(null);
+            setProjectPicker(null);
+          }
+        }}
+        onPick={(p) => projectPicker?.resolve(p)}
       />
       <PagePicker
         open={moving}

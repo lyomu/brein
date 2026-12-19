@@ -115,6 +115,12 @@ export function insertColumns(editor: Editor, count: 2 | 3 | 4, range?: Range) {
 }
 
 /** Inserts a link to another page on its own line. */
+export function insertTaskView(editor: Editor, project: { id: string; name: string }, view: 'list' | 'board', range?: Range) {
+  const chain = editor.chain().focus();
+  if (range) chain.deleteRange(range);
+  chain.insertContent([{ type: 'taskView', attrs: { projectId: project.id, projectName: project.name, view } }, { type: 'paragraph' }]).run();
+}
+
 export function insertPageLink(editor: Editor, page: { id: string; title: string }, range?: Range) {
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);

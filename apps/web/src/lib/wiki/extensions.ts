@@ -108,6 +108,151 @@ export const PageLink = Node.create({
   },
 });
 
+/**
+ * A live view of a project's tasks inside a page: a list, or a board with a column per stage. It
+ * stores only which project and which view; the tasks are fetched when the page is shown, as whoever is
+ * looking, so someone without access to the project sees a note instead of its tasks.
+ */
+export const TaskView = Node.create({
+  name: 'taskView',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      projectId: { default: '', parseHTML: (el) => el.getAttribute('data-project-id') ?? '' },
+      projectName: { default: '', parseHTML: (el) => el.getAttribute('data-project-name') ?? '' },
+      view: { default: 'list', parseHTML: (el) => (el.getAttribute('data-view') === 'board' ? 'board' : 'list') },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-type="task-view"]' }];
+  },
+  renderHTML({ node }) {
+    const { projectId, projectName, view } = node.attrs as { projectId: string; projectName: string; view: string };
+    return [
+      'div',
+      { 'data-type': 'task-view', 'data-project-id': projectId, 'data-project-name': projectName, 'data-view': view },
+      ['a', { href: `/work/projects/${projectId}` }, `Tasks in ${projectName || 'a project'}`],
+    ];
+  },
+  renderMarkdown(node) {
+    const { projectId, projectName } = node.attrs as { projectId: string; projectName: string };
+    return `[Tasks in ${projectName || 'a project'}](/work/projects/${projectId})`;
+  },
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('div');
+      dom.setAttribute('data-type', 'task-view');
+      dom.contentEditable = 'false';
+      let current = node;
+      const render = () => {
+        const { projectId, projectName, view } = current.attrs as { projectId: string; projectName: string; view: string };
+        dom.setAttribute('data-project-id', projectId);
+        dom.setAttribute('data-view', view);
+        dom.replaceChildren();
+        const head = document.createElement('div');
+        head.className = 'task-view-head';
+        const link = document.createElement('a');
+        link.href = `/work/projects/${projectId}`;
+        link.textContent = `Tasks in ${projectName || 'a project'}`;
+        head.append(link);
+        const body = document.createElement('div');
+        body.className = 'task-view-body';
+        body.textContent = 'Loading tasks…';
+        dom.append(head, body);
+        void taskViewData(projectId).then((tasks) => {
+          if (!dom.isConnected && !dom.parentNode) return;
+          body.replaceChildren(tasks ? (view === 'board' ? taskBoard(tasks) : taskList(tasks)) : note('You don’t have access to this project, or it no longer exists.'));
+        });
+      };
+      render();
+      return {
+        dom,
+        ignoreMutation: () => true,
+        update: (updated) => {
+          if (updated.type !== current.type) return false;
+          const changed = updated.attrs.projectId !== current.attrs.projectId || updated.attrs.view !== current.attrs.view;
+          current = updated;
+          if (changed) render();
+          return true;
+        },
+      };
+    };
+  },
+});
+
+type TaskRow = { id: string; key: string; title: string; statusKind: string; statusName: string; assigneeName: string | null; dueDate: string | null };
+
+async function taskViewData(projectId: string): Promise<TaskRow[] | null> {
+  try {
+    const r = await fetch(`/api/v1/work/projects/${encodeURIComponent(projectId)}/tasks`, { credentials: 'same-origin' });
+    if (!r.ok) return null;
+    const rows = (await r.json()) as unknown;
+    return Array.isArray(rows) ? (rows as TaskRow[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function note(text: string) {
+  const p = document.createElement('p');
+  p.className = 'task-view-note';
+  p.textContent = text;
+  return p;
+}
+
+function taskLine(t: TaskRow) {
+  const row = document.createElement('div');
+  row.className = 'task-view-row';
+  const key = document.createElement('span');
+  key.className = 'task-view-key';
+  key.textContent = t.key;
+  const title = document.createElement('span');
+  title.className = 'task-view-title';
+  title.textContent = t.title;
+  row.append(key, title);
+  const meta = [t.assigneeName, t.dueDate].filter(Boolean).join(' · ');
+  if (meta) {
+    const m = document.createElement('span');
+    m.className = 'task-view-meta';
+    m.textContent = meta;
+    row.append(m);
+  }
+  return row;
+}
+
+const MAX_ROWS = 25;
+
+function taskList(tasks: TaskRow[]) {
+  const open = tasks.filter((t) => t.statusKind !== 'completed' && t.statusKind !== 'canceled');
+  if (open.length === 0) return note(tasks.length === 0 ? 'No tasks yet.' : 'Everything here is done.');
+  const box = document.createElement('div');
+  for (const t of open.slice(0, MAX_ROWS)) box.append(taskLine(t));
+  if (open.length > MAX_ROWS) box.append(note(`and ${open.length - MAX_ROWS} more`));
+  return box;
+}
+
+const STAGES: [string, string[]][] = [['To do', ['backlog', 'unstarted']], ['In progress', ['started']], ['Done', ['completed']]];
+
+function taskBoard(tasks: TaskRow[]) {
+  const board = document.createElement('div');
+  board.className = 'task-view-board';
+  for (const [name, kinds] of STAGES) {
+    const mine = tasks.filter((t) => kinds.includes(t.statusKind));
+    const col = document.createElement('div');
+    col.className = 'task-view-col';
+    const h = document.createElement('div');
+    h.className = 'task-view-col-head';
+    h.textContent = `${name} (${mine.length})`;
+    col.append(h);
+    for (const t of mine.slice(0, 10)) col.append(taskLine(t));
+    if (mine.length > 10) col.append(note(`and ${mine.length - 10} more`));
+    board.append(col);
+  }
+  return board;
+}
+
 /** A toggle's summary, which can also be a heading (toggle heading 1 to 4). */
 const ToggleSummary = DetailsSummary.extend({
   addAttributes() {
@@ -164,6 +309,7 @@ export function wikiExtensions({
     Columns,
     Column,
     PageLink,
+    TaskView,
     Mathematics.configure({
       katexOptions: { throwOnError: false },
       inlineOptions: editable && onEditMath ? { onClick: (node, pos) => onEditMath('inline', String(node.attrs.latex ?? ''), pos) } : undefined,

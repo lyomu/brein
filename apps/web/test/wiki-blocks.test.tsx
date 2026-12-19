@@ -149,6 +149,7 @@ describe('the selection toolbar', () => {
   const actions: EditorActions = {
     createSubpage: async () => null,
     pickPage: async () => null,
+    pickProject: async () => null,
     editMath: vi.fn(),
     comment: vi.fn(),
   };

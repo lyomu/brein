@@ -6,7 +6,7 @@ import { Extension, type Editor, type Range } from '@tiptap/core';
 import { Suggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 import { Icon, cn } from '@company-brain/design-system';
 
-import { ALL_BLOCKS, BLOCKS, TOGGLE_HEADINGS, applyBlock, insertColumns, insertPageLink } from '@/lib/wiki/blocks';
+import { ALL_BLOCKS, BLOCKS, TOGGLE_HEADINGS, applyBlock, insertColumns, insertPageLink, insertTaskView } from '@/lib/wiki/blocks';
 import type { MathEditor } from '@/lib/wiki/extensions';
 
 /** What the editor needs from the page around it, for blocks that reach beyond the text. */
@@ -15,6 +15,8 @@ export type EditorActions = {
   createSubpage: () => Promise<{ id: string; title: string } | null>;
   /** Asks the person to choose a page; null when they cancel. */
   pickPage: () => Promise<{ id: string; title: string } | null>;
+  /** Asks the person to choose a project; null when they cancel. */
+  pickProject: () => Promise<{ id: string; name: string } | null>;
   /** Opens the equation editor. */
   editMath: MathEditor;
   /** Opens comments on the current selection. */
@@ -26,7 +28,7 @@ export type SlashItem = {
   label: string;
   icon: string;
   keywords: string;
-  group: 'Basic' | 'Lists' | 'Toggles' | 'Layout' | 'Pages';
+  group: 'Basic' | 'Lists' | 'Toggles' | 'Layout' | 'Pages' | 'Work';
   run: (editor: Editor, range: Range, actions: EditorActions) => void | Promise<void>;
 };
 
@@ -105,6 +107,20 @@ export const SLASH_ITEMS: SlashItem[] = [
       if (page) insertPageLink(editor, page);
     },
   },
+  ...(['list', 'board'] as const).map(
+    (view): SlashItem => ({
+      id: `tasks-${view}`,
+      label: view === 'list' ? 'Task list…' : 'Task board…',
+      icon: view === 'list' ? 'checklist' : 'view_kanban',
+      keywords: `tasks project ${view} work embed live`,
+      group: 'Work',
+      run: async (editor, range, actions) => {
+        editor.chain().focus().deleteRange(range).run();
+        const project = await actions.pickProject();
+        if (project) insertTaskView(editor, project, view);
+      },
+    }),
+  ),
 ];
 
 // Keep the plain block list importable for tests and menus that want the same labels.
