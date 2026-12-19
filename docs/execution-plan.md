@@ -238,6 +238,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p5-11 | Custom applications and artifacts | In review. Trackers (typed columns, rows) and calculators (server-evaluated formulas) as validated specs, never code; private/people/workspace sharing, versions with restore, AI drafts that a person must save. Screen: AI > Apps. Tested with AppsIT, FormulaTest and a web test with axe. Not built: workspace data inside apps, charts, column editor in the screen, per-row permissions. Not tried by eye in a browser. | §14 |
 | [ ] | p5-12 | Mobile experience (technology decided then) | Blocked: needs decision d-13 (mobile technology). Nothing built; see ADR 0034. | §19.1 |
 | [ ] | p5-13 | Desktop and voice companion | Blocked: needs product and privacy decisions (operating systems, voice scope, audio processing, consent). Nothing built; see ADR 0034. | §5.5 |
+| [ ] | p5-14 | Email | In review. Data model, credential vault, domain DNS setup and watcher, IMAP sync (polling), outbound queue with undo send (SES, Postmark, own SMTP), bounce webhooks, shared inboxes (assign, status, notes, links, collision warning), CRM auto-link, web inbox at /mail and setup at /admin/mail (ADR 0037). Built and tested against stand-ins (GreenMail, HTTP stand-ins), not run against a real mail server or provider. Remains: IDLE, formatted (HTML) rendering, attachment scanning and download, AI features (mail is not an approved AI source), monitoring. Not tried by eye in a browser. | spec |
 
 ## Phase 6: Launch readiness
 
