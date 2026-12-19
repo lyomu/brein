@@ -411,7 +411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_2"];
+        get: operations["status_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -939,7 +939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_1"];
+        get: operations["status_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1067,7 +1067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status"];
+        get: operations["status_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1803,7 +1803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["thread"];
+        get: operations["thread_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1835,7 +1835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["threads"];
+        get: operations["threads_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2157,7 +2157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["discover"];
+        post: operations["discover_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2206,7 +2206,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["disconnect_1"];
+        delete: operations["disconnect_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2269,7 +2269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["connect_1"];
+        post: operations["connect_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2383,6 +2383,374 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteLocation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["discover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["domains"];
+        put?: never;
+        post: operations["addDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/domains/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/domains/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mailboxes"];
+        put?: never;
+        post: operations["connect_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["disconnect_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["members"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["outbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["syncNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["threads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/messages/{id}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["flag"];
+        trace?: never;
+    };
+    "/api/v1/mail/outbound/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["undoSend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["links_1"];
+        put?: never;
+        post: operations["addLink_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notes"];
+        put?: never;
+        post: operations["addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["presence"];
+        put?: never;
+        post: operations["present"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["status"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["toTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/webhook-urls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["webhookUrls"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2651,7 +3019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["members"];
+        get: operations["members_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3838,6 +4206,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["incoming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/mail/{provider}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["hook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5402,8 +5786,20 @@ export interface components {
             /** Format: uuid */
             blockedByTaskId: string;
         };
+        AddDomain: {
+            domain: string;
+        };
+        AddLink: {
+            /** Format: uuid */
+            entityId: string;
+            type: string;
+        };
         AddMembers: {
             memberIds: string[];
+        };
+        AddNote: {
+            body: string;
+            mentions: string[];
         };
         AddPortfolioProject: {
             /** Format: uuid */
@@ -5752,6 +6148,10 @@ export interface components {
             purchasedOn?: string | null;
             tag: string;
         };
+        Assign: {
+            /** Format: uuid */
+            assigneeId: string;
+        };
         AssignAsset: {
             /** Format: uuid */
             personId?: string | null;
@@ -5783,6 +6183,14 @@ export interface components {
         AttachPage: {
             /** Format: uuid */
             pageId: string;
+        };
+        AttachmentView: {
+            contentType: string;
+            fileName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            sizeBytes: number;
         };
         Availability: {
             available: boolean;
@@ -6065,6 +6473,18 @@ export interface components {
             enforced?: boolean | null;
             issuer: string;
             provisionNewPeople?: boolean | null;
+        };
+        Connect: {
+            address: string;
+            /** Format: int32 */
+            backfillDays?: number | null;
+            displayName?: string | null;
+            kind: string;
+            members?: string[] | null;
+            password: string;
+            sendVia?: string | null;
+            server: components["schemas"]["ServerSettings"];
+            username?: string | null;
         };
         ConnectRequest: {
             provider: string;
@@ -6427,10 +6847,35 @@ export interface components {
             blockedBy: components["schemas"]["DepLink"][];
             blocks: components["schemas"]["DepLink"][];
         };
+        Discover: {
+            address: string;
+        };
+        DnsRecord: {
+            found?: string | null;
+            host: string;
+            purpose: string;
+            required: boolean;
+            /** @enum {string} */
+            status: "ok" | "missing" | "wrong";
+            type: string;
+            value: string;
+        };
         Document: {
             /** Format: uuid */
             pageId: string;
             title: string;
+        };
+        DomainView: {
+            domain: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastChecked?: string | null;
+            records: components["schemas"]["DnsRecord"][];
+            /** @enum {string} */
+            status: "pending" | "verified" | "broken";
+            /** Format: date-time */
+            verifiedAt?: string | null;
         };
         DraftRequest: {
             /** @enum {string} */
@@ -6985,6 +7430,18 @@ export interface components {
             title?: string | null;
             url: string;
         };
+        LinkView: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            id: string;
+            label?: string | null;
+            /** @enum {string} */
+            source: "auto" | "manual";
+            /** @enum {string} */
+            type: "contact" | "deal" | "task" | "ticket" | "page";
+            visible: boolean;
+        };
         LinkedProject: {
             key: string;
             name: string;
@@ -7018,6 +7475,63 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        MailMessageView: {
+            attachments: components["schemas"]["AttachmentView"][];
+            body: string;
+            cc: string[];
+            /** @enum {string} */
+            direction: "in" | "out";
+            flags: string[];
+            fromAddr: string;
+            fromName: string;
+            hasHtml: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            sentAt: string;
+            subject: string;
+            to: string[];
+        };
+        MailSyncResult: {
+            error?: string | null;
+            /** Format: int32 */
+            flagsUpdated: number;
+            /** Format: int32 */
+            received: number;
+            /** Format: int32 */
+            removed: number;
+        };
+        MailboxView: {
+            address: string;
+            /** Format: int32 */
+            backfillDays: number;
+            canManage: boolean;
+            displayName: string;
+            /** @enum {string} */
+            health: "new" | "ok" | "needs_attention";
+            healthDetail: string;
+            /** Format: uuid */
+            id: string;
+            imapHost: string;
+            /** Format: int32 */
+            imapPort: number;
+            imapTls: string;
+            /** @enum {string} */
+            kind: "personal" | "shared";
+            /** Format: date-time */
+            lastSync?: string | null;
+            /** Format: int32 */
+            memberCount: number;
+            /** Format: uuid */
+            ownerId?: string | null;
+            /** @enum {string} */
+            sendVia: "brain" | "own_smtp";
+            smtpHost?: string | null;
+            /** Format: int32 */
+            smtpPort?: number | null;
+            smtpTls: string;
+            username: string;
         };
         MakeTask: {
             /** Format: uuid */
@@ -7110,6 +7624,9 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        Members: {
+            members: string[];
+        };
         MemoryEntry: {
             body: string;
             canEdit: boolean;
@@ -7187,6 +7704,16 @@ export interface components {
             /** Format: double */
             position: number;
             status: string;
+        };
+        Note: {
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
         };
         Notification: {
             /** Format: uuid */
@@ -7272,6 +7799,19 @@ export interface components {
             description: string;
             /** Format: uuid */
             vendorId: string;
+        };
+        OutboundView: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            lastError?: string | null;
+            route?: string | null;
+            status: string;
+            subject: string;
+            to: string[];
         };
         Overview: {
             /** Format: date */
@@ -7437,6 +7977,16 @@ export interface components {
             email: boolean;
             inApp: boolean;
         };
+        Presence: {
+            /** Format: uuid */
+            membershipId: string;
+            /** @enum {string} */
+            mode: "viewing" | "replying";
+            name: string;
+        };
+        Present: {
+            mode: string;
+        };
         Preview: {
             email: string;
             existingAccount: boolean;
@@ -7509,6 +8059,15 @@ export interface components {
             /** Format: uuid */
             vendorId: string;
             vendorName: string;
+        };
+        Queued: {
+            dropped: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            sendAfter: string;
+            /** @enum {string} */
+            status: "queued" | "sending" | "sent" | "failed" | "cancelled";
         };
         React: {
             emoji: string;
@@ -7903,12 +8462,40 @@ export interface components {
             key: string;
             title: string;
         };
+        SendMail: {
+            body: string;
+            cc: string[];
+            idempotencyKey: string;
+            /** Format: uuid */
+            replyToMessageId: string;
+            subject: string;
+            to: string[];
+        };
         Sent: {
             result: string;
         };
         Series: {
             days: components["schemas"]["Day"][];
             name: string;
+        };
+        ServerSettings: {
+            imapHost: string;
+            /** Format: int32 */
+            imapPort: number;
+            imapTls: string;
+            smtpHost?: string | null;
+            /** Format: int32 */
+            smtpPort?: number | null;
+            smtpTls: string;
+            /** @enum {string} */
+            source: "known" | "dns" | "guess";
+        };
+        SetFlag: {
+            flag: string;
+            on: boolean;
+        };
+        SetStatus: {
+            status: string;
         };
         ShareInput: {
             /** Format: uuid */
@@ -8182,6 +8769,28 @@ export interface components {
         TextRequest: {
             text: string;
         };
+        ThreadDetail: {
+            messages: components["schemas"]["MailMessageView"][];
+            thread: components["schemas"]["ThreadRow"];
+        };
+        ThreadRow: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastMessageAt: string;
+            /** Format: uuid */
+            mailboxId: string;
+            /** Format: int32 */
+            messageCount: number;
+            participants: string[];
+            snippet: string;
+            /** @enum {string} */
+            status: "open" | "waiting" | "closed";
+            subject: string;
+            unread: boolean;
+        };
         ThreadSummary: {
             /** Format: uuid */
             channelId: string;
@@ -8234,6 +8843,11 @@ export interface components {
             /** Format: date */
             startDate?: string | null;
             statusKind: string;
+            title: string;
+        };
+        ToTask: {
+            /** Format: uuid */
+            projectId: string;
             title: string;
         };
         Token: {
@@ -9667,7 +10281,7 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    status_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -10556,7 +11170,7 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10780,7 +11394,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12218,7 +12832,7 @@ export interface operations {
             };
         };
     };
-    thread: {
+    thread_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12263,7 +12877,7 @@ export interface operations {
             };
         };
     };
-    threads: {
+    threads_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12834,7 +13448,7 @@ export interface operations {
             };
         };
     };
-    discover: {
+    discover_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12906,7 +13520,7 @@ export interface operations {
             };
         };
     };
-    disconnect_1: {
+    disconnect_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -12996,7 +13610,7 @@ export interface operations {
             };
         };
     };
-    connect_1: {
+    connect_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -13217,6 +13831,650 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    discover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Discover"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServerSettings"];
+                };
+            };
+        };
+    };
+    domains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainView"][];
+                };
+            };
+        };
+    };
+    addDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDomain"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainView"];
+                };
+            };
+        };
+    };
+    removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainView"];
+                };
+            };
+        };
+    };
+    removeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mailboxes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxView"][];
+                };
+            };
+        };
+    };
+    connect_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Connect"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxView"];
+                };
+            };
+        };
+    };
+    disconnect_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Members"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxView"];
+                };
+            };
+        };
+    };
+    outbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OutboundView"][];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMail"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Queued"];
+                };
+            };
+        };
+    };
+    syncNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailSyncResult"];
+                };
+            };
+        };
+    };
+    threads: {
+        parameters: {
+            query?: {
+                folder?: string;
+                q?: string;
+                status?: string;
+                limit?: number;
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ThreadRow"][];
+                };
+            };
+        };
+    };
+    deleteMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFlag"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    undoSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ThreadDetail"];
+                };
+            };
+        };
+    };
+    assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    links_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkView"][];
+                };
+            };
+        };
+    };
+    addLink_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLink"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkView"];
+                };
+            };
+        };
+    };
+    notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Note"][];
+                };
+            };
+        };
+    };
+    addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddNote"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    presence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Presence"][];
+                };
+            };
+        };
+    };
+    present: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Present"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Presence"][];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStatus"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    toTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToTask"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkView"];
+                };
+            };
+        };
+    };
+    webhookUrls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
             };
         };
     };
@@ -13750,7 +15008,7 @@ export interface operations {
             };
         };
     };
-    members: {
+    members_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -15999,6 +17257,31 @@ export interface operations {
                 content: {
                     "*/*": string;
                 };
+            };
+        };
+    };
+    hook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JsonNode"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

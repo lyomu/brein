@@ -26,14 +26,28 @@ class MailController {
   private final MailInbox inbox;
   private final MailSync sync;
   private final MailOutbox outbox;
+  private final MailThreads threads;
 
-  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox) {
+  MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads) {
+    this.threads = threads;
     this.outbox = outbox;
     this.domains = domains;
     this.mailboxes = mailboxes;
     this.inbox = inbox;
     this.sync = sync;
   }
+
+  record Assign(UUID assigneeId) {}
+
+  record SetStatus(@NotBlank String status) {}
+
+  record AddNote(@NotBlank String body, List<UUID> mentions) {}
+
+  record AddLink(@NotBlank String type, UUID entityId) {}
+
+  record ToTask(UUID projectId, String title) {}
+
+  record Present(@NotBlank String mode) {}
 
   record SetFlag(@NotBlank String flag, boolean on) {}
 
@@ -95,7 +109,7 @@ class MailController {
   }
 
   @PostMapping("/mailboxes/{id}/sync")
-  MailSync.SyncResult syncNow(@PathVariable UUID id) {
+  MailSync.MailSyncResult syncNow(@PathVariable UUID id) {
     return sync.syncNow(id);
   }
 
@@ -142,5 +156,61 @@ class MailController {
   @GetMapping("/webhook-urls")
   java.util.Map<String, String> webhookUrls() {
     return outbox.webhookUrls();
+  }
+
+  @PutMapping("/threads/{id}/assignee")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void assign(@PathVariable UUID id, @RequestBody Assign req) {
+    threads.assign(id, req.assigneeId());
+  }
+
+  @PutMapping("/threads/{id}/status")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void status(@PathVariable UUID id, @RequestBody SetStatus req) {
+    threads.setStatus(id, req.status());
+  }
+
+  @GetMapping("/threads/{id}/notes")
+  List<MailThreads.Note> notes(@PathVariable UUID id) {
+    return threads.notes(id);
+  }
+
+  @PostMapping("/threads/{id}/notes")
+  @ResponseStatus(HttpStatus.CREATED)
+  MailThreads.Note addNote(@PathVariable UUID id, @RequestBody AddNote req) {
+    return threads.addNote(id, req.body(), req.mentions());
+  }
+
+  @GetMapping("/threads/{id}/links")
+  List<MailThreads.LinkView> links(@PathVariable UUID id) {
+    return threads.links(id);
+  }
+
+  @PostMapping("/threads/{id}/links")
+  @ResponseStatus(HttpStatus.CREATED)
+  MailThreads.LinkView addLink(@PathVariable UUID id, @RequestBody AddLink req) {
+    return threads.addLink(id, req.type(), req.entityId());
+  }
+
+  @DeleteMapping("/links/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeLink(@PathVariable UUID id) {
+    threads.removeLink(id);
+  }
+
+  @PostMapping("/threads/{id}/task")
+  @ResponseStatus(HttpStatus.CREATED)
+  MailThreads.LinkView toTask(@PathVariable UUID id, @RequestBody ToTask req) {
+    return threads.toTask(id, req.projectId(), req.title());
+  }
+
+  @PostMapping("/threads/{id}/presence")
+  List<MailThreads.Presence> present(@PathVariable UUID id, @RequestBody Present req) {
+    return threads.present(id, req.mode());
+  }
+
+  @GetMapping("/threads/{id}/presence")
+  List<MailThreads.Presence> presence(@PathVariable UUID id) {
+    return threads.others(id);
   }
 }

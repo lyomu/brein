@@ -49,12 +49,14 @@ public class MailSync {
   private final Mailboxes mailboxes;
   private final ObjectStore store;
   private final Outbox outbox;
+  private final MailThreads threads;
   private final Notifications notifications;
   private final AuditLog audit;
   private final TransactionTemplate tx;
 
-  MailSync(JdbcClient jdbc, Mailboxes mailboxes, ObjectStore store, Outbox outbox, Notifications notifications, AuditLog audit,
+  MailSync(JdbcClient jdbc, Mailboxes mailboxes, ObjectStore store, Outbox outbox, MailThreads threads, Notifications notifications, AuditLog audit,
       PlatformTransactionManager txManager) {
+    this.threads = threads;
     this.jdbc = jdbc;
     this.mailboxes = mailboxes;
     this.store = store;
@@ -64,12 +66,12 @@ public class MailSync {
     this.tx = new TransactionTemplate(txManager);
   }
 
-  public record SyncResult(int received, int removed, int flagsUpdated, @Nullable String error) {}
+  public record MailSyncResult(int received, int removed, int flagsUpdated, @Nullable String error) {}
 
   private record FolderState(UUID id, @Nullable Long validity, long highest) {}
 
   /** "Sync now" for a person who can open the mailbox. */
-  public SyncResult syncNow(UUID mailboxId) {
+  public MailSyncResult syncNow(UUID mailboxId) {
     UUID me = CurrentUser.require().membershipId();
     if (!Boolean.TRUE.equals(tx.execute(s -> mailboxes.canOpen(mailboxId, me)))) throw ApiException.notFound("That mailbox doesn't exist.");
     return sync(mailboxId);
@@ -86,11 +88,11 @@ public class MailSync {
     return ids.size();
   }
 
-  SyncResult sync(UUID id) {
+  MailSyncResult sync(UUID id) {
     boolean claimed = tx.execute(s -> jdbc.sql("""
         update mailboxes set sync_lease_until = now() + interval '5 minutes', last_attempt = now()
         where id = :id and disconnected_at is null and (sync_lease_until is null or sync_lease_until < now())""").param("id", id).update()) == 1;
-    if (!claimed) return new SyncResult(0, 0, 0, "Another worker is syncing this mailbox.");
+    if (!claimed) return new MailSyncResult(0, 0, 0, "Another worker is syncing this mailbox.");
     try {
       var settings = tx.execute(s -> mailboxes.settings(id));
       var info = tx.execute(s -> jdbc.sql("select address, backfill_days from mailboxes where id = :id").param("id", id)
@@ -114,11 +116,11 @@ public class MailSync {
               "/admin/mail", null);
         }
       });
-      return new SyncResult(0, 0, 0, shown);
+      return new MailSyncResult(0, 0, 0, shown);
     }
   }
 
-  private SyncResult run(UUID mailboxId, String address, int backfillDays, MailConnector.Settings s) throws Exception {
+  private MailSyncResult run(UUID mailboxId, String address, int backfillDays, MailConnector.Settings s) throws Exception {
     Session session = Session.getInstance(MailConnector.Jakarta.props("imap", s.imapTls()));
     int received = 0, removed = 0, flagged = 0;
     try (Store imap = session.getStore("tls".equals(s.imapTls()) ? "imaps" : "imap")) {
@@ -182,7 +184,7 @@ public class MailSync {
         }
       }
     }
-    return new SyncResult(received, removed, flagged, null);
+    return new MailSyncResult(received, removed, flagged, null);
   }
 
   private int[] refreshFlags(UIDFolder uf, UUID folderId, UUID mailboxId) throws Exception {
@@ -274,6 +276,7 @@ public class MailSync {
             participants = (select coalesce(array_agg(distinct x), '{}') from unnest(participants || cast(:p as text[])) x),
             status = case when status = 'closed' and :inbound then 'open' else status end
           where id = :t""").param("at", OffsetDateTime.ofInstant(p.sentAt(), ZoneOffset.UTC)).param("p", participants).param("inbound", !out).param("t", threadId).update();
+      threads.autoLink(threadId, mailboxAddress, List.of(participants));
       if (!out && p.sentAt().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
         outbox.publish("mail.message_received", Map.of("mailboxId", mailboxId.toString(), "threadId", threadId.toString()));
     }
