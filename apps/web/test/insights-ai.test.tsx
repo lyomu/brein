@@ -1,0 +1,65 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { AlertsPage } from '@/components/alerts/alerts-page';
+import { BriefingsPage } from '@/components/briefings/briefings-page';
+import { StudioPage } from '@/components/studio/studio-page';
+
+import { axeViolations } from '../../../packages/design-system/test/axe';
+
+const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[] }));
+vi.hoisted(() => {
+  const draft = { id: 'd1', rootId: 'r1', version: 1, kind: 'tracker', title: 'Launch tracker', prompt: 'x', content: 'Book venue', sources: [], createdAt: '2026-12-19T08:00:00Z' };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+    const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+    if (url.includes('/auth/csrf')) return json({ token: 't' });
+    state.calls.push({ method, url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
+    if (url.endsWith('/api/v1/alerts') && method === 'GET') return json([{ id: 'a1', kind: 'project_overdue', severity: 'critical', title: 'Launch is slipping', detail: '4 of 6 open tasks are overdue.', subjectType: 'project', subjectId: 'p1', projectId: 'p1', firstSeen: '2026-12-18T08:00:00Z', lastSeen: '2026-12-19T08:00:00Z' }]);
+    if (url.endsWith('/alerts/a1/dismiss')) return new Response(null, { status: 204 });
+    if (url.endsWith('/alerts/scan')) return json({});
+    if (url.endsWith('/insights/briefings') && method === 'GET') return json([{ id: 'b1', period: 'daily', body: 'Work is on track [F1].', facts: 'F1: 12 open tasks', ai: false, createdAt: '2026-12-19T08:00:00Z' }]);
+    if (url.endsWith('/insights/briefings') && method === 'POST') return json({ id: 'b2', period: 'weekly', body: 'Week summary [F1].', facts: 'F1: 12 open tasks', ai: true, createdAt: '2026-12-19T09:00:00Z' });
+    if (url.endsWith('/studio/drafts') && method === 'GET') return json([draft]);
+    if (url.endsWith('/studio/generate')) return json(draft);
+    if (url.endsWith('/versions')) return json([draft]);
+    if (url.endsWith('/drafts/d1/tasks')) return json({ created: 2 });
+    return json({});
+  }) as typeof fetch;
+});
+
+vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm-1', name: 'Amara Okafor' } }), can: () => true }));
+
+describe('Alerts', () => {
+  it('lists alerts and dismisses one', async () => {
+    const { container } = render(<AlertsPage />);
+    expect(await screen.findByText('Launch is slipping')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss: Launch is slipping' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/alerts/a1/dismiss'))).toBe(true));
+  });
+});
+
+describe('Briefings', () => {
+  it('flags a facts-only briefing and writes a new one', async () => {
+    const { container } = render(<BriefingsPage />);
+    expect(await screen.findByText('Facts only')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Write the weekly briefing' }));
+    expect(await screen.findByText('Week summary [F1].')).toBeInTheDocument();
+  });
+});
+
+describe('Studio', () => {
+  it('writes a draft and turns a tracker into tasks', async () => {
+    const { container } = render(<StudioPage />);
+    await userEvent.type(screen.getByLabelText('What it should say'), 'Launch event');
+    await userEvent.click(screen.getByRole('button', { name: 'Write draft' }));
+    expect(await screen.findByText('Book venue')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Project id for the tasks'), 'p1');
+    await userEvent.click(screen.getByRole('button', { name: 'Create tasks' }));
+    await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/drafts/d1/tasks'))).toBe(true));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

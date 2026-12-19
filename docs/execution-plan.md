@@ -199,9 +199,9 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p4-10 | Proactive alerts: risk, workload, bottlenecks, overdue decisions | Not started | §4.6 |
-| [ ] | p4-11 | Executive AI briefings | Not started | §14 |
-| [ ] | p4-12 | AI writer and creation studio: drafts, decks, dashboards, trackers | Not started | §5.3 |
+| [ ] | p4-10 | Proactive alerts: risk, workload, bottlenecks, overdue decisions | In review. Built: fixed-rule alerts (project at risk, overload, bottleneck, approval and decision waiting), visibility per audience, hourly worker, notification, Risks screen. Remains: editable thresholds, AI explanations. Tested by API and web tests; not tried by eye in a browser. ADR 0031. | §4.6 |
+| [ ] | p4-11 | Executive AI briefings | In review. Built: manager-only daily and weekly briefings from gathered figures, cited [F1], facts-only fallback, private to writer, Briefings screen. Remains: scheduled briefings, per-department briefings. Not tried by eye in a browser. ADR 0031. | §14 |
+| [ ] | p4-12 | AI writer and creation studio: drafts, decks, dashboards, trackers | In review. Built: Studio with 11 draft kinds, versions, optional company knowledge (permission-checked), JSON deck/tracker validation, tracker to tasks, private drafts, screen. Remains: save as wiki page, slide/spreadsheet files, sharing drafts. Not tried by eye in a browser. ADR 0031. | §5.3 |
 | [ ] | p4-13 | Knowledge maintenance: stale and duplicate detection, review prompts | In review (ADR 0030). Pages not edited or reviewed for their review period (180 days by default, set per page) are listed with a Still right button that restarts the clock; look-alike pages are found by overlapping text; creators get one daily nudge per stale page. Only pages you can open are listed, guests are refused, nothing reaches a model. Screen at Knowledge > Keep it true. Remains: suggesting updates from changed tasks or decisions, finding undocumented recurring processes, recommending links between pages (all need a model and d-06). Not tried by eye in a browser. | §5.1 |
 
 ## Phase 5: Enterprise and ecosystem

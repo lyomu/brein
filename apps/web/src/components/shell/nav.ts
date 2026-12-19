@@ -164,9 +164,11 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Dashboards', href: '/insights/dashboards', icon: 'dashboard' },
     { label: 'Reports', href: '/insights/reports', icon: 'summarize' },
     { label: 'Risks', href: '/insights/risks', icon: 'warning' },
+    { label: 'Briefings', href: '/insights/briefings', icon: 'newspaper' },
   ] }],
   ai: [{ links: [
     { label: 'Ask', href: '/ai', icon: 'auto_awesome' },
+    { label: 'Studio', href: '/ai/studio', icon: 'edit_note' },
   ] }],
   workforce: [{ links: [
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
