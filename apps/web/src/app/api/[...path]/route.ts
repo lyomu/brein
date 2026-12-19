@@ -7,8 +7,8 @@ import type { NextRequest } from 'next/server';
  */
 
 const API_URL = process.env.API_URL ?? 'http://localhost:8080';
-const REQUEST_HEADERS = ['cookie', 'content-type', 'accept', 'x-xsrf-token', 'user-agent'];
-const RESPONSE_HEADERS = ['content-type', 'cache-control', 'location'];
+const REQUEST_HEADERS = ['cookie', 'content-type', 'accept', 'x-xsrf-token', 'user-agent', 'x-request-id'];
+const RESPONSE_HEADERS = ['content-type', 'cache-control', 'location', 'x-request-id'];
 
 export const dynamic = 'force-dynamic';
 
