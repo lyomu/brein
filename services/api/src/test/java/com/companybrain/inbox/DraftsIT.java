@@ -87,6 +87,7 @@ class DraftsIT extends IntegrationTest {
     var ws = signUp("drafts");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
     Browser guest = invite(ws, "gus@" + ws.slug() + ".example.com", "guest", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
     String amara = membershipOf(ws.owner());
 
     // a studio draft: private to the person who made it
@@ -110,7 +111,7 @@ class DraftsIT extends IntegrationTest {
     ws.owner().post("/api/v1/agents/" + agent.text("id") + "/run", Map.of("input", "Add a task for reeds"));
     assertThat(kinds(ws.owner())).containsExactlyInAnyOrder("studio_draft", "agent_proposal");
 
-    // a draft synced from the person's own mailbox; a shared inbox's drafts are not theirs
+    // a draft synced from the person's own mailbox, and a team draft in a shared inbox they are not a member of
     UUID box = UUID.randomUUID();
     UUID shared = UUID.randomUUID();
     try (var c = ownerConnection(); var s = c.createStatement()) {
@@ -128,12 +129,18 @@ class DraftsIT extends IntegrationTest {
     var mail = drafts(ws.owner()).stream().filter(i -> i.path("kind").asString().equals("mail_draft")).toList();
     assertThat(mail).hasSize(1);
     assertThat(mail.get(0).path("link").asString()).isEqualTo("/mail?mailbox=" + box + "&folder=drafts");
-    assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(3);
+    assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(3); // the shared inbox's draft is not theirs: they are not a member
     assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("inbox").asInt()).isZero(); // drafts are not in the Inbox
 
     // nobody else sees them: a colleague in the shared inbox, a guest, another workspace
-    assertThat(kinds(kofi)).isEmpty();
-    assertThat(kofi.get("/api/v1/inbox/counts").body().path("drafts").asInt()).isZero();
+    // a member of the shared inbox sees its draft as a team draft; non-members, guests and other workspaces do not
+    var team = drafts(kofi);
+    assertThat(team).hasSize(1);
+    assertThat(team.get(0).path("kind").asString()).isEqualTo("mail_draft");
+    assertThat(team.get(0).path("detail").asString()).startsWith("Team draft in help@");
+    assertThat(team.get(0).path("link").asString()).isEqualTo("/mail?mailbox=" + shared + "&folder=drafts");
+    assertThat(kofi.get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(1);
+    assertThat(drafts(zed)).isEmpty();
     assertThat(kinds(guest)).isEmpty();
     assertThat(kinds(signUp("drafts-other").owner())).isEmpty();
 
