@@ -59,7 +59,10 @@ class SecurityConfig {
   @Bean
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships) throws Exception {
     http
-        .csrf(csrf -> csrf.spa())
+        .csrf(csrf -> {
+          csrf.spa();
+          csrf.ignoringRequestMatchers("/api/v1/webhooks/**");
+        })
         .securityContext(c -> c.securityContextRepository(contexts))
         .addFilterAfter(new SessionFreshnessFilter(memberships),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
@@ -76,6 +79,7 @@ class SecurityConfig {
             .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/*").permitAll()
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
                 "/api/v1/auth/logout", "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
+            .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
             .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
             // Platform admin

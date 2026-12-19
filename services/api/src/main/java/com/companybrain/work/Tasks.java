@@ -40,9 +40,11 @@ public class Tasks {
   private final Notifications notifications;
   private final Idempotency idempotency;
   private final Workflows workflows;
+  private final TaskExtras extras;
 
   Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
-      Workflows workflows) {
+      Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras) {
+    this.extras = extras;
     this.workflows = workflows;
     this.jdbc = jdbc;
     this.access = access;
@@ -373,6 +375,7 @@ public class Tasks {
     event(taskId, "status", from, to);
     boolean wasOpen = !"completed".equals(fromKind) && !"canceled".equals(fromKind);
     if (wasOpen && ("completed".equals(target.kind()) || "canceled".equals(target.kind()))) notifyUnblocked(taskId);
+    if (wasOpen && "completed".equals(target.kind())) extras.spawnNext(taskId);
   }
 
   /** Tells the assignee of each task whose last open blocker has just finished. */
