@@ -170,7 +170,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   workforce: [{ links: [
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
     { label: 'Activity', href: '/workforce/activity', icon: 'timeline' },
-    { label: 'Approvals', href: '/workforce/approvals', icon: 'approval', count: 2 },
+    { label: 'Approvals', href: '/workforce/approvals', icon: 'approval' },
   ] }],
   admin: [{ links: [
     { label: 'General', href: '/admin/general', icon: 'settings' },

@@ -190,10 +190,10 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p4-06 | Agent runtime and builder: identity, owner, triggers, limits, memory, audit | Not started | §5.4 |
-| [ ] | p4-07 | Scheduled and event-driven agents; bounded multi-agent delegation | Not started | §5.4 |
-| [ ] | p4-08 | Human approval checkpoints across action levels 1–3 | Not started | §6.2 |
-| [ ] | p4-09 | Agent performance and AI cost analytics; budgets, limits and alerts | In review (cost and budget part). Usage by feature, model, person, agent and day; monthly budget with warning at a percentage and optional hard stop; alerts to managers once per threshold. Screen at Admin > AI usage. Remains: agent performance analytics (needs agents p4-06), per-agent and per-person limits. Not tried by eye in a browser. ADR 0026. | §13.1 |
+| [ ] | p4-06 | Agent runtime and builder: identity, owner, triggers, limits, memory, audit | In review (ADR 0029). Agents with a name, role, purpose, instructions, human owner, tool list, action level, limits (steps, runs a day), sharing, pause and delete. An agent acts for the person who runs it (or its owner on a schedule or from a workflow) and can reach only what they can. Run history with steps; per-agent stats; usage metered under the agent's id. Screen at Workforce > Agents. Remains: agent roles of their own, agent memory, per-agent cost limits, the stand-alone Workforce > Activity feed. Built and tested against a scripted stand-in model, not a real one. Not tried by eye in a browser. | §5.4 |
+| [ ] | p4-07 | Scheduled and event-driven agents; bounded multi-agent delegation | In review (ADR 0029). Triggers: Run button, schedule (every 1 to 720 hours, a worker checks each minute), and a workflow action run_agent (event data passed in as data). Delegation: up to five other agents as extra tools, two levels deep at most, never in a circle, never with a higher level than the asker, each handed-over run recorded with its parent. Remains: triggers from chat mentions, task assignment, incoming webhooks and thresholds; offering run agent in the workflow builder screen. Tested with a stand-in model. Not tried by eye in a browser. | §5.4 |
+| [ ] | p4-08 | Human approval checkpoints across action levels 1–3 | In review (ADR 0029). Your d-11 rule: read and draft only. Level 1 reads; level 2 may propose changes (create a task, comment on a task) that wait in Workforce > Approvals. Approving makes the change as the approver, once, through the normal permission checks; rejecting changes nothing; proposals expire after seven days. Tested: a member who cannot see a project cannot approve a change into it. Remains: level 3 (acting without asking), notification when a proposal is decided, more change tools. Not tried by eye in a browser. | §6.2 |
+| [ ] | p4-09 | Agent performance and AI cost analytics; budgets, limits and alerts | In review. Usage by feature, model, person, agent and day; monthly budget with warning at a percentage and optional hard stop; alerts to managers once per threshold; screen at Admin > AI usage (ADR 0026). Agent performance: per-agent run counts (accepted, not accepted, failed, stopped), average model calls, proposals approved, rejected and waiting, shown on Workforce > Agents (ADR 0029). Remains: per-agent and per-person cost limits (you chose workspace-level only), cost per agent on the agent screen. Not tried by eye in a browser. | §13.1 |
 
 ### Intelligence
 
@@ -289,8 +289,8 @@ Open decisions from blueprint §19.3 and §19.2, with the phase that needs each 
 | [ ] | d-09 | Design-partner profile: the first companies to use it | Phase 2: Work management | Early partners can test work management | Open |
 | [ ] | d-16 | Navigation design: rail and panel, or classic sidebar | Phase 2: Work management | Both are built; decided by the test in p2-14 | Open |
 | [ ] | d-10 | Elixir as realtime gateway for the whole product, not chat only (recommended) | Phase 3: Collaboration and operations | §19.2; decide before p3-01 | Open |
-| [ ] | d-11 | Agent governance and approval matrix | Phase 4: Intelligence and AI workforce | Needed before p4-08 | Open |
-| [ ] | d-12 | AI usage and pricing model | Phase 4: Intelligence and AI workforce | Cost tracking in Phase 4, billing in Phase 5 | Open |
+| [ ] | d-11 | Agent governance and approval matrix | Phase 4: Intelligence and AI workforce | Decided: read and draft only; every change waits for a person (ADR 0029) | Decided |
+| [ ] | d-12 | AI usage and pricing model | Phase 4: Intelligence and AI workforce | Decided: workspace budget, warn only unless a manager turns on the hard stop; no per-agent limits for now (ADR 0027) | Decided |
 | [ ] | d-13 | Mobile and desktop release priorities | Phase 5: Enterprise and ecosystem |  | Open |
 | [ ] | d-14 | Product analytics and operational service-level objectives | Phase 6: Launch readiness |  | Open |
 | [ ] | d-15 | Final brand identity and visual direction | Phase 6: Launch readiness | Beyond the design system and typeface | Open |

@@ -4,6 +4,134 @@
  */
 
 export interface paths {
+    "/api/v1/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_5"];
+        put?: never;
+        post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/approvals/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decide_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["oneRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch: operations["update_3"];
+        trace?: never;
+    };
+    "/api/v1/agents/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/budget": {
         parameters: {
             query?: never;
@@ -955,7 +1083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2427,7 +2555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete: operations["archive"];
@@ -3709,6 +3837,116 @@ export interface components {
             ownerId?: string | null;
             title: string;
         };
+        AgentRunStep: {
+            kind: string;
+            name: string;
+            note?: string | null;
+            ok: boolean;
+        };
+        AgentRunView: {
+            actingName: string;
+            /** Format: uuid */
+            agentId: string;
+            agentName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            depth: number;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            input: string;
+            /** Format: int32 */
+            modelCalls: number;
+            /** Format: uuid */
+            parentRunId?: string | null;
+            problem?: string | null;
+            /** Format: int32 */
+            proposals: number;
+            result: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "ok" | "invalid" | "failed" | "stopped";
+            steps: components["schemas"]["AgentRunStep"][];
+            /** @enum {string} */
+            trigger: "manual" | "schedule" | "workflow" | "delegation";
+        };
+        AgentSettings: {
+            /** Format: int32 */
+            actionLevel?: number | null;
+            clearSchedule?: boolean | null;
+            /** Format: int32 */
+            dailyRunLimit?: number | null;
+            delegates?: string[] | null;
+            instructions?: string | null;
+            /** Format: int32 */
+            maxSteps?: number | null;
+            name?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            purpose?: string | null;
+            role?: string | null;
+            /** Format: int32 */
+            scheduleHours?: number | null;
+            shared?: boolean | null;
+            status?: string | null;
+            tools?: string[] | null;
+        };
+        AgentStats: {
+            /** Format: uuid */
+            agentId: string;
+            /** Format: int32 */
+            approved: number;
+            /** Format: double */
+            averageModelCalls: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            invalid: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            proposals: number;
+            /** Format: int32 */
+            rejected: number;
+            /** Format: int32 */
+            runs: number;
+            /** Format: int32 */
+            stopped: number;
+            /** Format: int32 */
+            succeeded: number;
+        };
+        AgentView: {
+            /**
+             * Format: int32
+             * @enum {integer}
+             */
+            actionLevel: "1" | "2";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            dailyRunLimit: number;
+            delegates: string[];
+            /** Format: uuid */
+            id: string;
+            instructions: string;
+            /** Format: int32 */
+            maxSteps: number;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            ownerName: string;
+            purpose: string;
+            role: string;
+            /** Format: int32 */
+            runsToday: number;
+            /** Format: int32 */
+            scheduleHours?: number | null;
+            shared: boolean;
+            /** @enum {string} */
+            status: "active" | "paused";
+            tools: string[];
+        };
         AiPolicyUpdate: {
             allowedProviders?: string[] | null;
         };
@@ -3743,6 +3981,32 @@ export interface components {
         ApprovalDecision: {
             approve: boolean;
             comment?: string | null;
+        };
+        ApprovalView: {
+            /** Format: uuid */
+            agentId: string;
+            agentName: string;
+            canDecide: boolean;
+            comment?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decidedByName?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            input: {
+                [key: string]: unknown;
+            };
+            outcome?: string | null;
+            /** Format: uuid */
+            runId: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "failed" | "expired";
+            summary: string;
+            tool: string;
         };
         AskRequest: {
             /** Format: uuid */
@@ -4234,6 +4498,10 @@ export interface components {
         Decide: {
             approve: boolean;
             note?: string | null;
+        };
+        DecideProposal: {
+            approve: boolean;
+            comment?: string | null;
         };
         Decision: {
             canEdit: boolean;
@@ -5178,6 +5446,9 @@ export interface components {
             status: "succeeded" | "failed" | "waiting" | "rejected" | "skipped";
             trigger: string;
         };
+        RunAgentRequest: {
+            input?: string | null;
+        };
         RunResult: {
             /** Format: int32 */
             modelCalls: number;
@@ -6051,6 +6322,258 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentView"][];
+                };
+            };
+        };
+    };
+    create_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentSettings"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentView"];
+                };
+            };
+        };
+    };
+    proposals: {
+        parameters: {
+            query?: {
+                pending?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalView"][];
+                };
+            };
+        };
+    };
+    decide_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideProposal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalView"];
+                };
+            };
+        };
+    };
+    oneRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentRunView"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentView"];
+                };
+            };
+        };
+    };
+    delete_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentView"];
+                };
+            };
+        };
+    };
+    run_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentRunView"];
+                };
+            };
+        };
+    };
+    runs_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentRunView"][];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentStats"];
+                };
+            };
+        };
+    };
     budget: {
         parameters: {
             query?: never;
@@ -7750,7 +8273,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -10450,7 +10973,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;

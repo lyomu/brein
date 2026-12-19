@@ -188,6 +188,274 @@
         "required" : [ "title" ],
         "type" : "object"
       },
+      "AgentRunStep" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "name", "ok" ],
+        "type" : "object"
+      },
+      "AgentRunView" : {
+        "properties" : {
+          "actingName" : {
+            "type" : "string"
+          },
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "agentName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "depth" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "input" : {
+            "type" : "string"
+          },
+          "modelCalls" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "parentRunId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "problem" : {
+            "type" : [ "string", "null" ]
+          },
+          "proposals" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "queued", "running", "ok", "invalid", "failed", "stopped" ],
+            "type" : "string"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AgentRunStep"
+            },
+            "type" : "array"
+          },
+          "trigger" : {
+            "enum" : [ "manual", "schedule", "workflow", "delegation" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "actingName", "agentId", "agentName", "createdAt", "depth", "id", "input", "modelCalls", "proposals", "result", "status", "steps", "trigger" ],
+        "type" : "object"
+      },
+      "AgentSettings" : {
+        "properties" : {
+          "actionLevel" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "clearSchedule" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "dailyRunLimit" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "delegates" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "instructions" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxSteps" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "type" : [ "string", "null" ]
+          },
+          "scheduleHours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "shared" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "tools" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AgentStats" : {
+        "properties" : {
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "approved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "averageModelCalls" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "failed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "invalid" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pending" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "proposals" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rejected" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "runs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stopped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "succeeded" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "agentId", "approved", "averageModelCalls", "failed", "invalid", "pending", "proposals", "rejected", "runs", "stopped", "succeeded" ],
+        "type" : "object"
+      },
+      "AgentView" : {
+        "properties" : {
+          "actionLevel" : {
+            "enum" : [ "1", "2" ],
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dailyRunLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "delegates" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "instructions" : {
+            "type" : "string"
+          },
+          "maxSteps" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "runsToday" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "scheduleHours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "shared" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "enum" : [ "active", "paused" ],
+            "type" : "string"
+          },
+          "tools" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "actionLevel", "createdAt", "dailyRunLimit", "delegates", "id", "instructions", "maxSteps", "name", "ownerId", "ownerName", "purpose", "role", "runsToday", "shared", "status", "tools" ],
+        "type" : "object"
+      },
       "AiPolicyUpdate" : {
         "properties" : {
           "allowedProviders" : {
@@ -289,6 +557,65 @@
           }
         },
         "required" : [ "approve" ],
+        "type" : "object"
+      },
+      "ApprovalView" : {
+        "properties" : {
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "agentName" : {
+            "type" : "string"
+          },
+          "canDecide" : {
+            "type" : "boolean"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "decidedByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "input" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "outcome" : {
+            "type" : [ "string", "null" ]
+          },
+          "runId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "pending", "approved", "rejected", "failed", "expired" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "tool" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "agentId", "agentName", "canDecide", "createdAt", "expiresAt", "id", "input", "runId", "status", "summary", "tool" ],
         "type" : "object"
       },
       "AskRequest" : {
@@ -1630,6 +1957,18 @@
             "type" : "boolean"
           },
           "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "approve" ],
+        "type" : "object"
+      },
+      "DecideProposal" : {
+        "properties" : {
+          "approve" : {
+            "type" : "boolean"
+          },
+          "comment" : {
             "type" : [ "string", "null" ]
           }
         },
@@ -4128,6 +4467,14 @@
         "required" : [ "id", "log", "ruleId", "ruleName", "startedAt", "status", "trigger" ],
         "type" : "object"
       },
+      "RunAgentRequest" : {
+        "properties" : {
+          "input" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "RunResult" : {
         "properties" : {
           "modelCalls" : {
@@ -6464,6 +6811,321 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/agents" : {
+      "get" : {
+        "operationId" : "list_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_7",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/approvals" : {
+      "get" : {
+        "operationId" : "proposals",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "pending",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ApprovalView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/approvals/{id}/decision" : {
+      "post" : {
+        "operationId" : "decide_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecideProposal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApprovalView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/runs/{runId}" : {
+      "get" : {
+        "operationId" : "oneRun",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "runId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/{id}" : {
+      "delete" : {
+        "operationId" : "delete_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      },
+      "patch" : {
+        "operationId" : "update_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/{id}/run" : {
+      "post" : {
+        "operationId" : "run_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunAgentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/{id}/runs" : {
+      "get" : {
+        "operationId" : "runs_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentRunView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
+    "/api/v1/agents/{id}/stats" : {
+      "get" : {
+        "operationId" : "stats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentStats"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "agent-controller" ]
+      }
+    },
     "/api/v1/ai/budget" : {
       "get" : {
         "operationId" : "budget",
@@ -8478,7 +9140,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -11833,7 +12495,7 @@
         "tags" : [ "wiki-controller" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
