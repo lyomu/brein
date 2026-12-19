@@ -139,7 +139,7 @@ describe('Overview mail card', () => {
     const { container } = render(<MailCard />);
     expect(await screen.findByText('Unread')).toBeInTheDocument();
     expect(screen.getByText('Assigned to you')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Order question' })).toHaveAttribute('href', '/mail');
+    expect(await screen.findByRole('link', { name: 'Order question' })).toHaveAttribute('href', '/mail');
     expect(await axeViolations(container)).toEqual([]);
   });
 });
