@@ -2138,6 +2138,33 @@
         "required" : [ "text" ],
         "type" : "object"
       },
+      "DuplicatePair" : {
+        "properties" : {
+          "firstId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "firstTitle" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "secondId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "secondTitle" : {
+            "type" : "string"
+          },
+          "similarity" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "firstId", "firstTitle", "reason", "secondId", "secondTitle", "similarity" ],
+        "type" : "object"
+      },
       "EditMessage" : {
         "properties" : {
           "body" : {
@@ -2179,6 +2206,129 @@
           }
         },
         "required" : [ "action", "actorType", "details", "id", "occurredAt" ],
+        "type" : "object"
+      },
+      "EvalCaseInfo" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "grounded", "tools" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind", "title" ],
+        "type" : "object"
+      },
+      "EvalCaseResult" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "citations" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "groundedness" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "score" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "id", "kind", "notes", "passed", "score", "title" ],
+        "type" : "object"
+      },
+      "EvalOverview" : {
+        "properties" : {
+          "cases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EvalCaseInfo"
+            },
+            "type" : "array"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EvalRun"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "cases", "history" ],
+        "type" : "object"
+      },
+      "EvalRun" : {
+        "properties" : {
+          "cases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EvalCaseResult"
+            },
+            "type" : "array"
+          },
+          "citationAccuracy" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "groundedness" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "modelCalls" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "passed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "route" : {
+            "type" : "string"
+          },
+          "startedBy" : {
+            "type" : "string"
+          },
+          "toolBehaviour" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cases", "createdAt", "id", "modelCalls", "passed", "route", "startedBy", "total" ],
         "type" : "object"
       },
       "EventAttendee" : {
@@ -4334,6 +4484,15 @@
         "required" : [ "cycleId", "cycleName", "id", "revieweeId", "revieweeName", "reviewerId", "reviewerName", "status" ],
         "type" : "object"
       },
+      "ReviewRequest" : {
+        "properties" : {
+          "everyDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "Revision" : {
         "properties" : {
           "body" : {
@@ -4471,6 +4630,17 @@
         "properties" : {
           "input" : {
             "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RunEvalRequest" : {
+        "properties" : {
+          "caseIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
         "type" : "object"
@@ -4873,6 +5043,40 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "StalePage" : {
+        "properties" : {
+          "canReview" : {
+            "type" : "boolean"
+          },
+          "creatorName" : {
+            "type" : "string"
+          },
+          "daysSince" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastReviewedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastTouched" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviewEveryDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "canReview", "creatorName", "daysSince", "id", "lastTouched", "reviewEveryDays", "title" ],
         "type" : "object"
       },
       "StartProcess" : {
@@ -7034,7 +7238,7 @@
     },
     "/api/v1/agents/{id}/run" : {
       "post" : {
-        "operationId" : "run_2",
+        "operationId" : "run_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7168,6 +7372,79 @@
           }
         },
         "tags" : [ "ai-usage-controller" ]
+      }
+    },
+    "/api/v1/ai/evals" : {
+      "get" : {
+        "operationId" : "overview_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvalOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "evaluation-controller" ]
+      }
+    },
+    "/api/v1/ai/evals/run" : {
+      "post" : {
+        "operationId" : "run_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunEvalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvalRun"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "evaluation-controller" ]
+      }
+    },
+    "/api/v1/ai/evals/{id}" : {
+      "get" : {
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvalRun"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "evaluation-controller" ]
       }
     },
     "/api/v1/ai/policy" : {
@@ -12428,6 +12705,66 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/maintenance/duplicates" : {
+      "get" : {
+        "operationId" : "duplicates",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "threshold",
+          "required" : false,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DuplicatePair"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-maintenance-controller" ]
+      }
+    },
+    "/api/v1/wiki/maintenance/stale" : {
+      "get" : {
+        "operationId" : "stale",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StalePage"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-maintenance-controller" ]
+      }
+    },
     "/api/v1/wiki/pages" : {
       "get" : {
         "operationId" : "tree",
@@ -12968,6 +13305,35 @@
           }
         },
         "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/review" : {
+      "post" : {
+        "operationId" : "review",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wiki-maintenance-controller" ]
       }
     },
     "/api/v1/wiki/pages/{id}/sharing" : {

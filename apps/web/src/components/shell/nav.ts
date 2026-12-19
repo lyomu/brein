@@ -138,6 +138,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Documents', href: '/knowledge/documents', icon: 'description' },
     { label: 'Decisions', href: '/knowledge/decisions', icon: 'gavel' },
     { label: 'Memory', href: '/knowledge/memory', icon: 'psychology' },
+    { label: 'Keep it true', href: '/knowledge/maintenance', icon: 'fact_check' },
   ] }],
   calendar: [{ links: [
     { label: 'My calendar', href: '/calendar/me', icon: 'calendar_today' },
@@ -181,6 +182,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
     { label: 'AI skills', href: '/admin/ai-skills', icon: 'construction' },
+    { label: 'AI evaluation', href: '/admin/ai-evaluation', icon: 'rule' },
     { label: 'Billing', href: '/admin/billing', icon: 'credit_card' },
   ] }],
 };

@@ -33,6 +33,7 @@ public enum NotificationType {
   PEOPLE_DECISION("people.decision", "Leave and expense decisions", "When your leave or expense request is decided, or one needs your decision.", true, true),
   LIFECYCLE_TASK("lifecycle.task", "Onboarding and offboarding steps", "When a step in someone's onboarding or offboarding is yours.", true, false),
   AI_BUDGET("ai.budget", "AI budget alerts", "When the workspace has used most of its monthly AI budget.", true, true),
+  KNOWLEDGE_REVIEW("knowledge.review", "Pages to review", "When a page you created has not been reviewed or edited for a long time.", true, false),
   CHAT_MENTION("chat.mention", "Chat mentions and direct messages", "When someone mentions you in chat or sends you a direct message.", true, false);
 
   public final String key;

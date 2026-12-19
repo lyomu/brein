@@ -21,6 +21,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.trust-forwarded-host=true",
     "cb.events.publisher-enabled=false",
     "cb.agents.worker-enabled=false",
+    "cb.knowledge.worker-enabled=false",
     "spring.mail.host=127.0.0.1",
     "spring.mail.port=1",
 })

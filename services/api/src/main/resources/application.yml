@@ -106,6 +106,9 @@ cb:
     # Shared with the chat service; signs its short-lived socket tokens.
     token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}
     token-ttl-seconds: 60
+  knowledge:
+    worker-enabled: ${KNOWLEDGE_WORKER_ENABLED:true}
+    poll-millis: 86400000
   agents:
     worker-enabled: ${AGENTS_WORKER_ENABLED:true}
     poll-millis: 60000

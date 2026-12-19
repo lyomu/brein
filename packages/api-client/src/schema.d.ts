@@ -93,7 +93,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["run_2"];
+        post: operations["run_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -141,6 +141,54 @@ export interface paths {
         };
         get: operations["budget"];
         put: operations["setBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/evals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/evals/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/evals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2532,6 +2580,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wiki/maintenance/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["duplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wiki/maintenance/stale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wiki/pages": {
         parameters: {
             query?: never;
@@ -2734,6 +2814,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wiki/pages/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4564,6 +4660,17 @@ export interface components {
         DraftResult: {
             text: string;
         };
+        DuplicatePair: {
+            /** Format: uuid */
+            firstId: string;
+            firstTitle: string;
+            reason: string;
+            /** Format: uuid */
+            secondId: string;
+            secondTitle: string;
+            /** Format: double */
+            similarity: number;
+        };
         EditMessage: {
             body: string;
         };
@@ -4578,6 +4685,51 @@ export interface components {
             occurredAt: string;
             targetId?: string | null;
             targetType?: string | null;
+        };
+        EvalCaseInfo: {
+            id: string;
+            /** @enum {string} */
+            kind: "grounded" | "tools";
+            title: string;
+        };
+        EvalCaseResult: {
+            answer: string;
+            /** Format: double */
+            citations?: number | null;
+            /** Format: double */
+            groundedness?: number | null;
+            id: string;
+            kind: string;
+            notes: string[];
+            passed: boolean;
+            /** Format: double */
+            score: number;
+            title: string;
+        };
+        EvalOverview: {
+            cases: components["schemas"]["EvalCaseInfo"][];
+            history: components["schemas"]["EvalRun"][];
+        };
+        EvalRun: {
+            cases: components["schemas"]["EvalCaseResult"][];
+            /** Format: double */
+            citationAccuracy?: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: double */
+            groundedness?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            modelCalls: number;
+            /** Format: int32 */
+            passed: number;
+            route: string;
+            startedBy: string;
+            /** Format: double */
+            toolBehaviour?: number | null;
+            /** Format: int32 */
+            total: number;
         };
         EventAttendee: {
             /** Format: uuid */
@@ -5394,6 +5546,10 @@ export interface components {
             reviewerName: string;
             status: string;
         };
+        ReviewRequest: {
+            /** Format: int32 */
+            everyDays?: number | null;
+        };
         Revision: {
             body: string;
             /** Format: date-time */
@@ -5448,6 +5604,9 @@ export interface components {
         };
         RunAgentRequest: {
             input?: string | null;
+        };
+        RunEvalRequest: {
+            caseIds?: string[] | null;
         };
         RunResult: {
             /** Format: int32 */
@@ -5585,6 +5744,20 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn?: string | null;
+        };
+        StalePage: {
+            canReview: boolean;
+            creatorName: string;
+            /** Format: int32 */
+            daysSince: number;
+            /** Format: uuid */
+            id: string;
+            lastReviewedBy?: string | null;
+            /** Format: date-time */
+            lastTouched: string;
+            /** Format: int32 */
+            reviewEveryDays: number;
+            title: string;
         };
         StartProcess: {
             kind: string;
@@ -6504,7 +6677,7 @@ export interface operations {
             };
         };
     };
-    run_2: {
+    run_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6614,6 +6787,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    overview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvalOverview"];
+                };
+            };
+        };
+    };
+    run_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunEvalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvalRun"];
+                };
+            };
+        };
+    };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvalRun"];
                 };
             };
         };
@@ -10929,6 +11168,50 @@ export interface operations {
             };
         };
     };
+    duplicates: {
+        parameters: {
+            query?: {
+                threshold?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DuplicatePair"][];
+                };
+            };
+        };
+    };
+    stale: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StalePage"][];
+                };
+            };
+        };
+    };
     tree: {
         parameters: {
             query?: never;
@@ -11385,6 +11668,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
