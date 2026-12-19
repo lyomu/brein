@@ -217,7 +217,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | --- | --- | --- | --- | --- |
 | [ ] | p5-01 | SSO (SAML/OIDC) and SCIM provisioning | Not started | §10.2 |
 | [ ] | p5-02 | Custom roles, temporary access, access requests | In review. Built (ADR 0033): custom roles from the workspace's permissions (no giving what you do not hold), temporary role grants that stop counting the moment they expire plus an hourly clean-up, access requests with approve or turn down (not your own, never owner), notifications, audit, Roles and permissions screen. Remains: requests for a single page or project, role templates. Not tried by eye in a browser. | §10.2 |
-| [ ] | p5-03 | Retention, export and deletion; data residency | Not started | §10.3 |
+| [ ] | p5-03 | Retention, export and deletion; data residency | In review. Built (ADR 0033): per-workspace retention (transcripts, chat with its files, notifications, assistant history) applied every six hours or on demand by an owner; audit log stays append-only; owner-only workspace export zip of shared records (private messages and pages, HR reviews and secrets left out); personal data export for everyone; owner-only erasure of a former member's personal traces; Data and privacy screen. Remains: data region is recorded not enforced, workspace deletion, scheduled exports, legal holds. Not tried by eye in a browser. | §10.3 |
 | [ ] | p5-04 | Full platform admin: plans, seats, feature flags, usage, health, migrations | Not started | §10.6 |
 | [ ] | p5-05 | Self-hosted packaging: Compose and Helm, licence keys, upgrade path, per-install AI and OAuth | Not started | §10.1 |
 | [ ] | p5-06 | Billing and subscriptions | Not started | §13 |

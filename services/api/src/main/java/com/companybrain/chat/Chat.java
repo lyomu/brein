@@ -635,4 +635,24 @@ public class Chat {
     byte[] bytes = f[3] != null ? (byte[]) f[3] : store.get((String) f[4]);
     return new FileData((String) f[1], (String) f[2], bytes);
   }
+
+  /** Deletes messages older than the retention period (their replies, reactions and files go with them), in the current workspace. */
+  public int purgeOlderThan(int days) {
+    var keys = jdbc.sql("""
+            select f.storage_key from chat_files f join chat_messages m on m.id = f.message_id
+            where m.created_at < now() - make_interval(days => ?) and f.storage_key is not null""").param(days).query(String.class).list();
+    int n = jdbc.sql("delete from chat_messages where created_at < now() - make_interval(days => ?)").param(days).update();
+    jdbc.sql("delete from chat_files where message_id is null and created_at < now() - make_interval(days => ?)").param(days).update();
+    if (!keys.isEmpty()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          for (String k : keys) {
+            try { store.delete(k); } catch (RuntimeException ignored) { /* the row is gone; a stray object is harmless */ }
+          }
+        }
+      });
+    }
+    return n;
+  }
 }

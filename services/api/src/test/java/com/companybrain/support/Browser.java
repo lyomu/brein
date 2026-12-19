@@ -92,6 +92,22 @@ public class Browser {
     return new RawResponse(res.statusCode(), res.body());
   }
 
+  public record BytesResponse(int status, byte[] bytes) {}
+
+  /** A GET whose answer is binary (a file download). */
+  public BytesResponse getForBytes(String path) {
+    try {
+      var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("X-Forwarded-Host", host).GET();
+      if (!cookies.isEmpty()) {
+        builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
+      }
+      var res = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+      return new BytesResponse(res.statusCode(), res.body());
+    } catch (java.io.IOException | InterruptedException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   private Response send(String method, String path, Object body) {
     var res = exchange(method, path, body);
     try {
