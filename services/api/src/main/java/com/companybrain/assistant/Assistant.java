@@ -4,7 +4,7 @@ import com.companybrain.access.Principal;
 import com.companybrain.ai.AiGateway;
 import com.companybrain.ai.AiMessage;
 import com.companybrain.ai.AiRequest;
-import com.companybrain.search.Search;
+import com.companybrain.context.ContextEngine;
 import com.companybrain.shared.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -53,11 +53,11 @@ public class Assistant {
   /** The finished answer and which sources it actually cites. */
   public record Answer(String text, List<Integer> cited) {}
 
-  private final Search search;
+  private final ContextEngine context;
   private final AiGateway gateway;
 
-  Assistant(Search search, AiGateway gateway) {
-    this.search = search;
+  Assistant(ContextEngine context, AiGateway gateway) {
+    this.context = context;
     this.gateway = gateway;
   }
 
@@ -66,18 +66,18 @@ public class Assistant {
    * transaction, because search may call an embedding model first.
    */
   public Prepared prepare(Principal asker, String question, List<Turn> history) {
-    var passages = search.passages(List.of(asker), question, SOURCES);
+    var passages = context.gather(asker, question);
     if (passages.isEmpty()) return new Prepared(List.of(), null);
 
     var sources = new ArrayList<AnswerSource>();
     var block = new StringBuilder("<sources>\n");
     for (var p : passages) {
       int n = sources.size() + 1;
-      var r = p.result();
-      sources.add(new AnswerSource(n, r.type(), r.title(), r.subtitle(), r.link()));
-      block.append("<source id=\"").append(n).append("\" type=\"").append(r.type()).append("\" title=\"")
-          .append(attr(r.title())).append("\">\n");
-      if (r.subtitle() != null) block.append(clean(r.subtitle())).append('\n');
+      sources.add(new AnswerSource(n, p.type(), p.title(), p.subtitle(), p.link()));
+      block.append("<source id=\"").append(n).append("\" type=\"").append(p.type()).append("\" title=\"")
+          .append(attr(p.title())).append("\">\n");
+      if (p.subtitle() != null) block.append(clean(p.subtitle())).append('\n');
+      if (p.relation() != null) block.append(clean(p.relation())).append('\n');
       block.append(clean(cut(p.text()))).append("\n</source>\n");
     }
     block.append("</sources>\n\nQuestion: ").append(question.strip());

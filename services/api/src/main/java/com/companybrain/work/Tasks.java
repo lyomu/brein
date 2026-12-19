@@ -181,6 +181,25 @@ public class Tasks {
     return jdbc.sql(SELECT + " where t.id = ?").param(taskId).query((rs, n) -> row(rs, me)).single();
   }
 
+  /** Tasks in projects the asker can see whose title or description contains any of the words (letters and digits only). */
+  @Transactional(readOnly = true)
+  public List<WorkTask> relevant(List<String> words, int limit) {
+    var me = CurrentUser.require();
+    if (words.isEmpty()) return List.of();
+    var params = new java.util.HashMap<String, Object>();
+    params.put("me", me.membershipId());
+    params.put("member", access.isMember(me.membershipId()));
+    var match = new StringBuilder();
+    for (int i = 0; i < words.size(); i++) {
+      if (i > 0) match.append(" or ");
+      match.append("lower(t.title) like :w").append(i).append(" or lower(t.description) like :w").append(i);
+      params.put("w" + i, "%" + words.get(i).toLowerCase(java.util.Locale.ROOT) + "%");
+    }
+    params.put("n", Math.max(1, Math.min(limit, 20)));
+    return jdbc.sql(SELECT + " where p.archived_at is null and " + ProjectAccess.visibleTo() + " and (" + match + ") order by t.updated_at desc limit :n")
+        .params(params).query((rs, n) -> row(rs, me.membershipId())).list();
+  }
+
   /** Tasks assigned to the asker, in projects they can still see. */
   @Transactional(readOnly = true)
   public List<WorkTask> mine(boolean includeDone) {

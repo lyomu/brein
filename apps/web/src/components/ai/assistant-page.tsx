@@ -24,12 +24,12 @@ import {
   announceHistoryChanged,
   askAssistant,
   loadConversation,
+  sourceKind,
   type AssistantSource,
   type AssistantTurn,
 } from '@/lib/assistant';
 import { ChatHistory } from './chat-history';
 import { PREVIEW } from '@/lib/host';
-import { searchType } from '@/lib/search';
 import { useData } from '@/lib/use-data';
 
 /** One exchange: the question, and the answer as far as it has arrived. */
@@ -404,7 +404,7 @@ function CitedText({ text, sources }: { text: string; sources: AssistantSource[]
 }
 
 function SourceCard({ source }: { source: AssistantSource }) {
-  const kind = searchType(source.type);
+  const kind = sourceKind(source.type);
   return (
     <Link
       href={source.link}

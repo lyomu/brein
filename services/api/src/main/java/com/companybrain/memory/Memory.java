@@ -117,6 +117,17 @@ public class Memory {
         .param("me", me).param("q", query).param("n", Math.max(1, Math.min(limit, 20))).query((rs, n) -> entry(rs, me, manages, false)).list();
   }
 
+  /** Entries matching any of the words (for a question), with the same visibility as {@link #list}. */
+  @Transactional(readOnly = true)
+  public List<MemoryEntry> recallAny(List<String> words, int limit) {
+    UUID me = me();
+    boolean manages = manages(me);
+    if (words.isEmpty()) return List.of();
+    String any = String.join(" | ", words);
+    return jdbc.sql(SELECT + "\n where " + VISIBLE + " and m.document @@ to_tsquery('simple', :q) order by ts_rank(m.document, to_tsquery('simple', :q)) desc limit :n")
+        .param("me", me).param("q", any).param("n", Math.max(1, Math.min(limit, 20))).query((rs, n) -> entry(rs, me, manages, false)).list();
+  }
+
   @Transactional(readOnly = true)
   public MemoryEntry get(UUID id) {
     UUID me = me();

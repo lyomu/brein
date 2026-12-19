@@ -181,7 +181,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
 | [ ] | p4-01 | Company memory (explicit, operational, conversational, procedural, historical) with correction and deletion | In review. Memory with five kinds, three scopes (workspace by managers, team, private), recall filtered by permission, corrections with notes and history, real deletion, expiry. Screen at Knowledge > Memory. API and web tests with axe pass. Remains: the AI does not read it yet (needs p4-02), not in global search, review prompts. Not tried by eye in a browser. ADR 0026. | §5.1 |
-| [ ] | p4-02 | Context engine: relationship-aware retrieval; permissions checked before any model call | Not started | §6.1 |
+| [ ] | p4-02 | Context engine: relationship-aware retrieval; permissions checked before any model call | In review. Context engine gathers from wiki and people (search), company memory, projects, tasks and meeting transcripts; each source applies its own permission check before anything reaches a model; items carry a relation line (project, assignee, blockers, who recorded it). Chat is not a source (your decision). The assistant now uses it. API tests pass. Remains: multi-step relationship following, meaning-based matching outside the wiki, ranking across sources. Not tried by eye in a browser. ADR 0027. | §6.1 |
 | [ ] | p4-03 | AI orchestrator: routing, fallback, tool selection, output validation | Not started | §6.1 |
 | [ ] | p4-04 | Skills registry and tool registry | Not started | §6.1 |
 | [ ] | p4-05 | AI evaluation suite: groundedness, citation accuracy, tool behaviour | Not started | §15.1 |

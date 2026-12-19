@@ -117,6 +117,52 @@ public class Transcripts {
     return state(meetingId);
   }
 
+  /** What the AI may be shown from a transcript: the summary if there is one, otherwise a stretch of the text around a matching word. */
+  public record TranscriptHit(UUID meetingId, String title, String text) {}
+
+  /**
+   * Transcripts of meetings the signed-in person was invited to, where every attendee has said yes,
+   * that mention any of the words. Anyone else's transcripts are never read.
+   */
+  @Transactional(readOnly = true)
+  public List<TranscriptHit> relevant(List<String> words, int limit) {
+    var me = CurrentUser.require();
+    if (words.isEmpty()) return List.of();
+    var params = new java.util.HashMap<String, Object>();
+    params.put("me", me.membershipId());
+    var match = new StringBuilder();
+    for (int i = 0; i < words.size(); i++) {
+      if (i > 0) match.append(" or ");
+      match.append("lower(t.body) like :w").append(i).append(" or lower(coalesce(t.summary, '')) like :w").append(i);
+      params.put("w" + i, "%" + words.get(i).toLowerCase(java.util.Locale.ROOT) + "%");
+    }
+    params.put("n", Math.max(1, Math.min(limit, 10)));
+    return jdbc.sql("""
+            select m.id, e.title, t.body, t.summary from meeting_transcripts t
+            join meetings m on m.id = t.meeting_id join events e on e.id = m.event_id
+            where exists (select 1 from event_attendees a where a.event_id = m.event_id and a.membership_id = :me)
+              and not exists (select 1 from event_attendees a where a.event_id = m.event_id
+                              and not exists (select 1 from transcript_consents c where c.meeting_id = m.id and c.membership_id = a.membership_id and c.granted))
+              and (""" + match + ") order by t.created_at desc limit :n")
+        .params(params).query((rs, n) -> {
+          String summary = rs.getString(4);
+          String body = rs.getString(3);
+          String text = summary != null && !summary.isBlank() ? summary : excerpt(body, words);
+          return new TranscriptHit(rs.getObject(1, UUID.class), rs.getString(2), text);
+        }).list();
+  }
+
+  private static String excerpt(String body, List<String> words) {
+    String lower = body.toLowerCase(java.util.Locale.ROOT);
+    int at = -1;
+    for (String w : words) {
+      int i = lower.indexOf(w.toLowerCase(java.util.Locale.ROOT));
+      if (i >= 0 && (at < 0 || i < at)) at = i;
+    }
+    int from = Math.max(0, at - 600);
+    return body.substring(from, Math.min(body.length(), from + 2_000));
+  }
+
   /** Checks access and consent, then builds the request. The model is called after this transaction ends. */
   @Transactional(readOnly = true)
   public AiRequest prepareSummary(UUID meetingId) {

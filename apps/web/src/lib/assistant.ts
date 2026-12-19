@@ -4,12 +4,13 @@
  * the client sends. The event shapes mirror services/api/.../assistant/AssistantController.
  */
 import { ApiError } from './api';
+import { searchType } from './search';
 import { PREVIEW } from './host';
 
 /** A page or record the answer was drawn from. `number` is what [1] in the answer refers to. */
 export interface AssistantSource {
   number: number;
-  type: 'person' | 'team' | 'department' | 'location' | 'page' | 'project' | 'task';
+  type: 'person' | 'team' | 'department' | 'location' | 'page' | 'project' | 'task' | 'memory' | 'meeting';
   title: string;
   subtitle?: string | null;
   link: string;
@@ -187,3 +188,10 @@ async function call<T>(method: 'GET' | 'DELETE', path: string): Promise<T> {
 export const listConversations = () => call<ConversationSummary[]>('GET', '/api/v1/assistant/conversations');
 export const loadConversation = (id: string) => call<Conversation>('GET', `/api/v1/assistant/conversations/${encodeURIComponent(id)}`);
 export const deleteConversation = (id: string) => call<void>('DELETE', `/api/v1/assistant/conversations/${encodeURIComponent(id)}`);
+
+/** Label and icon for a source. Memory and meetings come from the context engine, not from search. */
+export function sourceKind(type: AssistantSource['type']): { label: string; icon: string } {
+  if (type === 'memory') return { label: 'Memory', icon: 'psychology' };
+  if (type === 'meeting') return { label: 'Meeting', icon: 'event_note' };
+  return searchType(type);
+}
