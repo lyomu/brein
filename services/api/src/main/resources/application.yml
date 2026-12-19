@@ -47,7 +47,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,metrics
+        include: health,metrics,prometheus
   endpoint:
     health:
       probes:
@@ -60,6 +60,8 @@ springdoc:
     enabled: ${SWAGGER_UI:false}
 
 cb:
+  # Bearer token a metrics scraper sends to /actuator/prometheus. Empty (the default) switches that endpoint off.
+  metrics-token: ${METRICS_TOKEN:}
   # Tenants live on <slug>.<base-domain>; the platform admin on <platform-subdomain>.<base-domain>.
   base-domain: ${BASE_DOMAIN:localhost}
   platform-subdomain: ${PLATFORM_SUBDOMAIN:admin}

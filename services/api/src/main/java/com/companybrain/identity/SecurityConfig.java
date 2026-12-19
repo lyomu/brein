@@ -57,7 +57,8 @@ class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships) throws Exception {
+  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
+      @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
           csrf.spa();
@@ -75,6 +76,11 @@ class SecurityConfig {
             .accessDeniedHandler((req, res, ex) -> problem(res, 403, "forbidden", "You don't have access to this.")))
         .authorizeHttpRequests(a -> a
             .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+            // Prometheus scrapes with a bearer token from the environment; with no token set the endpoint is closed
+            .requestMatchers("/actuator/prometheus").access((auth, ctx) -> new org.springframework.security.authorization.AuthorizationDecision(
+                !metricsToken.isBlank() && java.security.MessageDigest.isEqual(
+                    ("Bearer " + metricsToken).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    String.valueOf(ctx.getRequest().getHeader("Authorization")).getBytes(java.nio.charset.StandardCharsets.UTF_8))))
             // Service metrics are for platform operators only
             .requestMatchers("/actuator/metrics/**", "/actuator/metrics").access(platformSession(Authorities.PLATFORM_ADMIN))
             // Tenant sign-in and invitations

@@ -34,4 +34,9 @@ class ObservabilityIT extends IntegrationTest {
     assertThat(ws.owner().getForText("/actuator/metrics").status()).isIn(401, 403);
     assertThat(get("/actuator/env", null, ws.host()).statusCode()).isIn(401, 403, 404);
   }
+
+  @Test
+  void prometheusIsClosedWhenNoTokenIsConfigured() throws Exception {
+    assertThat(get("/actuator/prometheus", null, "localhost").statusCode()).isIn(401, 403);
+  }
 }
