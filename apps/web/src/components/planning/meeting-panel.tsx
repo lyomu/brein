@@ -5,10 +5,14 @@ import { Button, Input, Label, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addAction, addAgenda, makeMeeting, meetingForEvent, patchAgenda, startNotes, type MeetingDetail } from '@/lib/planning';
+import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+
+import { TranscriptPanel } from './transcript-panel';
 
 /** On an event: turn it into a meeting, then agenda, notes (a wiki page), and actions that become tasks. */
 export function MeetingPanel({ eventId, canEdit }: { eventId: string; canEdit: boolean }) {
+  const me = useMe();
   const m = useData(`meeting-${eventId}`, () => meetingForEvent(eventId).catch(() => null as MeetingDetail | null), null as MeetingDetail | null);
   const [topic, setTopic] = useState('');
   const [action, setAction] = useState('');
@@ -56,6 +60,7 @@ export function MeetingPanel({ eventId, canEdit }: { eventId: string; canEdit: b
           <Button type="submit" size="sm" disabled={!action.trim()}>Add</Button>
         </form>
       )}
+      <TranscriptPanel meetingId={d.id} meId={me.user.membershipId} />
     </section>
   );
 }
