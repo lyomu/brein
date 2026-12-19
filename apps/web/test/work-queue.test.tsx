@@ -75,6 +75,43 @@ describe('Reviews', () => {
   });
 });
 
+describe('Drafts', () => {
+  const drafts = [
+    { category: 'draft', kind: 'studio_draft', id: 'r1', title: 'Expense Claims Procedure', detail: 'Studio · sop', link: '/ai/studio?draft=r1', at: now, due: null },
+    { category: 'draft', kind: 'mail_draft', id: 'x1', title: 'Quote for Zainab', detail: 'Mail draft in amara@demo.example.com', link: '/mail?mailbox=b1&folder=drafts', at: now, due: null },
+    { category: 'draft', kind: 'agent_proposal', id: 'a1', title: 'Create task “Order oboe reeds”', detail: 'Proposed by Doer · waiting for your approval', link: '/workforce/approvals', at: now, due: null },
+  ];
+
+  beforeEach(() => {
+    state.calls = [];
+    state.items = drafts;
+  });
+
+  it('lists each kind with a link to resume it, with no accessibility problems', async () => {
+    const { container } = render(<WorkQueuePage view="drafts" />);
+    expect(await screen.findByRole('link', { name: 'Resume: Expense Claims Procedure' })).toHaveAttribute('href', '/ai/studio?draft=r1');
+    expect(screen.getByRole('link', { name: 'Resume: Quote for Zainab' })).toHaveAttribute('href', '/mail?mailbox=b1&folder=drafts');
+    expect(screen.getByRole('link', { name: /Resume: Create task/ })).toHaveAttribute('href', '/workforce/approvals');
+    expect(screen.getByText(/Studio draft · Studio · sop/)).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('discards a studio draft and rejects an AI proposal, but leaves mail drafts to Mail', async () => {
+    render(<WorkQueuePage view="drafts" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard: Expense Claims Procedure' }));
+    await waitFor(() => expect(state.calls).toContain('DELETE /api/v1/studio/drafts/r1'));
+    await userEvent.click(screen.getByRole('button', { name: /Discard: Create task/ }));
+    await waitFor(() => expect(state.calls).toContain('POST /api/v1/agents/approvals/a1/decision'));
+    expect(screen.queryByRole('button', { name: 'Discard: Quote for Zainab' })).toBeNull();
+  });
+
+  it('says so when there are no drafts', async () => {
+    state.items = [];
+    render(<WorkQueuePage view="drafts" />);
+    expect(await screen.findByText('You have no drafts.')).toBeInTheDocument();
+  });
+});
+
 describe('Inbox badge', () => {
   it('shows the real count beside Inbox in the Work panel', async () => {
     const { ModulePanel } = await import('@/components/shell/module-panel');
@@ -91,6 +128,7 @@ describe('Inbox badge', () => {
     expect(await within(inbox).findByText('3')).toBeInTheDocument();
     expect(inbox).toHaveAccessibleName('Inbox , 3 waiting');
     expect(within(nav).getByRole('link', { name: /Reviews/ })).toHaveAccessibleName('Reviews , 1 waiting');
+    expect(within(nav).getByRole('link', { name: /Drafts/ })).toHaveAccessibleName('Drafts , 2 waiting');
     expect(state.calls).toContain('GET /api/v1/inbox/counts');
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button, EmptyState, Input, Label, Textarea, toast } from '@company-brain/design-system';
 
 import { MessageBody } from '@/components/mail/message-body';
@@ -33,6 +34,7 @@ import { listProjects } from '@/lib/work';
 const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 const FOLDERS = [
   { id: 'inbox', label: 'Inbox' },
+  { id: 'drafts', label: 'Drafts' },
   { id: 'sent', label: 'Sent' },
   { id: 'archive', label: 'Archive' },
   { id: 'all', label: 'All mail' },
@@ -48,9 +50,11 @@ export function MailPage() {
   const me = useMe();
   const mailboxes = useData('mailboxes', () => listMailboxes(), []);
   const boxes = Array.isArray(mailboxes.data) ? mailboxes.data : [];
-  const [boxId, setBoxId] = useState('');
+  // Work → Drafts links here with ?mailbox=<id>&folder=drafts.
+  const linked = useSearchParams();
+  const [boxId, setBoxId] = useState(linked.get('mailbox') ?? '');
   const box = boxes.find((b) => b.id === boxId) ?? boxes[0];
-  const [folder, setFolder] = useState('inbox');
+  const [folder, setFolder] = useState(FOLDERS.find((f) => f.id === linked.get('folder'))?.id ?? 'inbox');
   const [q, setQ] = useState('');
   const threads = useData(box ? `threads-${box.id}-${folder}-${q}` : null, () => listThreads(box!.id, folder, q), []);
   const rows = Array.isArray(threads.data) ? threads.data : [];

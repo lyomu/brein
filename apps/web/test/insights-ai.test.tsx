@@ -53,6 +53,12 @@ describe('Briefings', () => {
 });
 
 describe('Studio', () => {
+  it('opens the draft named in a link from Work → Drafts', async () => {
+    render(<StudioPage draft="r1" />);
+    expect(await screen.findByText('Book venue')).toBeInTheDocument();
+    await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/studio/drafts/r1/versions'))).toBe(true));
+  });
+
   it('writes a draft and turns a tracker into tasks', async () => {
     const { container } = render(<StudioPage />);
     await userEvent.type(screen.getByLabelText('What it should say'), 'Launch event');

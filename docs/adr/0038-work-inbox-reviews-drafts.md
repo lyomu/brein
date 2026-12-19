@@ -53,6 +53,26 @@ Not included: **task reviews**. Tasks have no reviewer today; their statuses are
 
 The Reviews link in the panel has its own live count.
 
+### 5. Drafts means your own unfinished things (for you to confirm)
+
+Proposed meaning: things you started and have not finished, in one list with a type, a last-edited time and a way to resume or discard.
+
+| Type | Where it comes from | Resume | Discard |
+| --- | --- | --- | --- |
+| Mail draft | Drafts folder of your own connected mailbox, as synced | opens Mail on that mailbox and folder | in Mail |
+| Studio draft | your AI Studio drafts (private to you; latest version of each) | opens the draft in Studio | here |
+| AI proposal | a change an agent drafted for you to approve, from a run you started or an agent you own (agents only read and draft; ADR 0029) | opens Workforce → Approvals | here (rejects the proposal) |
+
+Not included:
+
+- **Unpublished wiki pages.** Wiki pages have no draft state: a new page is saved and visible to its sharing list at once, and no "published" flag exists. Adding one is a wiki change of its own, so it is left out rather than faked with "recently created".
+- **Drafts in shared inboxes.** They belong to whoever wrote them, and a shared mailbox is not a personal queue.
+- **Mail written in Brain's own composer.** Replies are sent through the outbound queue and are not stored as drafts yet; only drafts synced from your mailbox appear. Saving a reply as a draft would be a mail change.
+
+Drafts is not part of the Inbox: a draft is not waiting on anyone else. A manager's Drafts shows only their own proposals, even though managers may decide anyone's.
+
+The Drafts link in the panel has its own live count, refreshed on page changes (a draft has no realtime event). The time shown is when the draft was made or last synced, not a keystroke-level "last edited".
+
 ## Consequences
 
 - The count endpoint runs a handful of small queries per call. The task count loads your open-task list rather than counting in the database; fine at today's sizes, and the first thing to change if it shows up as slow.

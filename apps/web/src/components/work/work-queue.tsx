@@ -5,6 +5,8 @@ import { Button, EmptyState, Icon, toast } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { errorMessage } from '@/lib/api';
+import { decideProposal } from '@/lib/agents';
+import { deleteDraft } from '@/lib/insights-ai';
 import { KIND, markMentionRead, workQueue, type QueueView, type WorkItem } from '@/lib/inbox';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
@@ -63,7 +65,12 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
         {items.length > 0 && (
           <ul aria-label={copy.title}>
             {items.map((item) => (
-              <Row key={`${item.kind}-${item.id}`} item={item} onRead={() => void act(markMentionRead(item.id))} />
+              <Row
+                key={`${item.kind}-${item.id}`}
+                item={item}
+                onRead={() => void act(markMentionRead(item.id))}
+                onDiscard={() => void act(item.kind === 'studio_draft' ? deleteDraft(item.id) : decideProposal(item.id, false))}
+              />
             ))}
           </ul>
         )}
@@ -72,7 +79,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   );
 }
 
-function Row({ item, onRead }: { item: WorkItem; onRead: () => void }) {
+function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; onDiscard: () => void }) {
   const kind = KIND[item.kind];
   return (
     <li className="flex items-center gap-3 border-b border-border px-3 py-2">
@@ -88,6 +95,16 @@ function Row({ item, onRead }: { item: WorkItem; onRead: () => void }) {
         </p>
       </div>
       <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{timeAgo(item.at)}</span>
+      <Button asChild size="sm" variant="outline">
+        <Link href={item.link} aria-label={`${item.category === 'draft' ? 'Resume' : 'Open'}: ${item.title}`}>
+          {item.category === 'draft' ? 'Resume' : 'Open'}
+        </Link>
+      </Button>
+      {(item.kind === 'studio_draft' || item.kind === 'agent_proposal') && (
+        <Button size="sm" variant="ghost" onClick={onDiscard} aria-label={`Discard: ${item.title}`}>
+          Discard
+        </Button>
+      )}
       {item.kind === 'mention' && (
         <Button size="sm" variant="ghost" onClick={onRead} aria-label={`Mark read: ${item.title}`}>
           Mark read

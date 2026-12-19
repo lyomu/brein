@@ -244,6 +244,13 @@ public class Studio {
          order by created_at desc limit 50""").param(me).query((rs, n) -> map(rs)).list());
   }
 
+  /** The person's drafts for the Drafts queue (ADR 0038); none for someone the studio is not for, such as a guest. */
+  List<DraftView> listForQueue() {
+    UUID me = CurrentUser.require().membershipId();
+    if (!permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.MEMBERS_VIEW)) return List.of();
+    return list();
+  }
+
   public List<DraftView> versions(UUID rootId) {
     UUID me = member();
     var out = tx.execute(s -> jdbc.sql(SELECT + " where root_id = ? and owner_id = ? order by version desc").params(rootId, me).query((rs, n) -> map(rs)).list());

@@ -6,9 +6,10 @@ import { MailPage } from '@/components/mail/mail-page';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ calls: [] as string[] }));
+const state = vi.hoisted(() => ({ calls: [] as string[], search: '' }));
 vi.mock('@/lib/session', () => ({ useMe: () => ({ membershipId: 'm1', name: 'Amara Okafor' }), can: () => true }));
 vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(state.search) }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -40,6 +41,15 @@ describe('Mail', () => {
     expect(screen.queryByRole('link', { name: /bad.exe/ })).toBeNull();
     expect(screen.getByText(/bad.exe · blocked, a virus was found/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('opens the mailbox and folder named in a link from Work → Drafts', async () => {
+    state.search = 'mailbox=b1&folder=drafts';
+    render(<MailPage />);
+    expect(await screen.findByText('Order question')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Drafts' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(state.calls.some((c) => c.includes('/mailboxes/b1/threads') && c.includes('folder=drafts'))).toBe(true));
+    state.search = '';
   });
 
   it('sends a reply', async () => {

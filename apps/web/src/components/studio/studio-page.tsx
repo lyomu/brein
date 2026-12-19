@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Checkbox, Label, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
@@ -15,7 +15,8 @@ const LABEL: Record<DraftKind, string> = {
 const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** AI → Studio: write procedures, emails, agendas, decks and trackers. Drafts are private, versioned, and never saved anywhere else without you. */
-export function StudioPage() {
+/** `draft` (a draft's root id, from ?draft=) opens that draft once the list has loaded; Work → Drafts links here. */
+export function StudioPage({ draft }: { draft?: string } = {}) {
   const drafts = useData('studio-drafts', () => getDrafts(), []);
   const [kind, setKind] = useState<DraftKind>('sop');
   const [prompt, setPrompt] = useState('');
@@ -38,6 +39,15 @@ export function StudioPage() {
     setCurrent(d);
     try { const v = await getVersions(d.rootId); setVersions(Array.isArray(v) ? v : []); } catch { setVersions([d]); }
   };
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!draft || opened.current) return;
+    const found = list.find((d) => d.rootId === draft);
+    if (found) {
+      opened.current = true;
+      void open(found);
+    }
+  });
 
   const generate = async (revise?: Draft) => {
     setBusy(true);
