@@ -25,7 +25,14 @@ public enum NotificationType {
   TASK_UNBLOCKED("task.unblocked", "Tasks no longer blocked", "When the last task blocking one of yours is finished.", true, false),
   EVENT_INVITED("event.invited", "Event invitations", "When someone invites you to an event.", true, true),
   EVENT_CHANGED("event.changed", "Changes to events you're invited to", "When the time or place of an event you're invited to changes.",
-      true, false);
+      true, false),
+  APPROVAL_REQUESTED("approval.requested", "Approvals waiting for you", "When a workflow asks you to approve something.", true, true),
+  AUTOMATION_NOTICE("automation.notice", "Workflow messages", "When a workflow sends you a message.", true, false),
+  REQUEST_UPDATED("request.updated", "Updates to your requests", "When a request you made is picked up, answered or resolved.", true, true),
+  REQUEST_ASSIGNED("request.assigned", "Requests for you to handle", "When a service request is assigned to you or escalated.", true, true),
+  PEOPLE_DECISION("people.decision", "Leave and expense decisions", "When your leave or expense request is decided, or one needs your decision.", true, true),
+  LIFECYCLE_TASK("lifecycle.task", "Onboarding and offboarding steps", "When a step in someone's onboarding or offboarding is yours.", true, false),
+  CHAT_MENTION("chat.mention", "Chat mentions and direct messages", "When someone mentions you in chat or sends you a direct message.", true, false);
 
   public final String key;
   public final String label;

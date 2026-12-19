@@ -41,9 +41,12 @@ public class Tasks {
   private final Idempotency idempotency;
   private final Workflows workflows;
   private final TaskExtras extras;
+  private final com.companybrain.automation.Automation automation;
 
   Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
-      Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras) {
+      Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras,
+      com.companybrain.automation.Automation automation) {
+    this.automation = automation;
     this.extras = extras;
     this.workflows = workflows;
     this.jdbc = jdbc;
@@ -242,6 +245,7 @@ public class Tasks {
     event(id, "created", null, name);
     if (assigneeId != null) notifyAssigned(id, assigneeId);
     changed(projectId, id);
+    fire("task.created", id, null, state);
     return load(id, me.membershipId());
   }
 
@@ -376,6 +380,26 @@ public class Tasks {
     boolean wasOpen = !"completed".equals(fromKind) && !"canceled".equals(fromKind);
     if (wasOpen && ("completed".equals(target.kind()) || "canceled".equals(target.kind()))) notifyUnblocked(taskId);
     if (wasOpen && "completed".equals(target.kind())) extras.spawnNext(taskId);
+    fire("task.status_changed", taskId, from, to);
+  }
+
+  /** Tells the workflow builder what happened, with the facts rules can test (status, kind, project, key, title). */
+  private void fire(String trigger, UUID taskId, @Nullable String from, String to) {
+    var facts = new java.util.HashMap<String, Object>();
+    jdbc.sql("select t.project_id, p.key || '-' || t.number, t.title, t.status_kind, t.priority, t.assignee_id from tasks t join projects p on p.id = t.project_id where t.id = ?")
+        .param(taskId).query((rs, n) -> {
+          facts.put("projectId", rs.getString(1));
+          facts.put("key", rs.getString(2));
+          facts.put("title", rs.getString(3));
+          facts.put("statusKind", rs.getString(4));
+          facts.put("priority", rs.getInt(5));
+          if (rs.getString(6) != null) facts.put("assigneeId", rs.getString(6));
+          return 1;
+        }).list();
+    facts.put("taskId", taskId.toString());
+    facts.put("status", to);
+    if (from != null) facts.put("fromStatus", from);
+    automation.fire(trigger, facts);
   }
 
   /** Tells the assignee of each task whose last open blocker has just finished. */
