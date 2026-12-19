@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('navigation', () => {
-  it('has exactly the 11 top-level items from blueprint §7.3', () => {
+  it('has the 11 top-level items from blueprint §7.3 plus Mail, which has its own place', () => {
     expect(navItems.map((i) => i.label)).toEqual([
       'Overview',
       'Work',
@@ -20,6 +20,7 @@ describe('navigation', () => {
       'Knowledge',
       'Calendar',
       'Communication',
+      'Mail',
       'Operations',
       'Insights',
       'Company AI',
@@ -74,7 +75,7 @@ describe('gallery', () => {
 });
 
 describe('rail and panel', () => {
-  it('shows all 11 areas in the rail and marks the current one', async () => {
+  it('shows all 12 areas in the rail and marks the current one', async () => {
     const { Rail } = await import('@/components/shell/rail');
     render(
       <TooltipProvider>
@@ -82,7 +83,7 @@ describe('rail and panel', () => {
       </TooltipProvider>,
     );
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(11);
+    expect(within(nav).getAllByRole('link')).toHaveLength(12);
     expect(within(nav).getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Hide side panel' })).toHaveAttribute('aria-pressed', 'true');
   });

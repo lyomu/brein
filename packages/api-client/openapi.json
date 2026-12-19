@@ -1112,6 +1112,9 @@
       },
       "AttachmentView" : {
         "properties" : {
+          "contentId" : {
+            "type" : [ "string", "null" ]
+          },
           "contentType" : {
             "type" : "string"
           },
@@ -15629,6 +15632,41 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/messages/{id}/image" : {
+      "get" : {
+        "operationId" : "image",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "url",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "mail-controller" ]

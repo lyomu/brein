@@ -26,6 +26,7 @@ export const navGroups: NavGroup[] = [
       { id: 'knowledge', label: 'Knowledge', href: '/knowledge', icon: 'menu_book', description: 'Wiki, docs and decisions.' },
       { id: 'calendar', label: 'Calendar', href: '/calendar', icon: 'calendar_month', description: 'Events, meetings and availability.' },
       { id: 'communication', label: 'Communication', href: '/communication', icon: 'forum', description: 'Channels, DMs and threads.' },
+      { id: 'mail', label: 'Mail', href: '/mail', icon: 'mail', description: 'Your inbox and shared inboxes.' },
       { id: 'operations', label: 'Operations', href: '/operations', icon: 'account_tree', description: 'Workflows, requests, assets and finance.' },
       { id: 'insights', label: 'Insights', href: '/insights', icon: 'monitoring', description: 'Dashboards, reports and risks.' },
     ],
@@ -146,8 +147,11 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Meetings', href: '/calendar/meetings', icon: 'groups' },
     { label: 'Rooms', href: '/calendar/rooms', icon: 'meeting_room' },
   ] }],
+  mail: [{ links: [
+    { label: 'Inbox', href: '/mail', icon: 'inbox' },
+    { label: 'Mail setup', href: '/admin/mail', icon: 'mark_email_read' },
+  ] }],
   communication: [{ links: [
-    { label: 'Mail', href: '/mail', icon: 'mail' },
     { label: 'Channels', href: '/communication/channels', icon: 'tag' },
     { label: 'Direct messages', href: '/communication/dms', icon: 'chat' },
     { label: 'Threads', href: '/communication/threads', icon: 'forum' },
