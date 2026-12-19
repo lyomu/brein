@@ -132,3 +132,14 @@ describe('Formatted mail', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 });
+
+describe('Overview mail card', () => {
+  it('counts unread and assigned mail, lists the latest unread, and passes accessibility checks', async () => {
+    const { MailCard } = await import('@/components/mail/mail-card');
+    const { container } = render(<MailCard />);
+    expect(await screen.findByText('Unread')).toBeInTheDocument();
+    expect(screen.getByText('Assigned to you')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Order question' })).toHaveAttribute('href', '/mail');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

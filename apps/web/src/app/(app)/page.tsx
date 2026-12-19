@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle, EmptyState, MetricCard } from '@company-brain/design-system';
 
+import { MailCard } from '@/components/mail/mail-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 
 export const metadata = { title: 'Overview' };
@@ -32,7 +33,8 @@ export default function OverviewPage() {
           </CardHeader>
           <EmptyState icon="task_alt" title="No tasks yet" description="Tasks appear here once Work is built." className="py-10" />
         </Card>
-        <Card>
+        <MailCard />
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Company AI briefing</CardTitle>
             <CardDescription>A cited summary of what changed.</CardDescription>
