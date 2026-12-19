@@ -37,14 +37,14 @@ if (!login.ok) { console.error('sign-in failed:', login.status, (await login.tex
 const usable = [];
 for (const p of ENDPOINTS) { const r = await call(p); await r.arrayBuffer(); if (r.status === 200) usable.push(p); else console.log(`skipping ${p} (${r.status})`); }
 const times = Object.fromEntries(usable.map(p => [p, []]));
-let errors = 0;
+let errors = 0, limited = 0; // 429 = the rate limiter doing its job (search allows 120 a minute per person); counted apart
 const stop = Date.now() + seconds * 1000;
 async function worker(n) {
   let i = n;
   while (Date.now() < stop) {
     const p = usable[i++ % usable.length];
     const t = performance.now();
-    try { const r = await call(p); await r.arrayBuffer(); if (r.status !== 200) errors++; else times[p].push(performance.now() - t); } catch { errors++; }
+    try { const r = await call(p); await r.arrayBuffer(); if (r.status === 429) limited++; else if (r.status !== 200) errors++; else times[p].push(performance.now() - t); } catch { errors++; }
   }
 }
 await Promise.all(Array.from({ length: workers }, (_, n) => worker(n)));
@@ -54,7 +54,7 @@ console.log(`\n${workers} workers, ${seconds}s, ${usable.length} endpoints\n`);
 console.log('endpoint'.padEnd(38), 'n'.padStart(6), 'p50'.padStart(7), 'p95'.padStart(7), 'p99'.padStart(7));
 for (const p of usable) { const a = times[p]; total += a.length; worst = Math.max(worst, pct(a, .95));
   console.log(p.padEnd(38), String(a.length).padStart(6), pct(a, .5).toFixed(0).padStart(7), pct(a, .95).toFixed(0).padStart(7), pct(a, .99).toFixed(0).padStart(7)); }
-console.log(`\n${total} requests, ${(total / seconds).toFixed(0)}/s, ${errors} errors, worst endpoint p95 ${worst.toFixed(0)} ms`);
+console.log(`\n${total} requests, ${(total / seconds).toFixed(0)}/s, ${errors} errors, ${limited} rate-limited (429), worst endpoint p95 ${worst.toFixed(0)} ms`);
 const ok = worst < 500 && errors === 0;
 console.log(ok ? 'PASS: every endpoint p95 < 500 ms' : 'FAIL: target p95 < 500 ms and no errors not met');
 process.exit(ok ? 0 : 1);
