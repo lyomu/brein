@@ -153,6 +153,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   operations: [{ links: [
     { label: 'Requests', href: '/operations/requests', icon: 'support_agent' },
     { label: 'Workflows', href: '/operations/workflows', icon: 'account_tree' },
+    { label: 'People ops', href: '/operations/people', icon: 'badge' },
     { label: 'Assets', href: '/operations/assets', icon: 'inventory_2' },
     { label: 'Finance', href: '/operations/finance', icon: 'payments' },
     { label: 'Customers', href: '/operations/customers', icon: 'handshake' },

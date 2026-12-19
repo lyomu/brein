@@ -156,10 +156,10 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [ ] | p3-06 | Forms and service desk: HR, IT, leave, procurement; SLAs and escalations | Not started | §4.5 |
-| [ ] | p3-07 | Workflow builder: triggers, conditions, approvals, webhooks, history | Not started | §4.5 |
-| [ ] | p3-08 | Employee lifecycle: onboarding, offboarding, leave, reviews, one-to-ones | Not started | §4.1 |
-| [ ] | p3-09 | Assets, licences, budgets and expense requests | Not started | §4.4 |
+| [ ] | p3-06 | Forms and service desk: HR, IT, leave, procurement; SLAs and escalations | In review: built and tested (ADR 0023). Forms with typed fields, requests with comments, a handler queue, SLA deadlines with lazy escalation (Operations → Requests). Clock-driven escalation and form builder screen remain (forms are created through the API). Not tried by eye in a browser. | §4.5 |
+| [ ] | p3-07 | Workflow builder: triggers, conditions, approvals, webhooks, history | In review: built and tested (ADR 0023, V22). Rules with triggers, conditions, actions (notify, webhook, approval, create task), approvals, outgoing and incoming webhooks and run history (Operations → Workflows). Outgoing webhooks tested against a local stand-in server. Visual flow editor and schedule triggers remain. Not tried by eye in a browser. | §4.5 |
+| [ ] | p3-08 | Employee lifecycle: onboarding, offboarding, leave, reviews, one-to-ones | In review: built and tested (ADR 0023). Onboarding and offboarding checklists, leave with balances and manager approval, review cycles, private one-to-ones (Operations → People ops). Scheduling screens for reviews and one-to-ones remain. Not tried by eye in a browser. | §4.1 |
+| [ ] | p3-09 | Assets, licences, budgets and expense requests | In review: built and tested (ADR 0023). Assets, licences with seat limits, budgets, and expense requests with approval and over-budget protection (Operations → Assets, Finance). Not tried by eye in a browser. | §4.4 |
 
 ### Integrations and reporting
 

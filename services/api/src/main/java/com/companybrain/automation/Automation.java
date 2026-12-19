@@ -336,7 +336,7 @@ public class Automation {
     String title = fill(String.valueOf(a.getOrDefault("title", "Approval needed")), payload);
     jdbc.sql("insert into automation_approvals (id, tenant_id, run_id, approver_id, title) values (?, ?, ?, ?, ?)")
         .params(UUID.randomUUID(), TenantContext.require(), runId, approver, title).update();
-    notifications.notify(approver, NotificationType.APPROVAL_REQUESTED, title, null, "/operations/automations", CurrentUser.get().map(u -> u.membershipId()).orElse(null));
+    notifications.notify(approver, NotificationType.APPROVAL_REQUESTED, title, null, "/operations/workflows", CurrentUser.get().map(u -> u.membershipId()).orElse(null));
     return "Waiting for approval from " + approver;
   }
 
