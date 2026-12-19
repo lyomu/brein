@@ -25,3 +25,13 @@ Status: proposed, for the owner's review. Sections are added as each item is bui
 - **Schedules** (daily, weekly, monthly) run from a ten-minute background job in every active workspace. The result is a notification to the person who set it up, with the top five rows, linking to the Reports screen. No email attachment yet.
 - **Export** is CSV, one report at a time, written to the audit log. Cells beginning with `=`, `+`, `-`, `@` get a leading quote so a spreadsheet never runs them as formulas.
 - **Not built:** charts in the report screen (a table only), PDF export, emailing the file, several groupings, filters beyond dates, dashboards made of saved reports, and report data on chat or wiki content.
+
+## p5-06 Billing and subscriptions
+
+- **The payment provider is behind an adapter, and none is chosen** (new open decision **d-14**). Today there is one adapter that speaks a small REST contract (create customer, create subscription, cancel). It is tested against a stand-in server only. A Stripe or Paddle adapter would implement the same interface; I did not guess at their API from memory.
+- **Plans and prices** are a short list in code: Trial, Team ($8 per seat a month), Business ($15), Enterprise (not self-serve). The prices and the AI allowance figures are placeholders for you to set; they are not a commercial decision.
+- **Only an owner subscribes or cancels** (the roles-management permission, which admins do not have). Buying fewer seats than the active people is refused. A subscription sets the workspace's plan and seat limit, so the seat check from p5-04 enforces what was bought.
+- **Nothing is self-serve without a provider.** If the operator has not configured one, the screen says so and platform admins keep setting plans by hand (p5-04). I chose this over a "manual mode" that would let anyone upgrade for free.
+- **No payment call inside a database transaction**: the code reads what it needs, calls the provider, then writes the result.
+- **Webhooks** arrive on the workspace's own address at `/api/v1/webhooks/billing`, signed with an HMAC-SHA256 of the raw body using a per-install secret. A missing or wrong signature gets 403, and with no secret configured the endpoint does not exist. Paid invoices are stored once (duplicates are ignored); a "past due" event shows a warning and **never locks the workspace**, because locking people out of their own company data over a late card is a harsher policy than I should choose for you. Say if you want a grace period followed by read-only.
+- **Not built:** taxes and VAT, coupons, usage-based AI billing (the allowance is shown but not charged), proration, a customer portal for card changes (the provider's hosted page would do that), dunning emails, multi-currency.

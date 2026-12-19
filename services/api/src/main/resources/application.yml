@@ -116,6 +116,10 @@ cb:
     url: ${TRANSCRIPTION_URL:}
     model: ${TRANSCRIPTION_MODEL:Systran/faster-whisper-small}
     api-key: ${TRANSCRIPTION_API_KEY:}
+  billing:
+    provider-url: ${BILLING_PROVIDER_URL:}
+    api-key: ${BILLING_API_KEY:}
+    webhook-secret: ${BILLING_WEBHOOK_SECRET:}
   transcripts:
     worker-enabled: ${TRANSCRIPTS_WORKER_ENABLED:true}
     retention-days: ${TRANSCRIPT_RETENTION_DAYS:90}
