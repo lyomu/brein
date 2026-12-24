@@ -2,8 +2,28 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Badge, Button, EmptyState, Icon, Input, Label, Textarea, toast } from '@company-brain/design-system';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  CheckField,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Field,
+  Heading,
+  Icon,
+  Input,
+  Label,
+  Textarea,
+  toast,
+} from '@company-brain/design-system';
 
+import { PersonAvatar } from '@/components/people/person-avatar';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import {
   REACTIONS, createChannel, createGroup, deleteMessage, editMessage, fileUrl, getThread, joinChannel, kb, leaveChannel, listChannels, listMessages,
@@ -115,28 +135,27 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
 
   return (
     <div className="flex h-full min-h-0">
-      <aside aria-label={TITLES[mode]} className="flex w-64 shrink-0 flex-col border-r border-border">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
-          <h1 className="text-sm font-semibold text-foreground">{TITLES[mode]}</h1>
+      <aside aria-label={TITLES[mode]} className="flex w-72 shrink-0 flex-col border-r border-border">
+        <header className="flex shrink-0 items-center justify-between px-4 pb-3 pt-5">
+          <Heading size="page">{TITLES[mode]}</Heading>
           {mode !== 'threads' && (
-            <Button size="icon-sm" variant="ghost" aria-label={mode === 'dms' ? 'New message' : 'New channel'} onClick={() => setCreating((v) => !v)}>
+            <Button size="icon-sm" variant="ghost" aria-label={mode === 'dms' ? 'New message' : 'New channel'} onClick={() => setCreating(true)}>
               <Icon name="add" />
             </Button>
           )}
         </header>
-        <form onSubmit={search} role="search" className="border-b border-border p-2">
+        <form onSubmit={search} role="search" className="border-b border-border px-4 pb-3">
           <Label htmlFor="chat-search" className="sr-only">Search messages</Label>
           <Input id="chat-search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {creating && <NewChat mode={mode} onDone={(c) => { setCreating(false); void channels.reload(); setSel(c.id); }} />}
           {hits && (
             <section aria-label="Search results" className="border-b border-border p-2">
               <p className="mb-1 text-xs text-muted-foreground">{hits.length === 0 ? 'Nothing found.' : `${hits.length} found`}</p>
               <ul className="space-y-1">
                 {hits.map((h) => (
                   <li key={h.messageId}>
-                    <button type="button" className="w-full rounded-md p-1.5 text-left text-xs hover:bg-muted" onClick={() => { setSel(h.channelId); setHits(null); }}>
+                    <button type="button" className="w-full rounded-md p-2 text-left text-sm hover:bg-muted" onClick={() => { setSel(h.channelId); setHits(null); }}>
                       <span className="font-medium text-foreground">{h.channelName || 'Direct message'}</span>
                       <span className="block truncate text-muted-foreground">{h.authorName}: {h.snippet.replace(/<[^>]+>/g, '')}</span>
                     </button>
@@ -150,7 +169,7 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
               {ts.length === 0 && <li className="p-2 text-xs text-muted-foreground">No threads yet. Reply to a message to start one.</li>}
               {ts.map((t) => (
                 <li key={t.root.id}>
-                  <button type="button" className="w-full rounded-md p-2 text-left text-xs hover:bg-muted" onClick={() => { setSel(t.channelId); setThreadRoot(t.root); }}>
+                  <button type="button" className="w-full rounded-md p-2 text-left text-sm hover:bg-muted" onClick={() => { setSel(t.channelId); setThreadRoot(t.root); }}>
                     <span className="font-medium text-foreground">{t.channelName}</span>
                     <span className="block truncate text-muted-foreground">{t.root.authorName}: {t.root.body}</span>
                     <span className="text-muted-foreground">{t.root.replyCount} {t.root.replyCount === 1 ? 'reply' : 'replies'}</span>
@@ -160,13 +179,23 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
             </ul>
           ) : (
             <ul className="p-2">
-              {shown.length === 0 && <li className="p-2 text-xs text-muted-foreground">{mode === 'dms' ? 'No conversations yet.' : 'Nothing here yet.'}</li>}
+              {shown.length === 0 && (
+                <li>
+                  <EmptyState
+                    className="py-8"
+                    icon={mode === 'dms' ? 'chat' : 'tag'}
+                    title={mode === 'dms' ? 'No conversations yet' : 'Nothing here yet'}
+                    description={mode === 'dms' ? 'Message one person, or several at once.' : 'Create a channel to get people talking.'}
+                    cta={{ label: mode === 'dms' ? 'New message' : 'New channel', onClick: () => setCreating(true) }}
+                  />
+                </li>
+              )}
               {shown.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     aria-current={c.id === sel ? 'true' : undefined}
-                    className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted ${c.id === sel ? 'bg-muted' : ''}`}
+                    className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm hover:bg-muted ${c.id === sel ? 'bg-muted' : ''}`}
                     onClick={() => setSel(c.id)}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
@@ -199,10 +228,12 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
         )}
       </section>
 
+      <NewChat mode={mode} open={creating} onOpenChange={setCreating} onDone={(c) => { setCreating(false); void channels.reload(); setSel(c.id); }} />
+
       {threadRoot && current && (
         <aside aria-label="Thread" className="flex w-80 shrink-0 flex-col border-l border-border">
           <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3">
-            <h2 className="text-sm font-semibold text-foreground">Thread</h2>
+            <Heading size="section">Thread</Heading>
             <Button size="icon-sm" variant="ghost" aria-label="Close thread" onClick={() => setThreadRoot(null)}><Icon name="close" /></Button>
           </header>
           <MessageList channelId={current.id} messages={replies} onChanged={() => { void thread.reload(); void messages.reload(); }} onOpenThread={() => undefined} meId={me.user.membershipId} inThread />
@@ -215,57 +246,104 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
   );
 }
 
-function NewChat({ mode, onDone }: { mode: ChatMode; onDone: (c: Channel) => void }) {
+function NewChat({ mode, open, onOpenChange, onDone }: { mode: ChatMode; open: boolean; onOpenChange: (open: boolean) => void; onDone: (c: Channel) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="sm">
+        {/* Mounted only while open, so it starts empty each time. */}
+        <NewChatForm mode={mode} onCancel={() => onOpenChange(false)} onDone={onDone} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NewChatForm({ mode, onCancel, onDone }: { mode: ChatMode; onCancel: () => void; onDone: (c: Channel) => void }) {
   const me = useMe();
   const people = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [name, setName] = useState('');
   const [priv, setPriv] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const dms = mode === 'dms';
   const others = (Array.isArray(people.data) ? people.data : []).filter((p) => p.membershipId !== me.user.membershipId);
+  const words = q.trim().toLowerCase();
+  const shown = others.filter((p) => !words || p.name.toLowerCase().includes(words));
+  const chosen = others.filter((p) => picked.includes(p.membershipId));
+  const toggle = (id: string) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setBusy(true);
     try {
-      if (mode === 'dms') {
-        if (picked.length === 0) return;
-        onDone(picked.length === 1 ? await openDm(picked[0]!) : await createGroup(picked));
-      } else {
-        onDone(await createChannel({ name, isPrivate: priv, announcement: mode === 'announcements' }));
-      }
+      if (dms) onDone(picked.length === 1 ? await openDm(picked[0]!) : await createGroup(picked, name.trim() || undefined));
+      else onDone(await createChannel({ name, isPrivate: priv, announcement: mode === 'announcements' }));
     } catch (err) {
       toast(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} aria-label={mode === 'dms' ? 'New message' : 'New channel'} className="space-y-2 border-b border-border p-2">
-      {mode === 'dms' ? (
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted-foreground">Who? Pick one person, or several for a group.</legend>
-          <ul className="max-h-40 overflow-y-auto">
-            {others.map((p) => (
-              <li key={p.membershipId} className="flex items-center gap-2 text-xs">
-                <input
-                  id={`pick-${p.membershipId}`}
-                  type="checkbox"
-                  checked={picked.includes(p.membershipId)}
-                  onChange={(e) => setPicked((cur) => (e.target.checked ? [...cur, p.membershipId] : cur.filter((x) => x !== p.membershipId)))}
-                />
-                <Label htmlFor={`pick-${p.membershipId}`}>{p.name}</Label>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
+    <form onSubmit={submit} aria-label={dms ? 'New message' : 'New channel'} className="space-y-5">
+      <DialogHeader>
+        <DialogTitle>{dms ? 'New message' : 'New channel'}</DialogTitle>
+        <DialogDescription>{dms ? 'Pick one person, or several for a group.' : 'Channels keep a topic in one place.'}</DialogDescription>
+      </DialogHeader>
+      {dms ? (
+        <>
+          <div className="space-y-3">
+            <Input aria-label="Search people" placeholder="Search people" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+            {chosen.length > 0 && (
+              <ul aria-label="Picked" className="flex flex-wrap gap-2">
+                {chosen.map((p) => (
+                  <li key={p.membershipId}>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${p.name}`}
+                      onClick={() => toggle(p.membershipId)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary-subtle py-1 pl-3 pr-2 text-xs font-medium text-primary-subtle-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {p.name} <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul aria-label="People" className="-mx-2 max-h-72 overflow-y-auto">
+              {shown.map((p) => (
+                <li key={p.membershipId}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted">
+                    <PersonAvatar membershipId={p.membershipId} name={p.name} size="sm" />
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    <Checkbox aria-label={p.name} checked={picked.includes(p.membershipId)} onCheckedChange={() => toggle(p.membershipId)} />
+                  </label>
+                </li>
+              ))}
+              {shown.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">Nobody matches.</li>}
+            </ul>
+          </div>
+          {picked.length > 1 && (
+            <Field id="chat-group-name" label="Group name (optional)">
+              <Input id="chat-group-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          )}
+        </>
       ) : (
         <>
-          <div className="space-y-1"><Label htmlFor="chat-new-name">Name</Label><Input id="chat-new-name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
-          <div className="flex items-center gap-2 text-xs">
-            <input id="chat-new-private" type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} />
-            <Label htmlFor="chat-new-private">Private (invite only)</Label>
-          </div>
+          <Field id="chat-new-name" label="Name">
+            <Input id="chat-new-name" value={name} autoFocus required onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <CheckField id="chat-new-private" label="Private (invite only)">
+            <Checkbox id="chat-new-private" checked={priv} onCheckedChange={(v) => setPriv(v === true)} />
+          </CheckField>
         </>
       )}
-      <Button type="submit" size="sm">{mode === 'dms' ? 'Start' : 'Create'}</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={busy || (dms ? picked.length === 0 : !name.trim())}>{dms ? 'Start' : 'Create'}</Button>
+      </DialogFooter>
     </form>
   );
 }
@@ -289,7 +367,7 @@ function Conversation({ channel, messages, error, typers, onTyping, onChanged, o
     <>
       <header className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-foreground">{channel.name}</h2>
+          <Heading size="section" className="truncate">{channel.name}</Heading>
           {channel.topic && <p className="truncate text-xs text-muted-foreground">{channel.topic}</p>}
         </div>
         <div className="flex shrink-0 gap-1">
@@ -333,7 +411,7 @@ function MessageList({ channelId, messages, onChanged, onOpenThread, meId, inThr
       {messages.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">No messages yet. Say hello.</p>}
       <ul className="space-y-3">
         {messages.map((m) => (
-          <li key={m.id} className="group text-xs">
+          <li key={m.id} className="group text-sm">
             <p className="flex items-baseline gap-2">
               <span className="font-semibold text-foreground">{m.authorName}</span>
               <time className="text-muted-foreground" dateTime={m.createdAt}>{when(m.createdAt)}</time>
@@ -444,7 +522,7 @@ function Composer({ channel, parentId, placeholder, onSent, onTyping }: { channe
   return (
     <form onSubmit={send} className="space-y-1 border-t border-border p-3">
       {files.length > 0 && (
-        <ul className="flex flex-wrap gap-1 text-xs">
+        <ul className="flex flex-wrap gap-1 text-sm">
           {files.map((f) => (
             <li key={f.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5">
               {f.name}
