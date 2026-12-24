@@ -44,9 +44,9 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
-    if (url.endsWith('/automation/rules') && method === 'GET') return json([{ id: 'r1', name: 'Tell the owner', enabled: true, trigger: 'request.created', conditions: [], actions: [], webhookToken: null }]);
-    if (url.endsWith('/automation/runs')) return json([{ id: 'u1', ruleId: 'r1', ruleName: 'Tell the owner', trigger: 'request.created', status: 'succeeded', log: ['Notified'], startedAt: '2026-03-01T10:00:00Z' }]);
-    if (url.endsWith('/automation/approvals')) return json([{ id: 'a1', runId: 'u1', title: 'Approve APR-1?', ruleName: 'Big work', status: 'pending', comment: '' }]);
+    if (url.endsWith('/automation/rules') && method === 'GET') return json([{ id: 'r1', name: 'Tell the owner', enabled: true, trigger: 'request.created', conditions: [], actions: [], webhookToken: null, publishedVersion: 2, draftVersion: 3, schedule: null, nextRunAt: null, stepCount: 3, lastRunAt: '2026-03-01T10:00:00Z', lastRunStatus: 'succeeded' }]);
+    if (url.endsWith('/automation/runs')) return json([{ id: 'u1', ruleId: 'r1', ruleName: 'Tell the owner', trigger: 'request.created', status: 'waiting', log: ['notify: Notified Kofi Mensah'], startedAt: '2026-03-01T10:00:00Z', finishedAt: null, version: 2, wakeAt: null }]);
+    if (url.endsWith('/automation/approvals')) return json([{ id: 'a1', runId: 'u1', title: 'Approve APR-1?', ruleName: 'Big work', status: 'pending', comment: '', createdAt: '2026-03-01T10:00:00Z' }]);
     const path = url.split('/api/v1/operations')[1];
     if (method === 'GET' && path !== undefined && path in data) return json(data[path]);
     if (method === 'GET') return json([]);
@@ -61,13 +61,21 @@ const sent = (method: string, path: string) => state.calls.find((c) => c.method 
 beforeEach(() => { state.calls = []; state.permissions = ['members.view', 'org.manage']; });
 
 describe('operations screens', () => {
-  it('shows workflows, run history and an approval waiting for you', async () => {
+  it('lists workflows, decides an approval and stops a waiting run', async () => {
     const { container } = render(<WorkflowsPage />);
-    expect(await screen.findByText('Approve APR-1?')).toBeInTheDocument();
-    expect(screen.getByText(/Tell the owner: succeeded/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/approvals/a1') && JSON.stringify(c.body).includes('true'))).toBe(true));
+    const row = (await screen.findByRole('link', { name: 'Tell the owner' })).closest('tr')!;
+    expect(within(row).getByText('Unpublished changes')).toBeInTheDocument();
+    expect(within(row).getByText('A service request is sent')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('tab', { name: /Waiting for you/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve Approve APR-1?' }));
+    await waitFor(() => expect(sent('POST', '/approvals/a1')).toMatchObject({ approve: true }));
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Run history' }));
+    expect(await screen.findByText('notify: Notified Kofi Mensah')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop the run of Tell the owner' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/runs/u1/cancel'))).toBe(true));
   });
 
   it('fills in a form with a priority and sends the request', async () => {

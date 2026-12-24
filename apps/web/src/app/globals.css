@@ -261,3 +261,21 @@
   user-select: none;
   line-height: normal;
 }
+
+/* Workflow canvas (@xyflow/react): its colours come from the theme tokens so both themes work. */
+.wf-canvas .react-flow {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-connectionline-stroke: var(--primary);
+  --xy-handle-background-color: var(--muted-foreground);
+  --xy-selection-background-color: var(--primary-subtle);
+  --xy-selection-border: 1px dotted var(--primary);
+}
+.wf-canvas .react-flow__edge.wf-edge-alt path { stroke: var(--destructive); }
+.wf-canvas .react-flow__edge-text { @apply text-xs; fill: var(--muted-foreground); }
+.wf-canvas .react-flow__edge-textbg { fill: var(--background); }
+.wf-canvas .react-flow__controls { @apply overflow-hidden rounded-md border border-border shadow-sm; }
+.wf-canvas .react-flow__controls-button { @apply size-7 border-b border-border bg-card text-foreground hover:bg-secondary; }
+.wf-canvas .react-flow__controls-button svg { fill: currentColor; }
