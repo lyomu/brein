@@ -5,7 +5,7 @@ import { Button, EmptyState, Field, Heading, Input, Page, toast } from '@company
 
 import { errorMessage } from '@/lib/api';
 import { cancelSubscription, getBilling, subscribe } from '@/lib/billing';
-import { money } from '@/lib/operations';
+import { money } from '@/lib/money';
 import { useData } from '@/lib/use-data';
 
 /** Administration → Billing: the plan, seats and invoices (ADR 0034). Only owners change anything. */
