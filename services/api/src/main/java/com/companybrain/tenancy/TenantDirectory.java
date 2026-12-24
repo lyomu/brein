@@ -7,6 +7,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -19,12 +22,17 @@ public class TenantDirectory {
     }
   }
 
+  static final String EVICTIONS = "cb:tenant-evictions";
+  private static final Logger log = LoggerFactory.getLogger(TenantDirectory.class);
+
   private final JdbcClient jdbc;
+  private final StringRedisTemplate redis;
   private final Cache<String, Optional<Tenant>> bySlug =
       Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(30)).maximumSize(10_000).build();
 
-  TenantDirectory(JdbcClient jdbc) {
+  TenantDirectory(JdbcClient jdbc, StringRedisTemplate redis) {
     this.jdbc = jdbc;
+    this.redis = redis;
   }
 
   public Optional<Tenant> findBySlug(String slug) {
@@ -43,7 +51,17 @@ public class TenantDirectory {
     return jdbc.sql("select count(*) from tenants where slug = ?").param(slug).query(Integer.class).single() > 0;
   }
 
+  /** Forgets a workspace here now, and on every other instance as soon as Redis tells them. */
   public void evict(String slug) {
+    forget(slug);
+    try {
+      redis.convertAndSend(EVICTIONS, slug);
+    } catch (RuntimeException e) {
+      log.warn("Other instances not told about a workspace change; they catch up within 30 seconds: {}", e.toString());
+    }
+  }
+
+  void forget(String slug) {
     bySlug.invalidate(slug);
   }
 
