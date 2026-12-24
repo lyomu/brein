@@ -2,17 +2,21 @@ package com.companybrain.operations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.companybrain.shared.TenantContext;
 import com.companybrain.support.Browser;
 import com.companybrain.support.IntegrationTest;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Service desk, lifecycle, assets, licences, budgets and expenses (ADR 0023). */
 class OperationsIT extends IntegrationTest {
   private static final String OPS = "/api/v1/operations";
+  @Autowired OperationsReminders reminders;
 
   private static String membershipOf(Browser who) {
     return who.get("/api/v1/auth/me").body().path("user").path("membershipId").asString();
@@ -179,5 +183,132 @@ class OperationsIT extends IntegrationTest {
         "actions", List.of(Map.of("type", "notify", "membershipId", membershipOf(ws.owner()), "message", "New request: {{title}}")))).text("id");
     kofi.post(OPS + "/forms/" + formId + "/submit", Map.of("data", Map.of("what", "VPN")));
     assertThat(ws.owner().get("/api/v1/automation/runs?ruleId=" + rule).body().toString()).contains("Notified");
+  }
+
+  private static List<String> told(Browser who, String type) {
+    return who.get("/api/v1/notifications").body().path("items").valueStream().filter(n -> n.path("type").asString().equals(type)).map(n -> n.path("title").asString()).toList();
+  }
+
+  @Test
+  void anAssetKeepsItsHistoryAndMaintenance() {
+    var ws = signUp("care");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    String id = ws.owner().post(OPS + "/assets", Map.of("name", "Van", "tag", "V-1", "category", "vehicle")).body().get(0).path("id").asString();
+    ws.owner().put(OPS + "/assets/" + id, Map.of("personId", membershipOf(kofi)));
+    assertThat(kofi.get(OPS + "/assets/" + id).status()).isEqualTo(200); // its holder can read it
+    assertThat(zed.get(OPS + "/assets/" + id).status()).isEqualTo(404);
+    var change = Map.of("name", "Delivery van", "tag", "V-1", "category", "vehicle", "warrantyUntil", LocalDate.now().plusDays(5).toString(), "notes", "Blue");
+    assertThat(kofi.put(OPS + "/assets/" + id + "/details", change).status()).isEqualTo(403);
+    assertThat(ws.owner().put(OPS + "/assets/" + id + "/details", change).text("name")).isEqualTo("Delivery van");
+
+    String care = OPS + "/assets/" + id + "/maintenance";
+    assertThat(kofi.post(care, Map.of("title", "Service", "dueOn", LocalDate.now().toString())).status()).isEqualTo(403);
+    var planned = ws.owner().post(care, Map.of("title", "Service", "dueOn", LocalDate.now().plusDays(3).toString(), "everyMonths", 6)).body();
+    String item = planned.path("maintenance").get(0).path("id").asString();
+    var after = ws.owner().post(care + "/" + item + "/done", Map.of("doneOn", "2031-01-31", "costCents", 25000)).body();
+    assertThat(after.path("maintenance")).hasSize(2);
+    assertThat(after.path("maintenance").get(0).path("dueOn").asString()).isEqualTo("2031-07-31"); // the next one is planned
+    assertThat(after.path("asset").path("nextMaintenance").asString()).isEqualTo("2031-07-31");
+    assertThat(ws.owner().post(care + "/" + item + "/done", Map.of()).status()).isEqualTo(409);
+
+    ws.owner().put(OPS + "/assets/" + id, Map.of("status", "repair"));
+    var kinds = ws.owner().get(OPS + "/assets/" + id).body().path("history").valueStream().map(e -> e.path("kind").asString()).toList();
+    assertThat(kinds).containsExactlyInAnyOrder("added", "assigned", "edited", "maintenance", "returned", "status");
+    assertThat(kofi.get(OPS + "/assets/" + id).status()).isEqualTo(404); // no longer theirs
+  }
+
+  @Test
+  void licencesAndMaintenanceAreRemindedOnceAndSeatsInUseAreKept() {
+    var ws = signUp("renew");
+    UUID tenant = UUID.fromString(ws.owner().get("/api/v1/auth/me").body().path("tenant").path("id").asString());
+    String licence = ws.owner().post(OPS + "/licences", Map.of("name", "Figma", "seats", 2, "renewsOn", LocalDate.now().plusDays(10).toString())).body().get(0).path("id").asString();
+    ws.owner().post(OPS + "/licences/" + licence + "/seats", Map.of("personId", membershipOf(ws.owner())));
+    assertThat(ws.owner().get(OPS + "/licences/" + licence + "/seats").body()).hasSize(1);
+    assertThat(ws.owner().put(OPS + "/licences/" + licence, Map.of("name", "Figma", "seats", 0)).status()).isEqualTo(400);
+    assertThat(ws.owner().put(OPS + "/licences/" + licence, Map.of("name", "Figma", "seats", 1, "renewsOn", LocalDate.now().plusDays(12).toString(), "notes", "Design team")).body().get(0).path("notes").asString()).isEqualTo("Design team");
+    String asset = ws.owner().post(OPS + "/assets", Map.of("name", "Printer", "tag", "P-1")).body().get(0).path("id").asString();
+    ws.owner().post(OPS + "/assets/" + asset + "/maintenance", Map.of("title", "Clean the rollers", "dueOn", LocalDate.now().plusDays(2).toString()));
+    for (int i = 0; i < 2; i++) {
+      TenantContext.callAs(tenant, () -> {
+        reminders.run();
+        return null;
+      });
+    }
+    assertThat(told(ws.owner(), "reminder.due")).hasSize(2).anyMatch(t -> t.startsWith("Figma renews")).anyMatch(t -> t.startsWith("Clean the rollers"));
+  }
+
+  @Test
+  void aBudgetWarnsItsOwnerAt80PercentAndAgainWhenSpent() {
+    var ws = signUp("alerts");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    String budget = ws.owner().post(OPS + "/budgets", Map.of("name", "Travel", "year", 2031, "amountCents", 10000, "ownerId", membershipOf(zed))).body().get(0).path("id").asString();
+    for (int cents : new int[] {8000, 500, 1500}) {
+      String e = kofi.post(OPS + "/expenses", Map.of("budgetId", budget, "amountCents", cents, "category", "Trains", "description", "=cmd")).text("id");
+      assertThat(ws.owner().post(OPS + "/expenses/" + e + "/decision", Map.of("approve", true, "note", "Fine")).status()).isEqualTo(200);
+    }
+    assertThat(told(zed, "budget.alert")).containsExactlyInAnyOrder("Travel is 80% spent", "Travel is fully spent");
+    assertThat(kofi.put(OPS + "/budgets/" + budget, Map.of("name", "Mine", "year", 2031, "amountCents", 1, "ownerId", membershipOf(kofi))).status()).isEqualTo(403);
+    assertThat(ws.owner().put(OPS + "/budgets/" + budget, Map.of("name", "Travel", "year", 2031, "amountCents", 50000, "ownerId", membershipOf(zed))).body().get(0).path("remainingCents").asLong()).isEqualTo(40000);
+
+    assertThat(kofi.get(OPS + "/expenses/export").status()).isEqualTo(403);
+    assertThat(ws.owner().getForText(OPS + "/expenses/export").text()).contains("\"'=cmd\"").contains("80.00");
+
+    // A receipt: the person claiming adds it until it is decided, and nobody unrelated sees it.
+    String open = kofi.post(OPS + "/expenses", Map.of("amountCents", 100, "category", "Taxi")).text("id");
+    String on = "/api/v1/files/on/expense/" + open;
+    assertThat(kofi.post(on + "?name=receipt.png", new byte[] {1, 2, 3}).status()).isEqualTo(201);
+    assertThat(zed.get(on).status()).isEqualTo(404);
+    ws.owner().post(OPS + "/expenses/" + open + "/decision", Map.of("approve", true));
+    assertThat(kofi.post(on + "?name=late.png", new byte[] {1}).status()).isEqualTo(403);
+  }
+
+  @Test
+  void requestsHavePrioritiesAndAReport() {
+    var ws = signUp("prio");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String form = ws.owner().post(OPS + "/forms", form("Laptop", true, 24)).text("id");
+    kofi.post(OPS + "/forms/" + form + "/submit", Map.of("data", Map.of("what", "Mouse")));
+    var urgent = kofi.post(OPS + "/forms/" + form + "/submit", Map.of("data", Map.of("what", "Screen"), "priority", "urgent"));
+    assertThat(urgent.text("priority")).isEqualTo("urgent");
+    assertThat(kofi.post(OPS + "/forms/" + form + "/submit", Map.of("data", Map.of("what", "x"), "priority", "now")).status()).isEqualTo(400);
+    assertThat(ws.owner().get(OPS + "/requests/queue").body().get(0).path("id").asString()).isEqualTo(urgent.text("id")); // urgent first
+    String id = urgent.text("id");
+    ws.owner().patch(OPS + "/requests/" + id, Map.of("assigneeId", membershipOf(ws.owner()), "priority", "high"));
+    var free = ws.owner().patch(OPS + "/requests/" + id, Map.of("unassign", true)).body();
+    assertThat(free.path("assigneeId").isNull()).isTrue();
+    assertThat(free.path("priority").asString()).isEqualTo("high");
+    ws.owner().patch(OPS + "/requests/" + id, Map.of("status", "resolved"));
+    assertThat(kofi.get(OPS + "/requests/report").status()).isEqualTo(403);
+    var report = ws.owner().get(OPS + "/requests/report?days=7").body();
+    assertThat(report.path("opened").asInt()).isEqualTo(2);
+    assertThat(report.path("finished").asInt()).isEqualTo(1);
+    assertThat(report.path("openNow").asInt()).isEqualTo(1);
+    assertThat(report.path("withinDeadlinePercent").asInt()).isEqualTo(100);
+    assertThat(report.path("byPriority").get(0).path("name").asString()).isEqualTo("high");
+  }
+
+  @Test
+  void checklistsLeaveTypesAndReviewCyclesCanBeChanged() {
+    var ws = signUp("people2");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    var p = ws.owner().post(OPS + "/lifecycle", Map.of("personId", membershipOf(kofi), "kind", "onboarding"));
+    assertThat(kofi.post(OPS + "/lifecycle/" + p.text("id") + "/items", Map.of("title", "Free lunch")).status()).isEqualTo(403);
+    var more = ws.owner().post(OPS + "/lifecycle/" + p.text("id") + "/items", Map.of("title", "Order a chair", "assigneeId", membershipOf(kofi))).body();
+    assertThat(more.path("items")).hasSize(5);
+    for (var item : more.path("items")) ws.owner().delete(OPS + "/lifecycle/items/" + item.path("id").asString());
+    assertThat(ws.owner().get(OPS + "/lifecycle").body().get(0).path("status").asString()).isEqualTo("done");
+
+    String type = ws.owner().post(OPS + "/leave/types", Map.of("name", "Annual", "daysPerYear", 10)).body().get(0).path("id").asString();
+    assertThat(kofi.put(OPS + "/leave/types/" + type, Map.of("name", "Annual", "daysPerYear", 300)).status()).isEqualTo(403);
+    assertThat(ws.owner().put(OPS + "/leave/types/" + type, Map.of("name", "Holiday", "daysPerYear", 25)).body().get(0).path("daysPerYear").asInt()).isEqualTo(25);
+    String leave = kofi.post(OPS + "/leave", Map.of("typeId", type, "from", "2031-03-03", "to", "2031-03-04")).text("id");
+    var no = ws.owner().post(OPS + "/leave/" + leave + "/decision", Map.of("approve", false, "note", "Launch week")).body();
+    assertThat(no.path("decisionNote").asString()).isEqualTo("Launch week");
+
+    String cycle = ws.owner().post(OPS + "/reviews/cycles", Map.of("name", "H1", "startsOn", "2031-01-01", "endsOn", "2031-06-30")).text("id");
+    assertThat(kofi.post(OPS + "/reviews/cycles/" + cycle + "/close", Map.of()).status()).isEqualTo(403);
+    assertThat(ws.owner().post(OPS + "/reviews/cycles/" + cycle + "/close", Map.of()).body().get(0).path("status").asString()).isEqualTo("closed");
   }
 }

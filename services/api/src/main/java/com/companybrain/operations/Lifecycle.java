@@ -48,7 +48,8 @@ public class Lifecycle {
   public record Balance(UUID typeId, String type, int allowed, int used, int remaining) {}
 
   public record Leave(UUID id, UUID personId, String personName, String type, LocalDate from, LocalDate to, int days, String reason,
-      @Schema(allowableValues = {"pending", "approved", "rejected", "cancelled"}) String status, boolean canDecide) {}
+      @Schema(allowableValues = {"pending", "approved", "rejected", "cancelled"}) String status, boolean canDecide, UUID typeId, String decisionNote,
+      @Nullable String approverName) {}
 
   public record Cycle(UUID id, String name, LocalDate startsOn, LocalDate endsOn, String status) {}
 
@@ -108,9 +109,31 @@ public class Lifecycle {
         .query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)}).optional().orElseThrow(() -> ApiException.notFound("That step doesn't exist."));
     if (!me.equals(row[1]) && !staff.manages(me)) throw ApiException.forbidden("Only the person it's assigned to, or a manager, can tick this.");
     jdbc.sql("update lifecycle_items set done = ?, done_at = case when ? then now() end where id = ?").params(done, done, itemId).update();
-    int open = jdbc.sql("select count(*) from lifecycle_items where process_id = ? and not done").param(row[0]).query(Integer.class).single();
-    jdbc.sql("update lifecycle_processes set status = ? where id = ?").params(open == 0 ? "done" : "open", row[0]).update();
-    return process(row[0]);
+    return settle(row[0]);
+  }
+
+  /** Adds a step to one person's checklist, which opens it again if it was finished. */
+  public Process addItem(UUID processId, String title, @Nullable UUID assigneeId, @Nullable LocalDate dueDate) {
+    requireManager();
+    var p = jdbc.sql("select id from lifecycle_processes where id = ?").param(processId).query(UUID.class).optional().map(this::process).orElseThrow(() -> ApiException.notFound("That checklist doesn't exist."));
+    if (title == null || title.isBlank() || title.strip().length() > 200) throw ApiException.badRequest("bad_step", "Give the step a title under 200 characters.");
+    if (assigneeId != null && !staff.activeMember(assigneeId)) throw ApiException.badRequest("bad_person", "Choose someone in this workspace.");
+    jdbc.sql("insert into lifecycle_items (id, tenant_id, process_id, title, assignee_id, due_date) values (?, ?, ?, ?, ?, ?)").params(UUID.randomUUID(), TenantContext.require(), processId, title.strip(), assigneeId, dueDate).update();
+    if (assigneeId != null) notifications.notify(assigneeId, NotificationType.LIFECYCLE_TASK, title.strip() + " (" + p.kind() + " for " + p.personName() + ")", null, "/operations/people?tab=onboarding", me());
+    return settle(processId);
+  }
+
+  public Process deleteItem(UUID itemId) {
+    requireManager();
+    UUID process = jdbc.sql("delete from lifecycle_items where id = ? returning process_id").param(itemId).query(UUID.class).optional().orElseThrow(() -> ApiException.notFound("That step doesn't exist."));
+    return settle(process);
+  }
+
+  /** A checklist is done when it has no open steps. */
+  private Process settle(UUID processId) {
+    int open = jdbc.sql("select count(*) from lifecycle_items where process_id = ? and not done").param(processId).query(Integer.class).single();
+    jdbc.sql("update lifecycle_processes set status = ? where id = ?").params(open == 0 ? "done" : "open", processId).update();
+    return process(processId);
   }
 
   // ---- Leave -------------------------------------------------------------------------------
@@ -129,6 +152,18 @@ public class Lifecycle {
     } catch (org.springframework.dao.DuplicateKeyException e) {
       throw ApiException.conflict("type_exists", "There is already a leave type with that name.");
     }
+    return leaveTypes();
+  }
+
+  public List<LeaveType> updateLeaveType(UUID id, String name, int daysPerYear) {
+    requireManager();
+    if (name == null || name.isBlank() || name.strip().length() > 60 || daysPerYear < 0 || daysPerYear > 366) throw ApiException.badRequest("bad_type", "Name the leave type and give days from 0 to 366.");
+    try {
+      if (jdbc.sql("update leave_types set name = ?, days_per_year = ? where id = ?").params(name.strip(), daysPerYear, id).update() == 0) throw ApiException.notFound("That leave type doesn't exist.");
+    } catch (org.springframework.dao.DuplicateKeyException e) {
+      throw ApiException.conflict("type_exists", "There is already a leave type with that name.");
+    }
+    audit.record("leave_type.updated", "leave_type", id, java.util.Map.of("name", name.strip(), "daysPerYear", daysPerYear));
     return leaveTypes();
   }
 
@@ -161,18 +196,19 @@ public class Lifecycle {
     UUID approver = staff.managerOf(me);
     jdbc.sql("insert into leave_requests (id, tenant_id, person_id, leave_type_id, from_date, to_date, days, reason, approver_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .params(id, TenantContext.require(), me, typeId, from, to, days, reason == null ? "" : reason.strip(), approver).update();
-    if (approver != null) notifications.notify(approver, NotificationType.PEOPLE_DECISION, staff.name(me) + " asked for " + days + " days of " + type[0], null, "/operations/people", me);
+    if (approver != null) notifications.notify(approver, NotificationType.PEOPLE_DECISION, staff.name(me) + " asked for " + days + (days == 1 ? " day of " : " days of ") + type[0], null, "/operations/people", me);
     return leave(id);
   }
 
   private Leave leave(UUID id) {
     UUID me = me();
-    return jdbc.sql("select l.id, l.person_id, u.name, t.name, l.from_date, l.to_date, l.days, l.reason, l.status, l.approver_id from leave_requests l join leave_types t on t.id = l.leave_type_id join memberships m on m.id = l.person_id join users u on u.id = m.user_id where l.id = ?").param(id)
+    return jdbc.sql("select l.id, l.person_id, u.name, t.name, l.from_date, l.to_date, l.days, l.reason, l.status, l.approver_id, l.leave_type_id, l.decision_note, au.name from leave_requests l left join memberships am on am.id = l.approver_id left join users au on au.id = am.user_id join leave_types t on t.id = l.leave_type_id join memberships m on m.id = l.person_id join users u on u.id = m.user_id where l.id = ?").param(id)
         .query((rs, n) -> {
           UUID approver = rs.getObject(10, UUID.class);
           UUID person = rs.getObject(2, UUID.class);
           boolean canDecide = !person.equals(me) && (me.equals(approver) || staff.manages(me)) && "pending".equals(rs.getString(9));
-          return new Leave(rs.getObject(1, UUID.class), person, rs.getString(3), rs.getString(4), rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class), rs.getInt(7), rs.getString(8), rs.getString(9), canDecide);
+          return new Leave(rs.getObject(1, UUID.class), person, rs.getString(3), rs.getString(4), rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class), rs.getInt(7), rs.getString(8), rs.getString(9), canDecide,
+              rs.getObject(11, UUID.class), rs.getString(12), rs.getString(13));
         }).optional().orElseThrow(() -> ApiException.notFound("That leave request doesn't exist."));
   }
 
@@ -182,15 +218,17 @@ public class Lifecycle {
     return jdbc.sql("select id from leave_requests where person_id = ? or approver_id = ? or ? order by from_date desc limit 200").params(me, me, staff.manages(me)).query(UUID.class).list().stream().map(this::leave).toList();
   }
 
-  public Leave decideLeave(UUID id, boolean approve) {
+  public Leave decideLeave(UUID id, boolean approve, @Nullable String note) {
+    String why = note == null ? "" : note.strip();
+    if (why.length() > 1000) throw ApiException.badRequest("too_long", "Keep the note under 1,000 characters.");
     UUID me = me();
     var l = leave(id);
     if (l.personId().equals(me)) throw ApiException.forbidden("You can't decide your own leave.");
     if (!"pending".equals(l.status())) throw ApiException.conflict("already_decided", "This was already decided.");
     if (!l.canDecide()) throw ApiException.notFound("That leave request doesn't exist.");
-    jdbc.sql("update leave_requests set status = ?, approver_id = ?, decided_at = now() where id = ?").params(approve ? "approved" : "rejected", me, id).update();
+    jdbc.sql("update leave_requests set status = ?, approver_id = ?, decided_at = now(), decision_note = ? where id = ?").params(approve ? "approved" : "rejected", me, why, id).update();
     audit.record(approve ? "leave.approved" : "leave.declined", "leave_request", id, java.util.Map.of("person", l.personId().toString(), "days", l.days()));
-    notifications.notify(l.personId(), NotificationType.PEOPLE_DECISION, "Your leave was " + (approve ? "approved" : "declined") + " (" + l.from() + " to " + l.to() + ")", null, "/operations/people", me);
+    notifications.notify(l.personId(), NotificationType.PEOPLE_DECISION, "Your leave was " + (approve ? "approved" : "declined") + " (" + l.from() + " to " + l.to() + ")", why.isEmpty() ? null : why, "/operations/people", me);
     return leave(id);
   }
 
@@ -217,6 +255,14 @@ public class Lifecycle {
     return new Cycle(id, name.strip(), startsOn, endsOn, "open");
   }
 
+  /** Closes a cycle: what was submitted stays, and nothing more can be. */
+  public List<Cycle> closeCycle(UUID id) {
+    requireManager();
+    if (jdbc.sql("update review_cycles set status = 'closed' where id = ? and status = 'open'").param(id).update() == 0) throw ApiException.notFound("That cycle doesn't exist or is already closed.");
+    audit.record("review_cycle.closed", "review_cycle", id, java.util.Map.of());
+    return cycles();
+  }
+
   @Transactional(readOnly = true)
   public List<Cycle> cycles() {
     if (!staff.isMember(me())) return List.of();
@@ -241,6 +287,8 @@ public class Lifecycle {
     UUID me = me();
     var reviewer = jdbc.sql("select reviewer_id from reviews where id = ?").param(id).query(UUID.class).optional().orElseThrow(() -> ApiException.notFound("That review doesn't exist."));
     if (!reviewer.equals(me)) throw ApiException.notFound("That review doesn't exist.");
+    boolean closed = jdbc.sql("select c.status = 'closed' from reviews r join review_cycles c on c.id = r.cycle_id where r.id = ?").param(id).query(Boolean.class).single();
+    if (closed) throw ApiException.conflict("cycle_closed", "That review cycle is closed.");
     if (rating < 1 || rating > 5) throw ApiException.badRequest("bad_rating", "Rate from 1 to 5.");
     jdbc.sql("update reviews set rating = ?, notes = ?, status = 'submitted' where id = ?").params(rating, notes == null ? "" : notes.strip(), id).update();
     return reviews();

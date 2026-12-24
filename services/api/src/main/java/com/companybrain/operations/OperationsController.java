@@ -8,7 +8,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,19 +30,34 @@ class OperationsController {
   private final ServiceDesk desk;
   private final Lifecycle lifecycle;
   private final Finance finance;
+  private final AssetCare care;
 
-  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance) {
+  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care) {
     this.desk = desk;
     this.lifecycle = lifecycle;
     this.finance = finance;
+    this.care = care;
   }
 
   record SaveForm(@NotBlank String name, @NotBlank String category, @Nullable String description, @NotNull List<ServiceDesk.FormField> fields,
       @Nullable Integer slaHours, @Nullable UUID handlerTeamId, boolean published) {}
 
-  record Submit(@NotNull Map<String, String> data) {}
+  record Submit(@NotNull Map<String, String> data, @Nullable String priority) {}
 
-  record UpdateRequest(@Nullable String status, @Nullable UUID assigneeId) {}
+  record UpdateRequest(@Nullable String status, @Nullable UUID assigneeId, @Nullable String priority, @Nullable Boolean unassign) {}
+
+  record LifecycleItemRequest(@NotBlank String title, @Nullable UUID assigneeId, @Nullable LocalDate dueDate) {}
+
+  record AssetUpdate(@NotBlank String name, @NotBlank String tag, @NotBlank String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
+      @Nullable LocalDate warrantyUntil, @Nullable String notes) {}
+
+  record MaintenanceRequest(@NotBlank String title, @NotNull LocalDate dueOn, @Nullable Integer everyMonths) {}
+
+  record MaintenanceDone(@Nullable LocalDate doneOn, @Nullable Long costCents, @Nullable String note) {}
+
+  record LicenceUpdate(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes) {}
+
+  record BudgetUpdate(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @NotNull UUID ownerId) {}
 
   record Body(@NotBlank String body) {}
 
@@ -93,7 +112,7 @@ class OperationsController {
   @PostMapping("/forms/{id}/submit")
   @ResponseStatus(HttpStatus.CREATED)
   ServiceDesk.Request submit(@PathVariable UUID id, @Valid @RequestBody Submit req) {
-    return desk.submit(id, req.data());
+    return desk.submit(id, req.data(), req.priority());
   }
 
   @GetMapping("/requests/mine")
@@ -106,6 +125,11 @@ class OperationsController {
     return desk.queue();
   }
 
+  @GetMapping("/requests/report")
+  ServiceDesk.RequestReport requestReport(@RequestParam(defaultValue = "30") int days) {
+    return desk.report(days);
+  }
+
   @GetMapping("/requests/{id}")
   ServiceDesk.Request request(@PathVariable UUID id) {
     return desk.get(id);
@@ -113,7 +137,7 @@ class OperationsController {
 
   @PatchMapping("/requests/{id}")
   ServiceDesk.Request updateRequest(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
-    return desk.update(id, req.status(), req.assigneeId());
+    return desk.update(id, req.status(), req.assigneeId(), req.priority(), Boolean.TRUE.equals(req.unassign()));
   }
 
   @GetMapping("/requests/{id}/comments")
@@ -145,6 +169,27 @@ class OperationsController {
     return lifecycle.tick(id, req.done());
   }
 
+  @PostMapping("/lifecycle/{id}/items")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.Process addLifecycleItem(@PathVariable UUID id, @Valid @RequestBody LifecycleItemRequest req) {
+    return lifecycle.addItem(id, req.title(), req.assigneeId(), req.dueDate());
+  }
+
+  @DeleteMapping("/lifecycle/items/{id}")
+  Lifecycle.Process deleteLifecycleItem(@PathVariable UUID id) {
+    return lifecycle.deleteItem(id);
+  }
+
+  @PutMapping("/leave/types/{id}")
+  List<Lifecycle.LeaveType> updateLeaveType(@PathVariable UUID id, @Valid @RequestBody LeaveTypeRequest req) {
+    return lifecycle.updateLeaveType(id, req.name(), req.daysPerYear());
+  }
+
+  @PostMapping("/reviews/cycles/{id}/close")
+  List<Lifecycle.Cycle> closeCycle(@PathVariable UUID id) {
+    return lifecycle.closeCycle(id);
+  }
+
   @GetMapping("/leave/types")
   List<Lifecycle.LeaveType> leaveTypes() {
     return lifecycle.leaveTypes();
@@ -174,7 +219,7 @@ class OperationsController {
 
   @PostMapping("/leave/{id}/decision")
   Lifecycle.Leave decideLeave(@PathVariable UUID id, @Valid @RequestBody Decide req) {
-    return lifecycle.decideLeave(id, req.approve());
+    return lifecycle.decideLeave(id, req.approve(), req.note());
   }
 
   @PostMapping("/leave/{id}/cancel")
@@ -237,6 +282,52 @@ class OperationsController {
     return finance.assignAsset(id, req.personId(), req.status());
   }
 
+  @GetMapping("/assets/{id}")
+  AssetCare.AssetDetail asset(@PathVariable UUID id) {
+    return care.detail(id);
+  }
+
+  @PutMapping("/assets/{id}/details")
+  Finance.Asset updateAsset(@PathVariable UUID id, @Valid @RequestBody AssetUpdate req) {
+    return finance.updateAsset(id, req.name(), req.tag(), req.category(), req.purchasedOn(), req.costCents(), req.warrantyUntil(), req.notes());
+  }
+
+  @PostMapping("/assets/{id}/maintenance")
+  @ResponseStatus(HttpStatus.CREATED)
+  AssetCare.AssetDetail scheduleMaintenance(@PathVariable UUID id, @Valid @RequestBody MaintenanceRequest req) {
+    return care.schedule(id, req.title(), req.dueOn(), req.everyMonths());
+  }
+
+  @PostMapping("/assets/{id}/maintenance/{itemId}/done")
+  AssetCare.AssetDetail maintenanceDone(@PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody MaintenanceDone req) {
+    return care.done(id, itemId, req.doneOn(), req.costCents(), req.note());
+  }
+
+  @DeleteMapping("/assets/{id}/maintenance/{itemId}")
+  AssetCare.AssetDetail cancelMaintenance(@PathVariable UUID id, @PathVariable UUID itemId) {
+    return care.cancel(id, itemId);
+  }
+
+  @PutMapping("/licences/{id}")
+  List<Finance.Licence> updateLicence(@PathVariable UUID id, @Valid @RequestBody LicenceUpdate req) {
+    return finance.updateLicence(id, req.name(), req.vendor(), req.seats(), req.renewsOn(), req.costCents(), req.notes());
+  }
+
+  @GetMapping("/licences/{id}/seats")
+  List<Finance.SeatHolder> seatHolders(@PathVariable UUID id) {
+    return finance.seatHolders(id);
+  }
+
+  @PutMapping("/budgets/{id}")
+  List<Finance.Budget> updateBudget(@PathVariable UUID id, @Valid @RequestBody BudgetUpdate req) {
+    return finance.updateBudget(id, req.name(), req.departmentId(), req.year(), req.amountCents(), req.ownerId());
+  }
+
+  @GetMapping("/expenses/export")
+  ResponseEntity<String> exportExpenses() {
+    return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=utf-8").header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"expenses.csv\"").body(finance.exportExpenses());
+  }
+
   @GetMapping("/licences")
   List<Finance.Licence> licences() {
     return finance.licences();
@@ -253,7 +344,7 @@ class OperationsController {
     return finance.assignSeat(id, req.personId());
   }
 
-  @org.springframework.web.bind.annotation.DeleteMapping("/licences/{id}/seats/{personId}")
+  @DeleteMapping("/licences/{id}/seats/{personId}")
   List<Finance.Licence> releaseSeat(@PathVariable UUID id, @PathVariable UUID personId) {
     return finance.releaseSeat(id, personId);
   }

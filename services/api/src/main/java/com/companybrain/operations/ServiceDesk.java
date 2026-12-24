@@ -53,7 +53,14 @@ public class ServiceDesk {
 
   public record Request(UUID id, UUID formId, String formName, String title, UUID requesterId, String requesterName, Map<String, String> data,
       @Schema(allowableValues = {"open", "in_progress", "resolved", "closed"}) String status, @Nullable UUID assigneeId, @Nullable String assigneeName,
-      @Nullable Instant dueAt, boolean overdue, boolean escalated, Instant createdAt, boolean canHandle) {}
+      @Nullable Instant dueAt, boolean overdue, boolean escalated, Instant createdAt, boolean canHandle,
+      @Schema(allowableValues = {"low", "normal", "high", "urgent"}) String priority, @Nullable Instant resolvedAt) {}
+
+  public record ReportLine(String name, int count) {}
+
+  /** withinDeadline and averageHours are empty when nothing that counts was finished. */
+  public record RequestReport(int days, int opened, int finished, int openNow, int overdueNow, @Nullable Integer averageHours, @Nullable Integer withinDeadlinePercent,
+      List<ReportLine> byForm, List<ReportLine> byPriority, List<ReportLine> byAssignee) {}
 
   public record Comment(UUID id, String authorName, String body, Instant createdAt) {}
 
@@ -111,7 +118,15 @@ public class ServiceDesk {
     return staff.manages(me);
   }
 
-  public Request submit(UUID formId, Map<String, String> data) {
+  private static final List<String> PRIORITIES = List.of("low", "normal", "high", "urgent");
+
+  private static String priority(String p) {
+    if (!PRIORITIES.contains(p)) throw ApiException.badRequest("bad_priority", "Choose low, normal, high or urgent.");
+    return p;
+  }
+
+  public Request submit(UUID formId, Map<String, String> data, @Nullable String wanted) {
+    String priority = priority(wanted == null ? "normal" : wanted);
     var me = CurrentUser.require();
     if (!staff.isMember(me.membershipId())) throw ApiException.forbidden("Requests are for members of the workspace.");
     var f = findForm(formId);
@@ -144,8 +159,8 @@ public class ServiceDesk {
     if (title.length() > 200) title = title.substring(0, 200);
     UUID id = UUID.randomUUID();
     var due = f.slaHours() == null ? null : OffsetDateTime.now(ZoneOffset.UTC).plusHours(f.slaHours());
-    jdbc.sql("insert into requests (id, tenant_id, form_id, title, requester_id, data, due_at) values (?, ?, ?, ?, ?, cast(? as jsonb), ?)")
-        .params(id, TenantContext.require(), formId, title, me.membershipId(), JSON.writeValueAsString(clean), due).update();
+    jdbc.sql("insert into requests (id, tenant_id, form_id, title, requester_id, data, due_at, priority) values (?, ?, ?, ?, ?, cast(? as jsonb), ?, ?)")
+        .params(id, TenantContext.require(), formId, title, me.membershipId(), JSON.writeValueAsString(clean), due, priority).update();
     var handlers = f.handlerTeamId() == null ? List.<UUID>of() : staff.teamMembers(f.handlerTeamId());
     notifications.notify(handlers, NotificationType.REQUEST_ASSIGNED, me.name() + " sent a request: " + title, null, "/operations/requests", me.membershipId());
     var payload = new HashMap<String, Object>();
@@ -155,12 +170,13 @@ public class ServiceDesk {
     payload.put("category", f.category());
     payload.put("requesterId", me.membershipId().toString());
     payload.put("title", title);
+    payload.put("priority", priority);
     automation.fire("request.created", payload);
     return get(id);
   }
 
   private static final String SELECT = """
-      select r.id, r.form_id, f.name, r.title, r.requester_id, ru.name, r.data, r.status, r.assignee_id, au.name, r.due_at, r.escalated_at, r.created_at
+      select r.id, r.form_id, f.name, r.title, r.requester_id, ru.name, r.data, r.status, r.assignee_id, au.name, r.due_at, r.escalated_at, r.created_at, r.priority, r.resolved_at
       from requests r join forms f on f.id = r.form_id join memberships rm on rm.id = r.requester_id join users ru on ru.id = rm.user_id
       left join memberships am on am.id = r.assignee_id left join users au on au.id = am.user_id""";
 
@@ -171,7 +187,8 @@ public class ServiceDesk {
     var form = findForm(rs.getObject(2, UUID.class));
     return new Request(rs.getObject(1, UUID.class), form.id(), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6),
         JSON.readValue(rs.getString(7), new TypeReference<Map<String, String>>() { }), status, rs.getObject(9, UUID.class), rs.getString(10),
-        due == null ? null : due.toInstant(), open && due != null && due.isBefore(OffsetDateTime.now()), rs.getObject(12) != null, rs.getObject(13, OffsetDateTime.class).toInstant(), handles(me, form));
+        due == null ? null : due.toInstant(), open && due != null && due.isBefore(OffsetDateTime.now()), rs.getObject(12) != null, rs.getObject(13, OffsetDateTime.class).toInstant(), handles(me, form),
+        rs.getString(14), rs.getObject(15, OffsetDateTime.class) == null ? null : rs.getObject(15, OffsetDateTime.class).toInstant());
   }
 
   @Transactional(readOnly = true)
@@ -184,7 +201,7 @@ public class ServiceDesk {
   public List<Request> queue() {
     var me = CurrentUser.require().membershipId();
     escalateOverdue();
-    return jdbc.sql(SELECT + " order by (r.status in ('resolved','closed')), r.due_at nulls last, r.created_at limit 300")
+    return jdbc.sql(SELECT + " order by (r.status in ('resolved','closed')), array_position(array['urgent', 'high', 'normal', 'low'], r.priority), r.due_at nulls last, r.created_at limit 300")
         .query((rs, n) -> request(rs, me)).list().stream().filter(Request::canHandle).toList();
   }
 
@@ -209,7 +226,7 @@ public class ServiceDesk {
     return r;
   }
 
-  public Request update(UUID id, @Nullable String status, @Nullable UUID assigneeId) {
+  public Request update(UUID id, @Nullable String status, @Nullable UUID assigneeId, @Nullable String priority, boolean unassign) {
     var me = CurrentUser.require();
     var r = get(id);
     if (!r.canHandle()) throw ApiException.forbidden("Only the people who handle this form can work its requests.");
@@ -219,7 +236,9 @@ public class ServiceDesk {
       audit.record("request." + status, "request", id, java.util.Map.of("title", r.title()));
       notifications.notify(r.requesterId(), NotificationType.REQUEST_UPDATED, "Your request is now " + status.replace('_', ' ') + ": " + r.title(), null, "/operations/requests", me.membershipId());
     }
-    if (assigneeId != null) {
+    if (priority != null) jdbc.sql("update requests set priority = ? where id = ?").params(priority(priority), id).update();
+    if (unassign) jdbc.sql("update requests set assignee_id = null where id = ?").param(id).update();
+    else if (assigneeId != null) {
       if (!staff.activeMember(assigneeId)) throw ApiException.badRequest("bad_assignee", "Choose someone in this workspace.");
       jdbc.sql("update requests set assignee_id = ? where id = ?").params(assigneeId, id).update();
       notifications.notify(assigneeId, NotificationType.REQUEST_ASSIGNED, "Assigned to you: " + r.title(), null, "/operations/requests", me.membershipId());
@@ -243,5 +262,27 @@ public class ServiceDesk {
     UUID other = me.membershipId().equals(r.requesterId()) ? r.assigneeId() : r.requesterId();
     if (other != null) notifications.notify(other, NotificationType.REQUEST_UPDATED, me.name() + " commented on " + r.title(), text, "/operations/requests", me.membershipId());
     return comments(id);
+  }
+
+  /** How the service desk is doing over the last so many days, for the organisation's managers. */
+  @Transactional(readOnly = true)
+  public RequestReport report(int days) {
+    if (!staff.manages(CurrentUser.require().membershipId())) throw ApiException.forbidden("Only people who manage the organisation can see this report.");
+    if (days < 1 || days > 366) throw ApiException.badRequest("bad_days", "Choose from 1 to 366 days.");
+    var since = OffsetDateTime.now(ZoneOffset.UTC).minusDays(days);
+    return jdbc.sql("""
+            select count(*) filter (where created_at >= :since), count(*) filter (where resolved_at >= :since),
+                   count(*) filter (where status in ('open', 'in_progress')), count(*) filter (where status in ('open', 'in_progress') and due_at < now()),
+                   round(avg(extract(epoch from resolved_at - created_at) / 3600) filter (where resolved_at >= :since))::int,
+                   round(100.0 * count(*) filter (where resolved_at >= :since and resolved_at <= due_at) / nullif(count(*) filter (where resolved_at >= :since and due_at is not null), 0))::int
+            from requests""").param("since", since)
+        .query((rs, n) -> new RequestReport(days, rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getObject(5, Integer.class), rs.getObject(6, Integer.class),
+            lines("select f.name, count(*) from requests r join forms f on f.id = r.form_id where r.created_at >= :since group by f.id, f.name order by 2 desc, 1", since),
+            lines("select r.priority, count(*) from requests r where r.created_at >= :since group by r.priority order by array_position(array['urgent', 'high', 'normal', 'low'], r.priority)", since),
+            lines("select coalesce(u.name, 'Nobody'), count(*) from requests r left join memberships m on m.id = r.assignee_id left join users u on u.id = m.user_id where r.created_at >= :since group by m.id, u.name order by 2 desc, 1", since))).single();
+  }
+
+  private List<ReportLine> lines(String sql, OffsetDateTime since) {
+    return jdbc.sql(sql).param("since", since).query((rs, n) -> new ReportLine(rs.getString(1), rs.getInt(2))).list();
   }
 }
