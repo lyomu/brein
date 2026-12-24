@@ -1,0 +1,71 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { cn, Heading } from '@company-brain/design-system';
+
+import { ActionMenu, words } from '@/components/records/parts';
+import { type Opportunity } from '@/lib/business';
+import { shortDate } from '@/lib/dates';
+import { money } from '@/lib/money';
+
+export const STAGES = ['prospecting', 'proposal', 'negotiation', 'won', 'lost'] as const;
+
+/** Deals by stage. Drag a card to another column, or use its menu, which works from the keyboard. */
+export function PipelineBoard({ opportunities, onMove, onEdit }: { opportunities: Opportunity[]; onMove: (o: Opportunity, stage: string) => void; onEdit: (o: Opportunity) => void }) {
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const drop = (stage: string) => {
+    const o = opportunities.find((x) => x.id === dragged);
+    setDragged(null);
+    setOver(null);
+    if (o && o.stage !== stage) onMove(o, stage);
+  };
+  return (
+    <div className="overflow-x-auto pb-2">
+      <div className="grid min-w-[60rem] grid-cols-5 items-start gap-3">
+        {STAGES.map((stage) => {
+          const cards = opportunities.filter((o) => o.stage === stage);
+          return (
+            <section
+              key={stage}
+              aria-label={words(stage)}
+              className={cn('min-h-48 space-y-2 rounded-lg bg-secondary/60 p-2', over === stage && 'ring-2 ring-ring')}
+              onDragOver={(e) => { e.preventDefault(); setOver(stage); }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
+              onDrop={(e) => { e.preventDefault(); drop(stage); }}
+            >
+              <div className="px-1 py-1">
+                <Heading size="card">{words(stage)} <span className="font-normal text-muted-foreground">{cards.length}</span></Heading>
+                <p className="text-xs tabular-nums text-muted-foreground">{money(cards.reduce((n, o) => n + o.amountCents, 0))}</p>
+              </div>
+              {cards.map((o) => (
+                <article
+                  key={o.id}
+                  draggable
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', o.id); setDragged(o.id); }}
+                  onDragEnd={() => { setDragged(null); setOver(null); }}
+                  className={cn('cursor-grab space-y-1 rounded-md border border-border bg-card p-3 text-sm shadow-card', dragged === o.id && 'opacity-50')}
+                >
+                  <div className="flex items-start gap-1">
+                    <p className="min-w-0 flex-1 break-words font-medium text-foreground">{o.name}</p>
+                    <ActionMenu
+                      label={`Actions for ${o.name}`}
+                      actions={[
+                        { label: 'Edit', icon: 'edit', onSelect: () => onEdit(o) },
+                        ...STAGES.filter((s) => s !== o.stage).map((s) => ({ label: `Move to ${words(s).toLowerCase()}`, icon: 'arrow_forward', onSelect: () => onMove(o, s) })),
+                      ]}
+                    />
+                  </div>
+                  <Link href={`/operations/customers/${o.customerId}`} draggable={false} className="block truncate text-muted-foreground hover:underline">{o.customerName}</Link>
+                  <p className="font-medium tabular-nums text-foreground">{money(o.amountCents)}</p>
+                  <p className="text-xs text-muted-foreground">{o.ownerName}{o.expectedClose ? ` · ${shortDate(o.expectedClose)}` : ''}</p>
+                </article>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

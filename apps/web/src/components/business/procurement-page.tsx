@@ -1,107 +1,131 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import {
-  Button,
-  Dropdown,
-  EmptyState,
-  Field,
-  Input,
-  Page,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  toast,
-} from '@company-brain/design-system';
+import { Button, DataList, EmptyState, Icon, Page, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger } from '@company-brain/design-system';
 
-import { errorMessage } from '@/lib/api';
-import { costCentres, decideOrder, invoices, orders, requestOrder, setInvoiceStatus, setOrderStatus, vendors } from '@/lib/business';
-import { money } from '@/lib/operations';
+import { ActionMenu, plural, rows, StatusBadge, useAct, useTab } from '@/components/records/parts';
+import { costCentres, exportUrl, invoices, orders, setVendorStatus, vendors, type CostCentre, type Vendor } from '@/lib/business';
+import { money } from '@/lib/money';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-const arr = <T,>(v: T[] | null) => (Array.isArray(v) ? v : []);
+import { CostCentreForm, InvoiceForm, OrderForm, VendorForm } from './procurement-forms';
+import { InvoicesTable, isLate, OrdersTable } from './procurement-tables';
+import { SpendingView } from './spending-view';
 
-/** Operations → Procurement: purchase orders anyone can ask for, and the vendor invoices finance handles. */
-export function ProcurementPage() {
+const FINANCE_TABS = ['orders', 'invoices', 'vendors', 'centres', 'spending'] as const;
+const MEMBER_TABS = ['orders', 'vendors', 'centres'] as const;
+const ADD: Record<string, string> = { orders: 'New order', invoices: 'New invoice', vendors: 'New vendor', centres: 'New cost centre' };
+
+/** Operations → Procurement: orders anyone can ask for; invoices and spending for finance; vendors and cost centres. */
+export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
   const me = useMe();
-  const finance = !!me && can(me, 'finance.manage');
-  const po = useData('po', () => orders(), []);
+  const finance = can(me, 'finance.manage');
+  const [tab, setTab] = useTab<string>(finance ? FINANCE_TABS : MEMBER_TABS, initial);
+  const po = useData('orders', () => orders(), []);
   const v = useData('vendors', () => vendors(), []);
   const c = useData('cost-centres', () => costCentres(), []);
-  const inv = useData('invoices', () => (finance ? invoices() : Promise.resolve([])), []);
-  const [vendorId, setVendorId] = useState('');
-  const [centreId, setCentreId] = useState('');
-  const [what, setWhat] = useState('');
-  const [amount, setAmount] = useState('');
-
-  const act = async (f: () => Promise<unknown>) => {
-    try {
-      await f();
-      void po.reload();
-      void inv.reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  };
+  const inv = useData(finance ? 'invoices' : null, () => invoices(), []);
+  const [form, setForm] = useState<{ vendor?: Vendor; centre?: CostCentre } | null>(null);
+  const act = useAct(v.reload);
+  const reload = async () => { await Promise.all([po.reload(), v.reload(), c.reload(), inv.reload()]); };
+  const bills = rows(inv.data);
+  const owed = bills.filter((i) => i.status !== 'paid');
+  const late = bills.filter((i) => isLate(i));
+  const waiting = rows(po.data).filter((o) => o.canDecide).length;
+  const close = () => setForm(null);
+  const saved = () => void reload();
 
   return (
-    <Page title="Procurement">
-        <Tabs defaultValue="orders">
-          <TabsList>
-            <TabsTrigger value="orders">Purchase orders</TabsTrigger>
-            {finance && <TabsTrigger value="invoices">Invoices</TabsTrigger>}
-          </TabsList>
-          <TabsContent value="orders">
-            <form
-              className="mb-3 flex flex-wrap items-end gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act(async () => {
-                  await requestOrder({ vendorId, costCentreId: centreId, description: what, amountCents: Math.round(Number(amount) * 100) });
-                  setWhat('');
-                  setAmount('');
-                });
-              }}
-            >
-              <Field id="po-vendor" label="Vendor">
-                <Dropdown id="po-vendor" className="w-auto min-w-40" value={vendorId} onChange={(v) => setVendorId(v)} options={[{ value: '', label: 'Choose…' }, ...arr(v.data).filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: x.name }))]} /></Field>
-              <Field id="po-centre" label="Cost centre">
-                <Dropdown id="po-centre" className="w-auto min-w-40" value={centreId} onChange={(v) => setCentreId(v)} options={[{ value: '', label: 'Choose…' }, ...arr(c.data).filter((x) => x.active).map((x) => ({ value: x.id, label: `${x.code} ${x.name}` }))]} /></Field>
-              <Field id="po-what" label="What do you need?"><Input id="po-what" value={what} onChange={(e) => setWhat(e.target.value)} /></Field>
-              <Field id="po-amount" label="Amount"><Input id="po-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-              <Button type="submit" size="sm" disabled={!vendorId || !centreId || !what || !amount}>Ask for an order</Button>
-            </form>
-            {arr(po.data).length === 0 && <EmptyState icon="shopping_cart" title="No purchase orders" description="Ask for one above. The cost centre's owner or finance decides it." />}
-            <ul className="space-y-1 text-sm text-foreground">
-              {arr(po.data).map((x) => (
-                <li key={x.id} className="flex flex-wrap items-center gap-2">
-                  <span className="flex-1">PO-{x.number} · {x.vendorName} · {x.costCentreName} · {x.description} · {money(x.amountCents)} · {x.status} (asked by {x.requesterName})</span>
-                  {x.canDecide && (<>
-                    <Button size="sm" variant="outline" aria-label={`Approve PO-${x.number}`} onClick={() => void act(() => decideOrder(x.id, true))}>Approve</Button>
-                    <Button size="sm" variant="ghost" aria-label={`Decline PO-${x.number}`} onClick={() => void act(() => decideOrder(x.id, false))}>Decline</Button>
-                  </>)}
-                  {finance && x.status === 'approved' && <Button size="sm" variant="ghost" aria-label={`Mark PO-${x.number} received`} onClick={() => void act(() => setOrderStatus(x.id, 'received'))}>Mark received</Button>}
-                </li>
-              ))}
-            </ul>
+    <Page
+      title="Procurement"
+      description="What the company buys, from whom, and what it costs."
+      actions={
+        <>
+          {finance && (tab === 'orders' || tab === 'invoices') && <Button asChild size="sm" variant="outline"><a href={exportUrl(tab)} download><Icon name="download" size={16} /> Export</a></Button>}
+          {ADD[tab] && (tab === 'orders' || finance) && <Button size="sm" onClick={() => setForm({})}><Icon name="add" size={16} /> {ADD[tab]}</Button>}
+        </>
+      }
+    >
+      {finance && inv.data && (
+        <StatGroup
+          stats={[
+            { label: 'Waiting for your decision', value: waiting, sub: waiting === 1 ? 'Order' : 'Orders' },
+            { label: 'To pay', value: money(owed.reduce((n, i) => n + i.amountCents, 0)), sub: plural(owed.length, 'invoice') },
+            { label: 'Overdue', value: money(late.reduce((n, i) => n + i.amountCents, 0)), sub: plural(late.length, 'invoice') },
+            { label: 'Active vendors', value: rows(v.data).filter((x) => x.status === 'active').length },
+          ]}
+        />
+      )}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="overflow-x-auto">
+          <TabsTrigger value="orders">Purchase orders</TabsTrigger>
+          {finance && <TabsTrigger value="invoices">Invoices</TabsTrigger>}
+          <TabsTrigger value="vendors">Vendors</TabsTrigger>
+          <TabsTrigger value="centres">Cost centres</TabsTrigger>
+          {finance && <TabsTrigger value="spending">Spending</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="orders">
+          {po.error && <p role="alert" className="text-sm text-destructive">{po.error}</p>}
+          <OrdersTable orders={rows(po.data)} reload={po.reload} empty={po.data && <EmptyState icon="shopping_cart" title="No purchase orders yet" description="Ask for what you need; its cost centre's owner decides." cta={{ label: 'Make your first order', onClick: () => setForm({}) }} />} />
+        </TabsContent>
+        {finance && (
+          <TabsContent value="invoices">
+            <InvoicesTable invoices={bills} reload={inv.reload} empty={inv.data && <EmptyState icon="receipt_long" title="No invoices yet" description="Record what vendors send so it is approved and paid on time." cta={{ label: 'Add your first invoice', onClick: () => setForm({}) }} />} />
           </TabsContent>
-          {finance && (
-            <TabsContent value="invoices">
-              {arr(inv.data).length === 0 && <EmptyState icon="receipt_long" title="No invoices" description="Invoices are recorded by finance and checked against their purchase order." />}
-              <ul className="space-y-1 text-sm text-foreground">
-                {arr(inv.data).map((x) => (
-                  <li key={x.id} className="flex flex-wrap items-center gap-2">
-                    <span className="flex-1">{x.vendorName} · {x.number} · {money(x.amountCents)}{x.poNumber ? ` · PO-${x.poNumber}` : ''} · {x.status}{x.overOrder ? ' · more than the order' : ''}</span>
-                    {x.status === 'received' && <Button size="sm" variant="outline" aria-label={`Approve invoice ${x.number}`} onClick={() => void act(() => setInvoiceStatus(x.id, 'approved'))}>Approve</Button>}
-                    {x.status === 'approved' && <Button size="sm" variant="outline" aria-label={`Mark invoice ${x.number} paid`} onClick={() => void act(() => setInvoiceStatus(x.id, 'paid'))}>Mark paid</Button>}
-                  </li>
-                ))}
-              </ul>
-            </TabsContent>
-          )}
-        </Tabs>
-      </Page>
+        )}
+        <TabsContent value="vendors">
+          <DataList
+            label="Vendors"
+            rows={rows(v.data)}
+            rowKey={(x) => x.id}
+            search={(x) => `${x.name} ${x.contactEmail} ${x.notes}`}
+            filters={[{ key: 'status', label: 'Status', options: [{ value: 'active', label: 'Active' }, { value: 'blocked', label: 'Blocked' }], matches: (x, s) => x.status === s }]}
+            columns={[
+              { key: 'name', header: 'Vendor', sort: (x) => x.name.toLowerCase(), cell: (x) => <Link href={`/operations/procurement/vendors/${x.id}`} className="font-medium text-foreground hover:underline">{x.name}</Link> },
+              { key: 'email', header: 'Contact', cell: (x) => (x.contactEmail ? <a href={`mailto:${x.contactEmail}`} className="hover:underline">{x.contactEmail}</a> : '–') },
+              { key: 'orders', header: 'Orders', align: 'right', sort: (x) => rows(po.data).filter((o) => o.vendorId === x.id).length, cell: (x) => rows(po.data).filter((o) => o.vendorId === x.id).length },
+              { key: 'status', header: 'Status', sort: (x) => x.status, cell: (x) => <StatusBadge status={x.status} /> },
+              {
+                key: 'actions',
+                header: '',
+                align: 'right',
+                cell: (x) => (
+                  <ActionMenu
+                    label={`Actions for ${x.name}`}
+                    actions={[
+                      { label: 'Edit', icon: 'edit', hidden: !finance, onSelect: () => setForm({ vendor: x }) },
+                      { label: x.status === 'active' ? 'Block' : 'Unblock', icon: x.status === 'active' ? 'block' : 'check', hidden: !finance, onSelect: () => void act(() => setVendorStatus(x.id, x.status === 'active' ? 'blocked' : 'active')) },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+            empty={v.data && <EmptyState icon="storefront" title="No vendors yet" description="Finance adds the companies you buy from." cta={finance ? { label: 'Add your first vendor', onClick: () => setForm({}) } : undefined} />}
+          />
+        </TabsContent>
+        <TabsContent value="centres">
+          <DataList
+            label="Cost centres"
+            rows={rows(c.data)}
+            rowKey={(x) => x.id}
+            search={(x) => `${x.code} ${x.name} ${x.ownerName} ${x.departmentName ?? ''}`}
+            columns={[
+              { key: 'code', header: 'Code', sort: (x) => x.code, cell: (x) => <span className="font-medium text-foreground">{x.code}</span> },
+              { key: 'name', header: 'Name', sort: (x) => x.name.toLowerCase(), cell: (x) => x.name },
+              { key: 'department', header: 'Department', sort: (x) => x.departmentName ?? null, cell: (x) => x.departmentName ?? '–' },
+              { key: 'owner', header: 'Owner', sort: (x) => x.ownerName, cell: (x) => x.ownerName },
+              { key: 'budget', header: 'Yearly budget', align: 'right', sort: (x) => x.yearlyBudgetCents ?? null, cell: (x) => (x.yearlyBudgetCents ? money(x.yearlyBudgetCents) : '–') },
+              { key: 'status', header: 'Status', cell: (x) => <StatusBadge status={x.active ? 'active' : 'closed'} /> },
+              { key: 'actions', header: '', align: 'right', cell: (x) => <ActionMenu label={`Actions for ${x.code}`} actions={[{ label: 'Edit', icon: 'edit', hidden: !finance, onSelect: () => setForm({ centre: x }) }]} /> },
+            ]}
+            empty={c.data && <EmptyState icon="account_balance" title="No cost centres yet" description="Finance sets up what orders are charged to." cta={finance ? { label: 'Add your first cost centre', onClick: () => setForm({}) } : undefined} />}
+          />
+        </TabsContent>
+        {finance && <TabsContent value="spending"><SpendingView /></TabsContent>}
+      </Tabs>
+      {form && (tab === 'orders' ? <OrderForm onClose={close} onSaved={saved} /> : tab === 'invoices' ? <InvoiceForm onClose={close} onSaved={saved} /> : tab === 'vendors' ? <VendorForm vendor={form.vendor} onClose={close} onSaved={saved} /> : <CostCentreForm centre={form.centre} onClose={close} onSaved={saved} />)}
+    </Page>
   );
 }
