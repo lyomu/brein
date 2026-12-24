@@ -22,6 +22,11 @@ export const listThreads = (mailboxId: string, folder: string, q: string) =>
 export const getThread = (id: string) => call<ThreadDetail>('GET', `/threads/${id}`);
 export const syncMailbox = (id: string) => call<{ received: number; error: string | null }>('POST', `/mailboxes/${id}/sync`, {});
 export const sendMail = (mailboxId: string, b: { to: string[]; subject: string; body: string; replyToMessageId?: string }) => call<Queued>('POST', `/mailboxes/${mailboxId}/send`, b);
+export interface ReplyDraft { id: string; threadId: string; replyToMessageId: string | null; to: string[]; subject: string; body: string; updatedAt: string }
+export const saveReplyDraft = (threadId: string, b: { to: string[]; subject: string; body: string; replyToMessageId?: string }) => call<ReplyDraft>('PUT', `/threads/${threadId}/draft`, b);
+/** The person's own saved reply to a conversation, or null when there is none. */
+export const getReplyDraft = (threadId: string) => preview<ReplyDraft | null>(null, () => call<ReplyDraft>('GET', `/threads/${threadId}/draft`).catch(() => null));
+export const discardReplyDraft = (threadId: string) => call<void>('DELETE', `/threads/${threadId}/draft`);
 export const undoSend = (id: string) => call<void>('DELETE', `/outbound/${id}`);
 export const setFlag = (messageId: string, flag: 'seen' | 'flagged', on: boolean) => call<void>('PATCH', `/messages/${messageId}/flag`, { flag, on });
 export const deleteMessage = (id: string) => call<void>('DELETE', `/messages/${id}`);

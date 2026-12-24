@@ -125,6 +125,7 @@ public class MailOutbox {
           values (:id, cb_current_tenant(), :b, :t, cast(:to as text[]), cast(:cc as text[]), :s, :body, :irt, :k, now() + make_interval(secs => :undo), :me)""")
           .param("id", id).param("b", mailboxId).param("t", threadId).param("to", allowed.toArray(new String[0])).param("cc", allowedCc.toArray(new String[0]))
           .param("s", subject.strip()).param("body", body).param("irt", inReplyTo).param("k", key).param("undo", undoSeconds).param("me", me).update();
+      if (threadId != null) jdbc.sql("delete from mail_reply_drafts where thread_id = :t and author_id = :me").param("t", threadId).param("me", me).update();
       audit.record("mail.queued", "mailbox", mailboxId, Map.of("outboundId", id.toString(), "recipients", allowed.size() + allowedCc.size()));
       var q = jdbc.sql("select status, send_after from mail_outbound where id = :id").param("id", id)
           .query((rs, n) -> new Queued(id, rs.getString(1), rs.getObject(2, OffsetDateTime.class), suppressed)).single();

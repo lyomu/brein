@@ -13,6 +13,7 @@ export type ItemKind =
   | 'wiki_suggestion'
   | 'mention'
   | 'mail_draft'
+  | 'mail_reply_draft'
   | 'studio_draft'
   | 'wiki_draft'
   | 'agent_proposal';
@@ -38,6 +39,7 @@ export const KIND: Record<ItemKind, { icon: string; label: string }> = {
   wiki_suggestion: { icon: 'rate_review', label: 'Suggested edit' },
   mention: { icon: 'alternate_email', label: 'Mention' },
   mail_draft: { icon: 'drafts', label: 'Mail draft' },
+  mail_reply_draft: { icon: 'reply', label: 'Reply draft' },
   studio_draft: { icon: 'edit_note', label: 'Studio draft' },
   wiki_draft: { icon: 'menu_book', label: 'Wiki draft' },
   agent_proposal: { icon: 'smart_toy', label: 'AI proposal' },

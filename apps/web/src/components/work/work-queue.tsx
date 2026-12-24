@@ -7,6 +7,7 @@ import { timeAgo } from '@/components/notifications/notification-bell';
 import { decideProposal } from '@/lib/agents';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { deleteDraft } from '@/lib/insights-ai';
+import { discardReplyDraft } from '@/lib/mail';
 import { KIND, markMentionRead, workQueue, type QueueView, type WorkItem } from '@/lib/inbox';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
@@ -82,6 +83,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
 function discard(item: WorkItem) {
   if (item.kind === 'studio_draft') return deleteDraft(item.id);
   if (item.kind === 'wiki_draft') return unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: item.id } } }));
+  if (item.kind === 'mail_reply_draft') return discardReplyDraft(new URL(item.link, 'http://x').searchParams.get('thread') ?? '');
   return decideProposal(item.id, false);
 }
 
@@ -106,7 +108,7 @@ function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; 
           {item.category === 'draft' ? 'Resume' : 'Open'}
         </Link>
       </Button>
-      {(item.kind === 'studio_draft' || item.kind === 'agent_proposal' || item.kind === 'wiki_draft') && (
+      {(item.kind === 'studio_draft' || item.kind === 'agent_proposal' || item.kind === 'wiki_draft' || item.kind === 'mail_reply_draft') && (
         <Button size="sm" variant="ghost" onClick={onDiscard} aria-label={`Discard: ${item.title}`}>
           Discard
         </Button>

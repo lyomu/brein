@@ -18,6 +18,8 @@ import {
   listNotes,
   listThreads,
   sendMail,
+  saveReplyDraft,
+  getReplyDraft,
   setFlag,
   setThreadStatus,
   syncMailbox,
@@ -58,13 +60,17 @@ export function MailPage() {
   const [q, setQ] = useState('');
   const threads = useData(box ? `threads-${box.id}-${folder}-${q}` : null, () => listThreads(box!.id, folder, q), []);
   const rows = Array.isArray(threads.data) ? threads.data : [];
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(linked.get('thread'));
   const detail = useData(open ? `thread-${open}` : null, () => getThread(open!), null as ThreadDetail | null);
   const d = detail.data && 'thread' in detail.data ? detail.data : null;
   const notes = useData(open && box?.kind === 'shared' ? `notes-${open}` : null, () => listNotes(open!), []);
   const links = useData(open ? `links-${open}` : null, () => listLinks(open!), []);
   const projects = useData('work-projects', () => listProjects(), []);
   const [reply, setReply] = useState('');
+  // The person's own saved reply to the open conversation (Work → Drafts links here with ?thread=<id>).
+  const saved = useData(open ? `reply-draft-${open}` : null, () => getReplyDraft(open!), null as Awaited<ReturnType<typeof getReplyDraft>>);
+  const savedBody = saved.data?.body ?? null;
+  useEffect(() => { setReply(savedBody ?? ''); }, [open, savedBody]);
   const [note, setNote] = useState('');
   const [project, setProject] = useState('');
   const [others, setOthers] = useState<Presence[]>([]);
@@ -96,6 +102,25 @@ export function MailPage() {
     }
   }
 
+  function replyTarget() {
+    if (!d) return null;
+    const last = [...d.messages].reverse().find((m) => m.direction === 'in') ?? d.messages[d.messages.length - 1];
+    if (!last) return null;
+    return { last, to: last.direction === 'in' ? [last.fromAddr] : last.to, subject: d.thread.subject.toLowerCase().startsWith('re:') ? d.thread.subject : `Re: ${d.thread.subject}` };
+  }
+
+  async function saveDraft() {
+    const t = replyTarget();
+    if (!d || !t) return;
+    try {
+      await saveReplyDraft(d.thread.id, { to: t.to, subject: t.subject, body: reply, replyToMessageId: t.last.id });
+      toast('Draft saved. Find it in Work → Drafts.');
+      void saved.reload();
+    } catch (err) {
+      toast(errorMessage(err));
+    }
+  }
+
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!d || !box) return;
@@ -106,6 +131,7 @@ export function MailPage() {
       const q = await sendMail(box.id, { to, subject: d.thread.subject.toLowerCase().startsWith('re:') ? d.thread.subject : `Re: ${d.thread.subject}`, body: reply, replyToMessageId: last.id });
       setPending({ id: q.id, text: `Sending to ${to.join(', ')}…` });
       setReply('');
+      void saved.reload();
       replying.current = false;
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setPending(null), 8000);
@@ -223,6 +249,7 @@ export function MailPage() {
                 <Textarea id="mail-reply" required rows={4} value={reply} onFocus={() => { replying.current = true; }} onBlur={() => { replying.current = false; }} onChange={(e) => setReply(e.target.value)} />
                 <div className="flex items-center gap-2">
                   <Button size="sm" type="submit" disabled={!reply.trim()}>Send</Button>
+                  <Button size="sm" type="button" variant="outline" disabled={!reply.trim()} onClick={() => void saveDraft()}>Save draft</Button>
                   {pending && (
                     <span role="status" className="text-xs text-muted-foreground">
                       {pending.text}{' '}

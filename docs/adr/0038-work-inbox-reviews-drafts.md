@@ -61,17 +61,16 @@ Proposed meaning: things you started and have not finished, in one list with a t
 | --- | --- | --- | --- |
 | Wiki draft | a wiki page you made as a draft and have not published | opens the page | here (moves it to the trash) |
 | Mail draft | the Drafts folder of your own connected mailbox, as synced | opens Mail on that mailbox and folder | in Mail |
-| Team draft | the Drafts folder of a shared inbox you belong to | opens Mail on that inbox | in Mail |
+| Reply draft | a reply you saved with Save draft in Brain's mail composer (personal mailbox or a shared inbox you belong to) | opens that conversation with your text in the reply box | Discard here |
 | Studio draft | your AI Studio drafts (private to you; latest version of each) | opens the draft in Studio | here |
 | AI proposal | a change an agent drafted for you to approve, from a run you started or an agent you own (agents only read and draft; ADR 0029) | opens Workforce → Approvals | here (rejects the proposal) |
 
 **Wiki draft state (built, migration V44).** A page has a `draft` flag. A draft is visible to its creator only, whatever it was shared with: one rule in the page access check, the page tree, search (a draft is not indexed until published, so even you will not find it by search), the workspace export, and the stale-page and duplicate checks. A subpage of a draft is a draft. Publishing (creator only) makes the page and the subpages that were drafts because of it visible as the page's sharing says; "Move back to drafts" reverses it. Existing pages stay published, and new pages are published unless made with "New draft" in the wiki panel, so nothing changes for anyone who does not use drafts. Publishing does not send a notification (nobody could have followed a draft).
 
-**Team drafts.** A synced draft carries only the shared address, not who wrote it, so it appears for every member of that shared inbox, labelled "Team draft in <address>". Members can already open that folder, so nothing new is exposed. If you would rather see only drafts you wrote, that needs Brain's own "save reply as draft" first.
+**Drafts are yours, not the team's (replaces the earlier "team draft" rule).** A draft synced from a shared inbox carries only the shared address, not who wrote it, so it is listed for nobody. Instead the mail composer has Save draft: it stores one reply per person per conversation (V45 `mail_reply_drafts`, tenant isolated, author recorded). Only the author sees it, even in a shared inbox, and only while they can still open that mailbox. Sending the reply removes the draft. Nothing is written to the mail server, so a Brain draft does not appear in other mail apps; that avoids calling the network while saving.
 
 Still not included:
 
-- **Replies written in Brain's own composer.** They go through the outbound queue and are not stored as drafts; only drafts synced from a mailbox appear.
 
 Drafts is not part of the Inbox: a draft is not waiting on anyone else. A manager's Drafts shows only their own proposals, even though managers may decide anyone's.
 

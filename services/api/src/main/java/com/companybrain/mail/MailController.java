@@ -30,9 +30,11 @@ class MailController {
   private final MailAttachments attachments;
   private final MailHealth health;
   private final MailImageProxy imageProxy;
+  private final MailReplyDrafts replyDrafts;
 
   MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads, MailAttachments attachments,
-      MailHealth health, MailImageProxy imageProxy) {
+      MailHealth health, MailImageProxy imageProxy, MailReplyDrafts replyDrafts) {
+    this.replyDrafts = replyDrafts;
     this.imageProxy = imageProxy;
     this.attachments = attachments;
     this.health = health;
@@ -59,6 +61,8 @@ class MailController {
   record SetFlag(@NotBlank String flag, boolean on) {}
 
   record SendMail(List<String> to, List<String> cc, @NotBlank String subject, @NotBlank String body, UUID replyToMessageId, String idempotencyKey) {}
+
+  record SaveDraft(List<String> to, String subject, String body, UUID replyToMessageId) {}
 
   record AddDomain(@NotBlank String domain) {}
 
@@ -176,6 +180,22 @@ class MailController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   MailOutbox.Queued send(@PathVariable UUID id, @RequestBody SendMail req) {
     return outbox.queue(id, req.to(), req.cc(), req.subject(), req.body(), req.replyToMessageId(), req.idempotencyKey());
+  }
+
+  @PutMapping("/threads/{id}/draft")
+  MailReplyDrafts.ReplyDraft saveDraft(@PathVariable UUID id, @RequestBody SaveDraft req) {
+    return replyDrafts.save(id, req.replyToMessageId(), req.to(), req.subject(), req.body());
+  }
+
+  @GetMapping("/threads/{id}/draft")
+  MailReplyDrafts.ReplyDraft myDraft(@PathVariable UUID id) {
+    return replyDrafts.mine(id);
+  }
+
+  @DeleteMapping("/threads/{id}/draft")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void discardDraft(@PathVariable UUID id) {
+    replyDrafts.discard(id);
   }
 
   @GetMapping("/mailboxes/{id}/outbox")

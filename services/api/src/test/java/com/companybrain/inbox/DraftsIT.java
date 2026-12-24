@@ -129,17 +129,40 @@ class DraftsIT extends IntegrationTest {
     var mail = drafts(ws.owner()).stream().filter(i -> i.path("kind").asString().equals("mail_draft")).toList();
     assertThat(mail).hasSize(1);
     assertThat(mail.get(0).path("link").asString()).isEqualTo("/mail?mailbox=" + box + "&folder=drafts");
-    assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(3); // the shared inbox's draft is not theirs: they are not a member
+    assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(3); // the shared inbox's synced draft has no author, so it is not theirs
     assertThat(ws.owner().get("/api/v1/inbox/counts").body().path("inbox").asInt()).isZero(); // drafts are not in the Inbox
 
-    // nobody else sees them: a colleague in the shared inbox, a guest, another workspace
-    // a member of the shared inbox sees its draft as a team draft; non-members, guests and other workspaces do not
-    var team = drafts(kofi);
-    assertThat(team).hasSize(1);
-    assertThat(team.get(0).path("kind").asString()).isEqualTo("mail_draft");
-    assertThat(team.get(0).path("detail").asString()).startsWith("Team draft in help@");
-    assertThat(team.get(0).path("link").asString()).isEqualTo("/mail?mailbox=" + shared + "&folder=drafts");
+    // a draft synced from a shared inbox has no known author, so it is nobody's: not even a member's
+    assertThat(drafts(kofi)).isEmpty();
+    assertThat(kofi.get("/api/v1/inbox/counts").body().path("drafts").asInt()).isZero();
+
+    // a reply saved in Brain's composer is its author's alone, in a shared inbox too
+    UUID sharedThread;
+    try (var c = ownerConnection(); var s = c.createStatement()) {
+      var rs = s.executeQuery("select id from mail_threads where mailbox_id = '" + shared + "'");
+      rs.next();
+      sharedThread = rs.getObject(1, UUID.class);
+    }
+    var saved = kofi.put("/api/v1/mail/threads/" + sharedThread + "/draft", Map.of("to", List.of("zainab@client.example.com"), "subject", "Re: Quote", "body", "Draft body"));
+    assertThat(saved.status()).isEqualTo(200);
+    var mine = drafts(kofi);
+    assertThat(mine).hasSize(1);
+    assertThat(mine.get(0).path("kind").asString()).isEqualTo("mail_reply_draft");
+    assertThat(mine.get(0).path("detail").asString()).startsWith("Reply draft in help@");
+    assertThat(mine.get(0).path("link").asString()).isEqualTo("/mail?mailbox=" + shared + "&thread=" + sharedThread);
     assertThat(kofi.get("/api/v1/inbox/counts").body().path("drafts").asInt()).isEqualTo(1);
+    assertThat(kofi.get("/api/v1/mail/threads/" + sharedThread + "/draft").body().path("body").asString()).isEqualTo("Draft body");
+    // saving again replaces it rather than adding a second one
+    kofi.put("/api/v1/mail/threads/" + sharedThread + "/draft", Map.of("to", List.of("zainab@client.example.com"), "subject", "Re: Quote", "body", "Second try"));
+    assertThat(drafts(kofi)).hasSize(1);
+    // nobody else can read, replace or discard it: the owner is not in that inbox, nor is a colleague, a guest or another workspace
+    assertThat(ws.owner().get("/api/v1/mail/threads/" + sharedThread + "/draft").status()).isEqualTo(404);
+    assertThat(zed.put("/api/v1/mail/threads/" + sharedThread + "/draft", Map.of("subject", "x", "body", "y")).status()).isEqualTo(404);
+    assertThat(guest.put("/api/v1/mail/threads/" + sharedThread + "/draft", Map.of("subject", "x", "body", "y")).status()).isIn(403, 404);
+    assertThat(kinds(ws.owner())).doesNotContain("mail_reply_draft");
+    // discarding removes it
+    assertThat(kofi.delete("/api/v1/mail/threads/" + sharedThread + "/draft").status()).isEqualTo(204);
+    assertThat(drafts(kofi)).isEmpty();
     assertThat(drafts(zed)).isEmpty();
     assertThat(kinds(guest)).isEmpty();
     assertThat(kinds(signUp("drafts-other").owner())).isEmpty();

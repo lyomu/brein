@@ -31,7 +31,7 @@ class TenantIsolationIT extends IntegrationTest {
       "automation_rules", "automation_runs", "automation_approvals", "forms", "requests", "request_comments", "lifecycle_processes", "lifecycle_items",
       "leave_types", "leave_requests", "review_cycles", "reviews", "one_on_ones", "assets", "licences", "licence_assignments", "budgets", "expense_requests",
       "memories", "memory_revisions", "ai_budgets", "agent_runs", "agent_approvals", "ai_eval_runs", "wiki_reviews", "alerts", "briefings", "studio_drafts", "access_requests", "data_policies", "sso_connections", "sso_states", "scim_tokens", "saved_reports", "report_schedules", "billing_accounts", "billing_invoices", "mcp_servers", "custom_apps", "custom_app_versions", "custom_app_shares", "custom_app_rows", "cost_centres", "vendors", "purchase_orders", "invoices", "crm_leads", "crm_customers", "crm_opportunities", "crm_contracts", "crm_onboarding_items", "chat_channels", "chat_members", "chat_messages", "chat_reactions", "chat_files",
-      "mail_domains", "mailboxes", "mailbox_members", "mail_folders", "mail_threads", "mail_messages", "mail_attachments", "mail_outbound", "mail_suppressions", "mail_thread_notes", "mail_entity_links",
+      "mail_domains", "mailboxes", "mailbox_members", "mail_folders", "mail_threads", "mail_messages", "mail_attachments", "mail_outbound", "mail_reply_drafts", "mail_suppressions", "mail_thread_notes", "mail_entity_links",
       "portfolios", "portfolio_projects", "project_templates", "project_risks", "project_status_reports",
       "integrations", "integration_states", "integration_log", "external_events", "transcript_consents", "meeting_transcripts");
 
