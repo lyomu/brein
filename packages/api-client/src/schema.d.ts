@@ -2811,7 +2811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["mailboxMembers"];
         put: operations["members"];
         post?: never;
         delete?: never;
@@ -8773,6 +8773,11 @@ export interface components {
             queued: number;
             /** Format: int32 */
             sentLastDay: number;
+        };
+        MailboxMember: {
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
         };
         MailboxView: {
             address: string;
@@ -16376,6 +16381,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mailboxMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxMember"][];
+                };
             };
         };
     };

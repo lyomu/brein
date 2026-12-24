@@ -158,8 +158,9 @@ public class Chat {
         .param(channelId).query((rs, n) -> new Person(rs.getObject(1, UUID.class), rs.getString(2))).list();
   }
 
-  private ChannelView view(ChannelRow r, UUID me, boolean manages) {
-    var members = r.kind().equals("channel") ? List.<Person>of() : membersOf(r.id());
+  /** One conversation. {@code everyone} also lists who is in a channel, which the list of all channels leaves out. */
+  private ChannelView view(ChannelRow r, UUID me, boolean manages, boolean everyone) {
+    var members = r.kind().equals("channel") && !everyone ? List.<Person>of() : membersOf(r.id());
     String name = r.name();
     if (r.kind().equals("dm")) {
       name = members.stream().filter(p -> !p.id().equals(me)).map(Person::name).findFirst().orElse("Direct message");
@@ -180,7 +181,7 @@ public class Chat {
             where (m.membership_id is not null or not c.is_private) and (c.archived_at is null or m.membership_id is not null)
             order by c.kind, lower(c.name)""")
         .param("me", me).query((rs, n) -> channelRow(rs)).list();
-    return rows.stream().map(r -> view(r, me, manages)).toList();
+    return rows.stream().map(r -> view(r, me, manages, false)).toList();
   }
 
   @Transactional(readOnly = true)
@@ -188,7 +189,7 @@ public class Chat {
     UUID me = me();
     access(id, me);
     return jdbc.sql(CHANNEL_SELECT + "\n where c.id = :id").param("me", me).param("id", id)
-        .query((rs, n) -> channelRow(rs)).optional().map(r -> view(r, me, manages(me))).orElseThrow();
+        .query((rs, n) -> channelRow(rs)).optional().map(r -> view(r, me, manages(me), true)).orElseThrow();
   }
 
   public ChannelView create(String name, @Nullable String topic, boolean isPrivate, boolean announcement, @Nullable Collection<UUID> memberIds) {

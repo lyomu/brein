@@ -137,6 +137,11 @@ class MailController {
     return mailboxes.connect(req);
   }
 
+  @GetMapping("/mailboxes/{id}/members")
+  List<Mailboxes.MailboxMember> mailboxMembers(@PathVariable UUID id) {
+    return mailboxes.members(id);
+  }
+
   @PutMapping("/mailboxes/{id}/members")
   Mailboxes.MailboxView members(@PathVariable UUID id, @RequestBody Members req) {
     return mailboxes.setMembers(id, req.members() == null ? List.of() : req.members());

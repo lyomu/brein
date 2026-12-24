@@ -5449,6 +5449,19 @@
         "required" : [ "address", "attachmentsBlocked", "attachmentsWaiting", "behind", "failedLastDay", "health", "healthDetail", "id", "kind", "live", "queued", "sentLastDay" ],
         "type" : "object"
       },
+      "MailboxMember" : {
+        "properties" : {
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId", "name" ],
+        "type" : "object"
+      },
       "MailboxView" : {
         "properties" : {
           "address" : {
@@ -17906,6 +17919,34 @@
       }
     },
     "/api/v1/mail/mailboxes/{id}/members" : {
+      "get" : {
+        "operationId" : "mailboxMembers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MailboxMember"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      },
       "put" : {
         "operationId" : "members",
         "parameters" : [ {

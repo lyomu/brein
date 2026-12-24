@@ -31,6 +31,11 @@ class ChatIT extends IntegrationTest {
     assertThat(seen.get(0).path("joined").asBoolean()).isFalse();
     assertThat(kofi.post("/api/v1/chat/channels/" + id + "/join", Map.of()).status()).isEqualTo(200);
 
+    // opening the channel shows who is in it
+    var people = kofi.get("/api/v1/chat/channels/" + id).body().path("members");
+    assertThat(people).hasSize(2);
+    assertThat(people.toString()).contains(me(kofi), me(owner));
+
     var firstRes = owner.post("/api/v1/chat/channels/" + id + "/messages", Map.of("body", "Standup moved to ten", "mentionIds", List.of(me(kofi))));
     String first = firstRes.text("id");
     assertThat(kofi.get("/api/v1/chat/channels").body().get(0).path("unread").asInt()).isEqualTo(1);

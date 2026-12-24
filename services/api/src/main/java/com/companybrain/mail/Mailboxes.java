@@ -195,6 +195,16 @@ public class Mailboxes {
         .param("b", mailboxId).param("m", membershipId).update();
   }
 
+  public record MailboxMember(UUID membershipId, String name) {}
+
+  /** The people who can work a shared inbox, for anyone who can see it. */
+  @Transactional(readOnly = true)
+  public List<MailboxMember> members(UUID id) {
+    get(id);
+    return jdbc.sql("select m.id, u.name from mailbox_members b join memberships m on m.id = b.membership_id join users u on u.id = m.user_id where b.mailbox_id = :b order by lower(u.name)")
+        .param("b", id).query((rs, n) -> new MailboxMember(rs.getObject(1, UUID.class), rs.getString(2))).list();
+  }
+
   /** Replaces the people who can work a shared inbox. Managers only. */
   @Transactional
   public MailboxView setMembers(UUID id, List<UUID> members) {

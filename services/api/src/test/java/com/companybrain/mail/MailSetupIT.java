@@ -162,6 +162,9 @@ class MailSetupIT extends IntegrationTest {
     assertThat(kofi.get("/api/v1/mail/mailboxes").body()).hasSize(2);
     assertThat(priya.get("/api/v1/mail/mailboxes").body()).isEmpty();
     assertThat(ws.owner().get("/api/v1/mail/mailboxes").body()).hasSize(1);
+    // those who can open it see who else can; to anyone else it doesn't exist
+    assertThat(kofi.get("/api/v1/mail/mailboxes/" + id + "/members").body().path(0).path("membershipId").asString()).isEqualTo(kofiId);
+    assertThat(priya.get("/api/v1/mail/mailboxes/" + id + "/members").status()).isEqualTo(404);
     assertThat(priya.put("/api/v1/mail/mailboxes/" + id + "/members", Map.of("members", List.of())).status()).isEqualTo(403);
     assertThat(priya.delete("/api/v1/mail/mailboxes/" + id).status()).isIn(403, 404);
     assertThat(ws.owner().delete("/api/v1/mail/mailboxes/" + id).status()).isEqualTo(204);
