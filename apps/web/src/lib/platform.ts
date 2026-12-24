@@ -9,7 +9,6 @@ export type StaffMe = Schema<'AdminView'>;
 export type StaffPermission = StaffMe['permissions'][number];
 export type StaffRole = StaffMe['role'];
 export type SignInStep = Schema<'PlatformSignInStep'>;
-export type WorkspaceRow = Schema<'Row'>;
 export type PlatformHealth = Schema<'Health'>;
 export type FeatureFlag = Schema<'Flag'>;
 export type StaffMember = Schema<'StaffMember'>;
@@ -17,6 +16,15 @@ export type StaffList = Schema<'StaffList'>;
 export type Approval = Schema<'StaffApproval'>;
 export type AuditEntry = Schema<'StaffAuditEntry'>;
 export type DeletionRecord = Schema<'DeletionRecord'>;
+export type Overview = Schema<'Overview'>;
+export type WorkspacePage = Schema<'WorkspacePage'>;
+export type WorkspaceSummary = Schema<'WorkspaceSummary'>;
+export type WorkspaceDetail = Schema<'WorkspaceDetail'>;
+export type TimelineEntry = Schema<'TimelineEntry'>;
+export type UsageDay = Schema<'UsageDay'>;
+export type Login = Schema<'Login'>;
+export type MessagePreview = Schema<'AdminMessagePreview'>;
+export type Audience = { workspaceId: string; plan?: undefined } | { plan: string; workspaceId?: undefined };
 type Changed = Schema<'StaffChangeResult'>;
 
 export const roleNames: Record<StaffRole, string> = { owner: 'Owner', support: 'Support', billing: 'Billing', read_only: 'Read-only' };
@@ -26,6 +34,17 @@ export const roleOptions = [
   { value: 'read_only', label: 'Read-only: look, change nothing' },
   { value: 'owner', label: 'Owner: everything (needs approval)' },
 ] as const;
+
+export const money = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
+export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+
+export type WorkspaceQuery = { q?: string; plan?: string; status?: string; sort?: string; page?: number };
+const query = (o: Record<string, string | number | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
 
 export const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -45,7 +64,24 @@ export const platform = {
   recoveryCodes: () => call<{ recoveryCodes: string[] }>('POST', '/account/recovery-codes'),
   endOtherSessions: () => call<void>('POST', '/account/sessions/end-others'),
 
-  workspaces: () => call<WorkspaceRow[]>('GET', '/operations'),
+  overview: () => call<Overview>('GET', '/overview'),
+  workspacePage: (q: WorkspaceQuery) => call<WorkspacePage>('GET', `/workspaces${query(q)}`),
+  workspace: (id: string) => call<WorkspaceDetail>('GET', `/workspaces/${id}`),
+  timeline: (id: string, before?: string) => call<TimelineEntry[]>('GET', `/workspaces/${id}/timeline${query({ limit: 100, before })}`),
+  usage: (id: string, days = 30) => call<UsageDay[]>('GET', `/workspaces/${id}/usage?days=${days}`),
+  addNote: (id: string, body: string) => call<Schema<'WorkspaceNote'>>('POST', `/workspaces/${id}/notes`, { body }),
+  deleteNote: (id: string, noteId: string) => call<void>('DELETE', `/workspaces/${id}/notes/${noteId}`),
+  rename: (id: string, name: string, reason: string) => call<WorkspaceDetail>('PUT', `/workspaces/${id}/name`, { name, reason }),
+  changeAddress: (id: string, address: string, reason: string) => call<WorkspaceDetail>('PUT', `/workspaces/${id}/address`, { address, reason }),
+  ownerInvite: (id: string, email: string, reason: string) => call<Schema<'OwnerInviteSent'>>('POST', `/workspaces/${id}/owner-invite`, { email, reason }),
+  findLogin: (email: string) => call<Login>('GET', `/logins${query({ email })}`),
+  unlock: (email: string, workspaceId: string, reason: string) => call<void>('POST', '/logins/unlock', { email, workspaceId, reason }),
+  sendReset: (email: string, workspaceId: string, reason: string) => call<void>('POST', '/logins/password-reset', { email, workspaceId, reason }),
+  endLoginSessions: (email: string, reason: string) => call<void>('POST', '/logins/end-sessions', { email, workspaceId: null, reason }),
+  previewMessage: (to: Audience, subject: string, body: string) =>
+    call<MessagePreview>('POST', '/messages/preview', { workspaceId: to.workspaceId ?? null, plan: to.plan ?? null, subject, body, confirmRecipients: null }),
+  sendMessage: (to: Audience, subject: string, body: string, confirmRecipients: number) =>
+    call<Schema<'AdminMessageSent'>>('POST', '/messages', { workspaceId: to.workspaceId ?? null, plan: to.plan ?? null, subject, body, confirmRecipients }),
   health: () => call<PlatformHealth>('GET', '/health'),
   features: () => call<FeatureFlag[]>('GET', '/features'),
   deletions: () => call<DeletionRecord[]>('GET', '/deletions'),

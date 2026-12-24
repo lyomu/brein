@@ -26,7 +26,9 @@ export function useStaff() {
 export const StaffProvider = Me.Provider;
 
 export const consoleNav = [
-  { href: '/', label: 'Workspaces', icon: 'domain' },
+  { href: '/', label: 'Overview', icon: 'dashboard' },
+  { href: '/workspaces', label: 'Workspaces', icon: 'domain' },
+  { href: '/users', label: 'Users', icon: 'person_search' },
   { href: '/staff', label: 'Staff', icon: 'group' },
   { href: '/approvals', label: 'Approvals', icon: 'approval' },
   { href: '/audit', label: 'Audit log', icon: 'history' },
@@ -81,7 +83,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           <nav aria-label="Console" className="min-h-0 flex-1 overflow-x-auto">
             <ul className="flex gap-1 md:flex-col">
               {consoleNav.map((n) => {
-                const current = path === n.href;
+                const current = n.href === '/' ? path === '/' : path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <li key={n.href}>
                     <Link

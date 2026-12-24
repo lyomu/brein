@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '@/lib/api';
 
-/** Loads once and again on reload(); keeps what is on screen while reloading. */
-export function useLoad<T>(load: () => Promise<T>) {
+/** Loads once, again on reload(), and again when anything in deps changes; keeps what is on screen while reloading. */
+export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[] = []) {
   const latest = useRef(load);
   latest.current = load;
   const [data, setData] = useState<T | null>(null);
@@ -20,6 +20,7 @@ export function useLoad<T>(load: () => Promise<T>) {
   }, []);
   useEffect(() => {
     void reload();
-  }, [reload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reload, ...deps]);
   return { data, error, reload };
 }

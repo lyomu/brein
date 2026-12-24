@@ -1,7 +1,7 @@
-import { WorkspacesPage } from '@/components/platform/workspaces-page';
+import { OverviewPage } from '@/components/platform/overview-page';
 
-export const metadata = { title: 'Workspaces' };
+export const metadata = { title: 'Overview' };
 
 export default function Page() {
-  return <WorkspacesPage />;
+  return <OverviewPage />;
 }

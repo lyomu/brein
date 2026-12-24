@@ -9,6 +9,9 @@ import { StaffAuditPage, changes } from '@/components/platform/audit-page';
 import { ConsoleShell, consoleNav, StaffProvider } from '@/components/platform/console-shell';
 import { StaffJoin } from '@/components/platform/public-pages';
 import { StaffPage } from '@/components/platform/staff-page';
+import { OverviewPage } from '@/components/platform/overview-page';
+import { UsersPage } from '@/components/platform/users-page';
+import { WorkspacePage } from '@/components/platform/workspace-page';
 import { WorkspacesPage } from '@/components/platform/workspaces-page';
 import type { Approval, StaffMe } from '@/lib/platform';
 
@@ -27,12 +30,17 @@ const reply = (call: string, ...answers: Reply[]) => state.replies.set(call, ans
 
 const owner: StaffMe = {
   id: 's1', name: 'Olu Owner', email: 'olu@cb.test', role: 'owner', twoStep: true, recoveryCodesLeft: 8,
-  permissions: ['VIEW', 'WORKSPACE_MANAGE', 'BILLING_MANAGE', 'FLAGS_MANAGE', 'WORKSPACE_DELETE', 'STAFF_MANAGE'],
+  permissions: ['VIEW', 'WORKSPACE_MANAGE', 'BILLING_MANAGE', 'FLAGS_MANAGE', 'WORKSPACE_DELETE', 'CONTACT', 'STAFF_MANAGE'],
 };
 const reader: StaffMe = { ...owner, id: 's2', name: 'Rae Reader', role: 'read_only', permissions: ['VIEW'] };
-const workspace = {
-  id: 'w1', slug: 'demo', name: 'Demo Co', plan: 'team', status: 'active', seatLimit: 5, licenceExpiresAt: null, flags: {}, deletionRequestedAt: null, deleteAfter: null,
-  members: 3, tasks: 12, aiCostMicros: 1500000, aiCalls: 4, lastActive: null, outboxPending: 0, outboxDead: 0, integrationsFailing: 0, holdId: null, holdReason: null,
+const summary = {
+  id: 'w1', slug: 'demo', name: 'Demo Co', plan: 'team', status: 'active', createdAt: '2026-01-01T00:00:00Z', seatLimit: 5, people: 3, activePeople: 2,
+  aiCostMicros30Days: 1500000, deleteAfter: null, licenceExpiresAt: null, onHold: false,
+};
+const detail = {
+  id: 'w1', slug: 'demo', name: 'Demo Co', plan: 'team', status: 'active', createdAt: '2026-01-01T00:00:00Z', seatLimit: 5, licenceExpiresAt: null, flags: {},
+  deletionRequestedAt: null, deleteAfter: null, holdId: null, holdReason: null, members: 3, tasks: 12, aiCostMicrosThisMonth: 1500000, aiCallsThisMonth: 4,
+  lastActive: null, outboxPending: 0, outboxDead: 0, integrationsFailing: 0, ownerJoined: true, owners: [{ name: 'Amara Okafor', email: 'amara@demo.test' }], oldAddresses: [],
 };
 const approval: Approval = {
   id: 'a1', action: 'delete_workspace', summary: 'Delete the workspace Demo Co (demo) for good', reason: 'Contract ended', requestedBy: 'Sam', mine: false,
@@ -42,7 +50,8 @@ const approval: Approval = {
 beforeEach(() => {
   state.calls.length = 0;
   state.replies.clear();
-  reply('GET /operations', { status: 200, body: [workspace] });
+  reply('GET /workspaces', { status: 200, body: { items: [summary], total: 1, page: 1, pageSize: 50 } });
+  reply('GET /workspaces/w1', { status: 200, body: detail });
   reply('GET /health', { status: 200, body: { schemaVersion: '49', database: true, workspaces: 1, suspended: 0, outboxPending: 0, outboxDead: 0, integrationsFailing: 0, filesToRemove: 0, notes: [] } });
   reply('GET /features', { status: 200, body: [{ key: 'studio', description: 'AI studio' }] });
   reply('GET /deletions', { status: 200, body: [] });
@@ -108,11 +117,30 @@ describe('console frame', () => {
 });
 
 describe('workspaces', () => {
+  it('lists workspaces from the server, searches there, and says when nothing matches', async () => {
+    const { container } = as(owner, <WorkspacesPage />);
+    expect(await screen.findByRole('link', { name: 'Demo Co' })).toHaveAttribute('href', '/workspaces/w1');
+    expect(screen.getByText('3 of 5')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    reply('GET /workspaces', { status: 200, body: { items: [], total: 0, page: 1, pageSize: 50 } });
+    await userEvent.type(screen.getByLabelText('Name, address or owner’s email'), 'nobody');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('No workspaces match')).toBeInTheDocument();
+    expect(state.calls.some((c) => c.path === '/workspaces?q=nobody&sort=name&page=1')).toBe(true);
+  });
+
+  it('shows an error with a way to try again', async () => {
+    reply('GET /workspaces', problem(500, 'error', 'The list didn’t load.'), { status: 200, body: { items: [summary], total: 1, page: 1, pageSize: 50 } });
+    as(owner, <WorkspacesPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The list didn’t load.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: 'Demo Co' })).toBeInTheDocument();
+  });
+
   it('suspends with a reason, asking for a fresh code when the API wants one', async () => {
     reply('POST /tenants/w1/suspend', problem(428, 'fresh_code_required', 'Enter a code.'), { status: 200, body: {} });
-    as(owner, <WorkspacesPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Manage Demo Co' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+    as(owner, <WorkspacePage id="w1" tab="danger" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
     const dialog = await screen.findByRole('dialog', { name: 'Suspend Demo Co' });
     await userEvent.type(within(dialog).getByLabelText('Reason'), 'Unpaid since May');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
@@ -125,11 +153,10 @@ describe('workspaces', () => {
   });
 
   it('saves a seat limit, and deleting for good needs the address typed', async () => {
-    reply('GET /operations', { status: 200, body: [{ ...workspace, status: 'suspended', deletionRequestedAt: '2026-01-01T00:00:00Z', deleteAfter: '2026-01-31T00:00:00Z' }] });
+    reply('GET /workspaces/w1', { status: 200, body: { ...detail, status: 'deleting', deletionRequestedAt: '2026-01-01T00:00:00Z', deleteAfter: '2026-01-31T00:00:00Z' } });
     reply('POST /tenants/w1/delete', { status: 202, body: approval });
-    as(owner, <WorkspacesPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Manage Demo Co' }));
-    const seats = screen.getByLabelText('Seat limit');
+    const plan = as(owner, <WorkspacePage id="w1" tab="plan" />);
+    const seats = await screen.findByLabelText('Seat limit');
     await userEvent.clear(seats);
     await userEvent.type(seats, '8');
     await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
@@ -137,7 +164,9 @@ describe('workspaces', () => {
     await userEvent.type(within(dialog).getByLabelText('Reason'), 'Bought more seats');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save plan' }));
     await waitFor(() => expect(sent('PUT', '/tenants/w1/plan')[0]?.body).toMatchObject({ plan: 'team', seatLimit: 8, reason: 'Bought more seats' }));
+    plan.unmount();
 
+    as(owner, <WorkspacePage id="w1" tab="danger" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete for good' }));
     dialog = await screen.findByRole('dialog', { name: 'Delete Demo Co for good' });
     await userEvent.type(within(dialog).getByLabelText('Reason'), 'Contract ended');
@@ -146,16 +175,144 @@ describe('workspaces', () => {
     await userEvent.type(within(dialog).getByLabelText('Type demo to confirm'), 'demo');
     await userEvent.click(go);
     await waitFor(() => expect(sent('POST', '/tenants/w1/delete')[0]?.body).toEqual({ confirm: 'demo', reason: 'Contract ended' }));
+  }, 15_000);
+
+  it('moves a workspace to a new address and sends the owner invitation again', async () => {
+    reply('GET /workspaces/w1', { status: 200, body: { ...detail, ownerJoined: false, owners: [] } });
+    const { container } = as(owner, <WorkspacePage id="w1" tab="" />);
+    expect(await screen.findByText('No owner has joined')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'page');
+    expect(await axeViolations(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change address' }));
+    const address = screen.getByLabelText('New address');
+    await userEvent.clear(address);
+    await userEvent.type(address, 'demo-co');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Move Demo Co to a new address' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Company renamed');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Change address' }));
+    await waitFor(() => expect(sent('PUT', '/workspaces/w1/address')[0]?.body).toEqual({ address: 'demo-co', reason: 'Company renamed' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    await userEvent.type(screen.getByLabelText('Owner’s email'), 'right@demo.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    dialog = await screen.findByRole('dialog', { name: 'Invite Demo Co’s owner again' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Typo in the email');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
+    await waitFor(() => expect(sent('POST', '/workspaces/w1/owner-invite')[0]?.body).toEqual({ email: 'right@demo.test', reason: 'Typo in the email' }));
+  }, 15_000);
+
+  it('keeps private notes, and only their author can delete one', async () => {
+    const note = { id: 'n1', at: '2026-07-01T10:00:00Z', kind: 'note', actorName: 'Olu Owner', action: null, reason: null, body: 'Called about seats', mine: true, before: null, after: null };
+    reply('GET /workspaces/w1/timeline', { status: 200, body: [note, { ...note, id: 'n2', body: 'Someone else’s', mine: false }] });
+    reply('POST /workspaces/w1/notes', { status: 201, body: {} });
+    const { container } = as(owner, <WorkspacePage id="w1" tab="notes" />);
+    expect(await screen.findByText('Called about seats')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.type(screen.getByLabelText('New note'), 'Promised a call back');
+    await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(sent('POST', '/workspaces/w1/notes')[0]?.body).toEqual({ body: 'Promised a call back' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(sent('DELETE', '/workspaces/w1/notes/n1')).toHaveLength(1));
   });
 
-  it('a read-only member sees the list and no way to change it', async () => {
+  it('shows daily usage, or says there is none yet', async () => {
+    reply('GET /workspaces/w1/usage', { status: 200, body: [{ day: '2026-07-01', people: 3, activePeople: 2, storageBytes: 2048, mailSent: 5, aiCalls: 4, aiCostMicros: 1500000, errors: 1 }] });
+    const usage = as(owner, <WorkspacePage id="w1" tab="usage" />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getAllByText('$1.50').length).toBeGreaterThan(0);
+    expect(await axeViolations(usage.container)).toEqual([]);
+    usage.unmount();
+    reply('GET /workspaces/w1/usage', { status: 200, body: [] });
+    as(owner, <WorkspacePage id="w1" tab="usage" />);
+    expect(await screen.findByText('No figures yet')).toBeInTheDocument();
+  });
+
+  it('a read-only member sees the workspace and no way to change it', async () => {
     const { container } = as(reader, <WorkspacesPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Manage Demo Co' }));
-    for (const name of ['New workspace', 'Suspend', 'Save plan', 'Save features', 'Schedule deletion', 'Send link']) {
-      expect(screen.queryByRole('button', { name, hidden: true })).toBeNull();
+    await screen.findByRole('link', { name: 'Demo Co' });
+    for (const name of ['New workspace', 'Message admins']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    for (const tab of ['', 'plan', 'features', 'notes', 'danger']) {
+      const page = as(reader, <WorkspacePage id="w1" tab={tab} />);
+      await screen.findByRole('heading', { name: 'Demo Co' });
+      for (const name of ['Rename', 'Change address', 'Save plan', 'Save features', 'Add note', 'Suspend', 'Schedule deletion', 'Send link', 'Message admins']) {
+        expect(screen.queryByRole('button', { name }), `${tab} ${name}`).toBeNull();
+      }
+      page.unmount();
     }
+  }, 15_000);
+});
+
+describe('overview, users and messages', () => {
+  it('shows the totals and links each problem to its workspace', async () => {
+    reply('GET /overview', { status: 200, body: {
+      workspaces: 4, active: 3, suspended: 1, deleting: 0, trials: 2, people: 40, activeYesterday: 12, newLast30Days: 3, newPrevious30Days: 1, aiCostMicrosThisMonth: 2500000,
+      growth: [{ day: '2026-06-02', people: 30, activePeople: 10, newWorkspaces: 0 }, { day: '2026-07-01', people: 40, activePeople: 12, newWorkspaces: 1 }],
+      attention: [{ workspaceId: 'w1', slug: 'demo', name: 'Demo Co', kind: 'owner_not_joined', detail: 'No owner has joined yet.' }],
+    } });
+    const { container } = as(owner, <OverviewPage />);
+    expect(await screen.findByRole('link', { name: 'Demo Co' })).toHaveAttribute('href', '/workspaces/w1');
+    expect(screen.getByText('Owner never joined')).toBeInTheDocument();
+    expect(screen.getByText(/\+10 in 30 days/)).toBeInTheDocument();
+    expect(screen.getByText('$2.50')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
+
+  it('finds a login by email and clears its lock with a reason', async () => {
+    reply('GET /logins', problem(404, 'not_found', 'No login.'), { status: 200, body: {
+      userId: 'u1', email: 'amara@demo.test', name: 'Amara Okafor', twoStep: false, lastSignIn: null, createdAt: '2026-01-01T00:00:00Z',
+      workspaces: [{ workspaceId: 'w1', slug: 'demo', name: 'Demo Co', kind: 'member', status: 'active' }],
+    } });
+    const { container } = as(owner, <UsersPage />);
+    expect(screen.getByText('Look someone up')).toBeInTheDocument();
+    const email = screen.getByLabelText('Email address');
+    await userEvent.type(email, 'amara@demo.tst');
+    await userEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect(await screen.findByText('No login with that email')).toBeInTheDocument();
+    await userEvent.clear(email);
+    await userEvent.type(email, 'amara@demo.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect(await screen.findByRole('link', { name: 'Demo Co' })).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Clear lock' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Clear Amara Okafor’s sign-in lock in Demo Co' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Locked out, ticket 9');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clear lock' }));
+    await waitFor(() => expect(sent('POST', '/logins/unlock')[0]?.body).toEqual({ email: 'amara@demo.test', workspaceId: 'w1', reason: 'Locked out, ticket 9' }));
+  }, 15_000);
+
+  it('a read-only member can look a login up but not act on it', async () => {
+    reply('GET /logins', { status: 200, body: {
+      userId: 'u1', email: 'amara@demo.test', name: 'Amara Okafor', twoStep: true, lastSignIn: null, createdAt: '2026-01-01T00:00:00Z',
+      workspaces: [{ workspaceId: 'w1', slug: 'demo', name: 'Demo Co', kind: 'member', status: 'active' }],
+    } });
+    as(reader, <UsersPage />);
+    await userEvent.type(screen.getByLabelText('Email address'), 'amara@demo.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Find' }));
+    await screen.findByRole('link', { name: 'Demo Co' });
+    for (const name of ['Clear lock', 'Send reset link', 'End all sessions']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('messages admins only after showing how many it reaches', async () => {
+    reply('POST /messages/preview', { status: 200, body: { recipients: 2, workspaces: 1, sample: ['Amara Okafor <amara@demo.test>, Demo Co'] } });
+    reply('POST /messages', { status: 200, body: { id: 'm1', recipients: 2, delivered: 2 } });
+    as(owner, <WorkspacePage id="w1" tab="" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Message admins' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Message Demo Co’s admins' });
+    await userEvent.type(within(dialog).getByLabelText('Subject'), 'Maintenance');
+    await userEvent.type(within(dialog).getByLabelText('Message'), 'Down for ten minutes on Sunday.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
+    expect(await within(dialog).findByText('Reaches 2 people in 1 workspace.')).toBeInTheDocument();
+    expect(await axeViolations(dialog)).toEqual([]);
+    await userEvent.type(within(dialog).getByLabelText('Subject'), '!');
+    expect(within(dialog).getByRole('button', { name: 'Preview' })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Send to 2 people' }));
+    await waitFor(() => expect(sent('POST', '/messages')[0]?.body).toEqual({ workspaceId: 'w1', plan: null, subject: 'Maintenance!', body: 'Down for ten minutes on Sunday.', confirmRecipients: 2 }));
+  }, 15_000);
 });
 
 describe('staff, approvals and the audit log', () => {
