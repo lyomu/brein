@@ -37,3 +37,4 @@ export * from './patterns/list';
 export * from './patterns/metric-card';
 export * from './patterns/page';
 export * from './patterns/status-chip';
+export * from './patterns/tab-nav';

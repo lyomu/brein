@@ -18,6 +18,8 @@ export interface DropdownProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   size?: 'sm' | 'md';
+  /** Plain text until pointed at or focused. */
+  quiet?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -27,10 +29,10 @@ const EMPTY = '__empty';
 const toRadix = (v: string | number) => (v === '' ? EMPTY : String(v));
 
 /** Pick one of a short list: the design-system Select without its five parts. */
-function Dropdown({ id, value, options, onChange, disabled, size, className, ...aria }: DropdownProps) {
+function Dropdown({ id, value, options, onChange, disabled, size, quiet, className, ...aria }: DropdownProps) {
   return (
     <Select value={toRadix(value)} onValueChange={(v) => onChange(v === EMPTY ? '' : v)} disabled={disabled}>
-      <SelectTrigger id={id} size={size} className={className} {...aria}>
+      <SelectTrigger id={id} size={size} quiet={quiet} className={className} {...aria}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
