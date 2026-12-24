@@ -75,12 +75,12 @@ export function RequestsPage() {
               </ul>
             )}
             {open && (
-              <form onSubmit={send} className="max-w-md space-y-2">
+              <form onSubmit={send} className="max-w-md space-y-5">
                 <Heading size="section">{open.name}</Heading>
                 {open.fields.map((f) => (
                   <Field key={f.key} id={`ff-${f.key}`} label={<>{f.label}{f.required ? ' (required)' : ''}</>}>
                     {f.type === 'select' ? (
-                      <Dropdown id={`ff-${f.key}`} value={data[f.key] ?? ''} onChange={(v) => setData({ ...data, [f.key]: v })} options={[{ value: '', label: 'Choose' }, ...f.options.map((o) => ({ value: '', label: o }))]} />
+                      <Dropdown id={`ff-${f.key}`} value={data[f.key] ?? ''} onChange={(v) => setData({ ...data, [f.key]: v })} options={[{ value: '', label: 'Choose' }, ...f.options.map((o) => ({ value: o, label: o }))]} />
                     ) : (
                       <Input id={`ff-${f.key}`} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={data[f.key] ?? ''} onChange={(e) => setData({ ...data, [f.key]: e.target.value })} />
                     )}

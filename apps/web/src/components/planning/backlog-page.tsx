@@ -66,7 +66,7 @@ export function BacklogPage({ projectId }: { projectId: string }) {
                   <span className="min-w-0 flex-1 truncate text-foreground">{i.title}</span>
                   <span className="text-muted-foreground">{i.kind}{i.severity ? ` (${i.severity})` : ''}{i.epicKey ? ` in ${i.epicKey}` : ''}</span>
                   <label className="sr-only" htmlFor={`kind-${i.id}`}>Kind of {i.key}</label>
-                  <Dropdown id={`kind-${i.id}`} className="w-auto min-w-40" value={i.kind} onChange={(v) => void run(classify(i.id, { kind: v }))} options={['task', 'story', 'bug', 'epic'].map((k) => ({ value: '', label: k }))} />
+                  <Dropdown id={`kind-${i.id}`} className="w-auto min-w-40" value={i.kind} onChange={(v) => void run(classify(i.id, { kind: v }))} options={[{ value: 'task', label: 'Task' }, { value: 'story', label: 'Story' }, { value: 'bug', label: 'Bug' }, { value: 'epic', label: 'Epic' }]} />
                   <label className="sr-only" htmlFor={`sprint-${i.id}`}>Sprint of {i.key}</label>
                   <Dropdown id={`sprint-${i.id}`} className="w-auto min-w-40" value={i.sprintId ?? ''} onChange={(v) => void run(assignSprint(i.id, v || null))} options={[{ value: '', label: 'Backlog' }, ...b.sprints.filter((s) => s.status !== 'completed').map((s) => ({ value: s.id, label: s.name }))]} />
                   <label className="sr-only" htmlFor={`rel-${i.id}`}>Release of {i.key}</label>

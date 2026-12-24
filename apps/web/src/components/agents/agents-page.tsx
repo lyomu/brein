@@ -108,7 +108,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
   };
 
   return (
-    <section aria-label={`${agent.name} details`} className="space-y-3">
+    <section aria-label={`${agent.name} details`} className="space-y-5">
       <div className="rounded-md border border-border p-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -134,7 +134,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
         <p className="mt-2 text-xs text-muted-foreground">It acts for whoever runs it, or for its owner when it runs on a schedule or from a workflow, and can reach only what that person can. Every change it wants waits for a person to approve.</p>
       </div>
 
-      <div className="space-y-2 rounded-md border border-border p-3">
+      <div className="space-y-5 rounded-md border border-border p-3">
         <Field id="agent-input" label={<>What should {agent.name} do?</>}>
           <Input id="agent-input" value={input} onChange={(e) => setInput(e.target.value)} />
         </Field>
@@ -246,7 +246,7 @@ function AgentForm({ agent, others, tools, onDone }: { agent: Agent | null; othe
   };
 
   return (
-    <form aria-label={agent ? `Edit ${agent.name}` : 'New agent'} className="max-w-2xl space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form aria-label={agent ? `Edit ${agent.name}` : 'New agent'} className="max-w-2xl space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="ag-name" label="Name"><Input id="ag-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field id="ag-role" label="Role"><Input id="ag-role" value={role} onChange={(e) => setRole(e.target.value)} /></Field>

@@ -51,7 +51,7 @@ export function DecisionsPage() {
             </li>
           ))}
         </ul>
-        <form onSubmit={add} className="max-w-xl space-y-2">
+        <form onSubmit={add} className="max-w-xl space-y-5">
           <Field id="dec-title" label="Decision"><Input id="dec-title" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field id="dec-why" label="Why"><Textarea id="dec-why" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
           <Button type="submit" size="sm" disabled={!title.trim()}>Record decision</Button>

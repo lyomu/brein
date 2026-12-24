@@ -47,7 +47,7 @@ export function SsoPage() {
     <Page title="Single sign-on">
         {!c && <p className="text-muted-foreground">Only owners can see these settings.</p>}
         {c && (
-          <section aria-label="Provider" className="space-y-2">
+          <section aria-label="Provider" className="space-y-5">
             <Heading size="section">Identity provider (OpenID Connect)</Heading>
             <p className="text-muted-foreground">Works with Okta, Microsoft Entra, Google and any provider that supports OpenID Connect. In the provider, register this address as the redirect: <code className="text-foreground">{c.redirectUri}</code></p>
             <div className="grid gap-4 md:grid-cols-3">
@@ -69,7 +69,7 @@ export function SsoPage() {
           </section>
         )}
         {c && (
-          <section aria-label="Provisioning" className="space-y-2">
+          <section aria-label="Provisioning" className="space-y-5">
             <Heading size="section">Automatic provisioning (SCIM)</Heading>
             <p className="text-muted-foreground">Lets your provider add, rename and switch off people. Give it this address: <code className="text-foreground">{c.scimBaseUrl}</code> and a token below. A token can do nothing except manage people.</p>
             <div className="flex items-end gap-4">

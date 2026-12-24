@@ -59,7 +59,7 @@ export function SignupForm() {
       footer={<>Already have a workspace? Go to its address, for example acme.{BASE_DOMAIN}</>}
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);

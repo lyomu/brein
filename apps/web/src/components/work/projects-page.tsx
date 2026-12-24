@@ -114,7 +114,7 @@ export function ProjectsPage() {
               <DialogTitle>New project</DialogTitle>
               <DialogDescription>Everyone in the workspace can edit it until you change who has access.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-4">
+            <div className="space-y-5 py-4">
               <Field id="project-name" label="Name">
                 <Input id="project-name" required autoFocus maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
               </Field>

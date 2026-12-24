@@ -133,7 +133,7 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
               <DialogTitle>{editing === 'new' ? 'New milestone' : 'Edit milestone'}</DialogTitle>
               <DialogDescription>A dated checkpoint. Assign tasks to it from each task.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-4">
+            <div className="space-y-5 py-4">
               <Field id="milestone-name" label="Name">
                 <Input id="milestone-name" required autoFocus maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
               </Field>

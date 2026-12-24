@@ -79,7 +79,7 @@ export function RolesPage() {
           </ul>
         </section>
         {editing && manager && (
-          <section aria-label="Role editor" className="space-y-2 rounded-md border border-border p-3">
+          <section aria-label="Role editor" className="space-y-5 rounded-md border border-border p-3">
             <Heading size="section">{editing === 'new' ? 'New role' : 'Edit role'}</Heading>
             <Field id="role-name" label="Name"><Input id="role-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field id="role-desc" label="What it is for"><Textarea id="role-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
@@ -95,7 +95,7 @@ export function RolesPage() {
             <div className="flex gap-1"><Button size="sm" disabled={!name.trim() || picked.length === 0} onClick={() => void save()}>Save role</Button><Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></div>
           </section>
         )}
-        <section aria-label="Ask for access" className="space-y-2">
+        <section aria-label="Ask for access" className="space-y-5">
           <Heading size="section">Ask for a role for a while</Heading>
           <div className="grid gap-4 md:grid-cols-3">
             <Field id="ask-role" label="Role">

@@ -30,7 +30,7 @@ export function BillingPage() {
         {s.status === 'past_due' && <p role="alert" className="text-destructive">The last payment didn’t go through. Update your payment details with your provider. Nothing is locked.</p>}
         {!s.configured && <p className="text-muted-foreground">Online billing isn’t set up on this install. Your operator sets the plan.</p>}
         {s.configured && s.canManage && (
-          <section aria-label="Change plan" className="space-y-2">
+          <section aria-label="Change plan" className="space-y-5">
             <ul className="space-y-1">
               {s.plans.map((p) => <li key={p.key}>{p.name}: {p.selfServe ? `${money(p.seatPriceCents)} per seat a month` : 'not self-serve'}. {p.summary}</li>)}
             </ul>

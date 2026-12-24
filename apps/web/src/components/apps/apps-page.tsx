@@ -31,7 +31,7 @@ export function AppsPage() {
           <Button type="submit" size="sm" disabled={!prompt}>Draft with AI</Button>
         </form>
         {draft && (
-          <section aria-label="Draft" className="space-y-2 rounded-md border border-border p-3">
+          <section aria-label="Draft" className="space-y-5 rounded-md border border-border p-3">
             <p className="text-muted-foreground">A draft. Nothing is saved until you save it.</p>
             <Field id="app-name" label="Name"><Input id="app-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <pre className="overflow-x-auto text-sm">{JSON.stringify(draft.spec, null, 2)}</pre>

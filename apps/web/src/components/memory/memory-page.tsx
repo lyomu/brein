@@ -72,7 +72,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <form className="space-y-2 rounded-md border border-border p-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className="space-y-5 rounded-md border border-border p-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="new-kind" label="Kind">
           <Dropdown id="new-kind" value={kind} onChange={(v) => setKind(v as MemoryKind)} options={kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></Field>
@@ -105,7 +105,7 @@ function Detail({ entry: m, onChanged }: { entry: MemoryEntry; onChanged: () => 
   const revisions = Array.isArray(m.revisions) ? m.revisions : [];
   if (!m.canEdit) return <p className="mt-2 text-xs text-muted-foreground">Only the person who wrote this, or a manager, can change it.</p>;
   return (
-    <div className="mt-3 space-y-2 border-t border-border pt-3">
+    <div className="mt-3 space-y-5 border-t border-border pt-3">
       <Field id={`fix-${m.id}`} label="Correct the text"><Textarea id={`fix-${m.id}`} rows={3} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
       <Field id={`note-${m.id}`} label="Why it changed"><Input id={`note-${m.id}`} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <div className="flex gap-2">

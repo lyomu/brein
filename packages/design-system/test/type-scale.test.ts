@@ -60,6 +60,11 @@ describe('screens use the shared components', () => {
     expect(find([web], /<select[\s>]/g)).toEqual([]);
   });
 
+  it('gives every dropdown option its own value', () => {
+    // An empty value belongs only to a fixed choice such as "No release", never to a list of options.
+    expect(find([web], /value: '', label: [^'"`\s]/g)).toEqual([]);
+  });
+
   it('puts visibly labelled controls in Field, which sets the gap', () => {
     expect(find([web], /<div(?: className="[^"]*")?>\s*<Label htmlFor=(?![^>]*sr-only)[^>]*>[^<]*<\/Label>\s*<(Input|Textarea|Select|Dropdown|PasswordInput)\b/g)).toEqual([]);
   });

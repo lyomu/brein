@@ -11,3 +11,16 @@
 
 /* Let Tailwind see the class names used inside this package. */
 @source '../';
+
+/* Outside the layers, so these win over utility classes. */
+
+/* A button beside a field is as tall as the field, whatever its size. */
+[data-slot='field'] ~ [data-slot='button'] {
+  height: calc(var(--spacing) * 9);
+}
+
+/* Edge draws its own show-password eye; PasswordInput has one that works in every browser. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, CheckField, cn, Heading, Icon, Label, Page } from '@company-brain/design-system';
+import { Button, Checkbox, CheckField, cn, Heading, Icon, Page } from '@company-brain/design-system';
 
 import { client, unwrap } from '@/lib/api';
 import {
@@ -121,14 +121,11 @@ export function CalendarPage() {
 
       <div role="group" aria-label="Show on the calendar" className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-3 text-sm md:px-6">
         {(calendars.data ?? []).map((c) => (
-          <div key={c.id} className="flex items-center gap-1.5">
-            <Checkbox
+          <CheckField key={c.id} id={`cal-${c.id}`} label={c.name}><Checkbox
               id={`cal-${c.id}`}
               checked={!hidden.has(c.id)}
               onCheckedChange={(v) => setHidden((h) => { const n = new Set(h); if (v === true) n.delete(c.id); else n.add(c.id); return n; })}
-            />
-            <Label htmlFor={`cal-${c.id}`}>{c.name}</Label>
-          </div>
+            /></CheckField>
         ))}
         <CheckField id="cal-tasks" label="My task due dates"><Checkbox id="cal-tasks" checked={showTasks} onCheckedChange={(v) => setShowTasks(v === true)} /></CheckField>
       </div>

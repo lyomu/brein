@@ -68,7 +68,7 @@ export function InviteForm({ token }: { token: string }) {
       }
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);

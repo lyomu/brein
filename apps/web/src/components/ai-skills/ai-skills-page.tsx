@@ -60,7 +60,7 @@ export function AiSkillsPage() {
             </ul>
           </section>
         </div>
-        <section aria-label="Try a skill" className="space-y-2 rounded-md border border-border p-3">
+        <section aria-label="Try a skill" className="space-y-5 rounded-md border border-border p-3">
           <Heading size="section">Try a skill</Heading>
           <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
             <Field id="skill-pick" label="Skill">

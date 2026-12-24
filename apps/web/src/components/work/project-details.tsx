@@ -81,7 +81,7 @@ export function ProjectDetails({ project, onSaved }: { project: Project; onSaved
               <DialogTitle>Edit project details</DialogTitle>
               <DialogDescription>The name, description and tags everyone sees.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-4">
+            <div className="space-y-5 py-4">
               <Field id="details-name" label="Name">
                 <Input id="details-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
               </Field>

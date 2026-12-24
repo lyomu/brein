@@ -59,7 +59,7 @@ export function DataPage() {
             <a className="inline-flex h-8 items-center rounded border border-border px-3 text-sm font-medium text-foreground" href={MY_EXPORT_URL} download="my-data.json">Download my data</a>
           </div>
         </section>
-        <section aria-label="Erase a member" className="space-y-2">
+        <section aria-label="Erase a member" className="space-y-5">
           <Heading size="section">Erase a former member&apos;s personal traces</Heading>
           <p className="text-muted-foreground">Deactivates them, deletes their private history, and blanks their chat messages. Work they created stays with the company. This cannot be undone.</p>
           <div className="flex items-end gap-4">

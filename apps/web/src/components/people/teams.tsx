@@ -65,7 +65,7 @@ function CreateDialog({ creating, departments, onClose, onCreated }: {
           <DialogTitle>{isTeam ? 'New team' : 'New department'}</DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-4"
+          className="space-y-5"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);

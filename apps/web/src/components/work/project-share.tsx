@@ -92,7 +92,7 @@ export function ProjectShare({
           <DialogTitle>Share project</DialogTitle>
           <DialogDescription>Choose who in the workspace can open it, and add people or teams with their own level.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <div className="space-y-5 py-2">
           <Field id="share-workspace" label="Workspace access"><Select value={workspace} onValueChange={(v) => setWorkspace(v as ProjectSharing['workspaceAccess'])}>
               <SelectTrigger id="share-workspace">
                 <SelectValue />

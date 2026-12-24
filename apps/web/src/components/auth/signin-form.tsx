@@ -79,7 +79,7 @@ export function SigninForm() {
   return (
     <AuthCard title="Sign in" description={host ? `to ${host}` : undefined}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);

@@ -212,7 +212,7 @@ export function WorkflowsAdmin() {
             <DialogTitle>Move tasks first</DialogTitle>
             <DialogDescription>Some tasks use a status you removed. Choose where they should go.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <div className="space-y-5 py-2">
             {removed.map((s) => (
               <Field key={s.key} id={`wf-move-${s.key}`} label={`Tasks in ${s.name}`}><Select value={moving?.[s.key] ?? ''} onValueChange={(v) => setMoving((m) => ({ ...(m ?? {}), [s.key]: v }))}>
                   <SelectTrigger id={`wf-move-${s.key}`} aria-label={`Move tasks from ${s.name} to`}>

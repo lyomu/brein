@@ -58,7 +58,7 @@ export function TaskExtrasPanel({ taskId, editable }: { taskId: string; editable
       {repeat.data && (
         <section aria-label="Repeat">
           <Label htmlFor="repeat-freq" className="text-sm">Repeat</Label>{' '}
-          <Dropdown id="repeat-freq" disabled={!editable} value={repeat.data.freq} className="w-auto min-w-40" onChange={(v) => void run(setRepeat(taskId, v, repeat.data?.interval ?? 1), repeat.reload)} options={['none', 'daily', 'weekly', 'monthly'].map((k) => ({ value: '', label: k }))} />
+          <Dropdown id="repeat-freq" disabled={!editable} value={repeat.data.freq} className="w-auto min-w-40" onChange={(v) => void run(setRepeat(taskId, v, repeat.data?.interval ?? 1), repeat.reload)} options={[{ value: 'none', label: 'Never' }, { value: 'daily', label: 'Every day' }, { value: 'weekly', label: 'Every week' }, { value: 'monthly', label: 'Every month' }]} />
         </section>
       )}
       {links.length > 0 && (

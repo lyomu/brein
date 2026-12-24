@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, EmptyState, Icon, Page, toast } from '@company-brain/design-system';
+import { Button, EmptyState, Icon, List, ListRow, Page, toast } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { decideProposal } from '@/lib/agents';
@@ -55,8 +55,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   }
 
   return (
-    <Page title={copy.title}
-      actions={<p className="hidden truncate text-xs text-muted-foreground sm:block">{copy.description}</p>}>
+    <Page title={copy.title} description={copy.description}>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {data?.incomplete && (
           <p role="status" className="mb-3 text-sm text-muted-foreground">
@@ -66,7 +65,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
         )}
         {data && !data.incomplete && items.length === 0 && <EmptyState icon={copy.emptyIcon} title={copy.empty} description="New items appear here as they arrive." />}
         {items.length > 0 && (
-          <ul aria-label={copy.title}>
+          <List aria-label={copy.title}>
             {items.map((item) => (
               <Row
                 key={`${item.kind}-${item.id}`}
@@ -75,7 +74,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
                 onDiscard={() => void act(discard(item))}
               />
             ))}
-          </ul>
+          </List>
         )}
       </Page>
   );
@@ -91,20 +90,24 @@ function discard(item: WorkItem) {
 function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; onDiscard: () => void }) {
   const kind = KIND[item.kind];
   return (
-    <li className="flex items-center gap-3 border-b border-border px-3 py-2">
-      <Icon name={kind.icon} size={18} className="shrink-0 text-muted-foreground" />
-      <div className="min-w-0 flex-1">
-        <Link href={item.link} className="block truncate text-sm text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+    <ListRow
+      leading={<Icon name={kind.icon} size={18} className="text-muted-foreground" />}
+      title={
+        <Link href={item.link} className="rounded hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           {item.title}
         </Link>
-        <p className="truncate text-xs text-muted-foreground">
+      }
+      detail={
+        <>
           {kind.label}
           {item.detail ? ` · ${item.detail}` : ''}
           {item.due ? ` · due ${item.due}` : ''}
-        </p>
-      </div>
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{timeAgo(item.at)}</span>
-      <Button asChild size="sm" variant="outline">
+        </>
+      }
+      meta={<span className="hidden sm:inline">{timeAgo(item.at)}</span>}
+      actions={
+        <>
+      <Button asChild size="sm" variant="secondary">
         <Link href={item.link} aria-label={`${item.category === 'draft' ? 'Resume' : 'Open'}: ${item.title}`}>
           {item.category === 'draft' ? 'Resume' : 'Open'}
         </Link>
@@ -119,6 +122,8 @@ function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; 
           Mark read
         </Button>
       )}
-    </li>
+        </>
+      }
+    />
   );
 }

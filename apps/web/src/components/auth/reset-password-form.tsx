@@ -49,7 +49,7 @@ export function ResetPasswordForm() {
   return (
     <AuthCard title="Choose a new password" footer={<Link href="/signin" className="underline">Back to sign in</Link>}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           if (mismatch) return;

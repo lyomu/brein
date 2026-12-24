@@ -85,7 +85,7 @@ function PasswordStep({ onNext }: { onNext: (s: Step) => void }) {
   return (
     <AuthCard title="Platform admin" description="For Company Brain operators only.">
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -252,7 +252,7 @@ function CreateTenantDialog({ open, onOpenChange, onCreated }: { open: boolean; 
           </div>
         ) : (
           <form
-            className="space-y-4"
+            className="space-y-5"
             onSubmit={async (e) => {
               e.preventDefault();
               setBusy(true);

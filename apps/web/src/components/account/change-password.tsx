@@ -19,7 +19,7 @@ export function ChangePasswordCard() {
         <CardDescription>Changing it signs you out on every other device. You stay signed in here.</CardDescription>
       </CardHeader>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);

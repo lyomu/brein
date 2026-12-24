@@ -91,7 +91,7 @@ export function ProjectHealth({ project }: { project: Project }) {
             {reportRows.length === 0 && <li className="text-xs text-muted-foreground">No status reports yet.</li>}
           </ul>
           {editable && (
-            <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); void run(postReport(project.id, health, summary), () => setSummary('')); }}>
+            <form className="mt-2 space-y-5" onSubmit={(e) => { e.preventDefault(); void run(postReport(project.id, health, summary), () => setSummary('')); }}>
               <Field id="rep-health" label="Health">
                 <Dropdown id="rep-health" value={health} onChange={(v) => setHealth(v as Health)} options={[...(Object.keys(HEALTH_LABEL) as Health[]).map((h) => ({ value: h, label: HEALTH_LABEL[h] }))]} /></Field>
               <Field id="rep-summary" label="Summary"><Input id="rep-summary" required maxLength={5000} value={summary} onChange={(e) => setSummary(e.target.value)} /></Field>

@@ -188,7 +188,7 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
 
   const people = members.filter((m) => m.membershipId !== meId);
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-5">
       <DialogHeader>
         <DialogTitle>{editing ? 'Edit event' : 'New event'}</DialogTitle>
         <DialogDescription>{editing && freq !== 'none' ? 'Changes apply to every occurrence.' : 'Add the details and invite people.'}</DialogDescription>

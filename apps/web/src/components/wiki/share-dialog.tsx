@@ -126,7 +126,7 @@ export function ShareDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <Field id="share-workspace" label="Workspace">
             <Select value={workspace} onValueChange={(v) => setWorkspace(v as WikiWorkspaceAccess)} disabled={!canChange}>
               <SelectTrigger id="share-workspace" className="w-full">

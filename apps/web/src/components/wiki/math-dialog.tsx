@@ -50,7 +50,7 @@ export function MathDialog({
           <DialogTitle>{kind === 'block' ? 'Block equation' : 'Inline equation'}</DialogTitle>
           <DialogDescription>Write it in LaTeX, for example E = mc^2 or \frac{'{a}{b}'}.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <div className="space-y-5">
           <Field id="equation-latex" label="LaTeX">
             <Textarea
               id="equation-latex"

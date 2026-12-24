@@ -36,7 +36,7 @@ export function AiUsagePage() {
       actions={<Dropdown aria-label="Period" size="sm" className="w-auto min-w-40" value={days} onChange={(v) => setDays(Number(v))} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }]} />}>
         {(usage.error || budget.error) && <p role="alert" className="text-sm text-destructive">{usage.error ?? budget.error}</p>}
         {b && (
-          <section aria-label="Monthly budget" className="space-y-2 rounded-md border border-border p-3">
+          <section aria-label="Monthly budget" className="space-y-5 rounded-md border border-border p-3">
             <div className="flex items-center justify-between">
               <Heading size="section">Monthly budget</Heading>
               {b.blocked ? <Badge variant="danger">AI paused</Badge> : b.limitMicros ? <Badge variant={b.percent >= b.alertPercent ? 'warning' : 'success'}>{b.percent}% used</Badge> : <Badge variant="neutral">No limit set</Badge>}
