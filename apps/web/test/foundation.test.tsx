@@ -38,6 +38,8 @@ describe('routing by host', () => {
 
   it('serves the platform console on the admin host only', () => {
     expect(run('http://admin.localhost:3000/anything').headers.get('x-middleware-rewrite')).toContain('/platform');
+    expect(run('http://admin.localhost:3000/').headers.get('x-middleware-rewrite')).toBe('http://admin.localhost:3000/platform');
+    expect(run('http://admin.localhost:3000/join?token=t1').headers.get('x-middleware-rewrite')).toBe('http://admin.localhost:3000/platform/join?token=t1');
     expect(run('http://acme.localhost:3000/platform').headers.get('location')).toBe('http://acme.localhost:3000/');
   });
 

@@ -5,13 +5,13 @@ import { classifyHost, PREVIEW } from '@/lib/host';
 /*
  * Routes by host (Next.js 16 "proxy", formerly middleware):
  *   localhost            → sign-up (/start)
- *   admin.localhost      → platform admin (/platform)
+ *   admin.localhost      → platform admin (/staff there is app/platform/staff)
  *   <slug>.localhost     → that workspace's app
  * Anything else is a 404. /gallery stays reachable everywhere for design reviews.
  */
 
-const ROOT_PAGES = ['/start', '/gallery'];
-const TENANT_ONLY_BLOCKED = ['/start', '/platform'];
+const ROOT_PAGES = ['/start', '/gallery', '/workspace-export'];
+const TENANT_ONLY_BLOCKED = ['/start', '/platform', '/workspace-export'];
 
 /*
  * Content-Security-Policy with a fresh nonce per request (release gate p6-12, ADR 0036). Scripts run
@@ -65,8 +65,9 @@ export function proxy(request: NextRequest) {
       if (ROOT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return finish(next());
       return NextResponse.redirect(new URL('/', request.url));
     case 'platform':
-      if (pathname === '/platform' || pathname === '/gallery') return finish(next());
-      return finish(to('/platform'));
+      if (pathname === '/gallery') return finish(next());
+      // /staff in the address bar is app/platform/staff; the query (a link's token) travels with it.
+      return finish(to(`/platform${pathname === '/' ? '' : pathname}${request.nextUrl.search}`));
     case 'tenant':
       if (TENANT_ONLY_BLOCKED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
         return NextResponse.redirect(new URL('/', request.url));
