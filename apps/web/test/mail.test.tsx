@@ -8,7 +8,7 @@ import { axeViolations } from '../../../packages/design-system/test/axe';
 
 const state = vi.hoisted(() => ({ calls: [] as string[], search: '' }));
 vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm1', name: 'Amara Okafor' } }), can: () => true }));
-vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined }));
+vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined, usePresence: () => null }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(state.search) }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -19,6 +19,9 @@ vi.hoisted(() => {
     state.calls.push(`${method} ${url}`);
     if (url.includes('/mail/attachments/a9') || url.includes('/mail/messages/x9/image')) return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'content-type': 'application/octet-stream' } });
     if (url.includes('/mail/mailboxes') && url.includes('/threads')) return json([{ id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: 'Where is my order?' }]);
+    if (url.endsWith('/mailboxes/b1/members') && method === 'GET') return json([{ membershipId: 'm1', name: 'Amara Okafor' }]);
+    if (url.endsWith('/mailboxes/b1/outbox')) return json([{ id: 'o1', to: ['pat@customer.test'], subject: 'Re: Order question', status: 'queued', route: 'smtp', attempts: 0, lastError: null, createdAt: '2031-03-03T10:00:00Z' }]);
+    if (url.endsWith('/api/v1/members')) return json([{ membershipId: 'm1', name: 'Amara Okafor', kind: 'member', status: 'active' }, { membershipId: 'm2', name: 'Tomas Herrera', kind: 'member', status: 'active' }]);
     if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true }]);
     if (url.includes('/mail/threads/t1/presence')) return json([{ membershipId: 'm2', name: 'Tomas Herrera', mode: 'replying' }]);
     if (url.includes('/mail/threads/t1/notes') || url.includes('/mail/threads/t1/links')) return json([]);
@@ -52,6 +55,14 @@ describe('Mail', () => {
     state.search = '';
   });
 
+  it('shows what is waiting to go out and can stop it', async () => {
+    render(<MailPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Outgoing' }));
+    expect(await screen.findByText('Waiting to send')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: "Don't send Re: Order question" }));
+    await waitFor(() => expect(state.calls.some((c) => c.startsWith('DELETE') && c.endsWith('/mail/outbound/o1'))).toBe(true));
+  });
+
   it('sends a reply', async () => {
     render(<MailPage />);
     await userEvent.click(await screen.findByText('Order question'));
@@ -70,6 +81,17 @@ describe('Mail setup', () => {
     expect(screen.getByText(/Virus scanning is not set up/)).toBeInTheDocument();
     expect(screen.getByText('2 waiting for scan, 1 blocked')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('Shared inbox members', () => {
+  it('adds a person', async () => {
+    render(<MailAdminPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Members of support@demo.example.com' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Tomas Herrera' }));
+    expect(await axeViolations(screen.getByRole('dialog'))).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(state.calls.some((c) => c.startsWith('PUT') && c.endsWith('/mailboxes/b1/members'))).toBe(true));
   });
 });
 

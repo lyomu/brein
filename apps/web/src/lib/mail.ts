@@ -32,6 +32,11 @@ export const saveReplyDraft = (threadId: string, b: { to: string[]; subject: str
 /** The person's own saved reply to a conversation, or null when there is none. */
 export const getReplyDraft = (threadId: string) => preview<ReplyDraft | null>(null, () => call<ReplyDraft>('GET', `/threads/${threadId}/draft`).catch(() => null));
 export const discardReplyDraft = (threadId: string) => call<void>('DELETE', `/threads/${threadId}/draft`);
+export interface MailboxMember { membershipId: string; name: string }
+export const listMailboxMembers = (id: string) => preview<MailboxMember[]>([], async () => asList<MailboxMember>(await call('GET', `/mailboxes/${id}/members`)));
+export const setMailboxMembers = (id: string, members: string[]) => call<Mailbox>('PUT', `/mailboxes/${id}/members`, { members });
+export interface Outgoing { id: string; to: string[]; subject: string; status: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled'; route: string; attempts: number; lastError: string | null; createdAt: string }
+export const listOutgoing = (mailboxId: string) => preview<Outgoing[]>([], async () => asList<Outgoing>(await call('GET', `/mailboxes/${mailboxId}/outbox`)));
 export const undoSend = (id: string) => call<void>('DELETE', `/outbound/${id}`);
 export const setFlag = (messageId: string, flag: 'seen' | 'flagged', on: boolean) => call<void>('PATCH', `/messages/${messageId}/flag`, { flag, on });
 export const deleteMessage = (id: string) => call<void>('DELETE', `/messages/${id}`);

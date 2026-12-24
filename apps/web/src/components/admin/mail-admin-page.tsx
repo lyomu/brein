@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Dropdown, Field, Heading, Input, PasswordInput, toast } from '@company-brain/design-system';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, Input, List, ListRow, Page, PasswordInput, Section, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
 
+import { PeoplePicker } from '@/components/people/people-picker';
+import { plural, StatusBadge, usePeople } from '@/components/records/parts';
 import { errorMessage } from '@/lib/api';
 import {
   addDomain,
@@ -12,10 +14,14 @@ import {
   discoverServer,
   listDomains,
   listMailboxes,
+  listMailboxMembers,
   mailHealth,
   removeDomain,
+  setMailboxMembers,
   webhookUrls,
   type DnsRecord,
+  type Mailbox,
+  type MailboxMember,
 } from '@/lib/mail';
 import { useData } from '@/lib/use-data';
 
@@ -32,6 +38,7 @@ export function MailAdminPage() {
   const [domain, setDomain] = useState('');
   const [form, setForm] = useState({ address: '', password: '', kind: 'personal', imapHost: '', imapPort: '993', smtpHost: '', smtpPort: '587' });
   const [found, setFound] = useState('');
+  const [sharing, setSharing] = useState<Mailbox | null>(null);
 
   async function run(p: Promise<unknown>, after?: () => void) {
     try {
@@ -54,57 +61,62 @@ export function MailAdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-6">
-      <Heading size="page">Mail setup</Heading>
-
+    <Page title="Mail setup" description="Where your workspace sends from, which mailboxes are connected, and whether mail is flowing.">
       {health.data && 'mailboxes' in health.data && <HealthSection h={health.data} />}
 
-      <section aria-labelledby="mail-domains" className="space-y-3">
-        <Heading as="h2" size="card" id="mail-domains">Sending domains</Heading>
-        <p className="text-xs text-muted-foreground">Add the domain your people send from. Then add the records below at your domain provider. Your existing mail keeps working.</p>
+      <Section title="Sending domains" description="Add the domain your people send from. Then add the records below at your domain provider. Your existing mail keeps working.">
         <form className="flex items-end gap-4" onSubmit={(e) => { e.preventDefault(); void run(addDomain(domain), () => { setDomain(''); void domains.reload(); }); }}>
           <Field id="mail-domain" label="Domain" className="w-64"><Input id="mail-domain" required placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} /></Field>
           <Button size="sm" type="submit">Add domain</Button>
         </form>
         {domainRows.map((d) => (
-          <div key={d.id} className="rounded border border-border p-3">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-foreground">{d.domain}</span>
-              <span role="status" className="text-muted-foreground">{d.status === 'verified' ? 'Verified' : d.status === 'broken' ? 'A record broke' : 'Waiting for records'}</span>
+          <div key={d.id} className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium text-foreground">{d.domain}</span>
+              <StatusBadge status={d.status === 'verified' ? 'done' : d.status === 'broken' ? 'overdue' : 'pending'} label={d.status === 'verified' ? 'Verified' : d.status === 'broken' ? 'A record broke' : 'Waiting for records'} />
               <Button size="sm" variant="secondary" className="ml-auto" onClick={() => void run(checkDomain(d.id), () => void domains.reload())}>Check now</Button>
               <Button size="sm" variant="ghost" aria-label={`Remove ${d.domain}`} onClick={() => void run(removeDomain(d.id), () => void domains.reload())}>Remove</Button>
             </div>
-            <table className="mt-2 w-full text-left text-sm">
-              <caption className="sr-only">DNS records for {d.domain}</caption>
-              <thead><tr className="text-muted-foreground"><th scope="col" className="py-1 pr-2">Type</th><th scope="col" className="pr-2">Host</th><th scope="col" className="pr-2">Value</th><th scope="col">State</th></tr></thead>
-              <tbody>
+            <Table aria-label={`DNS records for ${d.domain}`}>
+              <TableHeader><TableRow><TableHead scope="col">Type</TableHead><TableHead scope="col">Host</TableHead><TableHead scope="col">Value</TableHead><TableHead scope="col">State</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {d.records.map((r, i) => (
-                  <tr key={`${r.type}-${r.host}-${i}`} className="border-t border-border align-top">
-                    <td className="py-1 pr-2 text-foreground">{r.type}</td>
-                    <td className="break-all pr-2 text-body">{r.host}</td>
-                    <td className="break-all pr-2 text-body">{r.value}<span className="block text-muted-foreground">{r.purpose}{r.required ? '' : ' (optional)'}</span></td>
-                    <td className="text-foreground">{STATUS[r.status]}</td>
-                  </tr>
+                  <TableRow key={`${r.type}-${r.host}-${i}`} className="align-top">
+                    <TableCell>{r.type}</TableCell>
+                    <TableCell className="whitespace-normal break-all">{r.host}</TableCell>
+                    <TableCell className="whitespace-normal break-all">{r.value}<span className="block text-xs text-muted-foreground">{r.purpose}{r.required ? '' : ' (optional)'}</span></TableCell>
+                    <TableCell><StatusBadge status={r.status === 'ok' ? 'done' : 'pending'} label={STATUS[r.status]} /></TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ))}
-      </section>
+      </Section>
 
-      <section aria-labelledby="mail-boxes" className="space-y-3">
-        <Heading as="h2" size="card" id="mail-boxes">Mailboxes</Heading>
-        <ul className="space-y-1">
-          {boxRows.map((b) => (
-            <li key={b.id} className="flex items-center gap-2 rounded border border-border px-3 py-2 text-sm">
-              <span className="text-foreground">{b.address}</span>
-              <span className="text-muted-foreground">{b.kind === 'shared' ? `Shared · ${b.memberCount} members` : 'Personal'}</span>
-              <span role="status" className={b.health === 'needs_attention' ? 'text-destructive' : 'text-muted-foreground'}>{b.health === 'ok' ? 'Healthy' : b.health === 'new' ? 'Not synced yet' : `Needs attention: ${b.healthDetail}`}</span>
-              {b.canManage && <Button size="sm" variant="ghost" className="ml-auto" aria-label={`Disconnect ${b.address}`} onClick={() => void run(disconnectMailbox(b.id), () => void boxes.reload())}>Disconnect</Button>}
-            </li>
-          ))}
-          {boxRows.length === 0 && <li className="text-xs text-muted-foreground">No mailbox connected.</li>}
-        </ul>
+      <Section title="Mailboxes" description="A personal mailbox is seen only by its owner. A shared inbox is seen by the people you choose.">
+        {boxRows.length === 0 && <p className="text-sm text-muted-foreground">No mailbox connected.</p>}
+        {boxRows.length > 0 && (
+          <List>
+            {boxRows.map((b) => (
+              <ListRow
+                key={b.id}
+                title={b.address}
+                detail={b.kind === 'shared' ? `Shared · ${plural(b.memberCount, 'member')}` : 'Personal'}
+                meta={<StatusBadge status={b.health === 'ok' ? 'done' : b.health === 'new' ? 'new' : 'overdue'} label={b.health === 'ok' ? 'Healthy' : b.health === 'new' ? 'Not synced yet' : `Needs attention: ${b.healthDetail}`} />}
+                actions={b.canManage && (
+                  <>
+                    {b.kind === 'shared' && <Button size="sm" variant="outline" aria-label={`Members of ${b.address}`} onClick={() => setSharing(b)}>Members</Button>}
+                    <Button size="sm" variant="ghost" aria-label={`Disconnect ${b.address}`} onClick={() => void run(disconnectMailbox(b.id), () => void boxes.reload())}>Disconnect</Button>
+                  </>
+                )}
+              />
+            ))}
+          </List>
+        )}
+      </Section>
+
+      <Section title="Connect a mailbox">
         <form
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
@@ -124,17 +136,60 @@ export function MailAdminPage() {
           <Field id="mb-smtp-port" label="Outgoing port"><Input id="mb-smtp-port" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Button size="sm" type="submit">Connect mailbox</Button></div>
         </form>
-      </section>
+      </Section>
 
       {hooks.data && 'postmark' in hooks.data && (
-        <section aria-labelledby="mail-hooks" className="space-y-1">
-          <Heading as="h2" size="card" id="mail-hooks">Bounce webhooks</Heading>
-          <p className="text-xs text-muted-foreground">Give these addresses to your sending provider so bounces and complaints reach Brain.</p>
+        <Section title="Bounce webhooks" description="Give these addresses to your sending provider so bounces and complaints reach Brain.">
           <p className="break-all text-sm text-body">Postmark: {hooks.data.postmark}</p>
           <p className="break-all text-sm text-body">Amazon SES: {hooks.data.ses}</p>
-        </section>
+        </Section>
       )}
-    </div>
+      <Dialog open={!!sharing} onOpenChange={(o) => { if (!o) setSharing(null); }}>
+        <DialogContent size="sm">{sharing && <MailboxMembers box={sharing} onClose={() => setSharing(null)} onSaved={() => void boxes.reload()} />}</DialogContent>
+      </Dialog>
+    </Page>
+  );
+}
+
+/** Who can read and answer a shared inbox. */
+function MailboxMembers({ box, onClose, onSaved }: { box: Mailbox; onClose: () => void; onSaved: () => void }) {
+  const members = useData(`mailbox-members-${box.id}`, () => listMailboxMembers(box.id), [] as MailboxMember[]);
+  const { all } = usePeople();
+  const [changed, setChanged] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const current = Array.isArray(members.data) ? members.data : [];
+  const picked = changed ?? current.map((m) => m.membershipId);
+  // someone who has since left stays listed, so saving never drops them unseen
+  const people = [...all, ...current.filter((m) => !all.some((p) => p.membershipId === m.membershipId))];
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await setMailboxMembers(box.id, picked);
+      toast('Members saved.');
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} aria-label="Members" className="space-y-5">
+      <DialogHeader>
+        <DialogTitle>Who uses this inbox</DialogTitle>
+        <DialogDescription>They can read and answer everything sent to {box.address}.</DialogDescription>
+      </DialogHeader>
+      {members.error && <p role="alert" className="text-sm text-destructive">{members.error}</p>}
+      {members.data && <PeoplePicker people={people} picked={picked} onChange={setChanged} />}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy || !changed}>Save</Button>
+      </DialogFooter>
+    </form>
   );
 }
 
@@ -154,8 +209,7 @@ function HealthSection({ h }: { h: import('@/lib/mail').MailHealthView }) {
   if (!h.liveUpdatesEnabled) notes.push('Live updates are off; new mail arrives on the one-minute check.');
   if (h.domainsBroken > 0) notes.push(`${h.domainsBroken} sending domain${h.domainsBroken === 1 ? ' has' : 's have'} a broken DNS record.`);
   return (
-    <section aria-labelledby="mail-health" className="space-y-3">
-      <Heading as="h2" size="card" id="mail-health">Mail health</Heading>
+    <Section title="Mail health">
       {notes.length > 0 && (
         <div role="status" className="rounded border border-border bg-muted px-3 py-2">
           <ul className="space-y-1">
@@ -167,22 +221,23 @@ function HealthSection({ h }: { h: import('@/lib/mail').MailHealthView }) {
         {h.suppressedAddresses} address{h.suppressedAddresses === 1 ? '' : 'es'} blocked after bounces ({h.bouncesLastWeek} in the last week).
         {h.oldestQueuedSeconds !== null && ` Oldest message waiting to send: ${ago(h.oldestQueuedSeconds).replace(' ago', '')}.`}
       </p>
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Health of each mailbox</caption>
-        <thead><tr className="text-muted-foreground"><th scope="col" className="py-1 pr-2">Mailbox</th><th scope="col" className="pr-2">State</th><th scope="col" className="pr-2">Last sync</th><th scope="col" className="pr-2">Live</th><th scope="col" className="pr-2">Sending (24 h)</th><th scope="col">Attachments</th></tr></thead>
-        <tbody>
-          {h.mailboxes.map((m) => (
-            <tr key={m.id} className="border-t border-border align-top">
-              <td className="py-1 pr-2 text-foreground">{m.address}</td>
-              <td className="pr-2 text-body">{m.health === 'needs_attention' ? `Needs attention: ${m.healthDetail}` : m.behind ? 'Behind' : m.health === 'new' ? 'Not synced yet' : 'Healthy'}</td>
-              <td className="pr-2 text-body">{ago(m.lagSeconds)}</td>
-              <td className="pr-2 text-body">{m.live ? 'Yes' : 'No'}</td>
-              <td className="pr-2 text-body">{m.sentLastDay} sent, {m.queued} waiting, {m.failedLastDay} failed</td>
-              <td className="text-body">{m.attachmentsWaiting} waiting for scan, {m.attachmentsBlocked} blocked</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+      {h.mailboxes.length > 0 && (
+        <Table aria-label="Health of each mailbox">
+          <TableHeader><TableRow>{['Mailbox', 'State', 'Last sync', 'Live', 'Sending (24 h)', 'Attachments'].map((t) => <TableHead key={t} scope="col">{t}</TableHead>)}</TableRow></TableHeader>
+          <TableBody>
+            {h.mailboxes.map((m) => (
+              <TableRow key={m.id} className="align-top">
+                <TableCell>{m.address}</TableCell>
+                <TableCell className="whitespace-normal">{m.health === 'needs_attention' ? `Needs attention: ${m.healthDetail}` : m.behind ? 'Behind' : m.health === 'new' ? 'Not synced yet' : 'Healthy'}</TableCell>
+                <TableCell>{ago(m.lagSeconds)}</TableCell>
+                <TableCell>{m.live ? 'Yes' : 'No'}</TableCell>
+                <TableCell>{m.sentLastDay} sent, {m.queued} waiting, {m.failedLastDay} failed</TableCell>
+                <TableCell>{m.attachmentsWaiting} waiting for scan, {m.attachmentsBlocked} blocked</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </Section>
   );
 }

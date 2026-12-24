@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Dropdown, EmptyState, Field, Heading, Input, Label, Page, Textarea, toast } from '@company-brain/design-system';
 
+import { StatusBadge } from '@/components/records/parts';
 import { MessageBody } from '@/components/mail/message-body';
 import { errorMessage } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
@@ -17,6 +18,7 @@ import {
   listLinks,
   listMailboxes,
   listNotes,
+  listOutgoing,
   listThreads,
   others as otherPeople,
   sendMail,
@@ -27,6 +29,7 @@ import {
   syncMailbox,
   threadToTask,
   undoSend,
+  type Outgoing,
   type Presence,
   type ThreadDetail,
 } from '@/lib/mail';
@@ -41,7 +44,12 @@ const FOLDERS = [
   { id: 'sent', label: 'Sent' },
   { id: 'archive', label: 'Archive' },
   { id: 'all', label: 'All mail' },
+  { id: 'outgoing', label: 'Outgoing' },
 ];
+
+const OUTGOING: Record<Outgoing['status'], { label: string; tone: string }> = {
+  queued: { label: 'Waiting to send', tone: 'pending' }, sending: { label: 'Sending', tone: 'in_progress' }, sent: { label: 'Sent', tone: 'done' }, failed: { label: 'Not sent', tone: 'overdue' }, cancelled: { label: 'Stopped', tone: 'closed' },
+};
 
 function when(iso: string) {
   const d = new Date(iso);
@@ -59,7 +67,10 @@ export function MailPage() {
   const box = boxes.find((b) => b.id === boxId) ?? boxes[0];
   const [folder, setFolder] = useState(FOLDERS.find((f) => f.id === linked.get('folder'))?.id ?? 'inbox');
   const [q, setQ] = useState('');
-  const threads = useData(box ? `threads-${box.id}-${folder}-${q}` : null, () => listThreads(box!.id, folder, q), []);
+  const outgoing = folder === 'outgoing';
+  const outbox = useData(box && outgoing ? `outbox-${box.id}` : null, () => listOutgoing(box!.id), []);
+  const queue = Array.isArray(outbox.data) ? outbox.data : [];
+  const threads = useData(box && !outgoing ? `threads-${box.id}-${folder}-${q}` : null, () => listThreads(box!.id, folder, q), []);
   const rows = Array.isArray(threads.data) ? threads.data : [];
   const [open, setOpen] = useState<string | null>(linked.get('thread'));
   const detail = useData(open ? `thread-${open}` : null, () => getThread(open!), null as ThreadDetail | null);
@@ -158,22 +169,38 @@ export function MailPage() {
       actions={<>
         <Dropdown aria-label="Mailbox" size="sm" className="w-64" value={box?.id ?? ''} onChange={(v) => { setBoxId(v); setOpen(null); }} options={boxes.map((b) => ({ value: b.id, label: `${b.address}${b.kind === 'shared' ? ' (shared)' : ''}` }))} />
         {box?.health === 'needs_attention' && <span role="status" className="text-sm text-destructive">Needs attention: {box.healthDetail}</span>}
-        <Button size="sm" variant="secondary" onClick={() => box && void run(syncMailbox(box.id), () => void threads.reload())}>Check for mail</Button>
+        <Button size="sm" variant="secondary" onClick={() => box && void run(syncMailbox(box.id), () => { void threads.reload(); void outbox.reload(); })}>Check for mail</Button>
       </>}
     >
       <div className="grid h-full min-h-0 lg:grid-cols-[22rem_1fr]">
         <div className="flex min-h-0 flex-col border-r border-border">
-          <div className="flex gap-1 border-b border-border p-2" role="tablist" aria-label="Folders">
+          <div className="flex flex-wrap gap-1 border-b border-border p-2" role="tablist" aria-label="Folders">
             {FOLDERS.map((f) => (
-              <button key={f.id} type="button" role="tab" aria-selected={folder === f.id} onClick={() => setFolder(f.id)} className={`rounded-md px-2.5 py-1.5 text-sm ${folder === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{f.label}</button>
+              <button key={f.id} type="button" role="tab" aria-selected={folder === f.id} onClick={() => setFolder(f.id)} className={`shrink-0 rounded-md px-2.5 py-1.5 text-sm ${folder === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{f.label}</button>
             ))}
           </div>
-          <div className="border-b border-border p-2">
+          {!outgoing && <div className="border-b border-border p-2">
             <Label htmlFor="mail-search" className="sr-only">Search mail</Label>
             <Input id="mail-search" placeholder="Search mail" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
+          </div>}
           <ul className="relative min-h-0 flex-1 overflow-y-auto">
-            {rows.map((t) => (
+            {outgoing && queue.map((o) => (
+              <li key={o.id} className="space-y-1 border-b border-border px-4 py-3 text-sm">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-foreground">{o.subject || '(no subject)'}</span>
+                  <StatusBadge status={OUTGOING[o.status].tone} label={OUTGOING[o.status].label} />
+                </span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate">To {o.to.join(', ')}</span>
+                  {when(o.createdAt)}
+                </span>
+                {o.lastError && o.status !== 'sent' && <p className="text-xs text-destructive">{o.lastError}{o.attempts > 1 && ` (tried ${o.attempts} times)`}</p>}
+                {o.status === 'queued' && <Button size="sm" variant="outline" aria-label={`Don't send ${o.subject || 'this message'}`} onClick={() => void run(undoSend(o.id), () => { toast('Not sent.'); void outbox.reload(); })}>Don&apos;t send</Button>}
+              </li>
+            ))}
+            {outgoing && outbox.error && <li role="alert" className="p-4 text-sm text-destructive">{outbox.error}</li>}
+            {outgoing && outbox.data && queue.length === 0 && <li className="p-4 text-xs text-muted-foreground">Nothing sent from Brain yet. Messages waiting to go out show here first.</li>}
+            {!outgoing && rows.map((t) => (
               <li key={t.id}>
                 <button type="button" onClick={() => setOpen(t.id)} aria-current={open === t.id} className="block w-full border-b border-border px-4 py-3 text-left hover:bg-muted">
                   <span className="flex items-center gap-2 text-sm">
@@ -185,7 +212,7 @@ export function MailPage() {
                 </button>
               </li>
             ))}
-            {rows.length === 0 && <li className="p-4 text-xs text-muted-foreground">No conversations here.</li>}
+            {!outgoing && rows.length === 0 && <li className="p-4 text-xs text-muted-foreground">No conversations here.</li>}
           </ul>
         </div>
         <div className="relative min-h-0 overflow-y-auto p-6">
