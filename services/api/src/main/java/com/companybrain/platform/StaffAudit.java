@@ -85,13 +85,13 @@ class StaffAudit {
         .list();
   }
 
-  /** The caller's address as our proxy reports it. A record to help an investigation, not proof. */
+  /** The caller's address as our nearest proxy reports it: the last entry, since a caller can make up earlier ones. A record to help an investigation, not proof. */
   @Nullable
   private String ip() {
     if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs)) return null;
     var request = attrs.getRequest();
     String forwarded = props.trustForwardedHost() ? request.getHeader("X-Forwarded-For") : null;
-    String ip = forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded.split(",")[0].strip();
+    String ip = forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded.substring(forwarded.lastIndexOf(',') + 1).strip();
     return ip.length() > 64 ? ip.substring(0, 64) : ip;
   }
 }

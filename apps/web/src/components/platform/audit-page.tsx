@@ -24,7 +24,7 @@ export function changes(before?: string | null, after?: string | null): string {
   const text = (v: unknown) => (v === undefined || v === '' || v === 'null' ? 'none' : String(v));
   return [...new Set([...Object.keys(b), ...Object.keys(a)])]
     .filter((k) => text(a[k]) !== text(b[k]))
-    .map((k) => (before ? `${k}: ${text(b[k])} → ${text(a[k])}` : `${k}: ${text(a[k])}`))
+    .map((k) => (k in b ? `${k}: ${text(b[k])} → ${text(a[k])}` : `${k}: ${text(a[k])}`))
     .join(', ');
 }
 

@@ -56,7 +56,7 @@ class Deletion {
       refuseIfHeld(id);
       if (t.deletionRequestedAt() != null) return;
       db.jdbc().sql("update tenants set deletion_requested_at = now(), status_before_deletion = status where id = ?").param(id).update();
-      audit.record("workspace.deletion_scheduled", t.forAudit(), null, reason, Map.of("status", t.status()), Map.of("graceDays", GRACE_DAYS));
+      audit.record("workspace.deletion_scheduled", t.forAudit(), null, reason, Map.of("status", t.status()), Map.of("status", "suspended", "graceDays", GRACE_DAYS));
       audit.tellWorkspace(id, "platform.deletion_requested", Map.of("graceDays", GRACE_DAYS));
     });
     if (ops.require(id).active()) provisioning.setStatus(id, false);

@@ -35,6 +35,7 @@ import { useStaff } from './console-shell';
 import { LoadState } from './load-state';
 import { useLoad } from './use-load';
 
+const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 const money = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
 
 export function WorkspacesPage() {
@@ -162,7 +163,7 @@ function Deleted({ records }: { records: DeletionRecord[] }) {
             meta={
               <>
                 <span>
-                  {r.people} people, {r.files} files{r.filesLeft > 0 ? ` (${r.filesLeft} still being removed)` : ''}
+                  {people(r.people)}, {r.files} {r.files === 1 ? 'file' : 'files'}{r.filesLeft > 0 ? ` (${r.filesLeft} still being removed)` : ''}
                 </span>
                 <span>{dateTime(r.deletedAt)}</span>
               </>
@@ -208,7 +209,7 @@ function Manage({ row, flags, ask, onChanged }: { row: WorkspaceRow; flags: Feat
       <DialogHeader>
         <DialogTitle>{row.name}</DialogTitle>
         <DialogDescription>
-          {row.slug} · {row.members} people · {row.aiCalls} AI calls
+          {row.slug} · {people(row.members)} · {row.aiCalls} AI calls
         </DialogDescription>
       </DialogHeader>
       <div className="max-h-[65vh] space-y-6 overflow-y-auto px-1 pb-1">
@@ -280,7 +281,7 @@ function Manage({ row, flags, ask, onChanged }: { row: WorkspaceRow; flags: Feat
                   detail={row.status === 'active' ? 'Locks everyone out at once. Nothing is lost.' : 'Lets everyone back in.'}
                   actions={
                     row.status === 'active' ? (
-                      <Button size="sm" variant="secondary" onClick={() => ask({ title: `Suspend ${row.name}`, description: `All ${row.members} people are locked out at once, and open chats close.`, confirmLabel: 'Suspend', danger: true, run: then(`${row.name} is suspended.`, (r) => platform.suspend(row.id, r)) })}>
+                      <Button size="sm" variant="secondary" onClick={() => ask({ title: `Suspend ${row.name}`, description: 'Everyone is locked out at once, and open chats close.', confirmLabel: 'Suspend', danger: true, run: then(`${row.name} is suspended.`, (r) => platform.suspend(row.id, r)) })}>
                         Suspend
                       </Button>
                     ) : (
@@ -326,7 +327,7 @@ function Manage({ row, flags, ask, onChanged }: { row: WorkspaceRow; flags: Feat
                   title="Schedule deletion"
                   detail="Suspends now. Can be deleted for good after 30 days."
                   actions={
-                    <Button size="sm" variant="danger" disabled={!!row.holdId} onClick={() => ask({ title: `Schedule ${row.name} for deletion`, description: `All ${row.members} people are locked out at once. You can cancel at any time; after 30 days it can be deleted for good.`, confirmLabel: 'Schedule deletion', danger: true, run: then(`${row.name} is scheduled for deletion.`, (r) => platform.scheduleDeletion(row.id, r)) })}>
+                    <Button size="sm" variant="danger" disabled={!!row.holdId} onClick={() => ask({ title: `Schedule ${row.name} for deletion`, description: `Everyone (${people(row.members)}) is locked out at once. You can cancel at any time; after 30 days it can be deleted for good.`, confirmLabel: 'Schedule deletion', danger: true, run: then(`${row.name} is scheduled for deletion.`, (r) => platform.scheduleDeletion(row.id, r)) })}>
                       Schedule deletion
                     </Button>
                   }

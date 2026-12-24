@@ -144,6 +144,8 @@ class PlatformSafetyIT extends IntegrationTest {
     assertThat(again.get("/api/v1/platform/auth/me").text("role")).isEqualTo("billing");
     assertThat(owner.post("/api/v1/platform/staff/" + support.id() + "/disable", Map.of("reason", WHY)).status()).isEqualTo(200);
     assertThat(again.get("/api/v1/platform/tenants").status()).isEqualTo(401);
+    owner.withHeader("X-Forwarded-For", "6.6.6.6, 203.0.113.9").post("/api/v1/platform/staff/" + support.id() + "/sessions/end", Map.of("reason", WHY));
+    assertThat(owner.get("/api/v1/platform/audit?q=sessions_ended").body().get(0).path("ip").asString()).isEqualTo("203.0.113.9");
     assertThat(browser(HOST).post("/api/v1/platform/auth/login", Map.of("email", support.email(), "password", PASSWORD)).status()).isEqualTo(401);
     assertThat(owner.get("/api/v1/platform/audit?q=" + support.email()).body().toString()).contains("staff.role_changed").contains("staff.disabled").contains("staff.sign_in_failed");
   }

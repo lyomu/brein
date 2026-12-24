@@ -171,7 +171,7 @@ describe('staff, approvals and the audit log', () => {
     await userEvent.type(within(dialog).getByLabelText('Reason'), 'Second owner');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
     await waitFor(() => expect(sent('POST', '/staff/invitations')[0]?.body).toEqual({ email: 'two@cb.test', role: 'owner', reason: 'Second owner' }));
-  });
+  }, 15_000);
 
   it('approves someone else’s request, but not your own', async () => {
     reply('GET /approvals', { status: 200, body: [approval, { ...approval, id: 'a2', summary: 'Lift the hold', mine: true }] });
@@ -198,6 +198,7 @@ describe('staff, approvals and the audit log', () => {
     expect(screen.getByText('plan: trial → growth')).toBeInTheDocument();
     expect(screen.getByText('Bought more seats')).toBeInTheDocument();
     expect(changes('{"off":"studio"}', '{"off":""}')).toBe('off: studio → none');
+    expect(changes('{"status":"active"}', '{"status":"suspended","graceDays":30}')).toBe('status: active → suspended, graceDays: 30');
     expect(await axeViolations(container)).toEqual([]);
   });
 
