@@ -162,7 +162,7 @@ public class ServiceDesk {
     jdbc.sql("insert into requests (id, tenant_id, form_id, title, requester_id, data, due_at, priority) values (?, ?, ?, ?, ?, cast(? as jsonb), ?, ?)")
         .params(id, TenantContext.require(), formId, title, me.membershipId(), JSON.writeValueAsString(clean), due, priority).update();
     var handlers = f.handlerTeamId() == null ? List.<UUID>of() : staff.teamMembers(f.handlerTeamId());
-    notifications.notify(handlers, NotificationType.REQUEST_ASSIGNED, me.name() + " sent a request: " + title, null, "/operations/requests", me.membershipId());
+    notifications.notify(handlers, NotificationType.REQUEST_ASSIGNED, me.name() + " sent a request: " + title, null, "/operations/requests/" + id, me.membershipId());
     var payload = new HashMap<String, Object>();
     payload.put("requestId", id.toString());
     payload.put("formId", formId.toString());
@@ -214,7 +214,7 @@ public class ServiceDesk {
       var who = new ArrayList<UUID>();
       if (l[3] != null) who.add((UUID) l[3]);
       if (form.handlerTeamId() != null) who.addAll(staff.teamMembers(form.handlerTeamId()));
-      notifications.notify(who, NotificationType.REQUEST_ASSIGNED, "Past its deadline: " + l[2], null, "/operations/requests", null);
+      notifications.notify(who, NotificationType.REQUEST_ASSIGNED, "Past its deadline: " + l[2], null, "/operations/requests/" + l[0], null);
     }
   }
 
@@ -234,14 +234,14 @@ public class ServiceDesk {
       if (!List.of("open", "in_progress", "resolved", "closed").contains(status)) throw ApiException.badRequest("bad_status", "A request is open, in progress, resolved or closed.");
       jdbc.sql("update requests set status = ?, resolved_at = case when ? in ('resolved','closed') then coalesce(resolved_at, now()) end where id = ?").params(status, status, id).update();
       audit.record("request." + status, "request", id, java.util.Map.of("title", r.title()));
-      notifications.notify(r.requesterId(), NotificationType.REQUEST_UPDATED, "Your request is now " + status.replace('_', ' ') + ": " + r.title(), null, "/operations/requests", me.membershipId());
+      notifications.notify(r.requesterId(), NotificationType.REQUEST_UPDATED, "Your request is now " + status.replace('_', ' ') + ": " + r.title(), null, "/operations/requests/" + id, me.membershipId());
     }
     if (priority != null) jdbc.sql("update requests set priority = ? where id = ?").params(priority(priority), id).update();
     if (unassign) jdbc.sql("update requests set assignee_id = null where id = ?").param(id).update();
     else if (assigneeId != null) {
       if (!staff.activeMember(assigneeId)) throw ApiException.badRequest("bad_assignee", "Choose someone in this workspace.");
       jdbc.sql("update requests set assignee_id = ? where id = ?").params(assigneeId, id).update();
-      notifications.notify(assigneeId, NotificationType.REQUEST_ASSIGNED, "Assigned to you: " + r.title(), null, "/operations/requests", me.membershipId());
+      notifications.notify(assigneeId, NotificationType.REQUEST_ASSIGNED, "Assigned to you: " + r.title(), null, "/operations/requests/" + id, me.membershipId());
     }
     return get(id);
   }
@@ -260,7 +260,7 @@ public class ServiceDesk {
     if (text.isEmpty() || text.length() > 4000) throw ApiException.badRequest("bad_body", "Write a comment under 4,000 characters.");
     jdbc.sql("insert into request_comments (id, tenant_id, request_id, author_id, body) values (?, ?, ?, ?, ?)").params(UUID.randomUUID(), TenantContext.require(), id, me.membershipId(), text).update();
     UUID other = me.membershipId().equals(r.requesterId()) ? r.assigneeId() : r.requesterId();
-    if (other != null) notifications.notify(other, NotificationType.REQUEST_UPDATED, me.name() + " commented on " + r.title(), text, "/operations/requests", me.membershipId());
+    if (other != null) notifications.notify(other, NotificationType.REQUEST_UPDATED, me.name() + " commented on " + r.title(), text, "/operations/requests/" + id, me.membershipId());
     return comments(id);
   }
 

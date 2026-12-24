@@ -196,7 +196,7 @@ public class Lifecycle {
     UUID approver = staff.managerOf(me);
     jdbc.sql("insert into leave_requests (id, tenant_id, person_id, leave_type_id, from_date, to_date, days, reason, approver_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .params(id, TenantContext.require(), me, typeId, from, to, days, reason == null ? "" : reason.strip(), approver).update();
-    if (approver != null) notifications.notify(approver, NotificationType.PEOPLE_DECISION, staff.name(me) + " asked for " + days + (days == 1 ? " day of " : " days of ") + type[0], null, "/operations/people", me);
+    if (approver != null) notifications.notify(approver, NotificationType.PEOPLE_DECISION, staff.name(me) + " asked for " + days + (days == 1 ? " day of " : " days of ") + type[0], null, "/operations/people?tab=leave", me);
     return leave(id);
   }
 
@@ -228,7 +228,7 @@ public class Lifecycle {
     if (!l.canDecide()) throw ApiException.notFound("That leave request doesn't exist.");
     jdbc.sql("update leave_requests set status = ?, approver_id = ?, decided_at = now(), decision_note = ? where id = ?").params(approve ? "approved" : "rejected", me, why, id).update();
     audit.record(approve ? "leave.approved" : "leave.declined", "leave_request", id, java.util.Map.of("person", l.personId().toString(), "days", l.days()));
-    notifications.notify(l.personId(), NotificationType.PEOPLE_DECISION, "Your leave was " + (approve ? "approved" : "declined") + " (" + l.from() + " to " + l.to() + ")", why.isEmpty() ? null : why, "/operations/people", me);
+    notifications.notify(l.personId(), NotificationType.PEOPLE_DECISION, "Your leave was " + (approve ? "approved" : "declined") + " (" + l.from() + " to " + l.to() + ")", why.isEmpty() ? null : why, "/operations/people?tab=leave", me);
     return leave(id);
   }
 
