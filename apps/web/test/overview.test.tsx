@@ -31,7 +31,7 @@ const state = vi.hoisted(() => {
     if (path.endsWith('/auth/csrf')) return json({ token: 't' });
     if (path.endsWith('/work/my-tasks')) return json(s.tasks);
     if (path.endsWith('/work/projects')) return json([{ id: 'p1', key: 'ENG', name: 'Billing', status: 'active', access: 'owner', archived: false, labels: [] }, { id: 'p2', key: 'OLD', name: 'Old', status: 'done', access: 'viewer', archived: false, labels: [] }]);
-    if (path.endsWith('/work/activity')) return json([{ id: 'e1', actorName: 'Kofi Mensah', taskKey: 'ENG-2', taskTitle: 'Fix login', projectName: 'Billing', field: 'status', oldValue: 'To do', newValue: 'In review', createdAt: new Date().toISOString() }]);
+    if (path.endsWith('/work/activity')) return json([{ id: 'e1', actorName: 'Kofi Mensah', taskKey: 'ENG-2', taskTitle: 'Fix login', projectName: 'Billing', field: 'status', oldValue: 'To do', newValue: 'in_review', createdAt: new Date().toISOString() }]);
     if (path.endsWith('/insights/briefings')) return json(s.briefings);
     if (path.includes('/counts')) return json({ inbox: 1, reviews: 6, drafts: 0 });
     return json([]);

@@ -6,6 +6,7 @@ import { Button, Dropdown, EmptyState, Field, Heading, Input, Label, Page, Texta
 
 import { MessageBody } from '@/components/mail/message-body';
 import { errorMessage } from '@/lib/api';
+import { shortDate } from '@/lib/dates';
 import {
   addNote,
   attachmentUrl,
@@ -44,7 +45,7 @@ const FOLDERS = [
 
 function when(iso: string) {
   const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString();
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : shortDate(iso);
 }
 
 /** Mail: the conversations of the mailboxes the person may open, with reply, undo send and shared-inbox tools. */

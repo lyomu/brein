@@ -31,13 +31,19 @@ export function dueThisWeek(tasks: WorkTask[], today = new Date()): number {
   }).length;
 }
 
+/** "in_review" as "In review"; a status someone named themselves is left as they wrote it. */
+const statusName = (key: string) => {
+  const words = key.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 /** "moved to In review": what a change did, after the person's name. */
 export function changeText(a: Activity): string {
   switch (a.field) {
     case 'created':
       return 'added';
     case 'status':
-      return a.newValue ? `moved to ${a.newValue}:` : 'changed the status of';
+      return a.newValue ? `moved to ${statusName(a.newValue)}:` : 'changed the status of';
     case 'assignee':
       return a.newValue ? `gave ${a.newValue}` : 'unassigned';
     case 'due date':

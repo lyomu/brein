@@ -52,7 +52,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
   const createItems = useCreateItems();
 
   return (
-    <div className="flex h-full w-[84px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
+    <div className="flex h-full w-24 shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
