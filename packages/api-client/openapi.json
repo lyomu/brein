@@ -2218,6 +2218,10 @@
             "enum" : [ "company", "department", "team" ],
             "type" : "string"
           },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "parentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -2352,6 +2356,17 @@
           "name" : {
             "minLength" : 1,
             "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "projectIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
         "required" : [ "name" ],
@@ -8622,14 +8637,44 @@
           "clearParent" : {
             "type" : [ "boolean", "null" ]
           },
+          "clearPeriodEnd" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearPeriodStart" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "level" : {
+            "enum" : [ "company", "department", "team" ],
             "type" : [ "string", "null" ]
           },
           "manualProgress" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "periodEnd" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "periodStart" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
@@ -8686,6 +8731,10 @@
             "type" : [ "string", "null" ]
           },
           "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
             "type" : [ "string", "null" ]
           }
         },
@@ -23006,6 +23055,32 @@
           }
         },
         "tags" : [ "engineering-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/by-key/{key}" : {
+      "get" : {
+        "operationId" : "getTaskByKey",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkTask"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/tasks/{id}" : {

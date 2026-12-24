@@ -175,7 +175,8 @@ class PlanningIT extends IntegrationTest {
   void aGoalCanMoveToATeamAnotherOwnerAndOtherDates() {
     var ws = signUp("goals-edit");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
-    String team = ws.owner().post("/api/v1/org/teams", Map.of("name", "Platform")).text("id");
+    String dept = ws.owner().post("/api/v1/departments", Map.of("name", "Engineering")).text("id");
+    String team = ws.owner().post("/api/v1/teams", Map.of("name", "Platform", "departmentId", dept)).text("id");
     String kofiId = membershipOf(kofi);
     var made = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Faster releases", "ownerId", kofiId,
         "periodStart", "2027-01-01", "periodEnd", "2027-03-31"));

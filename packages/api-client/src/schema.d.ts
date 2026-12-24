@@ -5540,6 +5540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/tasks/by-key/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTaskByKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/tasks/{id}": {
         parameters: {
             query?: never;
@@ -6724,6 +6740,8 @@ export interface components {
             /** @enum {string} */
             level: "company" | "department" | "team";
             /** Format: uuid */
+            ownerId?: string | null;
+            /** Format: uuid */
             parentId?: string | null;
             /** Format: date */
             periodEnd?: string | null;
@@ -6768,6 +6786,9 @@ export interface components {
         CreatePortfolio: {
             description?: string | null;
             name: string;
+            /** Format: uuid */
+            ownerId?: string | null;
+            projectIds?: string[] | null;
         };
         CreateProject: {
             /** Format: uuid */
@@ -9120,11 +9141,25 @@ export interface components {
             archived?: boolean | null;
             clearManual?: boolean | null;
             clearParent?: boolean | null;
+            clearPeriodEnd?: boolean | null;
+            clearPeriodStart?: boolean | null;
+            /** Format: uuid */
+            departmentId?: string | null;
             description?: string | null;
+            /** @enum {string|null} */
+            level?: "company" | "department" | "team" | null;
             /** Format: int32 */
             manualProgress?: number | null;
             /** Format: uuid */
+            ownerId?: string | null;
+            /** Format: uuid */
             parentId?: string | null;
+            /** Format: date */
+            periodEnd?: string | null;
+            /** Format: date */
+            periodStart?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
             title?: string | null;
         };
         UpdateKeyResult: {
@@ -9145,6 +9180,8 @@ export interface components {
         UpdatePortfolio: {
             description?: string | null;
             name?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
         };
         UpdateProject: {
             clearDepartment?: boolean | null;
@@ -20169,6 +20206,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BulkResult"];
+                };
+            };
+        };
+    };
+    getTaskByKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkTask"];
                 };
             };
         };

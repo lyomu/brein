@@ -400,7 +400,7 @@ public class Tasks {
     if (task.assigneeId() != null && "membership".equals(task.assigneeType())) recipients.add(task.assigneeId());
     recipients.removeIf(r -> r.equals(me.membershipId()) || access.of(projectId, r).isEmpty());
     notifications.notify(recipients, NotificationType.TASK_COMMENT, me.name() + " commented on " + task.key() + " " + task.title(),
-        text.length() > 140 ? text.substring(0, 140) + "…" : text, link(projectId, taskId), me.membershipId());
+        text.length() > 140 ? text.substring(0, 140) + "…" : text, link(task.key()), me.membershipId());
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
     return comments(taskId).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
   }
@@ -455,7 +455,7 @@ public class Tasks {
       String key = jdbc.sql("select p.key || '-' || t.number from tasks t join projects p on p.id = t.project_id where t.id = ?")
           .param(f[0]).query(String.class).single();
       notifications.notify(List.of(f[1]), NotificationType.TASK_UNBLOCKED, blockerKey + " is finished, so " + key + " is no longer blocked",
-          null, link(f[2], f[0]), me.membershipId());
+          null, link(key), me.membershipId());
     }
   }
 
