@@ -12,6 +12,8 @@ enum StaffPermission {
   FLAGS_MANAGE,
   /** Schedule, cancel and carry out deletion; place and lift legal holds. */
   WORKSPACE_DELETE,
+  /** Staff notes on a workspace, and messages to workspace admins. */
+  CONTACT,
   /** Staff accounts, roles and approvals. */
   STAFF_MANAGE
 }

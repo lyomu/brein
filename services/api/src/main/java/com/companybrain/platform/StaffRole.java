@@ -7,8 +7,8 @@ import java.util.Set;
 /** What each member of the platform team may do (ADR 0041). Everyone may look; each role changes only its own area. */
 enum StaffRole {
   OWNER(EnumSet.allOf(StaffPermission.class)),
-  SUPPORT(EnumSet.of(StaffPermission.VIEW, StaffPermission.WORKSPACE_MANAGE)),
-  BILLING(EnumSet.of(StaffPermission.VIEW, StaffPermission.BILLING_MANAGE)),
+  SUPPORT(EnumSet.of(StaffPermission.VIEW, StaffPermission.WORKSPACE_MANAGE, StaffPermission.CONTACT)),
+  BILLING(EnumSet.of(StaffPermission.VIEW, StaffPermission.BILLING_MANAGE, StaffPermission.CONTACT)),
   READ_ONLY(EnumSet.of(StaffPermission.VIEW));
 
   private final Set<StaffPermission> permissions;
