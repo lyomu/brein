@@ -20,6 +20,9 @@ export const createGroup = (memberIds: string[], name?: string) => call<Channel>
 export const joinChannel = (id: string) => call<Channel>('POST', `/channels/${id}/join`, {});
 export const leaveChannel = (id: string) => call<void>('POST', `/channels/${id}/leave`, {});
 export const updateChannel = (id: string, b: { name?: string; topic?: string; archived?: boolean; muted?: boolean; announcement?: boolean }) => call<Channel>('PATCH', `/channels/${id}`, b);
+/** One conversation with everyone in it; the list of channels leaves their members out. */
+export const getChannel = (id: string) => call<Channel>('GET', `/channels/${id}`);
+export const addToChannel = (id: string, memberIds: string[]) => call<Channel>('POST', `/channels/${id}/members`, { memberIds });
 export const markRead = (id: string) => call<void>('POST', `/channels/${id}/read`, {});
 export const listMessages = (id: string) => preview<Message[]>([], async () => asList<Message>(await call('GET', `/channels/${id}/messages`)));
 export const getThread = (id: string) => preview<Message[]>([], async () => asList<Message>(await call('GET', `/messages/${id}/thread`)));

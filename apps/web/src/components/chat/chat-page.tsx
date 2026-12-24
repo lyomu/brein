@@ -23,10 +23,11 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PeoplePicker } from '@/components/people/people-picker';
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import {
-  REACTIONS, createChannel, createGroup, deleteMessage, editMessage, fileUrl, getThread, joinChannel, kb, leaveChannel, listChannels, listMessages,
+  REACTIONS, addToChannel, createChannel, createGroup, deleteMessage, editMessage, fileUrl, getChannel, getThread, joinChannel, kb, leaveChannel, listChannels, listMessages,
   markRead, myThreads, openDm, postMessage, react, roomToken, searchChat, updateChannel, uploadFile, when,
   type Channel, type ChatFile, type Hit, type Message,
 } from '@/lib/chat';
@@ -271,14 +272,9 @@ function NewChatForm({ mode, onCancel, onDone }: { mode: ChatMode; onCancel: () 
   const [name, setName] = useState('');
   const [priv, setPriv] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
-  const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const dms = mode === 'dms';
   const others = (Array.isArray(people.data) ? people.data : []).filter((p) => p.membershipId !== me.user.membershipId);
-  const words = q.trim().toLowerCase();
-  const shown = others.filter((p) => !words || p.name.toLowerCase().includes(words));
-  const chosen = others.filter((p) => picked.includes(p.membershipId));
-  const toggle = (id: string) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -301,37 +297,7 @@ function NewChatForm({ mode, onCancel, onDone }: { mode: ChatMode; onCancel: () 
       </DialogHeader>
       {dms ? (
         <>
-          <div className="space-y-3">
-            <Input aria-label="Search people" placeholder="Search people" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
-            {chosen.length > 0 && (
-              <ul aria-label="Picked" className="flex flex-wrap gap-2">
-                {chosen.map((p) => (
-                  <li key={p.membershipId}>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${p.name}`}
-                      onClick={() => toggle(p.membershipId)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary-subtle py-1 pl-3 pr-2 text-xs font-medium text-primary-subtle-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {p.name} <Icon name="close" size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ul aria-label="People" className="-mx-2 max-h-72 overflow-y-auto">
-              {shown.map((p) => (
-                <li key={p.membershipId}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted">
-                    <PersonAvatar membershipId={p.membershipId} name={p.name} size="sm" />
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    <Checkbox aria-label={p.name} checked={picked.includes(p.membershipId)} onCheckedChange={() => toggle(p.membershipId)} />
-                  </label>
-                </li>
-              ))}
-              {shown.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">Nobody matches.</li>}
-            </ul>
-          </div>
+          <PeoplePicker people={others} picked={picked} onChange={setPicked} />
           {picked.length > 1 && (
             <Field id="chat-group-name" label="Group name (optional)">
               <Input id="chat-group-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -360,6 +326,7 @@ function Conversation({ channel, messages, error, typers, onTyping, onChanged, o
   channel: Channel; messages: Message[]; error: string | null; typers: string[]; onTyping: () => void; onChanged: () => void; onOpenThread: (m: Message) => void; meId: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const [showPeople, setShowPeople] = useState(false);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -379,12 +346,16 @@ function Conversation({ channel, messages, error, typers, onTyping, onChanged, o
           {channel.topic && <p className="truncate text-xs text-muted-foreground">{channel.topic}</p>}
         </div>
         <div className="flex shrink-0 gap-1">
+          {channel.kind !== 'dm' && <Button size="sm" variant="ghost" onClick={() => setShowPeople(true)}><Icon name="group" size={16} /> People</Button>}
           {channel.kind === 'channel' && !channel.joined && !channel.isPrivate && <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => joinChannel(channel.id))}>Join</Button>}
           {channel.kind !== 'dm' && channel.joined && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => leaveChannel(channel.id))}>Leave</Button>}
           {channel.joined && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => updateChannel(channel.id, { muted: !channel.muted }))}>{channel.muted ? 'Unmute' : 'Mute'}</Button>}
           {channel.admin && channel.kind === 'channel' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => updateChannel(channel.id, { archived: !channel.archived }))}>{channel.archived ? 'Restore' : 'Archive'}</Button>}
         </div>
       </header>
+      <Dialog open={showPeople} onOpenChange={setShowPeople}>
+        <DialogContent size="sm"><ChannelPeople channel={channel} onClose={() => setShowPeople(false)} onChanged={onChanged} /></DialogContent>
+      </Dialog>
       {error && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p>}
       <MessageList channelId={channel.id} messages={messages} onChanged={onChanged} onOpenThread={onOpenThread} meId={meId} />
       <p className="h-5 px-4 text-xs text-muted-foreground" aria-live="polite">{typers.length > 0 ? `${typers.join(', ')} ${typers.length === 1 ? 'is' : 'are'} typing…` : ''}</p>
@@ -394,6 +365,55 @@ function Conversation({ channel, messages, error, typers, onTyping, onChanged, o
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{channel.archived ? 'This channel is archived.' : channel.announcement ? 'Only admins post here.' : 'Join to post.'}</p>
       )}
     </>
+  );
+}
+
+/** Who is in a channel or group. Its admins can add more people. */
+function ChannelPeople({ channel, onClose, onChanged }: { channel: Channel; onClose: () => void; onChanged: () => void }) {
+  const mayAdd = channel.admin && !channel.archived;
+  const people = useData(mayAdd ? 'members' : null, () => unwrap(client.GET('/api/v1/members')), sampleMembers);
+  const full = useData(`chat-channel-${channel.id}`, () => getChannel(channel.id), channel);
+  const here = Array.isArray(full.data?.members) ? full.data.members : [];
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await addToChannel(channel.id, picked);
+      toast(picked.length === 1 ? 'Added 1 person.' : `Added ${picked.length} people.`);
+      onChanged();
+      onClose();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={add} aria-label="People" className="space-y-5">
+      <DialogHeader>
+        <DialogTitle>People in {channel.name}</DialogTitle>
+        <DialogDescription>{mayAdd ? 'New people can read earlier messages too.' : 'Only an admin of this channel can add people.'}</DialogDescription>
+      </DialogHeader>
+      {full.error && <p role="alert" className="text-sm text-destructive">{full.error}</p>}
+      <ul aria-label="Already here" className="max-h-48 space-y-2 overflow-y-auto">
+        {here.map((p) => <li key={p.id} className="flex items-center gap-3 text-sm text-foreground"><PersonAvatar membershipId={p.id} name={p.name} size="sm" /> {p.name}</li>)}
+      </ul>
+      {mayAdd && (
+        <div className="space-y-3 border-t border-border pt-5">
+          <Heading as="h3" size="card">Add people</Heading>
+          {people.error && <p role="alert" className="text-sm text-destructive">{people.error}</p>}
+          {full.data && <PeoplePicker people={Array.isArray(people.data) ? people.data : []} exclude={here.map((p) => p.id)} picked={picked} onChange={setPicked} />}
+        </div>
+      )}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+        {mayAdd && <Button type="submit" disabled={busy || picked.length === 0}>Add</Button>}
+      </DialogFooter>
+    </form>
   );
 }
 
