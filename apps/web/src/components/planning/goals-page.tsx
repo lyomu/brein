@@ -152,13 +152,15 @@ function Actions({ label, children }: { label: string; children: React.ReactNode
 /** Work → Goals: the company, department and team goal tree, with key results and calculated progress. */
 export function GoalsPage() {
   const goals = useData('goals', () => listGoals(), []);
-  const [open, setOpen] = useState<string | null>(null);
+  const list = Array.isArray(goals.data) ? goals.data : [];
+  const [chosen, setOpen] = useState<string | null>(null);
+  // The first goal is open until another is chosen, so the page never starts half empty.
+  const open = chosen ?? (list.find((g) => !g.parentId) ?? list[0])?.id ?? null;
   const detail = useData(open ? `goal-${open}` : null, () => getGoal(open!), null as GoalDetail | null);
   const [form, setForm] = useState<'new' | 'sub' | 'edit' | null>(null);
   const [kr, setKr] = useState('');
   const [progress, setProgress] = useState<KeyResult | 'goal' | null>(null);
   const [linking, setLinking] = useState<KeyResult | null>(null);
-  const list = Array.isArray(goals.data) ? goals.data : [];
   const d = open && detail.data?.goal?.id === open ? detail.data : null;
 
   async function run(p: Promise<unknown>): Promise<boolean> {
@@ -186,10 +188,10 @@ export function GoalsPage() {
         <EmptyState icon="flag" title="No goals yet" description="Set a goal, then link key results to projects and tasks." cta={{ label: 'Add your first goal', onClick: () => setForm('new') }} />
       )}
       {list.length > 0 && (
-        <div className="grid items-start gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           <section aria-label="Goal tree"><Tree goals={list} parent={null} open={open} onOpen={setOpen} /></section>
           <section aria-label="Goal detail" className="rounded-lg border border-border bg-card p-5">
-            {!d && <p className="text-sm text-muted-foreground">Choose a goal to see its key results.</p>}
+            {!d && <p className={cn('text-sm', detail.error ? 'text-destructive' : 'text-muted-foreground')}>{detail.error ?? 'Loading…'}</p>}
             {d && (
               <div className="space-y-6">
                 <div className="space-y-3">

@@ -35,7 +35,7 @@ function ListRow({ leading, title, detail, meta, actions, className, children, .
       )}
       {children}
       {meta && <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">{meta}</div>}
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </li>
   );
 }

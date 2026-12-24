@@ -9,6 +9,7 @@ import { client, errorMessage, unwrap } from '@/lib/api';
 import { deleteDraft } from '@/lib/insights-ai';
 import { discardReplyDraft } from '@/lib/mail';
 import { KIND, markMentionRead, workQueue, type QueueView, type WorkItem } from '@/lib/inbox';
+import { shortDate } from '@/lib/dates';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
@@ -101,7 +102,7 @@ function Row({ item, onRead, onDiscard }: { item: WorkItem; onRead: () => void; 
         <>
           {kind.label}
           {item.detail ? ` · ${item.detail}` : ''}
-          {item.due ? ` · due ${item.due}` : ''}
+          {item.due ? ` · due ${shortDate(item.due)}` : ''}
         </>
       }
       meta={<span className="hidden sm:inline">{timeAgo(item.at)}</span>}

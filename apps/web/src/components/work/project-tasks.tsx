@@ -101,7 +101,7 @@ function TaskTree({
         <StatusMenu task={t} statuses={statuses} onPick={(st) => onMove(t, st)} />
         <Link href={taskHref(t.key)} className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring">
           <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
-          <span className="w-16 shrink-0 text-xs text-muted-foreground">{t.key}</span>
+          <span className="hidden w-16 shrink-0 text-xs text-muted-foreground sm:inline">{t.key}</span>
           <span className={cn('min-w-0 flex-1 truncate', isFinished(t.statusKind) ? 'text-muted-foreground line-through' : 'text-foreground')}>
             {t.title}
           </span>
@@ -119,7 +119,7 @@ function TaskTree({
             <Person name={t.assigneeName} />
             <span className="sr-only">Assignee: {t.assigneeName ?? 'none'}</span>
           </span>
-          <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+          <span className={cn('shrink-0 text-right text-xs sm:w-28', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
             {dueLabel(t.dueDate, t.statusKind)}
           </span>
         </Link>

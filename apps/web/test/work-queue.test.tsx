@@ -44,7 +44,7 @@ describe('Work Inbox', () => {
     const { container } = render(<WorkQueuePage view="inbox" />);
     expect(await screen.findByRole('link', { name: 'INB-1 Write the brief' })).toHaveAttribute('href', '/work/tasks/INB-1');
     expect(screen.getByRole('link', { name: 'Kofi Mensah asks for annual leave' })).toHaveAttribute('href', '/operations/people?tab=leave');
-    expect(screen.getByText(/Task · Launch · In progress · due 2026-12-24/)).toBeInTheDocument();
+    expect(screen.getByText(/Task · Launch · In progress · due 24 Dec/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Inbox' })).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });

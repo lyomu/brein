@@ -77,7 +77,7 @@ export function MyTasks() {
                   className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
-                  <span className="w-20 shrink-0 text-xs text-muted-foreground">{t.key}</span>
+                  <span className="hidden w-20 shrink-0 text-xs text-muted-foreground sm:inline">{t.key}</span>
                   <Icon name={s.icon} size={16} label={`Status: ${t.statusName}`} className={s.className} />
                   <span className="min-w-0 flex-1 truncate text-foreground">{t.title}</span>
                   {t.blockedByCount > 0 && (
@@ -86,7 +86,7 @@ export function MyTasks() {
                     </span>
                   )}
                   <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{t.projectName}</span>
-                  <span className={cn('w-28 shrink-0 text-right text-xs', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                  <span className={cn('shrink-0 text-right text-xs sm:w-28', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
                     {dueLabel(t.dueDate, t.statusKind)}
                   </span>
                 </Link>

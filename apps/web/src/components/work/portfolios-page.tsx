@@ -33,10 +33,12 @@ const projectCount = (n: number) => `${n} ${n === 1 ? 'project' : 'projects'}`;
 /** Work → Portfolios: groups of projects with a rolled-up view of tasks, risks and reported health. */
 export function PortfoliosPage() {
   const list = useData('portfolios', () => listPortfolios(), []);
-  const [open, setOpen] = useState<string | null>(null);
+  const rows = Array.isArray(list.data) ? list.data : [];
+  const [chosen, setOpen] = useState<string | null>(null);
+  // The first portfolio is open until another is chosen, so the page never starts half empty.
+  const open = chosen ?? rows[0]?.id ?? null;
   const detail = useData(open ? `portfolio-${open}` : null, () => getPortfolio(open!), null as PortfolioDetail | null);
   const [form, setForm] = useState<'new' | 'edit' | null>(null);
-  const rows = Array.isArray(list.data) ? list.data : [];
   const d = open && detail.data?.portfolio?.id === open ? detail.data : null;
 
   async function run(p: Promise<unknown>, done?: () => void) {
@@ -60,7 +62,7 @@ export function PortfoliosPage() {
         <EmptyState icon="folder" title="No portfolios yet" description="Group projects to see their tasks, risks and health together." cta={{ label: 'Create your first portfolio', onClick: () => setForm('new') }} />
       )}
       {rows.length > 0 && (
-        <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <ul className="space-y-1">
             {rows.map((p) => (
               <li key={p.id}>
@@ -72,7 +74,7 @@ export function PortfoliosPage() {
             ))}
           </ul>
           <div>
-            {!d && <p className="text-sm text-muted-foreground">Choose a portfolio to see its projects.</p>}
+            {!d && <p className={cn('text-sm', detail.error ? 'text-destructive' : 'text-muted-foreground')}>{detail.error ?? 'Loading…'}</p>}
             {d && (
               <section aria-label={d.portfolio.name} className="space-y-6">
                 <div className="space-y-2">
