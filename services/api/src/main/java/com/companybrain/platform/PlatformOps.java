@@ -140,7 +140,7 @@ public class PlatformOps {
       throw ApiException.conflict("grace_period", "The grace period ends " + requested.plusDays(DELETION_GRACE_DAYS).toLocalDate() + ".");
     }
     if (store.enabled()) {
-      var keys = TenantContext.callAs(id, () -> tx.execute(s -> jdbc.sql("select storage_key from chat_files where storage_key is not null").query(String.class).list()));
+      var keys = TenantContext.callAs(id, () -> tx.execute(s -> jdbc.sql("select storage_key from chat_files where storage_key is not null union all select storage_key from record_files where storage_key is not null").query(String.class).list()));
       for (String k : keys) store.delete(k);
     }
     jdbc.sql("select cb_delete_tenant(?)").param(id).query(Object.class).optional();

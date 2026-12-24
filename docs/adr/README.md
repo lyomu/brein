@@ -20,3 +20,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0014](0014-embedding-providers.md) | Meaning-based search through Voyage AI or a self-hosted model | Accepted |
 | [0015](0015-ai-gateway-streaming-and-embeddings.md) | AI gateway: Claude adapter, SSE streaming from the API, embeddings stay in search | Accepted |
 | [0039](0039-type-scale-and-page-components.md) | A real type scale, and shared page, form and list components | Accepted |
+| [0040](0040-business-records.md) | Files, history, spending and reminders on business records | Accepted |

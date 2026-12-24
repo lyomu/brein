@@ -34,6 +34,8 @@ public enum NotificationType {
   LIFECYCLE_TASK("lifecycle.task", "Onboarding and offboarding steps", "When a step in someone's onboarding or offboarding is yours.", true, false),
   AI_BUDGET("ai.budget", "AI budget alerts", "When the workspace has used most of its monthly AI budget.", true, true),
   KNOWLEDGE_REVIEW("knowledge.review", "Pages to review", "When a page you created has not been reviewed or edited for a long time.", true, false),
+  REMINDER("reminder.due", "Renewals and due dates", "When a contract, licence, invoice, maintenance or customer follow-up you look after is coming up.", true, true),
+  BUDGET_ALERT("budget.alert", "Budget alerts", "When a budget you own is nearly spent or overspent.", true, true),
   ALERT_RAISED("alert.raised", "Alerts", "When the system spots a risk, overload or waiting decision that concerns you.", true, false),
   PROJECT_HEALTH("project.health", "Project health reports", "When a project you own is reported as at risk or off track.", true, false),
   MAIL_DOMAIN("mail.domain", "Mail domain problems", "When a verified mail domain stops passing its DNS checks.", true, true),

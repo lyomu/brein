@@ -7,13 +7,17 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,13 +27,21 @@ import org.springframework.web.bind.annotation.RestController;
 class BusinessController {
   private final Procurement procurement;
   private final Crm crm;
+  private final Spending spending;
 
-  BusinessController(Procurement procurement, Crm crm) {
+  BusinessController(Procurement procurement, Crm crm, Spending spending) {
     this.procurement = procurement;
     this.crm = crm;
+    this.spending = spending;
   }
 
-  record CostCentreRequest(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId) {}
+  record CostCentreRequest(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
+
+  record CostCentreUpdate(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, boolean active, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
+
+  record InvoiceUpdate(@Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String note) {}
+
+  record InvoiceStatusRequest(@NotBlank String status, @Nullable String note) {}
 
   record VendorRequest(@NotBlank String name, @Nullable String contactEmail, @Nullable String notes) {}
 
@@ -60,7 +72,12 @@ class BusinessController {
   @PostMapping("/cost-centres")
   @ResponseStatus(HttpStatus.CREATED)
   List<Procurement.CostCentre> addCostCentre(@Valid @RequestBody CostCentreRequest r) {
-    return procurement.addCostCentre(r.code(), r.name(), r.ownerId());
+    return procurement.addCostCentre(r.code(), r.name(), r.ownerId(), r.departmentId(), r.yearlyBudgetCents());
+  }
+
+  @PutMapping("/cost-centres/{id}")
+  List<Procurement.CostCentre> updateCostCentre(@PathVariable UUID id, @Valid @RequestBody CostCentreUpdate r) {
+    return procurement.updateCostCentre(id, r.code(), r.name(), r.ownerId(), r.active(), r.departmentId(), r.yearlyBudgetCents());
   }
 
   @GetMapping("/vendors")
@@ -72,6 +89,11 @@ class BusinessController {
   @ResponseStatus(HttpStatus.CREATED)
   List<Procurement.Vendor> addVendor(@Valid @RequestBody VendorRequest r) {
     return procurement.addVendor(r.name(), r.contactEmail(), r.notes());
+  }
+
+  @PutMapping("/vendors/{id}")
+  List<Procurement.Vendor> updateVendor(@PathVariable UUID id, @Valid @RequestBody VendorRequest r) {
+    return procurement.updateVendor(id, r.name(), r.contactEmail(), r.notes());
   }
 
   @PatchMapping("/vendors/{id}")
@@ -111,9 +133,26 @@ class BusinessController {
     return procurement.addInvoice(r.vendorId(), r.poId(), r.number(), r.amountCents(), r.dueOn());
   }
 
+  @PutMapping("/invoices/{id}")
+  List<Procurement.Invoice> updateInvoice(@PathVariable UUID id, @Valid @RequestBody InvoiceUpdate r) {
+    return procurement.updateInvoice(id, r.poId(), r.number(), r.amountCents(), r.dueOn(), r.note());
+  }
+
   @PatchMapping("/invoices/{id}")
-  List<Procurement.Invoice> invoiceStatus(@PathVariable UUID id, @Valid @RequestBody BizStatusRequest r) {
-    return procurement.setInvoiceStatus(id, r.status());
+  List<Procurement.Invoice> invoiceStatus(@PathVariable UUID id, @Valid @RequestBody InvoiceStatusRequest r) {
+    return procurement.setInvoiceStatus(id, r.status(), r.note());
+  }
+
+  @GetMapping("/spending")
+  Spending.Summary spending(@RequestParam(required = false) @Nullable Integer year) {
+    return spending.summary(year);
+  }
+
+  /** what: orders, invoices or spending. */
+  @GetMapping("/exports/{what}")
+  ResponseEntity<String> export(@PathVariable String what, @RequestParam(required = false) @Nullable Integer year) {
+    return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + ("spending".equals(what) || "orders".equals(what) ? what : "invoices") + ".csv\"").body(spending.export(what, year));
   }
 
   // CRM
