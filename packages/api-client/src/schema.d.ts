@@ -315,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["overview_2"];
+        get: operations["overview_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -427,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["usage"];
+        get: operations["usage_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -769,7 +769,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["rename_1"];
+        patch: operations["rename_2"];
         trace?: never;
     };
     "/api/v1/auth/mfa/enable": {
@@ -2363,7 +2363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["overview_1"];
+        get: operations["overview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2475,7 +2475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3149,7 +3149,7 @@ export interface paths {
         };
         get: operations["notes"];
         put?: never;
-        post: operations["addNote"];
+        post: operations["addNote_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4644,7 +4644,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["login_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/logins/end-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endSessions_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/logins/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["passwordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/logins/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unlock_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/messages/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -4667,7 +4779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4958,6 +5070,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["rename_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/owner-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ownerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["usage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6897,12 +7153,40 @@ export interface components {
             /** Format: uuid */
             membershipId: string;
         };
+        AddressBody: {
+            address?: string | null;
+            reason?: string | null;
+        };
+        AdminMessagePreview: {
+            /** Format: int32 */
+            recipients: number;
+            sample: string[];
+            /** Format: int32 */
+            workspaces: number;
+        };
+        AdminMessageRequest: {
+            body?: string | null;
+            /** Format: int32 */
+            confirmRecipients?: number | null;
+            plan?: string | null;
+            subject?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+        };
+        AdminMessageSent: {
+            /** Format: int32 */
+            delivered: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            recipients: number;
+        };
         AdminView: {
             email: string;
             /** Format: uuid */
             id: string;
             name: string;
-            permissions: ("VIEW" | "WORKSPACE_MANAGE" | "BILLING_MANAGE" | "FLAGS_MANAGE" | "WORKSPACE_DELETE" | "STAFF_MANAGE")[];
+            permissions: ("VIEW" | "WORKSPACE_MANAGE" | "BILLING_MANAGE" | "FLAGS_MANAGE" | "WORKSPACE_DELETE" | "CONTACT" | "STAFF_MANAGE")[];
             /** Format: int32 */
             recoveryCodesLeft: number;
             /** @enum {string} */
@@ -7321,6 +7605,14 @@ export interface components {
             scanStatus: "pending" | "clean" | "infected" | "skipped";
             /** Format: int64 */
             sizeBytes: number;
+        };
+        Attention: {
+            detail: string;
+            kind: string;
+            name: string;
+            slug: string;
+            /** Format: uuid */
+            workspaceId: string;
         };
         Availability: {
             available: boolean;
@@ -7976,14 +8268,6 @@ export interface components {
             label: string;
             measures: string[];
         };
-        Day: {
-            /** Format: int32 */
-            completed: number;
-            /** Format: int32 */
-            created: number;
-            /** Format: date */
-            day: string;
-        };
         Decide: {
             approve: boolean;
             note?: string | null;
@@ -8307,13 +8591,6 @@ export interface components {
             type: string;
             value?: string | null;
         };
-        Figure: {
-            key: string;
-            label: string;
-            unit: string;
-            /** Format: int64 */
-            value: number;
-        };
         FileView: {
             contentType: string;
             /** Format: uuid */
@@ -8449,6 +8726,16 @@ export interface components {
             status: "draft" | "published" | "retired" | "legacy";
             /** Format: int32 */
             version?: number | null;
+        };
+        GrowthDay: {
+            /** Format: int64 */
+            activePeople: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            newWorkspaces: number;
+            /** Format: int64 */
+            people: number;
         };
         Health: {
             database: boolean;
@@ -8852,9 +9139,35 @@ export interface components {
             /** Format: date */
             workedOn?: string | null;
         };
+        Login: {
+            /** Format: date-time */
+            createdAt: string;
+            email: string;
+            /** Format: date-time */
+            lastSignIn?: string | null;
+            name: string;
+            twoStep: boolean;
+            /** Format: uuid */
+            userId: string;
+            workspaces: components["schemas"]["LoginWorkspace"][];
+        };
+        LoginHelpBody: {
+            email?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+        };
         LoginRequest: {
             email: string;
             password: string;
+        };
+        LoginWorkspace: {
+            kind: string;
+            name: string;
+            slug: string;
+            status: string;
+            /** Format: uuid */
+            workspaceId: string;
         };
         MailHealthView: {
             /** Format: int32 */
@@ -9189,6 +9502,9 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        NoteBody: {
+            body?: string | null;
+        };
         Notification: {
             /** Format: uuid */
             actorId?: string | null;
@@ -9305,15 +9621,41 @@ export interface components {
             to: string[];
         };
         Overview: {
-            /** Format: date */
-            asOf: string;
-            sections: components["schemas"]["Section"][];
-            series: components["schemas"]["Series"][];
+            /** Format: int32 */
+            active: number;
+            /** Format: int64 */
+            activeYesterday: number;
+            /** Format: int64 */
+            aiCostMicrosThisMonth: number;
+            attention: components["schemas"]["Attention"][];
+            /** Format: int32 */
+            deleting: number;
+            growth: components["schemas"]["GrowthDay"][];
+            /** Format: int32 */
+            newLast30Days: number;
+            /** Format: int32 */
+            newPrevious30Days: number;
+            /** Format: int64 */
+            people: number;
+            /** Format: int32 */
+            suspended: number;
+            /** Format: int32 */
+            trials: number;
+            /** Format: int32 */
+            workspaces: number;
         };
         Owner: {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        OwnerInviteBody: {
+            email?: string | null;
+            reason?: string | null;
+        };
+        OwnerInviteSent: {
+            email: string;
+            mailed: boolean;
         };
         Person: {
             /** Format: uuid */
@@ -9629,6 +9971,10 @@ export interface components {
             name: string;
             /** Format: date */
             releasedOn?: string | null;
+        };
+        RenameBody: {
+            name?: string | null;
+            reason?: string | null;
         };
         RenameRequest: {
             name: string;
@@ -10070,11 +10416,6 @@ export interface components {
             /** Format: uuid */
             personId: string;
         };
-        Section: {
-            figures: components["schemas"]["Figure"][];
-            key: string;
-            title: string;
-        };
         SendMail: {
             body: string;
             cc: string[];
@@ -10086,10 +10427,6 @@ export interface components {
         };
         Sent: {
             result: string;
-        };
-        Series: {
-            days: components["schemas"]["Day"][];
-            name: string;
         };
         ServerSettings: {
             imapHost: string;
@@ -10568,6 +10905,20 @@ export interface components {
             /** Format: uuid */
             blockerId: string;
         };
+        TimelineEntry: {
+            action?: string | null;
+            actorName: string;
+            after?: string | null;
+            /** Format: date-time */
+            at: string;
+            before?: string | null;
+            body?: string | null;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            mine: boolean;
+            reason?: string | null;
+        };
         TimelineTask: {
             assigneeName?: string | null;
             critical: boolean;
@@ -10769,6 +11120,24 @@ export interface components {
             priority?: number | null;
             status?: string | null;
             title?: string | null;
+        };
+        UsageDay: {
+            /** Format: int64 */
+            activePeople?: number | null;
+            /** Format: int64 */
+            aiCalls: number;
+            /** Format: int64 */
+            aiCostMicros: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int64 */
+            mailSent?: number | null;
+            /** Format: int64 */
+            people?: number | null;
+            /** Format: int64 */
+            storageBytes?: number | null;
         };
         UserView: {
             email: string;
@@ -11245,6 +11614,93 @@ export interface components {
             name: string;
             slug: string;
             url: string;
+        };
+        WorkspaceDetail: {
+            /** Format: int64 */
+            aiCallsThisMonth: number;
+            /** Format: int64 */
+            aiCostMicrosThisMonth: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deleteAfter?: string | null;
+            /** Format: date-time */
+            deletionRequestedAt?: string | null;
+            flags: {
+                [key: string]: boolean;
+            };
+            /** Format: uuid */
+            holdId?: string | null;
+            holdReason?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            integrationsFailing: number;
+            /** Format: date-time */
+            lastActive?: string | null;
+            /** Format: date-time */
+            licenceExpiresAt?: string | null;
+            /** Format: int64 */
+            members: number;
+            name: string;
+            oldAddresses: string[];
+            /** Format: int64 */
+            outboxDead: number;
+            /** Format: int64 */
+            outboxPending: number;
+            ownerJoined: boolean;
+            owners: components["schemas"]["WorkspacePerson"][];
+            plan: string;
+            /** Format: int32 */
+            seatLimit?: number | null;
+            slug: string;
+            status: string;
+            /** Format: int64 */
+            tasks: number;
+        };
+        WorkspaceNote: {
+            authorName: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+        };
+        WorkspacePage: {
+            items: components["schemas"]["WorkspaceSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        WorkspacePerson: {
+            email: string;
+            name: string;
+        };
+        WorkspaceSummary: {
+            /** Format: int64 */
+            activePeople?: number | null;
+            /** Format: int64 */
+            aiCostMicros30Days: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deleteAfter?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            licenceExpiresAt?: string | null;
+            name: string;
+            onHold: boolean;
+            /** Format: int64 */
+            people: number;
+            plan: string;
+            /** Format: int32 */
+            seatLimit?: number | null;
+            slug: string;
+            status: string;
         };
     };
     responses: never;
@@ -11923,7 +12379,7 @@ export interface operations {
             };
         };
     };
-    overview_2: {
+    overview_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -12099,7 +12555,7 @@ export interface operations {
             };
         };
     };
-    usage: {
+    usage_1: {
         parameters: {
             query?: {
                 days?: number;
@@ -12729,7 +13185,7 @@ export interface operations {
             };
         };
     };
-    rename_1: {
+    rename_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -15885,7 +16341,7 @@ export interface operations {
             };
         };
     };
-    overview_1: {
+    overview_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -16060,7 +16516,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -17256,7 +17712,7 @@ export interface operations {
             };
         };
     };
-    addNote: {
+    addNote_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -19988,7 +20444,143 @@ export interface operations {
             };
         };
     };
-    overview: {
+    login_2: {
+        parameters: {
+            query?: {
+                email?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Login"];
+                };
+            };
+        };
+    };
+    endSessions_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginHelpBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    passwordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginHelpBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlock_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginHelpBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminMessageSent"];
+                };
+            };
+        };
+    };
+    previewMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminMessagePreview"];
+                };
+            };
+        };
+    };
+    overview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20008,7 +20600,27 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -20486,6 +21098,228 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TenantRow"];
+                };
+            };
+        };
+    };
+    list_13: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                plan?: string | null;
+                status?: string | null;
+                sort?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspacePage"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceDetail"];
+                };
+            };
+        };
+    };
+    changeAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceDetail"];
+                };
+            };
+        };
+    };
+    rename_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceDetail"];
+                };
+            };
+        };
+    };
+    addNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceNote"];
+                };
+            };
+        };
+    };
+    deleteNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ownerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerInviteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnerInviteSent"];
+                };
+            };
+        };
+    };
+    timeline_1: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TimelineEntry"][];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsageDay"][];
                 };
             };
         };
