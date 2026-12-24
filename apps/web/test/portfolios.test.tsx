@@ -7,13 +7,13 @@ import type { Project } from '@/lib/work';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ none: false, posted: false }));
+const state = vi.hoisted(() => ({ none: false, posted: null as unknown }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
-    if (url.endsWith('/portfolios') && init?.method === 'POST') { state.posted = true; return json({ portfolio: { id: 'pf2' } }, 201); }
+    if (url.endsWith('/portfolios') && init?.method === 'POST') { state.posted = JSON.parse(String(init.body)); return json({ portfolio: { id: 'pf2' } }, 201); }
     if (url.endsWith('/portfolios') && state.none) return json([]);
     if (url.includes('/portfolios/pf1')) {
       return json({ portfolio: { id: 'pf1', name: 'Launch', description: '', ownerId: 'm1', ownerName: 'Amara Okafor', visibleProjects: 1, hiddenProjects: 2, openTasks: 3, doneTasks: 1 },
@@ -28,7 +28,7 @@ vi.hoisted(() => {
     return json({});
   }) as typeof fetch;
 });
-vi.mock('@/lib/session', () => ({ useMe: () => ({ permissions: [] }), can: () => true }));
+vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm1', name: 'Amara Okafor' }, permissions: [] }), can: () => true }));
 
 const project = { id: 'p1', key: 'ENG', name: 'Billing rebuild', access: 'owner', archived: false } as unknown as Project;
 
@@ -41,8 +41,10 @@ describe('Portfolios', () => {
     expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(cta);
     await userEvent.type(await screen.findByLabelText('Portfolio name'), 'Launch');
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Billing rebuild/ }));
+    expect(await axeViolations(screen.getByRole('dialog'))).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Create portfolio' }));
-    await waitFor(() => expect(state.posted).toBe(true));
+    await waitFor(() => expect(state.posted).toEqual({ name: 'Launch', description: '', ownerId: 'm1', projectIds: ['p1'] }));
     state.none = false;
   });
 

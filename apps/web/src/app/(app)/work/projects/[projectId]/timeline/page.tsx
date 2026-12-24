@@ -1,8 +1,7 @@
-import { TimelinePage } from '@/components/planning/timeline-page';
+import { TimelineView } from '@/components/planning/timeline-view';
 
 export const metadata = { title: 'Timeline' };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
-  return <TimelinePage projectId={projectId} />;
+export default function Page() {
+  return <TimelineView />;
 }

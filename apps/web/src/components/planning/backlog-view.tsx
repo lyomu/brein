@@ -1,13 +1,18 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
+  Badge,
   Button,
+  Checkbox,
   Dropdown,
   EmptyState,
   Field,
+  Icon,
   Input,
-  Page,
+  List,
+  ListRow,
   Tabs,
   TabsContent,
   TabsList,
@@ -15,12 +20,20 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { useProject } from '@/components/work/project-shell';
 import { errorMessage } from '@/lib/api';
 import { assignRelease, assignSprint, bulk, classify, connectRepo, createRelease, createSprint, getBacklog, getRepos, markReleased, setSprintStatus, type Backlog, type Repo } from '@/lib/engineering';
 import { useData } from '@/lib/use-data';
+import { canEdit, taskHref } from '@/lib/work';
+
+const KIND = { task: 'Task', story: 'Story', bug: 'Bug', epic: 'Epic' };
+const STATUS = { planned: 'Planned', active: 'Active', completed: 'Completed', released: 'Released' };
 
 /** Project → Backlog: items by kind, sprints, releases and connected repositories. Tick items for a bulk change. */
-export function BacklogPage({ projectId }: { projectId: string }) {
+export function BacklogView() {
+  const { project } = useProject();
+  const projectId = project.id;
+  const editable = canEdit(project.access) && !project.archived;
   const data = useData(`backlog-${projectId}`, () => getBacklog(projectId), { items: [], sprints: [], releases: [] } as Backlog);
   const repos = useData(`repos-${projectId}`, () => getRepos(projectId), [] as Repo[]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -40,14 +53,7 @@ export function BacklogPage({ projectId }: { projectId: string }) {
   const active = b.sprints.find((s) => s.status === 'active');
 
   return (
-    <Page title="Backlog and sprints"
-      actions={picked.length > 0 && (
-          <div className="flex items-center gap-1" role="group" aria-label="Change selected">
-            <span className="text-xs text-muted-foreground">{picked.length} selected</span>
-            <Button size="sm" variant="outline" onClick={() => void run(bulk({ taskIds: picked, priority: 4 }).then(() => setPicked([])))}>Make urgent</Button>
-            {active && <Button size="sm" variant="outline" onClick={() => void run(bulk({ taskIds: picked, sprintId: active.id }).then(() => setPicked([])))}>Add to {active.name}</Button>}
-          </div>
-        )}>
+    <div className="space-y-6">
         {data.error && <p role="alert" className="text-sm text-destructive">{data.error}</p>}
         <Tabs defaultValue="backlog">
           <TabsList>
@@ -58,56 +64,57 @@ export function BacklogPage({ projectId }: { projectId: string }) {
           </TabsList>
           <TabsContent value="backlog">
             {b.items.length === 0 && <EmptyState icon="list" title="Nothing here yet" description="Create tasks in the project, then organise them here." />}
-            <ul className="divide-y divide-border text-sm">
+            {picked.length > 0 && (
+              <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Change selected">
+                <span className="text-sm text-muted-foreground">{picked.length} selected</span>
+                <Button size="sm" variant="secondary" onClick={() => void run(bulk({ taskIds: picked, priority: 4 }).then(() => setPicked([])))}>Make urgent</Button>
+                {active && <Button size="sm" variant="secondary" onClick={() => void run(bulk({ taskIds: picked, sprintId: active.id }).then(() => setPicked([])))}>Add to {active.name}</Button>}
+              </div>
+            )}
+            {b.items.length > 0 && <List>
               {b.items.map((i) => (
-                <li key={i.id} className="flex items-center gap-2 py-1">
-                  <input type="checkbox" aria-label={`Select ${i.key}`} checked={picked.includes(i.id)} onChange={() => toggle(i.id)} />
-                  <span className="w-16 text-muted-foreground">{i.key}</span>
-                  <span className="min-w-0 flex-1 truncate text-foreground">{i.title}</span>
-                  <span className="text-muted-foreground">{i.kind}{i.severity ? ` (${i.severity})` : ''}{i.epicKey ? ` in ${i.epicKey}` : ''}</span>
-                  <label className="sr-only" htmlFor={`kind-${i.id}`}>Kind of {i.key}</label>
-                  <Dropdown id={`kind-${i.id}`} className="w-auto min-w-40" value={i.kind} onChange={(v) => void run(classify(i.id, { kind: v }))} options={[{ value: 'task', label: 'Task' }, { value: 'story', label: 'Story' }, { value: 'bug', label: 'Bug' }, { value: 'epic', label: 'Epic' }]} />
-                  <label className="sr-only" htmlFor={`sprint-${i.id}`}>Sprint of {i.key}</label>
-                  <Dropdown id={`sprint-${i.id}`} className="w-auto min-w-40" value={i.sprintId ?? ''} onChange={(v) => void run(assignSprint(i.id, v || null))} options={[{ value: '', label: 'Backlog' }, ...b.sprints.filter((s) => s.status !== 'completed').map((s) => ({ value: s.id, label: s.name }))]} />
-                  <label className="sr-only" htmlFor={`rel-${i.id}`}>Release of {i.key}</label>
-                  <Dropdown id={`rel-${i.id}`} className="w-auto min-w-40" value={i.releaseId ?? ''} onChange={(v) => void run(assignRelease(i.id, v || null))} options={[{ value: '', label: 'No release' }, ...b.releases.map((r) => ({ value: r.id, label: r.name }))]} />
-                </li>
+                <ListRow
+                  key={i.id}
+                  leading={editable && <Checkbox aria-label={`Select ${i.key}`} checked={picked.includes(i.id)} onCheckedChange={() => toggle(i.id)} />}
+                  title={<Link href={taskHref(i.key)} className="hover:underline">{i.title}</Link>}
+                  detail={`${i.key} · ${KIND[i.kind]}${i.severity ? ` (${i.severity})` : ''}${i.epicKey ? ` in ${i.epicKey}` : ''}`}
+                  actions={
+                    <>
+                      <Dropdown aria-label={`Kind of ${i.key}`} disabled={!editable} size="sm" className="w-24" value={i.kind} onChange={(v) => void run(classify(i.id, { kind: v }))} options={Object.entries(KIND).map(([value, label]) => ({ value, label }))} />
+                      <Dropdown aria-label={`Sprint of ${i.key}`} disabled={!editable} size="sm" className="w-36" value={i.sprintId ?? ''} onChange={(v) => void run(assignSprint(i.id, v || null))} options={[{ value: '', label: 'No sprint' }, ...b.sprints.filter((s) => s.status !== 'completed' || s.id === i.sprintId).map((s) => ({ value: s.id, label: s.name }))]} />
+                      <Dropdown aria-label={`Release of ${i.key}`} disabled={!editable} size="sm" className="w-36" value={i.releaseId ?? ''} onChange={(v) => void run(assignRelease(i.id, v || null))} options={[{ value: '', label: 'No release' }, ...b.releases.map((r) => ({ value: r.id, label: r.name }))]} />
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </List>}
           </TabsContent>
           <TabsContent value="sprints">
-            <ul className="space-y-2 text-sm">
+            {b.sprints.length === 0 ? <p className="text-sm text-muted-foreground">No sprints yet.</p> : <List>
               {b.sprints.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 rounded-md border border-border p-2">
-                  <span className="flex-1 text-foreground">{s.name} ({s.status}) {s.doneCount}/{s.taskCount} done</span>
-                  {s.status === 'planned' && <Button size="sm" variant="outline" onClick={() => void run(setSprintStatus(s.id, 'active'))}>Start</Button>}
-                  {s.status === 'active' && <Button size="sm" variant="outline" onClick={() => void run(setSprintStatus(s.id, 'completed'))}>Complete</Button>}
-                </li>
+                <ListRow key={s.id} title={s.name} detail={`${s.doneCount} of ${s.taskCount} tasks done`} meta={<Badge variant={s.status === 'active' ? 'success' : 'neutral'}>{STATUS[s.status]}</Badge>} actions={editable && <>{s.status === 'planned' && <Button size="sm" variant="secondary" onClick={() => void run(setSprintStatus(s.id, 'active'))}>Start</Button>}{s.status === 'active' && <Button size="sm" variant="secondary" onClick={() => void run(setSprintStatus(s.id, 'completed'))}>Complete</Button>}</>} />
               ))}
-            </ul>
-            <form onSubmit={(e) => { e.preventDefault(); void run(createSprint(projectId, name)); setName(''); }} className="mt-3 flex items-end gap-4">
+            </List>}
+            {editable && <form onSubmit={(e) => { e.preventDefault(); void run(createSprint(projectId, name)); setName(''); }} className="mt-3 flex items-end gap-4">
               <Field id="sprint-name" label="New sprint"><Input id="sprint-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
               <Button type="submit" size="sm" disabled={!name.trim()}>Add sprint</Button>
-            </form>
+            </form>}
           </TabsContent>
           <TabsContent value="releases">
-            <ul className="space-y-2 text-sm">
+            {b.releases.length === 0 ? <p className="text-sm text-muted-foreground">No releases yet.</p> : <List>
               {b.releases.map((r) => (
-                <li key={r.id} className="flex items-center gap-2 rounded-md border border-border p-2">
-                  <span className="flex-1 text-foreground">{r.name} ({r.status}) {r.doneCount}/{r.taskCount} done</span>
-                  {r.status === 'planned' && <Button size="sm" variant="outline" onClick={() => void run(markReleased(r.id))}>Mark released</Button>}
-                </li>
+                <ListRow key={r.id} title={r.name} detail={`${r.doneCount} of ${r.taskCount} tasks done`} meta={<Badge variant={r.status === 'released' ? 'success' : 'neutral'}>{STATUS[r.status]}</Badge>} actions={editable && <>{r.status === 'planned' && <Button size="sm" variant="secondary" onClick={() => void run(markReleased(r.id))}>Mark released</Button>}</>} />
               ))}
-            </ul>
-            <form onSubmit={(e) => { e.preventDefault(); void run(createRelease(projectId, name)); setName(''); }} className="mt-3 flex items-end gap-4">
+            </List>}
+            {editable && <form onSubmit={(e) => { e.preventDefault(); void run(createRelease(projectId, name)); setName(''); }} className="mt-3 flex items-end gap-4">
               <Field id="release-name" label="New release"><Input id="release-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
               <Button type="submit" size="sm" disabled={!name.trim()}>Add release</Button>
-            </form>
+            </form>}
           </TabsContent>
           <TabsContent value="code">
-            <ul className="text-sm">{(Array.isArray(repos.data) ? repos.data : []).map((r) => <li key={r.id} className="text-foreground">{r.provider}: {r.repo}</li>)}</ul>
+            {Array.isArray(repos.data) && repos.data.length > 0 ? <List>{repos.data.map((r) => <ListRow key={r.id} leading={<Icon name="code" size={16} className="text-muted-foreground" />} title={r.repo} meta={r.provider === 'github' ? 'GitHub' : 'GitLab'} />)}</List> : <p className="text-sm text-muted-foreground">No repository connected. Pull requests that name a task key show on that task.</p>}
             {secret && <p role="status" className="mt-2 text-sm text-foreground">Webhook secret (shown once): <code>{secret}</code></p>}
-            <form
+            {editable && <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void connectRepo(projectId, 'github', repo).then((r) => { setSecret(r.secret); setRepo(''); void repos.reload(); }).catch((err) => toast(errorMessage(err)));
@@ -116,9 +123,9 @@ export function BacklogPage({ projectId }: { projectId: string }) {
             >
               <Field id="repo-name" label="Connect a GitHub repository (owner/name)"><Input id="repo-name" value={repo} onChange={(e) => setRepo(e.target.value)} /></Field>
               <Button type="submit" size="sm" disabled={!repo.trim()}>Connect</Button>
-            </form>
+            </form>}
           </TabsContent>
         </Tabs>
-      </Page>
+    </div>
   );
 }

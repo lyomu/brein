@@ -29,7 +29,7 @@ vi.hoisted(() => {
 
 const now = new Date().toISOString();
 const inboxItems = [
-  { category: 'task', kind: 'task', id: 't1', title: 'INB-1 Write the brief', detail: 'Launch · In progress', link: '/work/projects/p1?task=t1', at: now, due: '2026-12-24' },
+  { category: 'task', kind: 'task', id: 't1', title: 'INB-1 Write the brief', detail: 'Launch · In progress', link: '/work/tasks/INB-1', at: now, due: '2026-12-24' },
   { category: 'approval', kind: 'leave', id: 'l1', title: 'Kofi Mensah asks for annual leave', detail: '2026-12-28 to 2026-12-29 · 2 days', link: '/operations/people?tab=leave', at: now, due: null },
   { category: 'mention', kind: 'mention', id: 'n1', title: 'Tomas Herrera mentioned you in #general', detail: 'Tomas Herrera', link: '/communication/channels?c=c1', at: now, due: null },
 ];
@@ -42,7 +42,7 @@ describe('Work Inbox', () => {
 
   it('lists what needs you, each item linking to its source, with no accessibility problems', async () => {
     const { container } = render(<WorkQueuePage view="inbox" />);
-    expect(await screen.findByRole('link', { name: 'INB-1 Write the brief' })).toHaveAttribute('href', '/work/projects/p1?task=t1');
+    expect(await screen.findByRole('link', { name: 'INB-1 Write the brief' })).toHaveAttribute('href', '/work/tasks/INB-1');
     expect(screen.getByRole('link', { name: 'Kofi Mensah asks for annual leave' })).toHaveAttribute('href', '/operations/people?tab=leave');
     expect(screen.getByText(/Task · Launch · In progress · due 2026-12-24/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Inbox' })).toBeInTheDocument();

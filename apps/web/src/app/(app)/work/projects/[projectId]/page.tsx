@@ -1,14 +1,7 @@
-import { Suspense } from 'react';
-
-import { ProjectPage } from '@/components/work/project-page';
+import { ProjectTasks } from '@/components/work/project-tasks';
 
 export const metadata = { title: 'Project' };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
-  return (
-    <Suspense>
-      <ProjectPage projectId={projectId} />
-    </Suspense>
-  );
+export default function Page() {
+  return <ProjectTasks />;
 }

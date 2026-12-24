@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import {
+  Badge,
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -10,17 +12,22 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
-  Heading,
   Icon,
   Input,
+  Section,
   toast,
 } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
-import { canEdit, createMilestone, deleteMilestone, updateMilestone, type Milestone, type Project } from '@/lib/work';
+import { shortDate } from '@/lib/dates';
+import { useData } from '@/lib/use-data';
+import { canEdit, createMilestone, deleteMilestone, listMilestones, updateMilestone, type Milestone, type Project } from '@/lib/work';
 
 /** A project's milestones: date, progress, and who may add or change them. */
-export function ProjectMilestones({ project, milestones, onChanged }: { project: Project; milestones: Milestone[]; onChanged: () => void }) {
+export function ProjectMilestones({ project }: { project: Project }) {
+  const data = useData(`work-milestones-${project.id}`, () => listMilestones(project.id), []);
+  const milestones = data.data ?? [];
+  const onChanged = () => void data.reload();
   const [editing, setEditing] = useState<Milestone | 'new' | null>(null);
   const [name, setName] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -59,29 +66,25 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
 
   if (milestones.length === 0 && !editable) return null;
   return (
-    <section aria-label="Milestones" className="shrink-0 border-b border-border px-4 py-2">
-      <div className="flex items-center gap-2">
-        <Heading as="h2" size="card">Milestones</Heading>
-        {editable && (
-          <Button variant="ghost" size="sm" onClick={() => start('new')}>
-            <Icon name="add" size={16} /> Add milestone
-          </Button>
-        )}
-      </div>
-      {milestones.length === 0 && <p className="text-xs text-muted-foreground">No milestones yet.</p>}
-      <ul className="mt-1 flex flex-wrap gap-3">
+    <Section
+      title="Milestones"
+      aria-label="Milestones"
+      actions={editable && <Button variant="secondary" size="sm" onClick={() => start('new')}><Icon name="add" size={16} /> Add milestone</Button>}
+    >
+      {milestones.length === 0 && <p className="text-sm text-muted-foreground">No milestones yet.</p>}
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {milestones.map((m) => {
           const pct = m.taskCount === 0 ? 0 : Math.round((100 * m.doneCount) / m.taskCount);
           const allDone = m.status === 'open' && m.taskCount > 0 && m.doneCount === m.taskCount;
           return (
-            <li key={m.id} className="w-56 rounded-md border border-border bg-card p-2 text-sm">
-              <div className="flex items-center gap-1">
+            <li key={m.id} className="rounded-lg border border-border bg-card p-4 text-sm">
+              <div className="flex items-center gap-2">
                 <Icon name={m.status === 'reached' ? 'flag_circle' : 'flag'} size={16} className="text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">{m.name}</span>
-                {m.status === 'reached' && <span className="text-muted-foreground">Reached</span>}
+                {m.status === 'reached' && <Badge variant="success">Reached</Badge>}
               </div>
-              <p className={m.overdue ? 'font-semibold text-destructive' : 'text-muted-foreground'}>
-                {m.dueDate ? `Due ${m.dueDate}${m.overdue ? ', overdue' : ''}` : 'No date'}
+              <p className={cn('mt-1 text-xs', m.overdue ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+                {m.dueDate ? `Due ${shortDate(m.dueDate)}${m.overdue ? ', overdue' : ''}` : 'No date'}
               </p>
               <div
                 role="progressbar"
@@ -89,15 +92,15 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={pct}
-                className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary"
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"
               >
                 <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-1 text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {m.doneCount} of {m.taskCount} tasks done
               </p>
               {editable && (
-                <div className="mt-1 flex flex-wrap gap-1">
+                <div className="-ml-3 mt-2 flex flex-wrap gap-1">
                   {allDone && (
                     <Button size="sm" variant="secondary" onClick={() => void act(() => updateMilestone(m.id, { status: 'reached' }))}>
                       Mark reached
@@ -152,6 +155,6 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </Section>
   );
 }

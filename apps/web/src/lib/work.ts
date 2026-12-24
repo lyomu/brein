@@ -5,6 +5,7 @@
  */
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
+import { shortDate } from './dates';
 import { PREVIEW } from './host';
 
 /** A status's key, such as `todo` or `design_review`; each workflow defines its own. */
@@ -40,6 +41,7 @@ export interface Project {
   labels: string[];
   archived: boolean;
   access: Access;
+  startDate?: string | null;
   targetDate: string | null;
 }
 
@@ -64,6 +66,8 @@ export interface WorkTask {
   position: number;
   labels: string[];
   createdByName: string;
+  createdAt: string;
+  updatedAt: string;
   subtaskCount: number;
   subtasksDone: number;
   access: Access;
@@ -163,6 +167,10 @@ export const putSharing = (id: string, workspaceAccess: Project['workspaceAccess
 
 export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
 export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
+/** The address of a task's own page. */
+export const taskHref = (key: string) => `/work/tasks/${key}`;
+export const getTaskByKey = (key: string) => call<WorkTask>('GET', `/tasks/by-key/${encodeURIComponent(key)}`);
+export const listSubtasks = (projectId: string, parentId: string) => call<WorkTask[]>('GET', `/projects/${projectId}/tasks?parentId=${parentId}`);
 export const getTask = (id: string) => call<WorkTask>('GET', `/tasks/${id}`);
 export const createTask = (projectId: string, t: { title: string; description?: string; priority?: number; status?: StatusKey; parentId?: string; assigneeId?: string }) =>
   call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
@@ -224,11 +232,10 @@ export function isOverdue(dueDate: string | null, kind: Kind, today = new Date()
   return new Date(`${dueDate}T00:00:00`) < t;
 }
 
-/** "Dec 2", with "overdue" added when it is late (text, not colour alone). */
+/** "2 Dec", with "overdue" added when it is late (text, not colour alone). */
 export function dueLabel(dueDate: string | null, kind: Kind): string {
   if (!dueDate) return '';
-  const d = new Date(`${dueDate}T00:00:00`);
-  const text = d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  const text = shortDate(dueDate);
   return isOverdue(dueDate, kind) ? `${text}, overdue` : text;
 }
 

@@ -1,17 +1,22 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { Button, EmptyState, Heading, Page } from '@company-brain/design-system';
+import { EmptyState, Heading, List, ListRow, Segmented } from '@company-brain/design-system';
 
+import { useProject } from '@/components/work/project-shell';
+import { dateRange, shortDate } from '@/lib/dates';
 import { getTimeline, type TimelineTask } from '@/lib/planning';
 import { useData } from '@/lib/use-data';
+import { taskHref } from '@/lib/work';
 
 const DAY = 86_400_000;
 const ROW = 28;
 const day = (s: string) => new Date(`${s}T00:00:00Z`).getTime();
 
 /** A project's timeline: bars for tasks with dates, dependency arrows, the critical path in the accent colour; or tasks by due date. */
-export function TimelinePage({ projectId }: { projectId: string }) {
+export function TimelineView() {
+  const projectId = useProject().project.id;
   const tl = useData(`timeline-${projectId}`, () => getTimeline(projectId), { tasks: [], edges: [], criticalDays: 0 });
   const [mode, setMode] = useState<'timeline' | 'calendar'>('timeline');
   const tasks = (tl.data?.tasks ?? []).filter((t): t is TimelineTask => Boolean(t));
@@ -27,22 +32,22 @@ export function TimelinePage({ projectId }: { projectId: string }) {
   for (const t of dated) byDay.set(t.dueDate!, [...(byDay.get(t.dueDate!) ?? []), t]);
 
   return (
-    <Page title="Timeline"
-      actions={<>{tl.data && tl.data.criticalDays > 0 && <span className="text-xs text-muted-foreground">Critical path: {tl.data.criticalDays} days</span>}
-        <div className="flex gap-1" role="group" aria-label="View">
-          <Button size="sm" variant={mode === 'timeline' ? 'secondary' : 'ghost'} aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>Timeline</Button>
-          <Button size="sm" variant={mode === 'calendar' ? 'secondary' : 'ghost'} aria-pressed={mode === 'calendar'} onClick={() => setMode('calendar')}>By due date</Button>
-        </div></>}>
+    <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <Segmented label="View" value={mode} onChange={setMode} options={[{ value: 'timeline', label: 'Timeline' }, { value: 'calendar', label: 'By due date' }]} />
+          {tl.data && tl.data.criticalDays > 0 && <span className="text-sm text-muted-foreground">Critical path: {tl.data.criticalDays} days</span>}
+        </div>
         {tl.error && <p role="alert" className="text-sm text-destructive">{tl.error}</p>}
         {dated.length === 0 && !tl.error && <EmptyState icon="timeline" title="No dated tasks" description="Give tasks a due date (and a start date) to see them here." />}
         {dated.length > 0 && mode === 'timeline' && (
-          <div className="relative" style={{ width: span * W + 220, height: dated.length * ROW }} role="img" aria-label={`Timeline of ${dated.length} tasks`}>
+          <div className="overflow-x-auto"><div className="relative" style={{ width: span * W + 220, height: dated.length * ROW }} role="group" aria-label={`Timeline of ${dated.length} tasks`}>
             {dated.map((t, i) => (
               <div key={t.id} className="absolute flex items-center text-xs" style={{ top: i * ROW, height: ROW, left: 0, width: '100%' }}>
-                <span className="w-52 shrink-0 truncate pr-2 text-foreground">{t.key} {t.title}</span>
+                <Link href={taskHref(t.key)} title={t.title} className="w-52 shrink-0 truncate pr-2 text-foreground hover:underline">{t.key} {t.title}</Link>
                 <span
                   className={`absolute h-4 rounded ${t.critical ? 'bg-primary' : 'bg-muted-foreground/40'}`}
                   data-critical={t.critical}
+                  title={`${dateRange(t.startDate ?? t.dueDate, t.dueDate)}${t.critical ? ', on the critical path' : ''}`}
                   style={{ left: 208 + x(t, false), width: Math.max(W, x(t, true) - x(t, false)) }}
                 />
               </div>
@@ -55,18 +60,18 @@ export function TimelinePage({ projectId }: { projectId: string }) {
                 return <path key={`${e.blockerId}-${e.blockedId}`} d={`M${208 + x(a, true)},${rowOf.get(e.blockerId)! * ROW + 14} L${208 + x(b, false)},${rowOf.get(e.blockedId)! * ROW + 14}`} stroke="currentColor" className={crit ? 'text-primary' : 'text-muted-foreground'} fill="none" strokeWidth="1.5" />;
               })}
             </svg>
-          </div>
+          </div></div>
         )}
         {dated.length > 0 && mode === 'calendar' && (
-          <ul className="space-y-2">
+          <div className="space-y-6">
             {[...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, ts]) => (
-              <li key={d}>
-                <Heading as="h2" size="card">{d}</Heading>
-                <ul className="text-xs text-muted-foreground">{ts.map((t) => <li key={t.id}>{t.key} {t.title}{t.critical ? ' (critical)' : ''}</li>)}</ul>
-              </li>
+              <section key={d} className="space-y-2">
+                <Heading as="h2" size="card">{shortDate(d)}</Heading>
+                <List>{ts.map((t) => <ListRow key={t.id} title={<Link href={taskHref(t.key)} className="hover:underline">{t.key} {t.title}{t.critical ? ' (critical)' : ''}</Link>} meta={t.assigneeName ?? 'No assignee'} />)}</List>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
-      </Page>
+    </div>
   );
 }

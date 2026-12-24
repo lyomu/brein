@@ -4,7 +4,10 @@ import { TooltipProvider } from '@company-brain/design-system';
 
 import { TaskTable } from '@/components/work/task-table';
 import { MyTasks } from '@/components/work/my-tasks';
-import { ProjectPage } from '@/components/work/project-page';
+import { ProjectOverview } from '@/components/work/project-overview';
+import { ProjectShell } from '@/components/work/project-shell';
+import { ProjectTasks } from '@/components/work/project-tasks';
+import { TaskPage } from '@/components/work/task-page';
 import { positionBetween, type Project, type WorkTask } from '@/lib/work';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
@@ -16,6 +19,12 @@ const state = vi.hoisted(() => ({
   deps: { blockedBy: [], blocks: [] } as unknown,
   milestones: [] as unknown[],
   openTask: null as string | null,
+  replaced: [] as string[],
+  events: [] as unknown[],
+  comments: [] as unknown[],
+  subtasks: [] as unknown[],
+  checklist: [] as unknown[],
+  description: '',
   documents: [] as unknown[],
   statuses: [
     { key: 'backlog', name: 'Backlog', kind: 'backlog' },
@@ -34,6 +43,16 @@ vi.hoisted(() => {
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
     if (url.endsWith('/members')) return json([]);
+    if (/parentId=/.test(url)) return json(state.subtasks);
+    if (/\/tasks\/by-key\/NOPE-1$/.test(url)) return json({ code: 'not_found', detail: "That task doesn't exist." }, 404);
+    if (/\/tasks\/by-key\//.test(url)) return json({ ...(state.tasks[0] as object), description: state.description });
+    if (/\/work\/tasks\/[^/]+$/.test(url) && method === 'GET') return json(state.tasks[0]);
+    if (url.endsWith('/effort')) return json({ startDate: null, dueDate: null, estimateMinutes: null, loggedMinutes: 0, entries: [] });
+    if (url.endsWith('/checklist')) return json(state.checklist);
+    if (url.endsWith('/repeat') && method === 'GET') return json({ freq: 'none', interval: 1 });
+    if (url.endsWith('/fields')) return json(url.includes('/projects/') ? [] : [{ fieldId: 'f1', name: 'Cost', type: 'number', value: '12' }]);
+    if (url.endsWith('/code')) return json([{ id: 'l1', provider: 'github', kind: 'pull_request', url: 'https://github.com/acme/app/pull/7', title: 'Fix login', state: 'merged' }]);
+    if (/\/(risks|status-reports)$/.test(url)) return json([]);
     if (/\/work\/projects\/[^/]+\/tasks/.test(url) && method === 'GET') return json(state.tasks);
     if (/\/work\/projects\/[^/]+$/.test(url)) return json(state.project);
     if (url.includes('/work/my-tasks')) return json(state.tasks);
@@ -45,16 +64,18 @@ vi.hoisted(() => {
     if (url.includes('/work/projects?archived')) return json([]);
     if (url.endsWith('/dependencies') && method === 'GET') return json(state.deps);
     if (url.endsWith('/milestones') && method === 'GET') return json(state.milestones);
-    if (url.includes('/api/v1/search')) return json({ query: 'x', results: [{ id: 't-9', type: 'task', title: 'Design the logo', subtitle: 'Task · Brand · todo', link: '/work/projects/p-9?task=t-9' }], semantic: false });
+    if (url.includes('/api/v1/search')) return json({ query: 'x', results: [{ id: 't-9', type: 'task', title: 'Design the logo', subtitle: 'Task · Brand · todo', link: '/work/tasks/BRD-9' }], semantic: false });
     if (url.endsWith('/sharing')) return json({ workspaceAccess: 'editor', grants: [{ subjectType: 'membership', subjectId: 'm-1', name: 'Amara Okafor', relation: 'owner' }], access: 'owner' });
     if (url.endsWith('/move')) return json(state.tasks[0]);
-    if (url.includes('/comments') || url.includes('/events')) return json([]);
+    if (url.endsWith('/comments') && method === 'GET') return json(state.comments);
+    if (url.includes('/events')) return json(state.events);
     return json({});
   }) as typeof fetch;
 });
 vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm-1' } }) }));
+const router = vi.hoisted(() => ({ push: () => {}, replace: (_to: string) => {} }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => router,
   useSearchParams: () => new URLSearchParams(state.openTask ? { task: state.openTask } : {}),
   usePathname: () => '/work/projects/p-1',
 }));
@@ -66,10 +87,11 @@ const project = (access: Project['access']): Project => ({
 const task = (n: number, status: WorkTask['status'], access: WorkTask['access'] = 'editor'): WorkTask => ({
   id: `t-${n}`, projectId: 'p-1', projectKey: 'ENG', projectName: 'Foundation', number: n, key: `ENG-${n}`, parentId: null,
   title: `Task ${n}`, description: '', status, statusName: status, statusKind: (({ backlog: 'backlog', todo: 'unstarted', in_progress: 'started', in_review: 'started', done: 'completed', cancelled: 'canceled' }) as Record<string, WorkTask['statusKind']>)[status]!, priority: 2, assigneeType: null, assigneeId: null, assigneeName: null, dueDate: null,
-  position: n, labels: [], createdByName: 'Amara Okafor', subtaskCount: 0, subtasksDone: 0, access, milestoneId: null, milestoneName: null, blockedByCount: 0,
+  position: n, labels: [], createdByName: 'Amara Okafor', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', subtaskCount: 0, subtasksDone: 0, access, milestoneId: null, milestoneName: null, blockedByCount: 0,
 });
 
 const mount = (ui: React.ReactElement) => render(<TooltipProvider>{ui}</TooltipProvider>);
+const tab = (content: React.ReactElement) => mount(<ProjectShell projectId="p-1">{content}</ProjectShell>);
 
 describe('work', () => {
   beforeEach(() => {
@@ -80,10 +102,17 @@ describe('work', () => {
     state.milestones = [];
     state.openTask = null;
     state.documents = [];
+    state.replaced = [];
+    router.replace = (to: string) => void state.replaced.push(to);
+    state.events = [];
+    state.comments = [];
+    state.subtasks = [];
+    state.checklist = [];
+    state.description = '';
   });
 
   it('shows a project\'s tasks grouped by status in the list', async () => {
-    const { container } = mount(<ProjectPage projectId="p-1" />);
+    const { container } = tab(<ProjectTasks />);
     expect(await screen.findByText('Task 1')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'To do, 1 tasks' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'In progress, 1 tasks' })).toBeInTheDocument();
@@ -91,7 +120,7 @@ describe('work', () => {
   });
 
   it('moves a task from the status menu without dragging', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: /Change status of ENG-1/ }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Done' }));
@@ -102,7 +131,7 @@ describe('work', () => {
   });
 
   it('adds a task from the quick add', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.type(screen.getByLabelText('Add task to To do'), 'Write tests{Enter}');
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))).toBe(true));
@@ -110,7 +139,7 @@ describe('work', () => {
   });
 
   it('shows the board with a column per status', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     for (const label of ['Backlog', 'To do', 'In progress', 'In review', 'Done', 'Cancelled']) {
@@ -123,7 +152,7 @@ describe('work', () => {
   it('hides adding and status changes from someone who can only view', async () => {
     state.project = project('viewer');
     state.tasks = [task(1, 'todo', 'viewer')];
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     expect(screen.queryByLabelText('Add task to To do')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Change status of ENG-1/ })).toBeDisabled();
@@ -131,7 +160,7 @@ describe('work', () => {
 
   it('lets only an owner share and archive, and saves the sharing choice', async () => {
     state.project = project('owner');
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(await screen.findByText('Amara Okafor')).toBeInTheDocument();
@@ -145,10 +174,11 @@ describe('work', () => {
 
   it('shows the description and tags, and lets an owner edit them', async () => {
     state.project = { ...project('owner'), description: 'Everything for launch.' };
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectOverview />);
     expect(await screen.findByText('Everything for launch.')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Tags' })).toHaveTextContent('Customer');
-    await userEvent.click(screen.getByRole('button', { name: 'Edit details' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Project actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Edit details/ }));
     await userEvent.clear(screen.getByRole('textbox', { name: 'Tags' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Tags' }), 'Launch, Q1');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -157,15 +187,25 @@ describe('work', () => {
   });
 
   it('hides Share and Archive from anyone who is not an owner', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Project actions' }));
+    expect(await screen.findByRole('menuitem', { name: /Save as a template/ })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Archive/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Edit details/ })).not.toBeInTheDocument();
+  });
+
+  it('gives a viewer no project actions at all', async () => {
+    state.project = project('viewer');
+    tab(<ProjectTasks />);
+    await screen.findByText('Task 1');
     expect(screen.queryByRole('button', { name: 'Project actions' })).not.toBeInTheDocument();
   });
 
   it('sorts the table and marks blocked and overdue tasks', async () => {
     const late = { ...task(1, 'todo'), title: 'Zeta', dueDate: '2020-01-01', blockedByCount: 1 };
-    const { container } = mount(<TaskTable tasks={[late, { ...task(2, 'done'), title: 'Alpha' }]} onOpen={() => {}} />);
+    const { container } = mount(<TaskTable tasks={[late, { ...task(2, 'done'), title: 'Alpha' }]} />);
     const rows = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent);
     expect(rows()[0]).toContain('Zeta');
     expect(screen.getByText('Blocked')).toBeInTheDocument();
@@ -179,7 +219,7 @@ describe('work', () => {
   it('asks before finishing a task that is still blocked, and goes ahead when confirmed', async () => {
     state.tasks = [{ ...task(1, 'todo'), blockedByCount: 1 }, task(2, 'in_progress')];
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     for (let i = 0; i < 2; i++) {
       await userEvent.click(screen.getByRole('button', { name: /Change status of ENG-1/ }));
@@ -199,10 +239,11 @@ describe('work', () => {
       ],
       blocks: [],
     };
-    state.openTask = 't-1';
-    mount(<ProjectPage projectId="p-1" />);
-    expect(await screen.findByText('DES-3 Pick a palette', { exact: false })).toBeInTheDocument();
+    const { container } = mount(<TaskPage taskKey="ENG-1" />);
+    expect(await screen.findByRole('link', { name: 'DES-3 Pick a palette' })).toHaveAttribute('href', '/work/tasks/DES-3');
     expect(screen.getByText("A task you can't see")).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Add blocker' }));
     await userEvent.type(screen.getByLabelText('Add a blocker'), 'logo');
     await userEvent.click(await screen.findByRole('button', { name: /Design the logo/ }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/tasks/t-1/dependencies'))).toBe(true));
@@ -211,7 +252,7 @@ describe('work', () => {
 
   it('shows milestones with progress and lets an editor add one', async () => {
     state.milestones = [{ id: 'ms-1', projectId: 'p-1', name: 'Beta', description: '', dueDate: '2020-01-01', status: 'open', reachedAt: null, taskCount: 4, doneCount: 1, overdue: true }];
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectOverview />);
     expect(await screen.findByText('Beta')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Beta progress' })).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByText(/overdue/)).toBeInTheDocument();
@@ -224,7 +265,7 @@ describe('work', () => {
 
   it('lists attached wiki pages and lets an editor detach one', async () => {
     state.documents = [{ pageId: 'pg-1', title: 'Launch brief' }];
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectOverview />);
     const link = await screen.findByRole('link', { name: 'Launch brief' });
     expect(link).toHaveAttribute('href', '/knowledge/wiki/pg-1');
     await userEvent.click(screen.getByRole('button', { name: 'Detach Launch brief' }));
@@ -234,14 +275,14 @@ describe('work', () => {
   it('hides attaching and detaching from someone who can only view', async () => {
     state.project = project('viewer');
     state.documents = [{ pageId: 'pg-1', title: 'Launch brief' }];
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectOverview />);
     await screen.findByRole('link', { name: 'Launch brief' });
     expect(screen.queryByRole('button', { name: /Attach a page/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Detach Launch brief' })).toBeNull();
   });
 
   it('drafts a status update with the AI project manager', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
     const dialog = await screen.findByRole('dialog');
@@ -251,7 +292,7 @@ describe('work', () => {
   });
 
   it('proposes a plan from a brief and creates only the tasks that stay ticked', async () => {
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
     const dialog = await screen.findByRole('dialog');
@@ -269,7 +310,7 @@ describe('work', () => {
 
   it('keeps the plan tab from someone who can only view', async () => {
     state.project = project('viewer');
-    mount(<ProjectPage projectId="p-1" />);
+    tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.click(screen.getByRole('button', { name: /^AI$/ }));
     const dialog = await screen.findByRole('dialog');
@@ -279,7 +320,73 @@ describe('work', () => {
 
   it('lists what is assigned to me', async () => {
     mount(<MyTasks />);
-    expect(await screen.findByRole('link', { name: /Task 1/ })).toHaveAttribute('href', '/work/projects/p-1?task=t-1');
+    expect(await screen.findByRole('link', { name: /Task 1/ })).toHaveAttribute('href', '/work/tasks/ENG-1');
+  });
+
+  it('opens a task on its own, without its project around it', async () => {
+    state.description = 'Draft the **hiring plan**\n- agree the budget\n- [see the brief](https://example.com/brief)\n- [bad](javascript:alert(1))';
+    state.comments = [{ id: 'c-1', authorId: 'm-2', authorName: 'Kofi Mensah', body: 'Started on it', createdAt: '2026-01-02T00:00:00Z' }];
+    const { container } = mount(<TaskPage taskKey="ENG-1" />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Task 1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Foundation' })).toHaveAttribute('href', '/work/projects/p-1');
+    expect(screen.getByText('hiring plan').tagName).toBe('STRONG');
+    expect(screen.getByRole('link', { name: 'see the brief' })).toHaveAttribute('href', 'https://example.com/brief');
+    expect(screen.queryByRole('link', { name: 'bad' })).not.toBeInTheDocument(); // only safe addresses become links
+    expect(await screen.findByText('Started on it')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Fix login' })).toBeInTheDocument();
+    // reading first: nothing is an open text box except the comment
+    expect(screen.getAllByRole('textbox').map((b) => b.getAttribute('aria-label'))).toEqual(['Write a comment']);
+    // the project itself is not loaded
+    expect(state.calls.some((c) => /\/work\/projects\/p-1$/.test(c.url))).toBe(false);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('edits a task where it is read: title, dates and a custom field', async () => {
+    mount(<TaskPage taskKey="ENG-1" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Task 1' }));
+    await userEvent.clear(screen.getByLabelText('Title'));
+    await userEvent.type(screen.getByLabelText('Title'), 'Hire two people{Enter}');
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ title: 'Hire two people' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Cost: 12/ }));
+    await userEvent.clear(screen.getByLabelText('Cost'));
+    await userEvent.type(screen.getByLabelText('Cost'), '20{Escape}');
+    expect(state.calls.some((c) => c.method === 'PUT')).toBe(false); // Escape leaves it alone
+    await userEvent.click(screen.getByRole('button', { name: /^Cost: 12/ }));
+    await userEvent.clear(screen.getByLabelText('Cost'));
+    await userEvent.type(screen.getByLabelText('Cost'), '20{Enter}');
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'PUT')?.body).toEqual({ value: '20' }));
+  });
+
+  it('ticks a checklist item and shows empty parts only as a way to add them', async () => {
+    state.checklist = [{ id: 'c1', text: 'Write copy', done: false }];
+    mount(<TaskPage taskKey="ENG-1" />);
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Write copy' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/checklist/c1'))).toBe(true));
+    expect(screen.queryByRole('region', { name: 'Subtasks' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add subtask' }));
+    await userEvent.type(screen.getByLabelText('Add a subtask'), 'Book a room{Enter}');
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))?.body).toEqual({ title: 'Book a room', parentId: 't-1' }));
+  });
+
+  it('lets someone who can only view a task read it and nothing else', async () => {
+    state.tasks = [task(1, 'todo', 'viewer')];
+    mount(<TaskPage taskKey="ENG-1" />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Task 1' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Write a comment')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Add to this task' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Status')).toBeDisabled();
+  });
+
+  it('says so when a task does not exist or is not yours to see', async () => {
+    mount(<TaskPage taskKey="NOPE-1" />);
+    expect(await screen.findByText("This task can't be opened")).toBeInTheDocument();
+  });
+
+  it('sends an old ?task= link to the task without showing the project', async () => {
+    state.openTask = 't-1';
+    tab(<ProjectTasks />);
+    await waitFor(() => expect(state.replaced).toEqual(['/work/tasks/ENG-1']));
+    expect(screen.queryByText('Task 2')).not.toBeInTheDocument();
   });
 
   it('puts a dropped card between its neighbours', () => {

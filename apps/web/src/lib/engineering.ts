@@ -27,7 +27,11 @@ export const bulk = (b: { taskIds: string[]; status?: string; priority?: number;
 export const getChecklist = async (taskId: string) => asList<ChecklistItem>(await work('GET', `/tasks/${taskId}/checklist`));
 export const addChecklist = (taskId: string, text: string) => work<ChecklistItem[]>('POST', `/tasks/${taskId}/checklist`, { text });
 export const tickChecklist = (id: string, done: boolean) => work<ChecklistItem[]>('PATCH', `/checklist/${id}`, { done });
+export const deleteChecklist = (id: string) => work<ChecklistItem[]>('DELETE', `/checklist/${id}`);
 export const getFieldValues = async (taskId: string) => asList<FieldValue>(await work('GET', `/tasks/${taskId}/fields`));
+export interface CustomField { id: string; name: string; type: 'text' | 'number' | 'date' | 'select'; options: string[] }
+export const listFields = async (projectId: string) => asList<CustomField>(await work('GET', `/projects/${projectId}/fields`));
+export const addField = (projectId: string, b: { name: string; type: CustomField['type']; options?: string[] }) => work<CustomField[]>('POST', `/projects/${projectId}/fields`, b);
 export const setFieldValue = (taskId: string, fieldId: string, value: string) => work<FieldValue[]>('PUT', `/tasks/${taskId}/fields/${fieldId}`, { value });
 export const getRepeat = (taskId: string) => work<{ freq: string; interval: number }>('GET', `/tasks/${taskId}/repeat`);
 export const setRepeat = (taskId: string, freq: string, interval: number) => work<{ freq: string; interval: number }>('PUT', `/tasks/${taskId}/repeat`, { freq, interval });

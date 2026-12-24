@@ -11,16 +11,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Dropdown,
   EmptyState,
+  Field,
+  FormStack,
   Icon,
   Input,
   List,
   Page,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   toast,
 } from '@company-brain/design-system';
 
@@ -28,7 +26,7 @@ import { errorMessage } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { canEdit, createTask, dueLabel, isOverdue, KIND_INFO, listProjects, myTasks, priorityOf } from '@/lib/work';
+import { canEdit, createTask, dueLabel, isOverdue, KIND_INFO, listProjects, myTasks, priorityOf, taskHref } from '@/lib/work';
 
 /** Work → My tasks: what is assigned to you, soonest due first, and a way to add one for yourself. */
 export function MyTasks() {
@@ -75,7 +73,7 @@ export function MyTasks() {
             return (
               <li key={t.id}>
                 <Link
-                  href={`/work/projects/${t.projectId}?task=${t.id}`}
+                  href={taskHref(t.key)}
                   className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
@@ -104,21 +102,14 @@ export function MyTasks() {
               <DialogTitle>New task</DialogTitle>
               <DialogDescription>It is assigned to you. Pick the project it belongs to.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-4">
-              <Select value={projectId} onValueChange={setProjectId}>
-                <SelectTrigger aria-label="Project">
-                  <SelectValue placeholder="Choose a project" />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input aria-label="Task title" required maxLength={300} placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
-            </div>
+            <FormStack className="py-4">
+              <Field id="new-task-title" label="Task">
+                <Input id="new-task-title" required autoFocus maxLength={300} placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
+              </Field>
+              <Field id="new-task-project" label="Project">
+                <Dropdown id="new-task-project" value={projectId} onChange={setProjectId} options={[{ value: '', label: 'Choose a project' }, ...choices.map((p) => ({ value: p.id, label: p.name }))]} />
+              </Field>
+            </FormStack>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel

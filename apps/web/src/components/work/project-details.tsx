@@ -9,8 +9,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Dropdown,
   Field,
-  Icon,
+  FormRow,
+  FormStack,
   Input,
   Textarea,
   toast,
@@ -19,28 +21,31 @@ import {
 import { errorMessage } from '@/lib/api';
 import { parseTags, updateProject, type Project } from '@/lib/work';
 
-/** The project's description and tags, shown under the header, with an edit dialog for owners. */
-export function ProjectDetails({ project, onSaved }: { project: Project; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState(project.name);
-  const [description, setDescription] = useState(project.description);
-  const [tags, setTags] = useState(project.labels.join(', '));
+export const PROJECT_STATUS: Record<Project['status'], string> = { planned: 'Planned', active: 'Active', paused: 'Paused', done: 'Done', cancelled: 'Cancelled' };
+
+/** Edits what everyone sees about a project. Owners only. */
+export function ProjectDetails({ project, open, onOpenChange, onSaved }: { project: Project; open: boolean; onOpenChange: (open: boolean) => void; onSaved: () => void }) {
+  const [form, setForm] = useState({ name: '', description: '', tags: '', status: 'active', start: '', target: '' });
   const [busy, setBusy] = useState(false);
-  const owner = project.access === 'owner' && !project.archived;
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   useEffect(() => {
-    if (!open) return;
-    setName(project.name);
-    setDescription(project.description);
-    setTags(project.labels.join(', '));
+    if (open) setForm({ name: project.name, description: project.description, tags: project.labels.join(', '), status: project.status, start: project.startDate ?? '', target: project.targetDate ?? '' });
   }, [open, project]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      await updateProject(project.id, { name, description, labels: parseTags(tags) });
-      setOpen(false);
+      await updateProject(project.id, {
+        name: form.name,
+        description: form.description,
+        labels: parseTags(form.tags),
+        status: form.status,
+        startDate: form.start || undefined,
+        targetDate: form.target || undefined,
+      });
+      onOpenChange(false);
       onSaved();
     } catch (err) {
       toast(errorMessage(err));
@@ -49,61 +54,42 @@ export function ProjectDetails({ project, onSaved }: { project: Project; onSaved
     }
   }
 
-  const empty = !project.description && project.labels.length === 0;
-  if (empty && !owner) return null;
   return (
-    <div className="flex shrink-0 items-start gap-3 border-b border-border px-4 py-2">
-      <div className="min-w-0 flex-1">
-        {project.description ? (
-          <p className="whitespace-pre-wrap text-sm text-body">{project.description}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">No description yet.</p>
-        )}
-        {project.labels.length > 0 && (
-          <ul aria-label="Tags" className="mt-1 flex flex-wrap gap-1">
-            {project.labels.map((l) => (
-              <li key={l} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-body">
-                {l}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {owner && (
-        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          <Icon name="edit" size={16} /> Edit details
-        </Button>
-      )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent size="sm">
-          <form onSubmit={save}>
-            <DialogHeader>
-              <DialogTitle>Edit project details</DialogTitle>
-              <DialogDescription>The name, description and tags everyone sees.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-5 py-4">
-              <Field id="details-name" label="Name">
-                <Input id="details-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="sm">
+        <form onSubmit={save}>
+          <DialogHeader>
+            <DialogTitle>Edit project details</DialogTitle>
+            <DialogDescription>What everyone who can open the project sees.</DialogDescription>
+          </DialogHeader>
+          <FormStack className="py-4">
+            <Field id="details-name" label="Name">
+              <Input id="details-name" required maxLength={120} value={form.name} onChange={(e) => set({ name: e.target.value })} />
+            </Field>
+            <Field id="details-description" label="Description">
+              <Textarea id="details-description" rows={4} maxLength={5000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+            </Field>
+            <Field id="details-status" label="Status">
+              <Dropdown id="details-status" value={form.status} onChange={(status) => set({ status })} options={Object.entries(PROJECT_STATUS).map(([value, label]) => ({ value, label }))} />
+            </Field>
+            <FormRow>
+              <Field id="details-start" label="Start date" className="flex-1">
+                <Input id="details-start" type="date" value={form.start} onChange={(e) => set({ start: e.target.value })} />
               </Field>
-              <Field id="details-description" label="Description">
-                <Textarea id="details-description" rows={4} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />
+              <Field id="details-target" label="Target date" className="flex-1">
+                <Input id="details-target" type="date" min={form.start || undefined} value={form.target} onChange={(e) => set({ target: e.target.value })} />
               </Field>
-              <Field id="details-tags" label="Tags">
-                <Input id="details-tags" placeholder="Customer, Q1" value={tags} onChange={(e) => setTags(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Separate tags with commas.</p>
-              </Field>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy || !name.trim()}>
-                Save
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+            </FormRow>
+            <Field id="details-tags" label="Tags" hint="Separate tags with commas.">
+              <Input id="details-tags" placeholder="Customer, Q1" value={form.tags} onChange={(e) => set({ tags: e.target.value })} />
+            </Field>
+          </FormStack>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={busy || !form.name.trim()}>Save</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

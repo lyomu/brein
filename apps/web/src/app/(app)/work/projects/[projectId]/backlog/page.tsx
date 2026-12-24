@@ -1,8 +1,7 @@
-import { BacklogPage } from '@/components/planning/backlog-page';
+import { BacklogView } from '@/components/planning/backlog-view';
 
 export const metadata = { title: 'Backlog' };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
-  return <BacklogPage projectId={projectId} />;
+export default function Page() {
+  return <BacklogView />;
 }

@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { cn, Icon } from '@company-brain/design-system';
 
-import { dueLabel, isOverdue, KIND_INFO, KINDS, priorityOf, type WorkTask } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, KINDS, priorityOf, taskHref, type WorkTask } from '@/lib/work';
 
 type Key = 'key' | 'title' | 'status' | 'priority' | 'assignee' | 'milestone' | 'due';
 
@@ -37,7 +38,7 @@ function value(t: WorkTask, k: Key): string | number {
 }
 
 /** Every task of a project, subtasks included, as a sortable table. */
-export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: string) => void }) {
+export function TaskTable({ tasks }: { tasks: WorkTask[] }) {
   const [sort, setSort] = useState<{ key: Key; dir: 'ascending' | 'descending' }>({ key: 'key', dir: 'ascending' });
   const rows = useMemo(() => {
     const sign = sort.dir === 'ascending' ? 1 : -1;
@@ -75,9 +76,9 @@ export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: s
               <tr key={t.id} className="border-b border-border hover:bg-secondary/60">
                 <td className="px-2 py-2 text-xs text-muted-foreground">{t.key}</td>
                 <td className="max-w-md px-2 py-2">
-                  <button type="button" onClick={() => onOpen(t.id)} className="text-left text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                  <Link href={taskHref(t.key)} className="rounded text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                     {t.title}
-                  </button>
+                  </Link>
                   {t.blockedByCount > 0 && (
                     <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Icon name="block" size={14} /> Blocked

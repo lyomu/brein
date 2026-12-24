@@ -4,21 +4,27 @@ import userEvent from '@testing-library/user-event';
 import { DecisionsPage } from '@/components/planning/decisions-page';
 import { GoalsPage } from '@/components/planning/goals-page';
 import { MeetingPanel } from '@/components/planning/meeting-panel';
-import { TimelinePage } from '@/components/planning/timeline-page';
+import { TimelineView } from '@/components/planning/timeline-view';
 import { WorkloadPage } from '@/components/planning/workload-page';
 
+import { choose } from './choose';
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string }[], noGoals: false }));
+const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[], noGoals: false }));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
-    state.calls.push({ method, url });
+    state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (/\/api\/v1\/(teams|departments)$/.test(url)) return json([{ id: 'x1', name: 'Platform' }]);
+    if (url.endsWith('/api/v1/members')) return json([{ membershipId: 'm1', name: 'Amara Okafor', kind: 'member', status: 'active' }, { membershipId: 'm2', name: 'Kofi Mensah', kind: 'member', status: 'active' }]);
+    if (url.endsWith('/work/projects?archived=false')) return json([{ id: 'p1', key: 'LNCH', name: 'Launch', access: 'owner', archived: false }]);
+    if (url.endsWith('/work/goals/g2/key-results')) return json({ goal: { id: 'g2' }, keyResults: [{ id: 'k9', title: 'Ten customers', links: [] }] }, 201);
+    if (url.endsWith('/key-results/k9/links')) return json({ goal: { id: 'g2' }, keyResults: [] });
     if (url.endsWith('/work/goals') && method === 'GET' && state.noGoals) return json([]);
-    if (url.endsWith('/work/goals') && method === 'POST') return json({ id: 'g2' }, 201);
+    if (url.endsWith('/work/goals') && method === 'POST') return json({ goal: { id: 'g2' }, keyResults: [] }, 201);
     if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }]);
     if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }] });
     if (url.includes('/work/workload')) return json([{ weekStart: '2026-03-02', people: [{ membershipId: 'm1', name: 'Tomas Herrera', estimatedMinutes: 3000, unestimatedTasks: 1, loggedMinutes: 60, busyMinutes: 300, capacityMinutes: 2400, availableMinutes: 2100, overloaded: true }] }]);
@@ -36,6 +42,8 @@ vi.mock('@/lib/session', () => ({
   can: (me: { permissions: string[] }, p: string) => me.permissions.includes(p),
 }));
 
+vi.mock('@/components/work/project-shell', () => ({ useProject: () => ({ project: { id: 'p1', access: 'editor', archived: false }, reload: () => {}, version: 0 }) }));
+
 describe('planning screens', () => {
   it('centres an empty Goals state with a call to action that opens a dialog (no inline form)', async () => {
     state.noGoals = true;
@@ -46,8 +54,18 @@ describe('planning screens', () => {
     expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(cta);
     await userEvent.type(await screen.findByLabelText('Goal'), 'Grow revenue');
+    expect(await axeViolations(screen.getByRole('dialog'))).toEqual([]);
+    await choose(screen.getByLabelText('For'), 'A team');
+    expect(screen.getByRole('button', { name: 'Add goal' })).toBeDisabled(); // a team goal needs its team
+    await choose(screen.getByLabelText('Team'), 'Platform');
+    await choose(screen.getByLabelText('Owner'), 'Kofi Mensah');
+    await userEvent.click(screen.getByRole('button', { name: 'Add key result' }));
+    await userEvent.type(screen.getByLabelText('Key result 1'), 'Ten customers');
+    await choose(screen.getByLabelText('Project for key result 1'), 'Launch');
     await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
-    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))).toBe(true));
+    await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/key-results/k9/links'))).toBe(true));
+    expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))!.body).toMatchObject({ title: 'Grow revenue', level: 'team', teamId: 'x1', ownerId: 'm2' });
+    expect(state.calls.find((c) => c.url.endsWith('/key-results/k9/links'))!.body).toEqual({ type: 'project', id: 'p1' });
     state.noGoals = false;
   });
 
@@ -68,7 +86,7 @@ describe('planning screens', () => {
   });
 
   it('draws the critical path and switches to the due-date view', async () => {
-    const { container } = render(<TimelinePage projectId="p1" />);
+    const { container } = render(<TimelineView />);
     expect(await screen.findByText(/Critical path: 4 days/)).toBeInTheDocument();
     expect(container.querySelectorAll('[data-critical="true"]')).toHaveLength(2);
     expect(await axeViolations(container)).toEqual([]);

@@ -1,68 +1,49 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
+  Badge,
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Dropdown,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EmptyState,
-  Field,
   Heading,
   Icon,
-  Input,
+  List,
+  ListRow,
   Page,
+  StatGroup,
   toast,
 } from '@company-brain/design-system';
 
+import { FormattedText } from '@/components/formatted-text';
 import { errorMessage } from '@/lib/api';
-import {
-  addToPortfolio,
-  createPortfolio,
-  deletePortfolio,
-  getPortfolio,
-  HEALTH_LABEL,
-  listPortfolios,
-  removeFromPortfolio,
-  type PortfolioDetail,
-} from '@/lib/portfolios';
+import { shortDate } from '@/lib/dates';
+import { deletePortfolio, getPortfolio, HEALTH_LABEL, listPortfolios, removeFromPortfolio, type PortfolioDetail } from '@/lib/portfolios';
 import { useData } from '@/lib/use-data';
-import { listProjects } from '@/lib/work';
+import { PortfolioForm } from './portfolio-form';
+import { HEALTH_TONE } from './project-health';
 
+const projectCount = (n: number) => `${n} ${n === 1 ? 'project' : 'projects'}`;
 
 /** Work → Portfolios: groups of projects with a rolled-up view of tasks, risks and reported health. */
 export function PortfoliosPage() {
   const list = useData('portfolios', () => listPortfolios(), []);
-  const projects = useData('work-projects', () => listProjects(), []);
   const [open, setOpen] = useState<string | null>(null);
   const detail = useData(open ? `portfolio-${open}` : null, () => getPortfolio(open!), null as PortfolioDetail | null);
-  const [name, setName] = useState('');
-  const [adding, setAdding] = useState(false);
-  const [pick, setPick] = useState('');
+  const [form, setForm] = useState<'new' | 'edit' | null>(null);
   const rows = Array.isArray(list.data) ? list.data : [];
-  const all = Array.isArray(projects.data) ? projects.data : [];
-  const d = detail.data && 'portfolio' in detail.data ? detail.data : null;
+  const d = open && detail.data?.portfolio?.id === open ? detail.data : null;
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await createPortfolio(name);
-      setName('');
-      setAdding(false);
-      void list.reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  }
-  async function run(p: Promise<unknown>) {
+  async function run(p: Promise<unknown>, done?: () => void) {
     try {
       await p;
-      void detail.reload();
-      void list.reload();
+      done?.();
+      await Promise.all([detail.reload(), list.reload()]);
     } catch (err) {
       toast(errorMessage(err));
     }
@@ -71,83 +52,83 @@ export function PortfoliosPage() {
   return (
     <Page
       title="Portfolios"
-      actions={
-        rows.length > 0 && (
-          <Button size="sm" onClick={() => setAdding(true)}>
-            <Icon name="add" size={16} /> New portfolio
-          </Button>
-        )
-      }
+      description="Groups of projects, with their tasks, risks and health together."
+      actions={rows.length > 0 && <Button size="sm" onClick={() => setForm('new')}><Icon name="add" size={16} /> New portfolio</Button>}
     >
-      {rows.length === 0 && !list.error && (
-        <EmptyState className="flex-1" icon="folder" title="No portfolios yet" description="Group projects to see their tasks, risks and health together." cta={{ label: 'Create your first portfolio', onClick: () => setAdding(true) }} />
+      {list.error && <p role="alert" className="text-sm text-destructive">{list.error}</p>}
+      {list.data && rows.length === 0 && (
+        <EmptyState icon="folder" title="No portfolios yet" description="Group projects to see their tasks, risks and health together." cta={{ label: 'Create your first portfolio', onClick: () => setForm('new') }} />
       )}
-      <div className={rows.length === 0 && !list.error ? 'hidden' : 'grid gap-6 lg:grid-cols-[18rem_1fr]'}>
-        <div className="space-y-3">
+      {rows.length > 0 && (
+        <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <ul className="space-y-1">
             {rows.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p.id)} aria-current={open === p.id} className="w-full rounded border border-border px-2 py-1.5 text-left hover:bg-muted">
-                  <span className="block truncate text-sm text-foreground">{p.name}</span>
-                  <span className="text-xs text-muted-foreground">{p.visibleProjects} projects · {p.doneTasks} of {p.doneTasks + p.openTasks} tasks done</span>
+                <button type="button" onClick={() => setOpen(p.id)} aria-current={open === p.id || undefined} className={cn('w-full rounded-lg px-3 py-2 text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring', open === p.id && 'bg-secondary')}>
+                  <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
+                  <span className="block text-xs text-muted-foreground">{projectCount(p.visibleProjects)} · {p.doneTasks} of {p.doneTasks + p.openTasks} tasks done</span>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
-        <div>
-          {!d && <p className="text-xs text-muted-foreground">Choose a portfolio to see its projects.</p>}
-          {d && (
-            <section aria-label={d.portfolio.name} className="space-y-3">
-              <Heading size="section">{d.portfolio.name}</Heading>
-              <p className="text-xs text-muted-foreground">
-                Owner {d.portfolio.ownerName}. {d.portfolio.hiddenProjects > 0 && `${d.portfolio.hiddenProjects} more you can't open are not counted.`}
-              </p>
-              <ul className="divide-y divide-border rounded border border-border">
-                {d.projects.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                    <span className="text-muted-foreground">{p.key}</span>
-                    <a href={`/work/projects/${p.id}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{p.name}</a>
-                    <span className="text-muted-foreground">{p.doneCount}/{p.taskCount} tasks</span>
-                    <span className="text-muted-foreground">{p.openRisks} open risks</span>
-                    <span className="w-16 text-right text-foreground">{p.health ? HEALTH_LABEL[p.health] : 'No report'}</span>
+          <div>
+            {!d && <p className="text-sm text-muted-foreground">Choose a portfolio to see its projects.</p>}
+            {d && (
+              <section aria-label={d.portfolio.name} className="space-y-6">
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2">
+                    <Heading size="section" className="flex-1">{d.portfolio.name}</Heading>
                     {d.canEdit && (
-                      <Button size="sm" variant="ghost" aria-label={`Remove ${p.name} from portfolio`} onClick={() => void run(removeFromPortfolio(d.portfolio.id, p.id))}>Remove</Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Portfolio actions"><Icon name="more_horiz" size={18} /></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => setForm('edit')}><Icon name="edit" size={16} /> Edit portfolio</DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              if (!window.confirm(`Delete “${d.portfolio.name}”? Its projects stay.`)) return;
+                              deletePortfolio(d.portfolio.id).then(() => { setOpen(null); void list.reload(); }, (e) => toast(errorMessage(e)));
+                            }}
+                          >
+                            <Icon name="delete" size={16} /> Delete portfolio
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     )}
-                  </li>
-                ))}
-                {d.projects.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">No projects in this portfolio yet.</li>}
-              </ul>
-              {d.canEdit && (
-                <div className="flex items-end gap-4">
-                  <Field id="pf-project" label="Add a project" className="flex-1">
-                    <Dropdown id="pf-project" value={pick} onChange={(v) => setPick(v)} options={[{ value: '', label: 'Choose a project' }, ...all.filter((p) => !d.projects.some((x) => x.id === p.id)).map((p) => ({ value: p.id, label: `${p.key} · ${p.name}` }))]} />
-                  </Field>
-                  <Button size="sm" disabled={!pick} onClick={() => { void run(addToPortfolio(d.portfolio.id, pick)); setPick(''); }}>Add</Button>
-                  <Button size="sm" variant="danger" onClick={() => { void run(deletePortfolio(d.portfolio.id)); setOpen(null); }}>Delete portfolio</Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Owner {d.portfolio.ownerName}. {d.portfolio.hiddenProjects > 0 && `${d.portfolio.hiddenProjects} more you can't open are not counted.`}
+                  </p>
+                  {d.portfolio.description && <FormattedText text={d.portfolio.description} className="max-w-prose" />}
                 </div>
-              )}
-            </section>
-          )}
+                <StatGroup
+                  stats={[
+                    { label: 'Projects', value: d.projects.length },
+                    { label: 'Tasks done', value: `${d.portfolio.doneTasks} of ${d.portfolio.doneTasks + d.portfolio.openTasks}` },
+                    { label: 'Open risks', value: d.projects.reduce((n, p) => n + p.openRisks, 0) },
+                    { label: 'Need attention', value: d.projects.filter((p) => p.health === 'at_risk' || p.health === 'off_track').length, sub: 'At risk or off track' },
+                  ]}
+                />
+                {d.projects.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No projects in this portfolio yet.{d.canEdit && ' Choose “Edit portfolio” to add some.'}</p>
+                ) : (
+                  <List>
+                    {d.projects.map((p) => (
+                      <ListRow
+                        key={p.id}
+                        title={<Link href={`/work/projects/${p.id}/overview`} className="hover:underline">{p.name}</Link>}
+                        detail={`${p.key} · ${p.doneCount} of ${p.taskCount} tasks done · ${p.openRisks} open ${p.openRisks === 1 ? 'risk' : 'risks'}${p.targetDate ? ` · due ${shortDate(p.targetDate)}` : ''}`}
+                        meta={<Badge variant={p.health ? HEALTH_TONE[p.health] : 'neutral'} dot>{p.health ? HEALTH_LABEL[p.health] : 'No report'}</Badge>}
+                        actions={d.canEdit && <Button size="icon-sm" variant="ghost" aria-label={`Remove ${p.name} from portfolio`} onClick={() => void run(removeFromPortfolio(d.portfolio.id, p.id))}><Icon name="close" size={16} /></Button>}
+                      />
+                    ))}
+                  </List>
+                )}
+              </section>
+            )}
+          </div>
         </div>
-      </div>
-      <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent size="sm">
-          <form onSubmit={add}>
-            <DialogHeader>
-              <DialogTitle>New portfolio</DialogTitle>
-              <DialogDescription>A portfolio groups projects. You can add them once it exists.</DialogDescription>
-            </DialogHeader>
-            <Field id="pf-name" label="Portfolio name" className="py-4">
-              <Input id="pf-name" required maxLength={120} value={name} autoFocus onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
-              <Button type="submit" disabled={!name.trim()}>Create portfolio</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      )}
+      <PortfolioForm open={form !== null} portfolio={form === 'edit' ? (d ?? undefined) : undefined} onClose={() => setForm(null)} onSaved={(id) => { setOpen(id); void list.reload(); void detail.reload(); }} />
     </Page>
   );
 }

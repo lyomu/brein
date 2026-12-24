@@ -24,7 +24,7 @@ import { useRealtimeEvent } from '@/lib/realtime';
 import { sampleMembers } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { isFinished, myTasks } from '@/lib/work';
+import { isFinished, myTasks, taskHref } from '@/lib/work';
 
 import { EventView } from './event-detail';
 import { EventForm, type FormStart } from './event-form';
@@ -185,7 +185,7 @@ export function CalendarPage() {
                   {list.length > limit && <li className="px-1 text-xs text-muted-foreground">+{list.length - limit} more</li>}
                   {tdue.slice(0, limit).map((t) => (
                     <li key={t.id}>
-                      <Link href={`/work/projects/${t.projectId}?task=${t.id}`} className="flex items-center gap-1 truncate rounded-sm px-1 py-0.5 text-xs text-muted-foreground hover:bg-secondary">
+                      <Link href={taskHref(t.key)} className="flex items-center gap-1 truncate rounded-sm px-1 py-0.5 text-xs text-muted-foreground hover:bg-secondary">
                         <Icon name="flag" size={12} className="shrink-0" />
                         <span className="truncate">
                           {t.key} {t.title}

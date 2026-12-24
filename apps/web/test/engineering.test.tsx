@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { BacklogPage } from '@/components/planning/backlog-page';
-import { GalleryPage } from '@/components/planning/gallery-page';
-import { TaskExtrasPanel } from '@/components/planning/task-extras-panel';
+import { BacklogView } from '@/components/planning/backlog-view';
+import { GalleryView } from '@/components/planning/gallery-view';
 
+import { choose } from './choose';
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
 const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[] }));
@@ -24,35 +24,30 @@ vi.hoisted(() => {
     if (url.endsWith('/fields')) return json([{ fieldId: 'f1', name: 'Cost', type: 'number', value: '12' }]);
     if (url.endsWith('/repeat')) return json({ freq: 'none', interval: 1 });
     if (url.endsWith('/code')) return json([{ id: 'l1', provider: 'github', kind: 'pull_request', url: 'https://github.com/acme/app/pull/7', title: 'Fix login', state: 'merged' }]);
+    if (/\/projects\/p1\/tasks$/.test(url)) return json([{ id: 't1', key: 'P-1', title: 'Design', parentId: null, statusKind: 'started', statusName: 'In progress', assigneeName: 'Kofi Mensah', dueDate: null, subtaskCount: 0 }]);
     if (url.endsWith('/repos')) return json([]);
     if (url.endsWith('/timeline')) return json({ criticalDays: 0, edges: [], tasks: [{ id: 't1', key: 'P-1', title: 'Design', parentId: null, startDate: null, dueDate: null, statusKind: 'started', estimateMinutes: null, assigneeName: 'Kofi Mensah', critical: false }] });
     return json({});
   }) as typeof fetch;
 });
 
+vi.mock('@/components/work/project-shell', () => ({ useProject: () => ({ project: { id: 'p1', access: 'editor', archived: false }, reload: () => {}, version: 0 }) }));
+
 describe('engineering and task tools', () => {
   it('shows the backlog and applies a bulk change to ticked items', async () => {
-    const { container } = render(<BacklogPage projectId="p1" />);
+    const { container } = render(<BacklogView />);
     expect(await screen.findByText('Checkout crashes')).toBeInTheDocument();
-    expect(screen.getByText(/bug \(high\) in ENG-1/)).toBeInTheDocument();
+    expect(screen.getByText(/Bug \(high\) in ENG-1/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Select ENG-2'));
     await userEvent.click(screen.getByRole('button', { name: 'Make urgent' }));
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/tasks/bulk') && JSON.stringify(c.body).includes('"priority":4'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);
-  });
-
-  it('shows checklist, fields and linked pull requests on a task', async () => {
-    const { container } = render(<TaskExtrasPanel taskId="t1" editable />);
-    expect(await screen.findByLabelText('Write copy')).toBeInTheDocument();
-    expect(screen.getByLabelText('Cost')).toHaveValue('12');
-    expect(screen.getByText('Fix login')).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText('Write copy'));
-    await waitFor(() => expect(state.calls.some((c) => c.method === 'PATCH' && c.url.includes('/checklist/c1'))).toBe(true));
-    expect(await axeViolations(container)).toEqual([]);
+    await choose(screen.getByLabelText('Kind of ENG-2'), 'Story');
+    await waitFor(() => expect(state.calls.find((c) => c.url.endsWith('/tasks/t2/classify'))?.body).toEqual({ kind: 'story' }));
   });
 
   it('shows tasks as cards', async () => {
-    const { container } = render(<GalleryPage projectId="p1" />);
+    const { container } = render(<GalleryView />);
     expect(await screen.findByText('Design')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });

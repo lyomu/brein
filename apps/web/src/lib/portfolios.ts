@@ -16,7 +16,8 @@ export interface StatusReport { id: string; projectId: string; health: Health; s
 
 export const listPortfolios = () => preview<PortfolioSummary[]>([], async () => asList<PortfolioSummary>(await work('GET', '/portfolios')));
 export const getPortfolio = (id: string) => work<PortfolioDetail>('GET', `/portfolios/${id}`);
-export const createPortfolio = (name: string, description?: string) => work<PortfolioDetail>('POST', '/portfolios', { name, description });
+export const createPortfolio = (b: { name: string; description?: string; ownerId?: string; projectIds?: string[] }) => work<PortfolioDetail>('POST', '/portfolios', b);
+export const updatePortfolio = (id: string, b: { name?: string; description?: string; ownerId?: string }) => work<PortfolioDetail>('PATCH', `/portfolios/${id}`, b);
 export const deletePortfolio = (id: string) => work<void>('DELETE', `/portfolios/${id}`);
 export const addToPortfolio = (id: string, projectId: string) => work<PortfolioDetail>('POST', `/portfolios/${id}/projects`, { projectId });
 export const removeFromPortfolio = (id: string, projectId: string) => work<PortfolioDetail>('DELETE', `/portfolios/${id}/projects/${projectId}`);
@@ -26,7 +27,8 @@ export const saveAsTemplate = (projectId: string, name: string, description?: st
 export const startFromTemplate = (templateId: string, key: string, name: string, startDate?: string) => work<Project>('POST', `/project-templates/${templateId}/projects`, { key, name, startDate });
 
 export const listRisks = (projectId: string) => preview<Risk[]>([], async () => asList<Risk>(await work('GET', `/projects/${projectId}/risks`)));
-export const addRisk = (projectId: string, b: { title: string; likelihood: number; impact: number; mitigation?: string }) => work<Risk>('POST', `/projects/${projectId}/risks`, b);
+export const addRisk = (projectId: string, b: { title: string; likelihood: number; impact: number; description?: string; mitigation?: string; ownerId?: string }) => work<Risk>('POST', `/projects/${projectId}/risks`, b);
 export const updateRisk = (id: string, b: Record<string, unknown>) => work<Risk>('PATCH', `/risks/${id}`, b);
+export const deleteRisk = (id: string) => work<void>('DELETE', `/risks/${id}`);
 export const listReports = (projectId: string) => preview<StatusReport[]>([], async () => asList<StatusReport>(await work('GET', `/projects/${projectId}/status-reports`)));
 export const postReport = (projectId: string, health: Health, summary: string) => work<StatusReport>('POST', `/projects/${projectId}/status-reports`, { health, summary });

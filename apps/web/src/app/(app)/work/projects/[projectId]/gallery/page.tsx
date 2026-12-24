@@ -1,8 +1,7 @@
-import { GalleryPage } from '@/components/planning/gallery-page';
+import { GalleryView } from '@/components/planning/gallery-view';
 
 export const metadata = { title: 'Gallery' };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
-  return <GalleryPage projectId={projectId} />;
+export default function Page() {
+  return <GalleryView />;
 }

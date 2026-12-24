@@ -155,7 +155,7 @@ describe('calendar page', () => {
     const due = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
     state.tasks = [{ id: 't-1', projectId: 'p-1', key: 'ENG-4', title: 'Ship the thing', dueDate: due, statusKind: 'started' }];
     mount();
-    expect(await screen.findByRole('link', { name: /ENG-4 Ship the thing/ })).toHaveAttribute('href', '/work/projects/p-1?task=t-1');
+    expect(await screen.findByRole('link', { name: /ENG-4 Ship the thing/ })).toHaveAttribute('href', '/work/tasks/ENG-4');
   });
 });
 
