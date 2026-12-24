@@ -3993,6 +3993,9 @@
           "invitedBy" : {
             "type" : "string"
           },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
           "kind" : {
             "enum" : [ "member", "guest" ],
             "type" : "string"
@@ -4013,6 +4016,9 @@
           "email" : {
             "minLength" : 1,
             "type" : "string"
+          },
+          "job" : {
+            "$ref" : "#/components/schemas/JobDetails"
           },
           "kind" : {
             "enum" : [ "member", "guest" ],
@@ -4130,6 +4136,34 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "JobDetails" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "locationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "empty" ],
         "type" : "object"
       },
       "JsonNode" : { },
@@ -9663,6 +9697,41 @@
           }
         },
         "required" : [ "createdAt", "createdBy", "id", "title" ],
+        "type" : "object"
+      },
+      "WorkActivity" : {
+        "properties" : {
+          "actorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "field" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "newValue" : {
+            "type" : [ "string", "null" ]
+          },
+          "oldValue" : {
+            "type" : [ "string", "null" ]
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "taskKey" : {
+            "type" : "string"
+          },
+          "taskTitle" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "actorName", "createdAt", "field", "id", "projectName", "taskKey", "taskTitle" ],
         "type" : "object"
       },
       "WorkComment" : {
@@ -15233,6 +15302,33 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/invitations/{id}/resend" : {
+      "post" : {
+        "operationId" : "resend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "people-controller" ]
@@ -21093,6 +21189,37 @@
           }
         },
         "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/work/activity" : {
+      "get" : {
+        "operationId" : "activity",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 8,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkActivity"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/checklist/{itemId}" : {

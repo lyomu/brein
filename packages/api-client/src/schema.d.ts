@@ -2356,6 +2356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invitations/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/{token}/accept": {
         parameters: {
             query?: never;
@@ -4844,6 +4860,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["trash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["activity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7388,6 +7420,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             invitedBy: string;
+            jobTitle?: string | null;
             /** @enum {string} */
             kind: "member" | "guest";
             roleKey?: string | null;
@@ -7396,6 +7429,7 @@ export interface components {
         };
         InviteRequest: {
             email: string;
+            job?: components["schemas"]["JobDetails"];
             /** @enum {string|null} */
             kind?: "member" | "guest" | null;
             role?: string | null;
@@ -7444,6 +7478,18 @@ export interface components {
         ItemPatch: {
             done?: boolean | null;
             text?: string | null;
+        };
+        JobDetails: {
+            /** Format: uuid */
+            departmentId?: string | null;
+            empty: boolean;
+            jobTitle?: string | null;
+            /** Format: uuid */
+            locationId?: string | null;
+            /** Format: uuid */
+            managerId?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
         };
         JsonNode: unknown;
         KeyLink: {
@@ -9527,6 +9573,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+        };
+        WorkActivity: {
+            actorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            field: string;
+            /** Format: uuid */
+            id: string;
+            newValue?: string | null;
+            oldValue?: string | null;
+            projectName: string;
+            taskKey: string;
+            taskTitle: string;
         };
         WorkComment: {
             /** Format: uuid */
@@ -14024,6 +14083,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Created"];
+                };
             };
         };
     };
@@ -18721,6 +18802,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WikiPageNode"][];
+                };
+            };
+        };
+    };
+    activity: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkActivity"][];
                 };
             };
         };
