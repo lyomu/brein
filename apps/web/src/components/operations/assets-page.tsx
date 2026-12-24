@@ -1,93 +1,203 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
+  Badge,
   Button,
+  DataList,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   Dropdown,
   EmptyState,
   Field,
-  Input,
+  FormRow,
+  Icon,
+  List,
+  ListRow,
   Page,
+  StatGroup,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  toast,
 } from '@company-brain/design-system';
 
-import { errorMessage } from '@/lib/api';
-import { assets, budgets, decideExpense, expenses, licences, money, requestExpense } from '@/lib/operations';
+import { PersonAvatar } from '@/components/people/person-avatar';
+import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, useTab, words, type MenuAction } from '@/components/records/parts';
+import { shortDate } from '@/lib/dates';
+import { money } from '@/lib/money';
+import { assets, giveSeat, licences, placeAsset, seatHolders, takeSeat, type Asset, type Licence } from '@/lib/operations';
+import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-const arr = <T,>(v: T[] | null) => (Array.isArray(v) ? v : []);
+import { AssetForm, AssignAsset, LicenceForm } from './asset-forms';
 
-/** Operations → Assets and finance: assets, licence seats, budgets and expense requests. */
-export function AssetsPage({ initialTab = 'assets' }: { initialTab?: 'assets' | 'finance' }) {
+const TABS = ['assets', 'licences'] as const;
+const STATUSES = ['in_use', 'in_stock', 'repair', 'retired'].map((s) => ({ value: s, label: words(s) }));
+const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('en-CA');
+
+/** Where an asset can go next, besides to a person. */
+export const placeActions = (a: Asset, place: (status: string) => void): MenuAction[] => [
+  { label: a.assignedTo ? 'Take back into stock' : 'Move to stock', icon: 'inventory_2', hidden: a.status === 'in_stock', onSelect: () => place('in_stock') },
+  { label: 'Send for repair', icon: 'build', hidden: a.status === 'repair' || a.status === 'retired', onSelect: () => place('repair') },
+  { label: 'Retire', icon: 'archive', hidden: a.status === 'retired', onSelect: () => place('retired') },
+];
+
+type Open = { what: 'asset' | 'assign' | 'licence' | 'seats'; asset?: Asset; licence?: Licence };
+
+/** Operations → Assets: equipment and who has it, and software licences with their seats. */
+export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
+  const manager = can(useMe(), 'org.manage');
+  const [tab, setTab] = useTab(TABS, initial);
   const a = useData('assets', () => assets(), []);
   const l = useData('licences', () => licences(), []);
-  const b = useData('budgets', () => budgets(), []);
-  const e = useData('expenses', () => expenses(), []);
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('');
-  const [budgetId, setBudgetId] = useState('');
-
-  async function ask(ev: React.FormEvent) {
-    ev.preventDefault();
-    try {
-      await requestExpense({ budgetId: budgetId || undefined, amountCents: Math.round(Number(amount) * 100), category });
-      setAmount('');
-      setCategory('');
-      void e.reload();
-      void b.reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  }
-  const decide = async (id: string, approve: boolean) => {
-    try {
-      await decideExpense(id, approve);
-      void e.reload();
-      void b.reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  };
+  const [open, setOpen] = useState<Open | null>(null);
+  const act = useAct(a.reload);
+  const all = rows(a.data);
+  const lics = rows(l.data);
+  const care = all.filter((x) => x.nextMaintenance && x.nextMaintenance <= day(30));
+  const renewing = lics.filter((x) => x.renewsOn && x.renewsOn >= day() && x.renewsOn <= day(60));
+  const close = () => setOpen(null);
+  const seats = open?.what === 'seats' ? lics.find((x) => x.id === open.licence?.id) : undefined;
 
   return (
-    <Page title="Assets and finance">
-        <Tabs defaultValue={initialTab}>
-          <TabsList>
-            <TabsTrigger value="assets">Assets and licences</TabsTrigger>
-            <TabsTrigger value="finance">Budgets and expenses</TabsTrigger>
-          </TabsList>
-          <TabsContent value="assets">
-            {arr(a.data).length === 0 && arr(l.data).length === 0 && <EmptyState icon="inventory_2" title="Nothing assigned to you" description="Managers record assets and licences; you see what's yours." />}
-            <ul className="text-sm text-foreground">{arr(a.data).map((x) => <li key={x.id}>{x.name} ({x.tag}), {x.status.replace('_', ' ')}{x.assignedName ? `, with ${x.assignedName}` : ''}</li>)}</ul>
-            <ul className="mt-2 text-sm text-foreground">{arr(l.data).map((x) => <li key={x.id}>{x.name}: {x.seatsUsed} of {x.seats} seats{x.renewsOn ? `, renews ${x.renewsOn}` : ''}</li>)}</ul>
-          </TabsContent>
-          <TabsContent value="finance">
-            <ul className="text-sm text-foreground">
-              {arr(b.data).map((x) => <li key={x.id}>{x.name} {x.year}: {money(x.remainingCents)} left of {money(x.amountCents)} (owner {x.ownerName}, {money(x.pendingCents)} pending)</li>)}
-            </ul>
-            <form onSubmit={ask} className="mt-3 flex flex-wrap items-end gap-4">
-              <Field id="exp-amount" label="Amount"><Input id="exp-amount" type="number" min="0.01" step="0.01" value={amount} onChange={(ev) => setAmount(ev.target.value)} /></Field>
-              <Field id="exp-cat" label="Category"><Input id="exp-cat" value={category} onChange={(ev) => setCategory(ev.target.value)} /></Field>
-              <Field id="exp-budget" label="Budget">
-                <Dropdown id="exp-budget" className="w-auto min-w-40" value={budgetId} onChange={(v) => setBudgetId(v)} options={[{ value: '', label: 'None' }, ...arr(b.data).map((x) => ({ value: x.id, label: x.name }))]} />
-              </Field>
-              <Button type="submit" size="sm" disabled={!amount || !category.trim()}>Request expense</Button>
-            </form>
-            <ul className="mt-3 divide-y divide-border text-sm">
-              {arr(e.data).map((x) => (
-                <li key={x.id} className="flex items-center gap-2 py-1">
-                  <span className="flex-1 text-foreground">{x.requesterName}: {x.category} {money(x.amountCents)}{x.budgetName ? ` from ${x.budgetName}` : ''}, {x.status}{x.overBudget ? ' (over budget)' : ''}</span>
-                  {x.canDecide && <Button size="sm" onClick={() => void decide(x.id, true)}>Approve</Button>}
-                  {x.canDecide && <Button size="sm" variant="outline" onClick={() => void decide(x.id, false)}>Decline</Button>}
-                </li>
-              ))}
-            </ul>
-          </TabsContent>
-        </Tabs>
-      </Page>
+    <Page
+      title="Assets"
+      description={manager ? 'Equipment and software, who has it, and what needs attention.' : 'The equipment and software you have.'}
+      actions={manager && <Button size="sm" onClick={() => setOpen({ what: tab === 'assets' ? 'asset' : 'licence' })}><Icon name="add" size={16} /> {tab === 'assets' ? 'New asset' : 'New licence'}</Button>}
+    >
+      {manager && all.length + lics.length > 0 && (
+        <StatGroup
+          stats={[
+            { label: 'In use', value: all.filter((x) => x.status === 'in_use').length, sub: `of ${plural(all.length, 'asset')}` },
+            { label: 'In stock', value: all.filter((x) => x.status === 'in_stock').length },
+            { label: 'Maintenance due', value: care.length, sub: 'In the next 30 days' },
+            { label: 'Renewals', value: renewing.length, sub: 'In the next 60 days' },
+          ]}
+        />
+      )}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="assets">Assets</TabsTrigger>
+          <TabsTrigger value="licences">Licences</TabsTrigger>
+        </TabsList>
+        <TabsContent value="assets">
+          {a.error && <p role="alert" className="text-sm text-destructive">{a.error}</p>}
+          <DataList
+            label="Assets"
+            rows={all}
+            rowKey={(x) => x.id}
+            search={(x) => `${x.name} ${x.tag} ${x.category} ${x.assignedName ?? ''}`}
+            filters={[{ key: 'status', label: 'Status', options: STATUSES, matches: (x, s) => x.status === s }]}
+            columns={[
+              { key: 'name', header: 'Asset', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/assets/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link><span className="block text-xs text-muted-foreground">{x.tag}</span></> },
+              { key: 'category', header: 'Category', sort: (x) => x.category.toLowerCase(), cell: (x) => words(x.category) },
+              { key: 'who', header: 'With', sort: (x) => x.assignedName ?? null, cell: (x) => (x.assignedTo && x.assignedName ? <span className="flex items-center gap-2"><PersonAvatar membershipId={x.assignedTo} name={x.assignedName} size="sm" />{x.assignedName}</span> : '–') },
+              { key: 'status', header: 'Status', sort: (x) => x.status, cell: (x) => <StatusBadge status={x.status} /> },
+              { key: 'care', header: 'Next maintenance', sort: (x) => x.nextMaintenance ?? null, cell: (x) => (x.nextMaintenance ? <span className={x.nextMaintenance < day() ? 'font-medium text-destructive' : undefined}>{shortDate(x.nextMaintenance)}{x.nextMaintenance < day() && ', overdue'}</span> : '–') },
+              ...(manager
+                ? [{
+                    key: 'actions',
+                    header: '',
+                    align: 'right' as const,
+                    cell: (x: Asset) => (
+                      <ActionMenu
+                        label={`Actions for ${x.name}`}
+                        actions={[
+                          { label: x.assignedTo ? 'Give to someone else' : 'Assign', icon: 'person_add', hidden: x.status === 'retired', onSelect: () => setOpen({ what: 'assign', asset: x }) },
+                          { label: 'Edit', icon: 'edit', onSelect: () => setOpen({ what: 'asset', asset: x }) },
+                          ...placeActions(x, (status) => void act(() => placeAsset(x.id, { status }))),
+                        ]}
+                      />
+                    ),
+                  }]
+                : []),
+            ]}
+            empty={a.data && <EmptyState icon="inventory_2" title={manager ? 'No assets yet' : 'Nothing assigned to you'} description={manager ? 'Record laptops, phones and anything else you hand out.' : 'Equipment given to you shows up here.'} cta={manager ? { label: 'Add your first asset', onClick: () => setOpen({ what: 'asset' }) } : undefined} />}
+          />
+        </TabsContent>
+        <TabsContent value="licences">
+          {l.error && <p role="alert" className="text-sm text-destructive">{l.error}</p>}
+          <DataList
+            label="Licences"
+            rows={lics}
+            rowKey={(x) => x.id}
+            search={(x) => `${x.name} ${x.vendor}`}
+            columns={[
+              { key: 'name', header: 'Licence', sort: (x) => x.name.toLowerCase(), cell: (x) => <><span className="block font-medium text-foreground">{x.name}</span>{x.vendor && <span className="block text-xs text-muted-foreground">{x.vendor}</span>}</> },
+              { key: 'seats', header: 'Seats', sort: (x) => x.seatsUsed / x.seats, cell: (x) => <span className="flex flex-wrap items-center gap-2">{x.seatsUsed} of {x.seats} used{x.seatsUsed >= x.seats && <Badge variant="warning">Full</Badge>}{x.mine && <Badge variant="info">You have one</Badge>}</span> },
+              { key: 'renews', header: 'Renews', sort: (x) => x.renewsOn ?? null, cell: (x) => (x.renewsOn ? <span className={x.renewsOn < day() ? 'font-medium text-destructive' : undefined}>{shortDate(x.renewsOn)}{x.renewsOn < day() && ', passed'}</span> : '–') },
+              ...(manager
+                ? [
+                    { key: 'cost', header: 'Cost', align: 'right' as const, sort: (x: Licence) => x.costCents ?? null, cell: (x: Licence) => (x.costCents == null ? '–' : money(x.costCents)) },
+                    {
+                      key: 'actions',
+                      header: '',
+                      align: 'right' as const,
+                      cell: (x: Licence) => (
+                        <div className="flex justify-end gap-1">
+                          <Button size="sm" variant="outline" aria-label={`Seats of ${x.name}`} onClick={() => setOpen({ what: 'seats', licence: x })}>Seats</Button>
+                          <ActionMenu label={`Actions for ${x.name}`} actions={[{ label: 'Edit', icon: 'edit', onSelect: () => setOpen({ what: 'licence', licence: x }) }]} />
+                        </div>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+            empty={l.data && <EmptyState icon="key" title={manager ? 'No licences yet' : 'No licences assigned to you'} description={manager ? 'Keep track of seats and renewal dates.' : 'Software you have a seat for shows up here.'} cta={manager ? { label: 'Add your first licence', onClick: () => setOpen({ what: 'licence' }) } : undefined} />}
+          />
+        </TabsContent>
+      </Tabs>
+      {open?.what === 'asset' && <AssetForm asset={open.asset} onClose={close} onSaved={() => void a.reload()} />}
+      {open?.what === 'assign' && open.asset && <AssignAsset asset={open.asset} onClose={close} onSaved={() => void a.reload()} />}
+      {open?.what === 'licence' && <LicenceForm licence={open.licence} onClose={close} onSaved={() => void l.reload()} />}
+      {seats && <Seats licence={seats} reload={l.reload} onClose={close} />}
+    </Page>
+  );
+}
+
+function Seats({ licence, reload, onClose }: { licence: Licence; reload: () => Promise<void>; onClose: () => void }) {
+  const h = useData(`seats-${licence.id}`, () => seatHolders(licence.id), []);
+  const people = usePeople();
+  const act = useAct(h.reload, reload);
+  const [who, setWho] = useState('');
+  const holders = rows(h.data);
+  const free = licence.seats - licence.seatsUsed;
+  const options = people.options.filter((p) => !holders.some((x) => x.personId === p.value));
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Seats of {licence.name}</DialogTitle>
+          <DialogDescription>{free > 0 ? `${plural(free, 'seat')} free of ${licence.seats}.` : `All ${licence.seats} seats are in use.`}</DialogDescription>
+        </DialogHeader>
+        {free > 0 && (
+          <FormRow>
+            <Field id="seat-who" label="Give a seat to" className="flex-1">
+              <Dropdown id="seat-who" value={who} onChange={setWho} options={[{ value: '', label: 'Choose a person' }, ...options]} />
+            </Field>
+            <Button disabled={!who} onClick={() => { void act(() => giveSeat(licence.id, who)); setWho(''); }}>Give seat</Button>
+          </FormRow>
+        )}
+        {h.error && <p role="alert" className="text-sm text-destructive">{h.error}</p>}
+        {h.data && holders.length === 0 && <p className="text-sm text-muted-foreground">Nobody has a seat yet.</p>}
+        {holders.length > 0 && (
+          <List>
+            {holders.map((x) => (
+              <ListRow
+                key={x.personId}
+                leading={<PersonAvatar membershipId={x.personId} name={x.name} size="sm" />}
+                title={x.name}
+                actions={<Button size="sm" variant="ghost" aria-label={`Take back the seat of ${x.name}`} onClick={() => void act(() => takeSeat(licence.id, x.personId))}>Take back</Button>}
+              />
+            ))}
+          </List>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
