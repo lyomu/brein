@@ -17,6 +17,7 @@ import {
   listMailboxes,
   listNotes,
   listThreads,
+  others as otherPeople,
   sendMail,
   saveReplyDraft,
   getReplyDraft,
@@ -178,7 +179,7 @@ export function MailPage() {
                     <span className={`min-w-0 flex-1 truncate ${t.unread ? 'font-semibold text-foreground' : 'text-body'}`}>{t.subject || '(no subject)'}</span>
                     <span className="text-muted-foreground">{when(t.lastMessageAt)}</span>
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">{t.participants.slice(0, 3).join(', ')}{t.messageCount > 1 ? ` · ${t.messageCount}` : ''}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{otherPeople(t.participants, box?.address).slice(0, 3).join(', ')}{t.messageCount > 1 ? ` · ${t.messageCount}` : ''}</span>
                   <span className="block truncate text-xs text-muted-foreground">{t.snippet}</span>
                 </button>
               </li>
