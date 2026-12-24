@@ -50,12 +50,16 @@ export const navGroups: NavGroup[] = [
 export const navItems: NavItem[] = navGroups.flatMap((g) => g.items);
 
 /** The longest matching href wins, so `/work/sprints` highlights Work, and `/` only matches itself. */
-export function activeHref(pathname: string): string | undefined {
-  return navItems
-    .map((i) => i.href)
+function longestMatch(hrefs: string[], pathname: string): string | undefined {
+  return hrefs
     .filter((href) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)))
     .sort((a, b) => b.length - a.length)[0];
 }
+
+export const activeHref = (pathname: string) => longestMatch(navItems.map((i) => i.href), pathname);
+
+/** The link to highlight in the panel: a record's page keeps its list highlighted. */
+export const activePanelHref = (sections: PanelSection[], pathname: string) => longestMatch(panelLinks(sections).map((l) => l.href), pathname);
 
 /* ------------------------------------------------------------------------ */
 /* Contextual navigation: the panel beside the rail (blueprint §7.2).        */

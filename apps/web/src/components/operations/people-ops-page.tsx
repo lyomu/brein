@@ -295,7 +295,7 @@ function Reviews() {
             {
               key: 'who',
               header: 'Person',
-              className: 'max-w-96 align-top',
+              className: 'max-w-96',
               sort: (v) => v.revieweeName,
               cell: (v) => (
                 <>
@@ -304,14 +304,13 @@ function Reviews() {
                 </>
               ),
             },
-            { key: 'by', header: 'Reviewed by', className: 'align-top', sort: (v) => v.reviewerName, cell: (v) => v.reviewerName },
-            { key: 'status', header: 'Status', className: 'align-top', sort: (v) => v.status, cell: (v) => <StatusBadge status={v.status === 'submitted' ? 'done' : 'pending'} label={v.status === 'submitted' ? 'Written' : 'Not written yet'} /> },
-            { key: 'rating', header: 'Rating', align: 'right', className: 'align-top', sort: (v) => v.rating ?? null, cell: (v) => (v.rating ? `${v.rating} of 5` : '–') },
+            { key: 'by', header: 'Reviewed by', sort: (v) => v.reviewerName, cell: (v) => v.reviewerName },
+            { key: 'status', header: 'Status', sort: (v) => v.status, cell: (v) => <StatusBadge status={v.status === 'submitted' ? 'done' : 'pending'} label={v.status === 'submitted' ? 'Written' : 'Not written yet'} /> },
+            { key: 'rating', header: 'Rating', align: 'right', sort: (v) => v.rating ?? null, cell: (v) => (v.rating ? `${v.rating} of 5` : '–') },
             {
               key: 'actions',
               header: '',
               align: 'right',
-              className: 'align-top',
               cell: (v) => (
                 <div className="flex justify-end gap-2">
                   {v.status === 'submitted' && <Button size="sm" variant="ghost" aria-expanded={reading === v.id} aria-label={`Notes about ${v.revieweeName}`} onClick={() => setReading(reading === v.id ? null : v.id)}>{reading === v.id ? 'Hide' : 'Read'}</Button>}

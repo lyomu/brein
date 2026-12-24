@@ -14,7 +14,7 @@ import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { DecideOrder, InvoiceForm, VendorForm } from './procurement-forms';
-import { InvoicesTable, isLate, OrdersTable, useInvoiceActions } from './procurement-tables';
+import { InvoicesTable, isLate, ORDER_STATUS, OrdersTable, useInvoiceActions } from './procurement-tables';
 
 const crumb = (tab: string, label: string) => <Link href={`/operations/procurement?tab=${tab}`} className="hover:underline">{label}</Link>;
 
@@ -53,7 +53,7 @@ export function OrderPage({ id }: { id: string }) {
             <Section title="Details" size="card">
               <Facts
                 items={[
-                  { label: 'Status', value: <StatusBadge status={o.status} label={o.status === 'submitted' ? 'Waiting' : undefined} /> },
+                  { label: 'Status', value: <StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> },
                   { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${o.vendorId}`} className="hover:underline">{o.vendorName}</Link> },
                   { label: 'Cost centre', value: o.costCentreName },
                   { label: 'Asked for by', value: `${o.requesterName}, ${shortDate(o.requestedOn)}` },

@@ -161,7 +161,7 @@ function Report() {
             stats={[
               { label: 'Sent', value: d.opened, sub: `${d.finished} finished` },
               { label: 'Waiting now', value: d.openNow, sub: d.overdueNow ? `${d.overdueNow} overdue` : 'None overdue' },
-              { label: 'Average time to finish', value: d.averageHours == null ? '–' : d.averageHours < 48 ? plural(d.averageHours, 'hour') : plural(Math.round(d.averageHours / 24), 'day') },
+              { label: 'Average time to finish', value: d.averageHours == null ? '–' : d.averageHours < 1 ? 'Under an hour' : d.averageHours < 48 ? plural(d.averageHours, 'hour') : plural(Math.round(d.averageHours / 24), 'day') },
               { label: 'Finished on time', value: d.withinDeadlinePercent == null ? '–' : `${d.withinDeadlinePercent}%`, sub: 'Of requests with a deadline' },
             ]}
           />

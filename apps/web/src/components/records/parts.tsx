@@ -72,7 +72,7 @@ export function Facts({ items }: { items: readonly { label: string; value: React
   return (
     <dl className="space-y-2 text-sm">
       {items.map((i) => (
-        <div key={i.label} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3">
+        <div key={i.label} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3">
           <dt className="text-muted-foreground">{i.label}</dt>
           <dd className="m-0 break-words text-foreground">{i.value || <span className="text-muted-foreground">Not set</span>}</dd>
         </div>

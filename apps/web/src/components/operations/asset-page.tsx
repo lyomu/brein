@@ -109,9 +109,10 @@ export function AssetPage({ id }: { id: string }) {
           </Section>
         )}
         <Section title="History">
-          <List>
+          {history.length === 0 && <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>}
+          {history.length > 0 && <List>
             {history.map((e) => <ListRow key={e.id} title={said(e)} detail={e.actorName && `by ${e.actorName}`} meta={<time dateTime={e.createdAt}>{shortDate(e.createdAt)}</time>} />)}
-          </List>
+          </List>}
         </Section>
       </RecordLayout>
       {open === 'edit' && <AssetForm asset={a} onClose={close} onSaved={saved} />}

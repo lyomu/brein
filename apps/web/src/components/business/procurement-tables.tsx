@@ -12,6 +12,7 @@ import { money } from '@/lib/money';
 import { DecideOrder, DisputeInvoice, InvoiceForm } from './procurement-forms';
 
 const options = (list: string[]) => list.map((s) => ({ value: s, label: words(s) }));
+export const ORDER_STATUS: Record<string, string> = { submitted: 'Waiting', rejected: 'Declined' };
 const unpaid = (i: Invoice) => i.status !== 'paid';
 export const isLate = (i: Invoice, today = new Date().toLocaleDateString('en-CA')) => unpaid(i) && !!i.dueOn && i.dueOn < today;
 
@@ -20,10 +21,9 @@ export function OrdersTable({ orders, reload, showVendor = true, empty }: { orde
   const columns: DataColumn<PurchaseOrder>[] = [
     { key: 'number', header: 'Order', sort: (o) => o.number, cell: (o) => <Link href={`/operations/procurement/orders/${o.id}`} className="font-medium text-foreground hover:underline">PO-{o.number}</Link> },
     { key: 'what', header: 'For', className: 'max-w-72', cell: (o) => <span className="line-clamp-2 whitespace-normal">{o.description}</span> },
-    ...(showVendor ? [{ key: 'vendor', header: 'Vendor', sort: (o: PurchaseOrder) => o.vendorName.toLowerCase(), cell: (o: PurchaseOrder) => o.vendorName }] : []),
-    { key: 'centre', header: 'Cost centre', sort: (o) => o.costCentreName, cell: (o) => o.costCentreName },
+    ...(showVendor ? [{ key: 'vendor', header: 'Vendor', sort: (o: PurchaseOrder) => o.vendorName.toLowerCase(), cell: (o: PurchaseOrder) => o.vendorName }, { key: 'centre', header: 'Cost centre', sort: (o: PurchaseOrder) => o.costCentreName, cell: (o: PurchaseOrder) => o.costCentreName }] : []),
     { key: 'who', header: 'Asked for by', sort: (o) => o.requesterName, cell: (o) => <><span className="block">{o.requesterName}</span><span className="block text-xs text-muted-foreground">{shortDate(o.requestedOn)}</span></> },
-    { key: 'status', header: 'Status', sort: (o) => o.status, cell: (o) => <StatusBadge status={o.status} label={o.status === 'submitted' ? 'Waiting' : undefined} /> },
+    { key: 'status', header: 'Status', sort: (o) => o.status, cell: (o) => <StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> },
     { key: 'amount', header: 'Amount', align: 'right', sort: (o) => o.amountCents, cell: (o) => money(o.amountCents) },
     {
       key: 'actions',
@@ -45,7 +45,7 @@ export function OrdersTable({ orders, reload, showVendor = true, empty }: { orde
         rowKey={(o) => o.id}
         columns={columns}
         search={(o) => `PO-${o.number} ${o.description} ${o.vendorName} ${o.costCentreName} ${o.requesterName}`}
-        filters={[{ key: 'status', label: 'Status', options: [{ value: 'submitted', label: 'Waiting' }, ...options(['approved', 'rejected', 'received', 'closed'])], matches: (o, v) => o.status === v }]}
+        filters={[{ key: 'status', label: 'Status', options: [{ value: 'submitted', label: 'Waiting' }, { value: 'rejected', label: 'Declined' }, ...options(['approved', 'received', 'closed'])], matches: (o, v) => o.status === v }]}
         empty={empty}
       />
       {deciding && <DecideOrder {...deciding} onClose={() => setDeciding(null)} onSaved={() => void reload()} />}
