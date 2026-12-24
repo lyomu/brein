@@ -17,10 +17,16 @@ The console could create, suspend and delete workspaces and set plans, but had o
 7. **Export for owners.** Staff can send a workspace's owners an export link that lasts seven days. It opens only after an owner signs in with their own password (and code), so it also works while the workspace is suspended. Staff never receive the file.
 8. **Late payment (built in stage 3).** Cloud workspaces: 7 days of reminders, 14 days read-only, then suspended, with export always available. Self-hosted installs keep today's rule: an expired licence only blocks new people.
 9. **Support access (built in stage 5):** read-only, granted by the workspace, 72 hours at most.
+10. **Saved daily figures (stage 2).** Every hour the console saves each workspace's people, active people, storage, emails sent, AI calls and cost, and errors for today and yesterday, so the list and overview never count live across all workspaces. Days are UTC days. "Active" is one mark per person per day that they used the workspace, never what they opened. History starts when this shipped, except AI use, which was filled in from what was already recorded.
+11. **A fifth permission, contact (stage 2):** staff notes and messages to workspace admins. Owner, Support and Billing have it; Read-only does not. Helping someone sign in (clearing a lockout, sending a reset, ending their sessions) needs workspace management, so Owner and Support only. Each needs a reason, the person is told by email, and the workspace's own audit log records it.
+12. **A new address (stage 2)** needs a fresh code. The old address answers `workspace_moved` with the new one for 90 days, and nobody else can take it meanwhile. The web app follows it to the same page. Owners are emailed; workspaces using single sign-on must update the redirect address at their identity provider.
+13. **Logins are found by exact email only**, never by a partial search across people.
 
 ## Consequences
 
 - An existing database needs the `cb_platform` login created once before upgrading (docs/self-hosting.md). Without it the API stops at start-up and says so.
 - The first administrator, created from the environment, is an Owner. Existing administrators become Owners.
 - `platform_admins` is now `platform.staff`.
+- Stage 2 adds `daily_activity` (a workspace table, isolated like the others), and `platform.usage_daily`, `workspace_notes`, `old_addresses` and `admin_messages`. Figures in the console can be up to an hour old.
+- A message to admins is refused if the number of people it reaches has changed since the preview.
 - A console action that also writes through the app's login (creating, suspending) is two transactions. The staff audit row is written after the change, so a crash in between can lose that row; the workspace's own log still has it.

@@ -60,7 +60,7 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/admin/data`: retention rules, export, erasure request.
 - [ ] `/admin/integrations`: provider cards show "not configured" cleanly; MCP panel adds a server.
 - [ ] `/admin/billing`: shows the plan and "no provider configured".
-- [ ] On `admin.<domain>` (staff login only): `/` workspaces and Manage, `/staff`, `/approvals`, `/audit`, `/account`; `/join`, `/forgot-password` and `/reset-password` from their emails.
+- [ ] On `admin.<domain>` (staff login only): `/` overview, `/workspaces` and each workspace's tabs (`/workspaces/<id>/usage`, `/timeline`, `/notes`, `/danger`…), `/users`, `/staff`, `/approvals`, `/audit`, `/account`; `/join`, `/forgot-password` and `/reset-password` from their emails.
 - [ ] On the main site: `/workspace-export` from an owner’s export email.
 
 ## 8. Accessibility spot check
