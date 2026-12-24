@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Dropdown, EmptyState, Field, Heading, Input, Page, toast } from '@company-brain/design-system';
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Dropdown, EmptyState, Field, FormRow, Icon, Input, List, ListRow, Page, Section, toast } from '@company-brain/design-system';
 
+import { ActionMenu } from '@/components/records/parts';
 import { errorMessage } from '@/lib/api';
-import { addRow, calculate, createApp, deleteApp, deleteRow, draftApp, getApp, listApps, listRows, setAppSharing, type AppDetail, type AppDraft, type AppRow } from '@/lib/apps';
+import { addRow, calculate, createApp, deleteApp, deleteRow, draftApp, getApp, listApps, listRows, listVersions, restoreVersion, setAppSharing, type AppDetail, type AppDraft, type AppRow, type AppSummary, type AppVersion } from '@/lib/apps';
+import { shortDate } from '@/lib/dates';
 import { useData } from '@/lib/use-data';
 
 const arr = <T,>(v: T[] | null) => (Array.isArray(v) ? v : []);
@@ -17,13 +19,14 @@ export function AppsPage() {
   const [prompt, setPrompt] = useState('');
   const [draft, setDraft] = useState<AppDraft | null>(null);
   const [name, setName] = useState('');
+  const [history, setHistory] = useState<AppSummary | null>(null);
 
   const act = async (f: () => Promise<unknown>, done?: string) => {
     try { await f(); if (done) toast(done); void apps.reload(); } catch (e) { toast(errorMessage(e)); }
   };
 
   return (
-    <Page title="Apps"><div className="space-y-6 text-sm text-foreground">
+    <Page title="Apps" description="Small trackers and calculators your team can share. Describe one and the AI drafts it for you to check.">
         <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void act(async () => { const d = await draftApp(kind, prompt); setDraft(d); setName(d.name); }); }}>
           <Field id="app-kind" label="Kind">
             <Dropdown id="app-kind" className="w-auto min-w-40" value={kind} onChange={(v) => setKind(v)} options={[{ value: 'tracker', label: 'Tracker' }, { value: 'calculator', label: 'Calculator' }]} /></Field>
@@ -31,27 +34,75 @@ export function AppsPage() {
           <Button type="submit" size="sm" disabled={!prompt}>Draft with AI</Button>
         </form>
         {draft && (
-          <section aria-label="Draft" className="space-y-5 rounded-md border border-border p-3">
-            <p className="text-muted-foreground">A draft. Nothing is saved until you save it.</p>
+          <Section title="Draft" size="card" description="A draft. Nothing is saved until you save it." className="rounded-lg border border-border bg-card p-4">
             <Field id="app-name" label="Name"><Input id="app-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <pre className="overflow-x-auto text-sm">{JSON.stringify(draft.spec, null, 2)}</pre>
             <Button size="sm" onClick={() => void act(async () => { await createApp({ name, kind: draft.kind, spec: draft.spec }); setDraft(null); setPrompt(''); }, 'App saved.')}>Save app</Button>
-          </section>
+          </Section>
         )}
         {arr(apps.data).length === 0 && !draft && <EmptyState icon="widgets" title="No apps yet" description="Describe a tracker or calculator above and the AI will draft one for you to check." />}
-        <ul className="space-y-1">
-          {arr(apps.data).map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1">{a.name} · {a.kind} · version {a.version} · {a.role} · {a.visibility === 'workspace' ? 'shared with everyone' : 'private'}</span>
-              <Button size="sm" variant="outline" aria-label={`Open ${a.name}`} onClick={() => void getApp(a.id).then(setOpen).catch((e) => toast(errorMessage(e)))}>Open</Button>
-              {a.role === 'owner' && <Button size="sm" variant="ghost" aria-label={`Share ${a.name} with everyone`} onClick={() => void act(() => setAppSharing(a.id, a.visibility === 'workspace' ? 'private' : 'workspace'))}>{a.visibility === 'workspace' ? 'Make private' : 'Share with everyone'}</Button>}
-              {a.role === 'owner' && <Button size="sm" variant="ghost" aria-label={`Delete ${a.name}`} onClick={() => void act(async () => { await deleteApp(a.id); if (open?.app.id === a.id) setOpen(null); }, 'App deleted.')}>Delete</Button>}
-            </li>
-          ))}
-        </ul>
-        {open && (open.app.kind === 'tracker' ? <TrackerView detail={open} /> : <CalculatorView detail={open} />)}
-      </div>
+        {arr(apps.data).length > 0 && (
+          <List>
+            {arr(apps.data).map((a) => (
+              <ListRow
+                key={a.id}
+                leading={<Icon name={a.kind === 'tracker' ? 'table_chart' : 'calculate'} className="text-muted-foreground" />}
+                title={a.name}
+                detail={`${a.kind === 'tracker' ? 'Tracker' : 'Calculator'} by ${a.ownerName}, changed ${shortDate(a.updatedAt)}`}
+                meta={a.visibility === 'workspace' ? 'Shared with everyone' : 'Private'}
+                actions={
+                  <>
+                    <Button size="sm" variant="outline" aria-label={`Open ${a.name}`} onClick={() => void getApp(a.id).then(setOpen).catch((e) => toast.error(errorMessage(e)))}>Open</Button>
+                    <ActionMenu
+                      label={`Actions for ${a.name}`}
+                      actions={[
+                        { label: 'Earlier versions', icon: 'history', hidden: a.role === 'viewer', onSelect: () => setHistory(a) },
+                        { label: a.visibility === 'workspace' ? 'Make private' : 'Share with everyone', icon: a.visibility === 'workspace' ? 'lock' : 'group', hidden: a.role !== 'owner', onSelect: () => void act(() => setAppSharing(a.id, a.visibility === 'workspace' ? 'private' : 'workspace')) },
+                        { label: 'Delete', icon: 'delete', hidden: a.role !== 'owner', onSelect: () => void act(async () => { await deleteApp(a.id); if (open?.app.id === a.id) setOpen(null); }, 'App deleted.') },
+                      ]}
+                    />
+                  </>
+                }
+              />
+            ))}
+          </List>
+        )}
+        {open && (open.app.kind === 'tracker' ? <TrackerView key={`${open.app.id}-${open.app.version}`} detail={open} /> : <CalculatorView key={`${open.app.id}-${open.app.version}`} detail={open} />)}
+        <Dialog open={!!history} onOpenChange={(o) => { if (!o) setHistory(null); }}>
+          <DialogContent size="sm">{history && <Versions app={history} onRestored={(d) => { setHistory(null); setOpen(d); void apps.reload(); }} />}</DialogContent>
+        </Dialog>
     </Page>
+  );
+}
+
+/** Earlier versions of an app. Bringing one back saves it as the newest, so nothing is lost. */
+function Versions({ app, onRestored }: { app: AppSummary; onRestored: (detail: AppDetail) => void }) {
+  const versions = useData(`app-versions-${app.id}`, () => listVersions(app.id), [] as AppVersion[]);
+  const [busy, setBusy] = useState(false);
+  async function restore(version: number) {
+    setBusy(true);
+    try {
+      const d = await restoreVersion(app.id, version);
+      toast(`Version ${version} is back.`);
+      onRestored(d);
+    } catch (e) {
+      toast.error(errorMessage(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-5">
+      <DialogHeader>
+        <DialogTitle>Versions of {app.name}</DialogTitle>
+        <DialogDescription>Restoring one saves it as the newest version. Rows people added are not touched.</DialogDescription>
+      </DialogHeader>
+      {versions.error && <p role="alert" className="text-sm text-destructive">{versions.error}</p>}
+      <List>
+        {arr(versions.data).map((v) => (
+          <ListRow key={v.version} title={`Version ${v.version}`} detail={`${v.savedByName}, ${shortDate(v.savedAt)}`} meta={v.version === app.version && 'In use'} actions={v.version !== app.version && <Button size="sm" variant="outline" disabled={busy} aria-label={`Restore version ${v.version}`} onClick={() => void restore(v.version)}>Restore</Button>} />
+        ))}
+      </List>
+    </div>
   );
 }
 
@@ -63,8 +114,7 @@ function TrackerView({ detail }: { detail: AppDetail }) {
   const canEdit = detail.app.role !== 'viewer';
   const act = async (f: () => Promise<unknown>) => { try { await f(); void rows.reload(); } catch (e) { toast(errorMessage(e)); } };
   return (
-    <section aria-label={detail.app.name} className="space-y-2">
-      <Heading size="section">{detail.app.name}</Heading>
+    <Section title={detail.app.name}>
       {canEdit && (
         <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void act(async () => { await addRow(id, vals); setVals({}); }); }}>
           {cols.map((c) => (
@@ -92,7 +142,7 @@ function TrackerView({ detail }: { detail: AppDetail }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </Section>
   );
 }
 
@@ -102,13 +152,12 @@ function CalculatorView({ detail }: { detail: AppDetail }) {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [out, setOut] = useState<Record<string, number | null> | null>(null);
   return (
-    <section aria-label={detail.app.name} className="space-y-2">
-      <Heading size="section">{detail.app.name}</Heading>
+    <Section title={detail.app.name}>
       <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void calculate(id, vals).then((r) => setOut(r.values)).catch((err) => toast(errorMessage(err))); }}>
         {inputs.map((i) => <Field key={i.key} id={`in-${i.key}`} label={i.label}><Input id={`in-${i.key}`} inputMode="decimal" placeholder={String(i.default ?? 0)} value={vals[i.key] ?? ''} onChange={(e) => setVals({ ...vals, [i.key]: e.target.value })} /></Field>)}
         <Button type="submit" size="sm">Calculate</Button>
       </form>
       {out && <ul>{(detail.spec.outputs ?? []).map((o) => <li key={o.key}>{o.label}: {out[o.key] == null ? '—' : out[o.key]}</li>)}</ul>}
-    </section>
+    </Section>
   );
 }

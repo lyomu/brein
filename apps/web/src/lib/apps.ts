@@ -18,6 +18,9 @@ export const createApp = (b: { name: string; kind: string; spec: AppSpec }) => c
 export const draftApp = (kind: string, prompt: string) => call<AppDraft>('POST', '/generate', { kind, prompt });
 export const deleteApp = (id: string) => call<void>('DELETE', `/${id}`);
 export const setAppSharing = (id: string, visibility: string) => call<AppDetail>('PUT', `/${id}/sharing`, { visibility, shares: [] });
+export interface AppVersion { version: number; savedByName: string; savedAt: string }
+export const listVersions = (id: string) => preview<AppVersion[]>([], async () => asList<AppVersion>(await call('GET', `/${id}/versions`)));
+export const restoreVersion = (id: string, version: number) => call<AppDetail>('POST', `/${id}/versions/${version}/restore`, {});
 export const listRows = (id: string) => preview<AppRow[]>([], async () => asList<AppRow>(await call('GET', `/${id}/rows`)));
 export const addRow = (id: string, data: Record<string, unknown>) => call<AppRow>('POST', `/${id}/rows`, { data });
 export const deleteRow = (id: string, rowId: string) => call<void>('DELETE', `/${id}/rows/${rowId}`);
