@@ -248,6 +248,12 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p5-12 | Mobile experience (technology decided then) | Blocked: needs decision d-13 (mobile technology). Nothing built; see ADR 0034. | §19.1 |
 | [ ] | p5-13 | Desktop and voice companion | Blocked: needs product and privacy decisions (operating systems, voice scope, audio processing, consent). Nothing built; see ADR 0034. | §5.5 |
 | [ ] | p5-14 | Email | In review. Data model, credential vault, domain DNS setup and watcher, IMAP sync (IDLE push plus a safety-net poll), formatted mail in a sandboxed frame (cleaned in the browser, outside pictures held back), outbound queue with undo send (SES, Postmark, own SMTP), bounce webhooks, shared inboxes (assign, status, notes, links, collision warning), CRM auto-link, web inbox at /mail and setup at /admin/mail (ADR 0037). Built and tested against stand-ins (GreenMail, HTTP stand-ins), not run against a real mail server or provider. Attachments are virus-scanned (ClamAV, tested against a stand-in) and only clean ones download; managers get a mail health view. Remains: inline (cid) pictures, an image proxy, AI features on mail (approved for mail the asker can open, not built), AI features (mail is not an approved AI source), monitoring. Not tried by eye in a browser. | spec | Inline (cid) pictures and a picture proxy for linked pictures are built (ADR 0037); the https path of the proxy was not tried against a real server.
+| [ ] | p5-15 | Platform admin 1, Safety: own database login, staff team and roles, recovery, staff audit log, fresh codes, second approval, complete deletion, console frame | In progress (ADR 0041) | §10.6 |
+| [ ] | p5-16 | Platform admin 2, Core console: overview, workspace search and detail, timeline, notes, user lookup, daily usage history, message admins | Not started | §10.6 |
+| [ ] | p5-17 | Platform admin 3, Commercial: plan catalogue, entitlements, overrides, flags, kill switches, late payment and read-only mode, credits, AI cost | Not started | §10.6 |
+| [ ] | p5-18 | Platform admin 4, Operations: failed-event retry, health, incidents, banners, AI and sending pauses, abuse reports, accepted terms, settings | Not started | §10.6 |
+| [ ] | p5-19 | Platform admin 5, Support access: grants, read-only sessions, permission check | Not started | §10.6 |
+| [ ] | p5-20 | Platform admin 6, Extensions: custom domains, status page, revenue, self-hosted tools, break-glass, read-write support | Not started; each waits on something (ADR 0041, build plan) | §10.6 |
 
 ## Phase 6: Launch readiness
 
@@ -304,6 +310,7 @@ Open decisions from blueprint §19.3 and §19.2, with the phase that needs each 
 | [ ] | d-13 | Mobile and desktop release priorities | Phase 5: Enterprise and ecosystem |  | Open |
 | [ ] | d-14 | Product analytics and operational service-level objectives | Phase 6: Launch readiness |  | Open |
 | [ ] | d-15 | Final brand identity and visual direction | Phase 6: Launch readiness | Beyond the design system and typeface | Open |
+| [ ] | d-18 | What happens when a workspace does not pay | Phase 5: Enterprise and ecosystem | Decided: 7 days of reminders, 14 days read-only, then suspended; export always available; self-hosted licences never lock people out (ADR 0041) | Decided |
 
 ## Risks to watch
 

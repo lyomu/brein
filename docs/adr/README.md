@@ -21,3 +21,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0015](0015-ai-gateway-streaming-and-embeddings.md) | AI gateway: Claude adapter, SSE streaming from the API, embeddings stay in search | Accepted |
 | [0039](0039-type-scale-and-page-components.md) | A real type scale, and shared page, form and list components | Accepted |
 | [0040](0040-business-records.md) | Files, history, spending and reminders on business records | Accepted |
+| [0041](0041-platform-admin-console.md) | The platform admin console: own database login, staff roles, lasting audit, second approval | Accepted |
