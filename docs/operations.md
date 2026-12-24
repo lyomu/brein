@@ -6,7 +6,7 @@ For whoever runs an install: what to watch, what to do when it breaks, how to sh
 
 | Signal | Where | Healthy |
 |---|---|---|
-| Is it up | `GET /actuator/health` (API), `/api/v1/platform/operations/health` for a platform admin | `UP`; database, Redis and migrations all green |
+| Is it up | `GET /actuator/health` (API), `/api/v1/platform/health` for a platform admin | `UP`; database, Redis and migrations all green |
 | Service metrics | `GET /actuator/metrics` and `/actuator/metrics/<name>` as a **platform admin** (workspace owners and strangers get 403) | `http.server.requests`, `jvm.memory.used`, `hikaricp.connections.active` |
 | One request's story | every response has `X-Request-Id`; the same id is in every log line it caused (`[id]` after the level) | search the logs for the id a user quotes |
 | Slow requests | log line `Slow request: GET /x took N ms` for anything over one second | none in a normal hour |

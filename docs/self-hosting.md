@@ -54,7 +54,7 @@ Each install brings its own keys; nothing is shared with the vendor:
 2. Read the release notes for anything marked "needs action".
 3. Set the new `CB_VERSION` (or `image.tag`) and apply it. The API runs its database migrations itself on start, as the owner user, before it accepts requests. Run one API instance first if you want to watch the migration finish.
 4. Check `/actuator/health` on the API and the platform console's health panel (it shows the schema version and any failing events or integrations).
-5. **Needs action once, when coming from a version before the platform console had its own login (schema V48):** create that login before starting the new version, as a database administrator, and set `DATABASE_PLATFORM_USER` and `DATABASE_PLATFORM_PASSWORD` to match:
+5. **Needs action once, when coming from a version before the platform console had its own login (schema V49):** create that login before starting the new version, as a database administrator, and set `DATABASE_PLATFORM_USER` and `DATABASE_PLATFORM_PASSWORD` to match:
    `create role cb_platform login password 'a long random password';`
    A new Compose install does this itself. Without the login the API stops at start-up and names what is missing.
 6. **Rolling back:** restore the database dump and start the previous version. Never run an older version against a newer database.
