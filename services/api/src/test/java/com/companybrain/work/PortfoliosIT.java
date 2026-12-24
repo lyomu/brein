@@ -123,4 +123,25 @@ class PortfoliosIT extends IntegrationTest {
     assertThat(guest.get("/api/v1/work/portfolios").status()).isEqualTo(403);
     assertThat(guest.get("/api/v1/work/project-templates").status()).isEqualTo(403);
   }
+
+  @Test
+  void aPortfolioIsSetUpWithItsOwnerAndProjectsAtOnce() {
+    var ws = signUp("pf-setup");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String a = project(ws.owner(), "AAA");
+    String hidden = project(ws.owner(), "HDN");
+    makePrivate(ws.owner(), hidden);
+    var made = ws.owner().post("/api/v1/work/portfolios", Map.of("name", "Priorities", "ownerId", membershipOf(kofi), "projectIds", List.of(a)));
+    assertThat(made.status()).as(made.toString()).isEqualTo(201);
+    assertThat(made.body().path("projects")).hasSize(1);
+    String pf = made.body().path("portfolio").path("id").asString();
+    // the new owner runs it, keeps its name, and can't take a name that is in use
+    assertThat(kofi.patch("/api/v1/work/portfolios/" + pf, Map.of("name", "Priorities", "description", "What matters")).status()).isEqualTo(200);
+    ws.owner().post("/api/v1/work/portfolios", Map.of("name", "Other"));
+    assertThat(kofi.patch("/api/v1/work/portfolios/" + pf, Map.of("name", "Other")).status()).isEqualTo(409);
+    assertThat(kofi.patch("/api/v1/work/portfolios/" + pf, Map.of("ownerId", java.util.UUID.randomUUID())).status()).isEqualTo(404);
+    // a project they can't open leaves nothing behind
+    assertThat(kofi.post("/api/v1/work/portfolios", Map.of("name", "Sneaky", "projectIds", List.of(hidden))).status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/work/portfolios").body().toString()).doesNotContain("Sneaky");
+  }
 }

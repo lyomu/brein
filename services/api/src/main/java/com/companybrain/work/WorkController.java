@@ -175,6 +175,11 @@ class WorkController {
         req.dueDate(), req.labels(), idempotencyKey);
   }
 
+  @GetMapping("/tasks/by-key/{key}")
+  Tasks.WorkTask getTaskByKey(@PathVariable String key) {
+    return tasks.byKey(key);
+  }
+
   @GetMapping("/tasks/{id}")
   Tasks.WorkTask getTask(@PathVariable UUID id) {
     return tasks.get(id);

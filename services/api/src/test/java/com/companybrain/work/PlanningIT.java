@@ -170,4 +170,26 @@ class PlanningIT extends IntegrationTest {
     // kofi can't link what he can't open (and isn't the owner anyway)
     assertThat(kofi.post("/api/v1/work/key-results/" + kr + "/links", Map.of("type", "project", "id", secret)).status()).isIn(403, 404);
   }
+
+  @Test
+  void aGoalCanMoveToATeamAnotherOwnerAndOtherDates() {
+    var ws = signUp("goals-edit");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String team = ws.owner().post("/api/v1/org/teams", Map.of("name", "Platform")).text("id");
+    String kofiId = membershipOf(kofi);
+    var made = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Faster releases", "ownerId", kofiId,
+        "periodStart", "2027-01-01", "periodEnd", "2027-03-31"));
+    assertThat(made.status()).isEqualTo(201);
+    assertThat(made.body().path("goal").path("ownerId").asString()).isEqualTo(kofiId);
+    String goal = made.body().path("goal").path("id").asString();
+    // its owner edits it, but only a manager may make a goal the company's
+    assertThat(kofi.patch("/api/v1/work/goals/" + goal, Map.of("title", "Faster, safer releases")).status()).isEqualTo(200);
+    var moved = kofi.patch("/api/v1/work/goals/" + goal, Map.of("level", "team", "teamId", team, "clearPeriodStart", true));
+    assertThat(moved.status()).as(moved.toString()).isEqualTo(200);
+    assertThat(moved.body().path("goal").path("teamId").asString()).isEqualTo(team);
+    assertThat(moved.body().path("goal").path("periodStart").isNull() || moved.body().path("goal").path("periodStart").isMissingNode()).isTrue();
+    assertThat(kofi.patch("/api/v1/work/goals/" + goal, Map.of("level", "company")).status()).isEqualTo(403);
+    assertThat(kofi.patch("/api/v1/work/goals/" + goal, Map.of("periodStart", "2027-04-01")).status()).isEqualTo(400);
+    assertThat(kofi.patch("/api/v1/work/goals/" + goal, Map.of("ownerId", java.util.UUID.randomUUID())).status()).isEqualTo(404);
+  }
 }

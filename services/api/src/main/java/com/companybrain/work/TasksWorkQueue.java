@@ -23,7 +23,7 @@ class TasksWorkQueue implements WorkQueueSource {
   public List<WorkItem> items(int limit) {
     return open().stream().limit(limit)
         .map(t -> new WorkItem(WorkItem.TASK, "task", t.id(), t.key() + " " + t.title(), t.projectName() + " · " + t.statusName(),
-            "/work/projects/" + t.projectId() + "?task=" + t.id(), t.updatedAt(), t.dueDate()))
+            Tasks.link(t.key()), t.updatedAt(), t.dueDate()))
         .toList();
   }
 

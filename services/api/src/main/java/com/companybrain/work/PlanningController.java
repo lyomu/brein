@@ -38,10 +38,13 @@ class PlanningController {
 
   record CreateGoal(@NotNull @Schema(allowableValues = {"company", "department", "team"}) String level, @NotBlank String title,
       @Nullable String description, @Nullable UUID parentId, @Nullable UUID departmentId, @Nullable UUID teamId,
-      @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd) {}
+      @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd, @Nullable UUID ownerId) {}
 
   record UpdateGoal(@Nullable String title, @Nullable String description, @Nullable Integer manualProgress, @Nullable Boolean clearManual,
-      @Nullable Boolean archived, @Nullable UUID parentId, @Nullable Boolean clearParent) {}
+      @Nullable Boolean archived, @Nullable UUID parentId, @Nullable Boolean clearParent,
+      @Nullable @Schema(allowableValues = {"company", "department", "team"}) String level, @Nullable UUID departmentId, @Nullable UUID teamId,
+      @Nullable UUID ownerId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd, @Nullable Boolean clearPeriodStart,
+      @Nullable Boolean clearPeriodEnd) {}
 
   record KeyResultRequest(@NotBlank String title) {}
 
@@ -91,7 +94,7 @@ class PlanningController {
   @PostMapping("/goals")
   @ResponseStatus(HttpStatus.CREATED)
   Goals.GoalDetail createGoal(@Valid @RequestBody CreateGoal req) {
-    return goals.create(req.level(), req.title(), req.description(), req.parentId(), req.departmentId(), req.teamId(), req.periodStart(), req.periodEnd());
+    return goals.create(req.level(), req.title(), req.description(), req.parentId(), req.departmentId(), req.teamId(), req.periodStart(), req.periodEnd(), req.ownerId());
   }
 
   @GetMapping("/goals/{id}")
@@ -102,7 +105,9 @@ class PlanningController {
   @PatchMapping("/goals/{id}")
   Goals.GoalDetail updateGoal(@PathVariable UUID id, @Valid @RequestBody UpdateGoal req) {
     return goals.update(id, req.title(), req.description(), req.manualProgress(), Boolean.TRUE.equals(req.clearManual()), req.archived(),
-        req.parentId(), Boolean.TRUE.equals(req.clearParent()));
+        req.parentId(), Boolean.TRUE.equals(req.clearParent()),
+        new Goals.Shape(req.level(), req.departmentId(), req.teamId(), req.ownerId(), req.periodStart(), Boolean.TRUE.equals(req.clearPeriodStart()),
+            req.periodEnd(), Boolean.TRUE.equals(req.clearPeriodEnd())));
   }
 
   @DeleteMapping("/goals/{id}")

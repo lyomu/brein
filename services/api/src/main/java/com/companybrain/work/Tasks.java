@@ -168,6 +168,24 @@ public class Tasks {
     return load(taskId, me.membershipId());
   }
 
+  /** A task by the key people see, such as HIRE-2. A key nobody uses and one the asker can't open read the same. */
+  @Transactional(readOnly = true)
+  public WorkTask byKey(String key) {
+    var me = CurrentUser.require();
+    var parts = java.util.regex.Pattern.compile("([A-Za-z][A-Za-z0-9]*)-(\\d{1,9})").matcher(key.strip());
+    if (!parts.matches()) throw ApiException.notFound("That task doesn't exist.");
+    UUID id = jdbc.sql("select t.id from tasks t join projects p on p.id = t.project_id where p.key = ? and t.number = ?")
+        .params(parts.group(1).toUpperCase(java.util.Locale.ROOT), Integer.parseInt(parts.group(2))).query(UUID.class).optional()
+        .filter(t -> access.of(projectOf(t), me.membershipId()).isPresent())
+        .orElseThrow(() -> ApiException.notFound("That task doesn't exist."));
+    return load(id, me.membershipId());
+  }
+
+  /** The address of a task's own page. */
+  public static String link(String key) {
+    return "/work/tasks/" + key;
+  }
+
   /** The task if it exists and the asker can open it; empty otherwise (never throws, safe inside another transaction). */
   @Transactional(readOnly = true)
   public java.util.Optional<WorkTask> find(UUID taskId) {
@@ -471,16 +489,12 @@ public class Tasks {
     var task = load(taskId, me.membershipId());
     if (access.of(task.projectId(), assignee).isEmpty()) return;
     notifications.notify(List.of(assignee), NotificationType.TASK_ASSIGNED, me.name() + " assigned you " + task.key() + " " + task.title(),
-        null, link(task.projectId(), taskId), me.membershipId());
+        null, link(task.key()), me.membershipId());
   }
 
   void changed(UUID projectId, UUID taskId) {
     search.refreshTask(taskId);
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
-  }
-
-  private static String link(UUID projectId, UUID taskId) {
-    return "/work/projects/" + projectId + "?task=" + taskId;
   }
 
   private static List<String> cleanLabels(@Nullable List<String> labels) {

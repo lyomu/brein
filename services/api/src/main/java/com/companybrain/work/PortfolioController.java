@@ -30,9 +30,9 @@ class PortfolioController {
     this.health = health;
   }
 
-  record CreatePortfolio(@NotBlank String name, @Nullable String description) {}
+  record CreatePortfolio(@NotBlank String name, @Nullable String description, @Nullable UUID ownerId, @Nullable List<UUID> projectIds) {}
 
-  record UpdatePortfolio(@Nullable String name, @Nullable String description) {}
+  record UpdatePortfolio(@Nullable String name, @Nullable String description, @Nullable UUID ownerId) {}
 
   record AddPortfolioProject(UUID projectId) {}
 
@@ -56,7 +56,7 @@ class PortfolioController {
   @PostMapping("/portfolios")
   @ResponseStatus(HttpStatus.CREATED)
   Portfolios.PortfolioDetail createPortfolio(@Valid @RequestBody CreatePortfolio req) {
-    return portfolios.create(req.name(), req.description());
+    return portfolios.create(req.name(), req.description(), req.ownerId(), req.projectIds() == null ? List.of() : req.projectIds());
   }
 
   @GetMapping("/portfolios/{id}")
@@ -66,7 +66,7 @@ class PortfolioController {
 
   @PatchMapping("/portfolios/{id}")
   Portfolios.PortfolioDetail updatePortfolio(@PathVariable UUID id, @RequestBody UpdatePortfolio req) {
-    return portfolios.update(id, req.name(), req.description());
+    return portfolios.update(id, req.name(), req.description(), req.ownerId());
   }
 
   @DeleteMapping("/portfolios/{id}")

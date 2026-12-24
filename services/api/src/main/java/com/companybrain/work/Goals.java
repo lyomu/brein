@@ -172,28 +172,69 @@ public class Goals {
   // ---- Changing ----------------------------------------------------------------------------
 
   public GoalDetail create(String level, String title, @Nullable String description, @Nullable UUID parentId, @Nullable UUID departmentId,
-      @Nullable UUID teamId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd) {
+      @Nullable UUID teamId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd, @Nullable UUID ownerId) {
     var me = CurrentUser.require();
     requireMember(me.membershipId());
-    if (!List.of("company", "department", "team").contains(level)) throw ApiException.badRequest("bad_level", "A goal is for the company, a department or a team.");
-    if ("company".equals(level) && !manages(me.membershipId())) throw ApiException.forbidden("Only people who manage the organisation can set company goals.");
-    if ("department".equals(level) && departmentId == null) throw ApiException.badRequest("no_department", "Choose the department.");
-    if ("team".equals(level) && teamId == null) throw ApiException.badRequest("no_team", "Choose the team.");
-    if (periodStart != null && periodEnd != null && periodEnd.isBefore(periodStart)) throw ApiException.badRequest("bad_period", "The end can't be before the start.");
+    checkLevel(level, departmentId, teamId, me.membershipId());
+    checkPeriod(periodStart, periodEnd);
+    if (ownerId != null) requireOwner(ownerId);
     if (parentId != null) load(parentId);
     UUID id = UUID.randomUUID();
     jdbc.sql("""
             insert into goals (id, tenant_id, parent_id, level, department_id, team_id, owner_id, title, description, period_start, period_end)
             values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), parentId, level, "department".equals(level) ? departmentId : null, "team".equals(level) ? teamId : null,
-            me.membershipId(), clean(title, 200), description == null ? "" : description.strip(), periodStart, periodEnd).update();
+            ownerId == null ? me.membershipId() : ownerId, clean(title, 200), description == null ? "" : description.strip(), periodStart, periodEnd).update();
     audit.record("goal.created", "goal", id, Map.of("title", title));
     return get(id);
   }
 
+  /** Who a goal is for, who owns it and when it runs; absent fields stay as they are. */
+  public record Shape(@Nullable String level, @Nullable UUID departmentId, @Nullable UUID teamId, @Nullable UUID ownerId,
+      @Nullable LocalDate periodStart, boolean clearStart, @Nullable LocalDate periodEnd, boolean clearEnd) {}
+
+  private void checkLevel(String level, @Nullable UUID departmentId, @Nullable UUID teamId, UUID me) {
+    if (!List.of("company", "department", "team").contains(level)) throw ApiException.badRequest("bad_level", "A goal is for the company, a department or a team.");
+    if ("company".equals(level) && !manages(me)) throw ApiException.forbidden("Only people who manage the organisation can set company goals.");
+    if ("department".equals(level) && (departmentId == null || !exists("departments", departmentId))) throw ApiException.badRequest("no_department", "Choose the department.");
+    if ("team".equals(level) && (teamId == null || !exists("teams", teamId))) throw ApiException.badRequest("no_team", "Choose the team.");
+  }
+
+  private boolean exists(String table, UUID id) {
+    return jdbc.sql("select count(*) from " + table + " where id = ?").param(id).query(Integer.class).single() > 0;
+  }
+
+  private static void checkPeriod(@Nullable LocalDate start, @Nullable LocalDate end) {
+    if (start != null && end != null && end.isBefore(start)) throw ApiException.badRequest("bad_period", "The end can't be before the start.");
+  }
+
+  private void requireOwner(UUID ownerId) {
+    if (jdbc.sql("select count(*) from memberships where id = ? and status = 'active' and kind = 'member'").param(ownerId).query(Integer.class).single() == 0)
+      throw ApiException.notFound("That person isn't an active member here.");
+  }
+
+  private void reshape(UUID id, Shape s) {
+    var now = load(id);
+    var me = CurrentUser.require().membershipId();
+    String level = s.level() == null ? now.level() : s.level();
+    UUID dept = s.departmentId() == null ? now.dept() : s.departmentId();
+    UUID team = s.teamId() == null ? now.team() : s.teamId();
+    // Only a change is checked, so someone who owns a company goal can still edit the rest of it.
+    if (!level.equals(now.level()) || !java.util.Objects.equals(dept, now.dept()) || !java.util.Objects.equals(team, now.team())) checkLevel(level, dept, team, me);
+    LocalDate start = s.clearStart() ? null : s.periodStart() == null ? now.start() : s.periodStart();
+    LocalDate end = s.clearEnd() ? null : s.periodEnd() == null ? now.end() : s.periodEnd();
+    checkPeriod(start, end);
+    UUID owner = s.ownerId() == null ? now.owner() : s.ownerId();
+    if (!owner.equals(now.owner())) requireOwner(owner);
+    jdbc.sql("update goals set level = ?, department_id = ?, team_id = ?, owner_id = ?, period_start = ?, period_end = ? where id = ?")
+        .params(level, "department".equals(level) ? dept : null, "team".equals(level) ? team : null, owner, start, end, id).update();
+    if (!owner.equals(now.owner())) audit.record("goal.owner_changed", "goal", id, Map.of("ownerId", owner.toString()));
+  }
+
   public GoalDetail update(UUID id, @Nullable String title, @Nullable String description, @Nullable Integer manualProgress, boolean clearManual,
-      @Nullable Boolean archived, @Nullable UUID parentId, boolean clearParent) {
+      @Nullable Boolean archived, @Nullable UUID parentId, boolean clearParent, Shape shape) {
     requireEditor(id);
+    reshape(id, shape);
     if (title != null) jdbc.sql("update goals set title = ? where id = ?").params(clean(title, 200), id).update();
     if (description != null) jdbc.sql("update goals set description = ? where id = ?").params(description.strip(), id).update();
     if (clearManual) jdbc.sql("update goals set manual_progress = null where id = ?").param(id).update();

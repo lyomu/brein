@@ -54,7 +54,7 @@ class InboxIT extends IntegrationTest {
     var items = kofi.get("/api/v1/inbox").body().path("items");
     assertThat(items).hasSize(1);
     assertThat(items.get(0).path("kind").asString()).isEqualTo("task");
-    assertThat(items.get(0).path("link").asString()).isEqualTo("/work/projects/" + p + "?task=" + t);
+    assertThat(items.get(0).path("link").asString()).isEqualTo("/work/tasks/INB-1");
     assertThat(kinds(kofi, "reviews")).isEmpty(); // a task is not a decision
 
     // a workflow approval for Kofi

@@ -204,4 +204,20 @@ class WorkIT extends IntegrationTest {
     assertThat(kofi.get("/api/v1/search?q=Zebracrossing").body().path("results")).isEmpty();
     assertThat(ws.owner().get("/api/v1/search?q=Zebracrossing").body().toString()).contains("Zebracrossing");
   }
+
+  @Test
+  void aTaskOpensByItsKeyOnlyForPeopleWhoCanSeeIt() {
+    var ws = signUp("work-bykey");
+    var other = signUp("work-bykey2");
+    String p = project(ws.owner(), "KEY");
+    String t = task(ws.owner(), p, "Findable");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    assertThat(ws.owner().get("/api/v1/work/tasks/by-key/KEY-1").body().path("id").asString()).isEqualTo(t);
+    assertThat(kofi.get("/api/v1/work/tasks/by-key/key-1").body().path("id").asString()).isEqualTo(t); // any case
+    assertThat(ws.owner().get("/api/v1/work/tasks/by-key/KEY-99").status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/work/tasks/by-key/nonsense").status()).isEqualTo(404);
+    assertThat(other.owner().get("/api/v1/work/tasks/by-key/KEY-1").status()).isEqualTo(404); // another company
+    share(ws.owner(), p, "none");
+    assertThat(kofi.get("/api/v1/work/tasks/by-key/KEY-1").status()).isEqualTo(404);
+  }
 }

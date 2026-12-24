@@ -123,25 +123,44 @@ public class Portfolios {
     return owner.equals(me) || manages(me);
   }
 
-  public PortfolioDetail create(String name, @Nullable String description) {
-    var me = member();
+  private String freeName(@Nullable String name, @Nullable UUID except) {
     String title = name == null ? "" : name.strip();
     if (title.isEmpty() || title.length() > 120) throw ApiException.badRequest("invalid_name", "Give the portfolio a name of up to 120 characters.");
-    if (jdbc.sql("select count(*) from portfolios where name = :n").param("n", title).query(Integer.class).single() > 0)
+    if (jdbc.sql("select id from portfolios where name = :n").param("n", title).query(UUID.class).list().stream().anyMatch(p -> !p.equals(except)))
       throw ApiException.conflict("name_taken", "A portfolio with that name already exists.");
+    return title;
+  }
+
+  private void requireOwner(UUID ownerId) {
+    if (jdbc.sql("select count(*) from memberships where id = :id and status = 'active' and kind = 'member'").param("id", ownerId).query(Integer.class).single() == 0)
+      throw ApiException.notFound("That person isn't an active member here.");
+  }
+
+  /** Someone may set up a portfolio for another owner; its first projects follow the same rule as adding one later. */
+  public PortfolioDetail create(String name, @Nullable String description, @Nullable UUID ownerId, List<UUID> projectIds) {
+    var me = member();
+    String title = freeName(name, null);
+    UUID owner = ownerId == null ? me : ownerId;
+    if (!owner.equals(me)) requireOwner(owner);
+    for (UUID project : projectIds) access.require(project, me, ProjectAccess.EDITOR, true);
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into portfolios (id, tenant_id, name, description, owner_id) values (:id, cb_current_tenant(), :n, :d, :o)")
-        .param("id", id).param("n", title).param("d", description == null ? "" : description.strip()).param("o", me).update();
-    audit.record("portfolio.created", "portfolio", id, Map.of("name", title));
+        .param("id", id).param("n", title).param("d", description == null ? "" : description.strip()).param("o", owner).update();
+    for (UUID project : projectIds)
+      jdbc.sql("insert into portfolio_projects (tenant_id, portfolio_id, project_id) values (cb_current_tenant(), :p, :j) on conflict do nothing")
+          .param("p", id).param("j", project).update();
+    audit.record("portfolio.created", "portfolio", id, Map.of("name", title, "projects", projectIds.size()));
     return get(id);
   }
 
-  public PortfolioDetail update(UUID id, @Nullable String name, @Nullable String description) {
+  public PortfolioDetail update(UUID id, @Nullable String name, @Nullable String description, @Nullable UUID ownerId) {
     var me = member();
     var s = summary(id, me);
     if (!canEdit(s.ownerId(), me)) throw ApiException.forbidden("Only the portfolio's owner or a manager can change it.");
-    jdbc.sql("update portfolios set name = coalesce(:n, name), description = coalesce(:d, description) where id = :id")
-        .param("id", id).param("n", name == null ? null : name.strip()).param("d", description == null ? null : description.strip()).update();
+    if (ownerId != null && !ownerId.equals(s.ownerId())) requireOwner(ownerId);
+    String title = name == null ? s.name() : freeName(name, id);
+    jdbc.sql("update portfolios set name = :n, description = coalesce(:d, description), owner_id = :o where id = :id")
+        .param("id", id).param("n", title).param("o", ownerId == null ? s.ownerId() : ownerId).param("d", description == null ? null : description.strip()).update();
     audit.record("portfolio.updated", "portfolio", id, Map.of());
     return get(id);
   }
