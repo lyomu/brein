@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, Card, CardDescription, CardHeader, CardTitle, EmptyState } from '@company-brain/design-system';
+import { Button, Card, CardDescription, CardHeader, CardTitle, EmptyState, StatGroup } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { listMailboxes, listThreads, others, type ThreadRow } from '@/lib/mail';
@@ -56,14 +56,7 @@ export function MailCard() {
         />
       ) : (
         <div className="space-y-4">
-          <dl className="grid grid-cols-2 gap-3">
-            {[{ label: 'Unread', n: unread.length }, { label: 'Assigned to you', n: mine.length }].map((f) => (
-              <div key={f.label} className="flex flex-col gap-1 rounded-md bg-secondary px-3 py-2">
-                <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                <dd className="m-0 font-display text-section font-semibold tabular-nums text-foreground">{f.n}</dd>
-              </div>
-            ))}
-          </dl>
+          <StatGroup className="md:grid-cols-2" stats={[{ label: 'Unread', value: unread.length }, { label: 'Assigned to you', value: mine.length }]} />
           {latest.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing unread.</p>
           ) : (
