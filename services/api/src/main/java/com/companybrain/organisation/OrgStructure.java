@@ -42,6 +42,16 @@ public class OrgStructure {
 
   public record Department(UUID id, UUID organisationId, @Nullable UUID parentId, String name, int members) {}
 
+  /** Where a new person sits. Every part is optional. */
+  public record JobDetails(@Nullable String jobTitle, @Nullable UUID departmentId, @Nullable UUID teamId, @Nullable UUID managerId,
+      @Nullable UUID locationId) {
+    public static final JobDetails NONE = new JobDetails(null, null, null, null, null);
+
+    public boolean isEmpty() {
+      return equals(NONE);
+    }
+  }
+
   public record Team(UUID id, UUID departmentId, String name, List<UUID> memberIds) {}
 
   /** Every tenant starts with one organisation; subsidiaries can be added later. */
@@ -56,6 +66,50 @@ public class OrgStructure {
     jdbc.sql("insert into employee_profiles (id, tenant_id, membership_id, job_title) values (?, ?, ?, ?)")
         .params(UUID.randomUUID(), tenantId, membershipId, jobTitle).update();
     search.refreshPerson(membershipId);
+  }
+
+  /** Checks job details chosen for someone who has not joined yet, and tidies the title. */
+  @Transactional(readOnly = true)
+  public JobDetails checkJob(JobDetails d) {
+    String title = d.jobTitle() == null || d.jobTitle().isBlank() ? null : d.jobTitle().strip();
+    if (title != null && title.length() > 120) throw ApiException.badRequest("too_long", "Keep the job title under 120 characters.");
+    if (d.departmentId() != null && !exists("select count(*) from departments where id = ?", d.departmentId())) {
+      throw ApiException.notFound("That department doesn't exist.");
+    }
+    if (d.teamId() != null && !exists("select count(*) from teams where id = ?", d.teamId())) throw ApiException.notFound("That team doesn't exist.");
+    if (d.locationId() != null && !exists("select count(*) from locations where id = ?", d.locationId())) {
+      throw ApiException.notFound("That location doesn't exist.");
+    }
+    if (d.managerId() != null && !isActiveMember(d.managerId())) throw ApiException.notFound("That manager isn't an active member here.");
+    return new JobDetails(title, d.departmentId(), d.teamId(), d.managerId(), d.locationId());
+  }
+
+  /** The profile of someone who has just joined, with what was chosen when they were invited. */
+  public void createEmployeeProfile(UUID tenantId, UUID membershipId, String name, JobDetails job) {
+    // The manager may have left between the invitation and now.
+    UUID manager = job.managerId() != null && isActiveMember(job.managerId()) ? job.managerId() : null;
+    jdbc.sql("""
+            insert into employee_profiles (id, tenant_id, membership_id, job_title, department_id, manager_membership_id, location_id)
+            values (?, ?, ?, ?, ?, ?, ?)""")
+        .params(UUID.randomUUID(), tenantId, membershipId, job.jobTitle(), job.departmentId(), manager, job.locationId()).update();
+    if (job.teamId() != null) {
+      jdbc.sql("insert into team_members (tenant_id, team_id, membership_id) values (?, ?, ?) on conflict do nothing")
+          .params(tenantId, job.teamId(), membershipId).update();
+      outbox.publish("team.member_added", Map.of("teamId", job.teamId(), "membershipId", membershipId));
+    }
+    if (manager != null) {
+      notifications.notify(manager, com.companybrain.notifications.NotificationType.REPORTING_CHANGED, name + " now reports to you", null,
+          "/people/org-chart", membershipId);
+    }
+    search.refreshPerson(membershipId);
+  }
+
+  private boolean exists(String countSql, UUID id) {
+    return jdbc.sql(countSql).param(id).query(Integer.class).single() > 0;
+  }
+
+  private boolean isActiveMember(UUID membershipId) {
+    return exists("select count(*) from memberships where id = ? and status = 'active' and kind = 'member'", membershipId);
   }
 
   @Transactional(readOnly = true)

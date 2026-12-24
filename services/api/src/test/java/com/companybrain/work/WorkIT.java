@@ -72,6 +72,22 @@ class WorkIT extends IntegrationTest {
   }
 
   @Test
+  void recentActivityShowsTheLatestChangePerTaskAndNothingPrivate() {
+    var ws = signUp("work-activity");
+    String open = project(ws.owner(), "OPN");
+    String shown = task(ws.owner(), open, "Shown");
+    String hidden = ws.owner().post("/api/v1/work/projects", Map.of("key", "HID", "name", "Hidden", "workspaceAccess", "none")).text("id");
+    task(ws.owner(), hidden, "Secret");
+    assertThat(ws.owner().patch("/api/v1/work/tasks/" + shown, Map.of("priority", 1)).status()).isEqualTo(200);
+    var mine = ws.owner().get("/api/v1/work/activity").body();
+    assertThat(mine.size()).isEqualTo(2);
+    assertThat(mine.path(0).path("taskKey").asString()).isEqualTo("OPN-1");
+    assertThat(mine.path(0).path("field").asString()).isEqualTo("priority");
+    var member = invite(ws, "watcher@example.com", "member", null);
+    assertThat(member.get("/api/v1/work/activity").body().toString()).contains("Shown").doesNotContain("Secret");
+  }
+
+  @Test
   void aPrivateProjectIsHiddenFromMembersWithoutAGrant() {
     var ws = signUp("work-private");
     String p = project(ws.owner(), "SEC");

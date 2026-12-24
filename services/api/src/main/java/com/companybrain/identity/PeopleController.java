@@ -7,6 +7,7 @@ import com.companybrain.access.PermissionService;
 import com.companybrain.access.Principal;
 import com.companybrain.access.Scope;
 import com.companybrain.audit.AuditLog;
+import com.companybrain.organisation.OrgStructure;
 import com.companybrain.shared.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class PeopleController {
   record InviteRequest(@NotBlank String email, @Nullable @Schema(allowableValues = {"member", "guest"}) String kind,
-      @Nullable String role) {}
+      @Nullable String role, @Nullable OrgStructure.JobDetails job) {}
 
   record AcceptRequest(@Nullable String name, @NotBlank String password) {}
 
@@ -87,7 +88,13 @@ class PeopleController {
   @PostMapping("/api/v1/invitations")
   @ResponseStatus(HttpStatus.CREATED)
   Invitations.Created invite(@RequestBody InviteRequest req) {
-    return invitations.invite(req.email(), req.kind(), req.role());
+    return invitations.invite(req.email(), req.kind(), req.role(), req.job());
+  }
+
+  /** Sends the invitation again with a new link; the old link stops working. */
+  @PostMapping("/api/v1/invitations/{id}/resend")
+  Invitations.Created resend(@PathVariable UUID id) {
+    return invitations.resend(id);
   }
 
   @DeleteMapping("/api/v1/invitations/{id}")

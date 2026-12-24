@@ -14,6 +14,7 @@ import com.companybrain.access.Scope;
 import com.companybrain.audit.AuditLog;
 import com.companybrain.events.Outbox;
 import com.companybrain.organisation.OrgStructure;
+import com.companybrain.organisation.OrgStructure.JobDetails;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CbProperties;
 import com.companybrain.shared.CurrentUser;
@@ -40,7 +41,7 @@ public class Invitations {
 
   public record Invitation(UUID id, String email, @Schema(allowableValues = {"member", "guest"}) String kind, @Nullable String roleKey, String invitedBy,
       @Schema(allowableValues = {"pending", "accepted", "revoked"}) String status,
-      OffsetDateTime expiresAt, OffsetDateTime createdAt) {}
+      OffsetDateTime expiresAt, OffsetDateTime createdAt, @Nullable String jobTitle) {}
 
   public record Created(Invitation invitation, String link, boolean mailed) {}
 
@@ -86,25 +87,46 @@ public class Invitations {
 
   /** A signed-in member invites someone. Guests get no role; members default to "member". */
   @Transactional
-  public Created invite(String email, String kind, String roleKey) {
+  public Created invite(String email, String kind, String roleKey, @Nullable JobDetails job) {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_INVITE, Scope.TENANT);
     String role = "guest".equals(kind) ? null : (roleKey == null || roleKey.isBlank() ? "member" : roleKey);
-    if (role != null && "owner".equals(role)
-        && !permissions.can(Principal.membership(me.membershipId()), Permissions.ROLES_MANAGE, Scope.TENANT)) {
-      throw ApiException.forbidden("Only an owner can invite another owner.");
+    requireMayGrant(role);
+    JobDetails details = job == null ? JobDetails.NONE : org.checkJob(job);
+    if (!details.isEmpty()) {
+      if (role == null) throw ApiException.badRequest("guest", "Guests don't have an employee profile.");
+      permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_MANAGE, Scope.TENANT);
     }
     if (role != null) seats.requireRoom();
-    return create(email, kind, role, me.name());
+    return create(email, kind, role, me.name(), details);
+  }
+
+  private void requireMayGrant(@Nullable String role) {
+    if ("owner".equals(role)
+        && !permissions.can(Principal.membership(CurrentUser.require().membershipId()), Permissions.ROLES_MANAGE, Scope.TENANT)) {
+      throw ApiException.forbidden("Only an owner can invite another owner.");
+    }
+  }
+
+  /** Replaces a pending or expired invitation with a fresh one: same access and job details, new link, seven more days. */
+  @Transactional
+  public Created resend(UUID id) {
+    var me = CurrentUser.require();
+    permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_INVITE, Scope.TENANT);
+    var old = jdbc.sql("select " + ROW + " from invitations where id = ? and status = 'pending'").param(id).query(Invitations::row).optional()
+        .orElseThrow(() -> ApiException.notFound("No pending invitation with that id."));
+    requireMayGrant(old.roleKey());
+    if (old.roleKey() != null) seats.requireRoom();
+    return create(old.email(), old.kind(), old.roleKey(), me.name(), old.job());
   }
 
   /** Used by the platform when it creates a tenant: invites the first owner. Runs as that tenant. */
   @Transactional
   public Created inviteOwner(String email) {
-    return create(email, "member", "owner", "Company Brain");
+    return create(email, "member", "owner", "Company Brain", JobDetails.NONE);
   }
 
-  private Created create(String rawEmail, String kind, String roleKey, String invitedBy) {
+  private Created create(String rawEmail, String kind, String roleKey, String invitedBy, JobDetails job) {
     String email = normaliseEmail(rawEmail);
     String k = kind == null ? "member" : kind;
     if (!k.equals("member") && !k.equals("guest")) throw ApiException.badRequest("invalid_kind", "Kind must be member or guest.");
@@ -119,9 +141,11 @@ public class Invitations {
     UUID id = UUID.randomUUID();
     OffsetDateTime expires = OffsetDateTime.now().plus(VALID_FOR);
     jdbc.sql("""
-            insert into invitations (id, tenant_id, email, kind, role_key, token_hash, invited_by, expires_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?)""")
-        .params(id, TenantContext.require(), email, k, roleKey, Tokens.sha256(token), invitedBy, expires).update();
+            insert into invitations (id, tenant_id, email, kind, role_key, token_hash, invited_by, expires_at,
+                                     job_title, department_id, team_id, manager_membership_id, location_id)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, TenantContext.require(), email, k, roleKey, Tokens.sha256(token), invitedBy, expires,
+            job.jobTitle(), job.departmentId(), job.teamId(), job.managerId(), job.locationId()).update();
     audit.record("invitation.created", "invitation", id, Map.of("email", email, "kind", k, "role", String.valueOf(roleKey)));
     outbox.publish("invitation.created", Map.of("invitationId", id));
 
@@ -130,19 +154,21 @@ public class Invitations {
     boolean mailed = mailer.send(email, invitedBy + " invited you to " + tenant.name() + " on Company Brain",
         "You've been invited to join " + tenant.name() + " on Company Brain.\n\n"
             + "Accept the invitation: " + link + "\n\nThe link expires in 7 days.");
-    var invitation = new Invitation(id, email, k, roleKey, invitedBy, "pending", expires, OffsetDateTime.now());
+    var invitation = new Invitation(id, email, k, roleKey, invitedBy, "pending", expires, OffsetDateTime.now(), job.jobTitle());
     return new Created(invitation, link, mailed);
   }
 
+  /** Invitations nobody has accepted yet, including ones whose link has run out, so they can be sent again. */
   @Transactional(readOnly = true)
   public List<Invitation> pending() {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_INVITE, Scope.TENANT);
     return jdbc.sql("""
-            select id, email, kind, role_key, invited_by, status, expires_at, created_at from invitations
-            where status = 'pending' and expires_at > now() order by created_at desc""")
+            select id, email, kind, role_key, invited_by, status, expires_at, created_at, job_title from invitations
+            where status = 'pending' order by created_at desc""")
         .query((rs, n) -> new Invitation(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-            rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getObject(8, OffsetDateTime.class)))
+            rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class), rs.getObject(8, OffsetDateTime.class),
+            rs.getString(9)))
         .list();
   }
 
@@ -155,16 +181,20 @@ public class Invitations {
     audit.record("invitation.revoked", "invitation", id, Map.of());
   }
 
-  private record Row(UUID id, String email, String kind, String roleKey, String invitedBy) {}
+  private record Row(UUID id, String email, String kind, String roleKey, String invitedBy, JobDetails job) {}
+
+  private static final String ROW = "id, email, kind, role_key, invited_by, job_title, department_id, team_id, manager_membership_id, location_id";
+
+  private static Row row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+    return new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+        new JobDetails(rs.getString(6), rs.getObject(7, UUID.class), rs.getObject(8, UUID.class), rs.getObject(9, UUID.class),
+            rs.getObject(10, UUID.class)));
+  }
 
   private Optional<Row> findUsable(String token) {
     if (token == null || token.isBlank()) return Optional.empty();
-    return jdbc.sql("""
-            select id, email, kind, role_key, invited_by from invitations
-            where token_hash = ? and status = 'pending' and expires_at > now()""")
-        .param(Tokens.sha256(token))
-        .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)))
-        .optional();
+    return jdbc.sql("select " + ROW + " from invitations where token_hash = ? and status = 'pending' and expires_at > now()")
+        .param(Tokens.sha256(token)).query(Invitations::row).optional();
   }
 
   @Transactional(readOnly = true)
@@ -207,7 +237,7 @@ public class Invitations {
     UUID membershipId = memberships.create(tenantId, userId, row.kind());
     if (row.roleKey() != null) roles.assign(tenantId, Principal.membership(membershipId), row.roleKey(), Scope.TENANT);
     // Members are indexed with their new profile; guests have none, so index them here.
-    if ("member".equals(row.kind())) org.createEmployeeProfile(tenantId, membershipId, null);
+    if ("member".equals(row.kind())) org.createEmployeeProfile(tenantId, membershipId, displayName, row.job());
     else search.refreshPerson(membershipId);
     jdbc.sql("update invitations set status = 'accepted', accepted_at = now() where id = ?").param(row.id()).update();
     audit.recordAs("user", userId, displayName, "invitation.accepted", "membership", membershipId,

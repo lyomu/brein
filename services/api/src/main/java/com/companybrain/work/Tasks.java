@@ -91,6 +91,10 @@ public class Tasks {
 
   public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
+  /** One line of "what changed": the latest change to a task. */
+  public record WorkActivity(UUID id, String actorName, String taskKey, String taskTitle, String projectName, String field,
+      @Nullable String oldValue, @Nullable String newValue, Instant createdAt) {}
+
   public record WorkTaskEvent(UUID id, String actorName, String field, @Nullable String oldValue, @Nullable String newValue, Instant createdAt) {}
 
   /** What to change on a task; absent fields stay as they are. */
@@ -227,6 +231,29 @@ public class Tasks {
             + " order by (t.due_date is null), t.due_date, t.priority desc, t.number")
         .params(Map.of("me", me.membershipId(), "member", access.isMember(me.membershipId())))
         .query((rs, n) -> row(rs, me.membershipId())).list();
+  }
+
+  /**
+   * The latest change to each task that changed in the last two weeks, newest first, among projects the
+   * person can open. Only changes worth a line on the home page: new work, status, owner, dates and priority.
+   */
+  @Transactional(readOnly = true)
+  public List<WorkActivity> recentActivity(int limit) {
+    var me = CurrentUser.require();
+    return jdbc.sql("""
+            select * from (
+              select distinct on (e.task_id) e.id, u.name as actor, p.key || '-' || t.number as task_key, t.title, p.name as project,
+                     e.field, e.old_value, e.new_value, e.created_at
+              from task_events e join tasks t on t.id = e.task_id join projects p on p.id = t.project_id
+              join memberships m on m.id = e.actor_id join users u on u.id = m.user_id
+              where e.created_at > now() - interval '14 days' and p.archived_at is null
+                and e.field in ('created', 'status', 'assignee', 'due date', 'priority') and\s""" + ProjectAccess.visibleTo() + """
+
+              order by e.task_id, e.created_at desc, e.id
+            ) latest order by created_at desc, task_key limit :n""")
+        .params(Map.of("me", me.membershipId(), "member", access.isMember(me.membershipId()), "n", Math.clamp(limit, 1, 50)))
+        .query((rs, n) -> new WorkActivity(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+            rs.getString(6), rs.getString(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class).toInstant())).list();
   }
 
   @Transactional(readOnly = true)

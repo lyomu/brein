@@ -224,6 +224,11 @@ class WorkController {
     return tasks.mine(includeDone);
   }
 
+  @GetMapping("/activity")
+  List<Tasks.WorkActivity> activity(@RequestParam(defaultValue = "8") int limit) {
+    return tasks.recentActivity(limit);
+  }
+
   // ---- Dependencies and milestones ----
 
   @GetMapping("/tasks/{id}/dependencies")
