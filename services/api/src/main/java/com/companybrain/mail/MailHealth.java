@@ -3,6 +3,7 @@ package com.companybrain.mail;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
+import com.companybrain.storage.AttachmentScanner;
 import com.companybrain.storage.ObjectStore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;

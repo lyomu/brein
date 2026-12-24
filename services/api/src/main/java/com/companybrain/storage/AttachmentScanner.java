@@ -1,4 +1,4 @@
-package com.companybrain.mail;
+package com.companybrain.storage;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /** Checks attachment bytes for viruses. The real one talks to a ClamAV daemon; tests use a stand-in that speaks the same protocol. */
-interface AttachmentScanner {
+public interface AttachmentScanner {
   /** clean, infected or error (the scanner could not be reached, so the check is tried again later). */
   record Result(String status, String detail) {}
 

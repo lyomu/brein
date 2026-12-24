@@ -7,6 +7,7 @@ import com.companybrain.audit.AuditLog;
 import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.ApiException;
+import com.companybrain.shared.Csv;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
@@ -171,16 +172,10 @@ public class Reports {
   public String csv(UUID id) {
     UUID me = me();
     var result = execute(get(id), me);
-    var sb = new StringBuilder(cell(result.groupBy())).append(',').append(cell(result.measure())).append("\r\n");
-    for (var row : result.rows()) sb.append(cell(row.label())).append(',').append(row.value() == Math.rint(row.value()) ? String.valueOf((long) row.value()) : String.valueOf(row.value())).append("\r\n");
+    var sb = new StringBuilder(Csv.cell(result.groupBy())).append(',').append(Csv.cell(result.measure())).append("\r\n");
+    for (var row : result.rows()) sb.append(Csv.cell(row.label())).append(',').append(row.value() == Math.rint(row.value()) ? String.valueOf((long) row.value()) : String.valueOf(row.value())).append("\r\n");
     audit.record("report.exported", "report", id, Map.of());
     return sb.toString();
-  }
-
-  static String cell(String v) {
-    String s = v == null ? "" : v;
-    if (!s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0) s = "'" + s;
-    return '"' + s.replace("\"", "\"\"") + '"';
   }
 
   // ---- Schedules ---------------------------------------------------------------------------------------

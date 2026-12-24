@@ -5,6 +5,7 @@ import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
+import com.companybrain.storage.AttachmentScanner;
 import com.companybrain.storage.ObjectStore;
 import java.util.List;
 import java.util.Map;

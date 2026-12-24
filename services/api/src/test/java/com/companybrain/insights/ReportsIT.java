@@ -3,6 +3,7 @@ package com.companybrain.insights;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.companybrain.shared.TenantContext;
+import com.companybrain.shared.Csv;
 import com.companybrain.support.Browser;
 import com.companybrain.support.IntegrationTest;
 import com.companybrain.tenancy.TenantDirectory;
@@ -43,7 +44,7 @@ class ReportsIT extends IntegrationTest {
 
     String byProject = ws.owner().post(R, Map.of("name", "By project", "dataset", "tasks", "groupBy", "project")).text("id");
     assertThat(ws.owner().get(R + "/" + byProject + "/run").body().path("rows").get(0).path("label").asString()).isEqualTo("Launch");
-    assertThat(Reports.cell("=1+1")).isEqualTo("\"'=1+1\"");
+    assertThat(Csv.cell("=1+1")).isEqualTo("\"'=1+1\"");
     assertThat(ws.owner().delete(R + "/" + byProject).status()).isEqualTo(204);
   }
 
