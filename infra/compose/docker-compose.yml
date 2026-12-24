@@ -14,6 +14,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       DATABASE_APP_USER: ${DATABASE_APP_USER:-cb_app}
       DATABASE_APP_PASSWORD: ${DATABASE_APP_PASSWORD:?set in .env}
+      DATABASE_PLATFORM_USER: ${DATABASE_PLATFORM_USER:-cb_platform}
+      DATABASE_PLATFORM_PASSWORD: ${DATABASE_PLATFORM_PASSWORD:?set in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/01-app-role.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
@@ -92,6 +94,8 @@ services:
       DATABASE_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
       DATABASE_APP_USER: ${DATABASE_APP_USER:-cb_app}
       DATABASE_APP_PASSWORD: ${DATABASE_APP_PASSWORD}
+      DATABASE_PLATFORM_USER: ${DATABASE_PLATFORM_USER:-cb_platform}
+      DATABASE_PLATFORM_PASSWORD: ${DATABASE_PLATFORM_PASSWORD}
       REDIS_URL: redis://redis:6379
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

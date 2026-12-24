@@ -5,7 +5,7 @@ Written for the person who will install and look after it. This is the first ver
 ## What you need
 
 - A machine or cluster that can run containers.
-- PostgreSQL 17 **with the pgvector extension** (the `pgvector/pgvector:pg17` image has it), and two database users: an owner that runs migrations and an app user the API connects as. The app user must not be a superuser, because row-level security is what keeps workspaces apart.
+- PostgreSQL 17 **with the pgvector extension** (the `pgvector/pgvector:pg17` image has it), and three database users: an owner that runs migrations, an app user the API connects as, and a platform user for the admin console. The app and platform users must not be superusers, because row-level security is what keeps workspaces apart.
 - Redis 7, an S3-compatible store (MinIO is fine) and a mail server (SMTP).
 - A wildcard DNS name and certificate: `*.your-domain` for workspaces and `admin.your-domain` for platform admins.
 
@@ -20,7 +20,7 @@ Written for the person who will install and look after it. This is the first ver
 
 ## Option 2: Kubernetes (Helm chart in `infra/helm/company-brain`)
 
-The chart installs the API, web app and chat gateway. Postgres, Redis and storage are yours to provide (managed services are the usual choice). Create a Secret with the same secret names as `.env.example` (`SECRETS_KEY`, `SECRETS_SALT`, `CHAT_TOKEN_SECRET`, `SECRET_KEY_BASE` for chat, `DATABASE_OWNER_PASSWORD`, `DATABASE_APP_PASSWORD`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, and any AI keys), then:
+The chart installs the API, web app and chat gateway. Postgres, Redis and storage are yours to provide (managed services are the usual choice). Create a Secret with the same secret names as `.env.example` (`SECRETS_KEY`, `SECRETS_SALT`, `CHAT_TOKEN_SECRET`, `SECRET_KEY_BASE` for chat, `DATABASE_OWNER_PASSWORD`, `DATABASE_APP_PASSWORD`, `DATABASE_PLATFORM_PASSWORD`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, and any AI keys), then:
 
 `helm install company-brain infra/helm/company-brain --set image.tag=1.0.0 --set baseDomain=your-domain -f my-values.yaml`
 
@@ -54,4 +54,7 @@ Each install brings its own keys; nothing is shared with the vendor:
 2. Read the release notes for anything marked "needs action".
 3. Set the new `CB_VERSION` (or `image.tag`) and apply it. The API runs its database migrations itself on start, as the owner user, before it accepts requests. Run one API instance first if you want to watch the migration finish.
 4. Check `/actuator/health` on the API and the platform console's health panel (it shows the schema version and any failing events or integrations).
-5. **Rolling back:** restore the database dump and start the previous version. Never run an older version against a newer database.
+5. **Needs action once, when coming from a version before the platform console had its own login (schema V48):** create that login before starting the new version, as a database administrator, and set `DATABASE_PLATFORM_USER` and `DATABASE_PLATFORM_PASSWORD` to match:
+   `create role cb_platform login password 'a long random password';`
+   A new Compose install does this itself. Without the login the API stops at start-up and names what is missing.
+6. **Rolling back:** restore the database dump and start the previous version. Never run an older version against a newer database.

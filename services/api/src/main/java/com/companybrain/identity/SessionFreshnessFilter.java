@@ -7,28 +7,33 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Ends a workspace session when the person has been deactivated, or when their password changed
- * (by a reset or by them) after the session signed in. Runs inside the security chain, after the
+ * (by a reset or by them) after the session signed in. Does the same for the platform team's sessions. Runs inside the security chain, after the
  * session's sign-in has been loaded and the workspace has been resolved.
  */
 class SessionFreshnessFilter extends OncePerRequestFilter {
   private final Memberships memberships;
+  private final ObjectProvider<StaffSessions> staff;
 
-  SessionFreshnessFilter(Memberships memberships) {
+  SessionFreshnessFilter(Memberships memberships, ObjectProvider<StaffSessions> staff) {
     this.memberships = memberships;
+    this.staff = staff;
   }
 
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    var user = CurrentUser.get().filter(u -> u.isTenantUser()).orElse(null);
+    var user = CurrentUser.get().orElse(null);
     if (user != null) {
       Instant signedIn = user.signedInAt() == null ? Instant.EPOCH : user.signedInAt();
-      if (!memberships.sessionStillValid(user.membershipId(), signedIn)) {
+      boolean valid = user.isTenantUser() ? memberships.sessionStillValid(user.membershipId(), signedIn)
+          : staff.getObject().stillValid(user.id(), signedIn);
+      if (!valid) {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) session.invalidate();

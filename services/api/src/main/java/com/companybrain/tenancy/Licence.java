@@ -77,7 +77,7 @@ public class Licence {
   }
 
   public LicenceStatus status() {
-    long used = jdbc.sql("select coalesce(sum(members), 0)::bigint from cb_tenant_usage()").query(Long.class).single();
+    long used = jdbc.sql("select cb_seats_used()").query(Long.class).single();
     if (!required) return new LicenceStatus(false, "not_required", null, null, null, used);
     if (token.isBlank()) return new LicenceStatus(true, "missing", null, null, null, used);
     var c = verified();

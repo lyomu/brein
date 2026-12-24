@@ -56,11 +56,12 @@ class PlatformAdminIT extends IntegrationTest {
     var ws = signUp("suspend");
     var b = admin();
     String id = ws.owner().get("/api/v1/auth/me").body().path("tenant").path("id").asString();
-    assertThat(b.post("/api/v1/platform/tenants/" + id + "/suspend", Map.of()).text("status")).isEqualTo("suspended");
+    assertThat(b.post("/api/v1/platform/tenants/" + id + "/suspend", Map.of()).text("code")).isEqualTo("reason_required");
+    assertThat(b.post("/api/v1/platform/tenants/" + id + "/suspend", Map.of("reason", "Unpaid since May")).text("status")).isEqualTo("suspended");
     var blocked = ws.owner().get("/api/v1/auth/me");
     assertThat(blocked.status()).isEqualTo(403);
     assertThat(blocked.text("code")).isEqualTo("tenant_suspended");
-    assertThat(b.post("/api/v1/platform/tenants/" + id + "/reactivate", Map.of()).text("status")).isEqualTo("active");
+    assertThat(b.post("/api/v1/platform/tenants/" + id + "/reactivate", Map.of("reason", "Paid up")).text("status")).isEqualTo("active");
     assertThat(ws.owner().get("/api/v1/auth/me").status()).isEqualTo(200);
   }
 

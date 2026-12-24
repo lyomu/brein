@@ -20,6 +20,7 @@ spec:
             - { name: DATABASE_URL, value: {{ .Values.database.url | quote }} }
             - { name: DATABASE_OWNER_USER, value: {{ .Values.database.ownerUser | quote }} }
             - { name: DATABASE_APP_USER, value: {{ .Values.database.appUser | quote }} }
+            - { name: DATABASE_PLATFORM_USER, value: {{ .Values.database.platformUser | quote }} }
             - { name: REDIS_URL, value: {{ .Values.redis.url | quote }} }
             - { name: STORAGE_ENDPOINT, value: {{ .Values.storage.endpoint | quote }} }
             - { name: STORAGE_BUCKET, value: {{ .Values.storage.bucket | quote }} }

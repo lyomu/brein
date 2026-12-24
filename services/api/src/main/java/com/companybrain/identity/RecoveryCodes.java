@@ -31,14 +31,23 @@ public class RecoveryCodes {
   @Transactional
   public List<String> regenerate(UUID userId) {
     jdbc.sql("delete from mfa_recovery_codes where user_id = ?").param(userId).update();
-    var codes = new ArrayList<String>();
-    for (int i = 0; i < COUNT; i++) {
-      String code = random(5) + "-" + random(5);
-      codes.add(code);
-      jdbc.sql("insert into mfa_recovery_codes (user_id, code_hash) values (?, ?)")
-          .params(userId, Tokens.sha256(normalise(code))).update();
+    var codes = newCodes();
+    for (String code : codes) {
+      jdbc.sql("insert into mfa_recovery_codes (user_id, code_hash) values (?, ?)").params(userId, hash(code)).update();
     }
     return codes;
+  }
+
+  /** A fresh set of codes in plain text, for whoever stores them (workspace logins here, staff accounts in the platform module). */
+  public static List<String> newCodes() {
+    var codes = new ArrayList<String>();
+    for (int i = 0; i < COUNT; i++) codes.add(random(5) + "-" + random(5));
+    return codes;
+  }
+
+  /** What is stored for a code, however it was typed. */
+  public static String hash(String code) {
+    return Tokens.sha256(normalise(code));
   }
 
   /** Uses up a code if it's valid and unused. */

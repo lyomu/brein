@@ -34,6 +34,9 @@ public abstract class IntegrationTest {
   static final String APP_USER = "cb_app";
   static final String APP_PASSWORD = "cb_app_test_password";
 
+  static final String PLATFORM_USER = "cb_platform";
+  static final String PLATFORM_PASSWORD = "cb_platform_test_password";
+
   @SuppressWarnings("resource")
   static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
       DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"))
@@ -50,6 +53,7 @@ public abstract class IntegrationTest {
     try (var c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         var s = c.createStatement()) {
       s.execute("create role " + APP_USER + " login password '" + APP_PASSWORD + "'");
+      s.execute("create role " + PLATFORM_USER + " login password '" + PLATFORM_PASSWORD + "'");
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }
@@ -63,6 +67,9 @@ public abstract class IntegrationTest {
     r.add("spring.flyway.user", POSTGRES::getUsername);
     r.add("spring.flyway.password", POSTGRES::getPassword);
     r.add("spring.flyway.placeholders.app_role", () -> APP_USER);
+    r.add("spring.flyway.placeholders.platform_role", () -> PLATFORM_USER);
+    r.add("cb.platform.database-user", () -> PLATFORM_USER);
+    r.add("cb.platform.database-password", () -> PLATFORM_PASSWORD);
     r.add("spring.data.redis.url", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));
   }
 
@@ -86,6 +93,11 @@ public abstract class IntegrationTest {
   /** Opens a raw connection as the API's database role (subject to row-level security). */
   protected java.sql.Connection appConnection() throws java.sql.SQLException {
     return DriverManager.getConnection(POSTGRES.getJdbcUrl(), APP_USER, APP_PASSWORD);
+  }
+
+  /** Opens a raw connection as the platform console's database role. */
+  protected java.sql.Connection platformConnection() throws java.sql.SQLException {
+    return DriverManager.getConnection(POSTGRES.getJdbcUrl(), PLATFORM_USER, PLATFORM_PASSWORD);
   }
 
   /** Opens a raw connection as the owner (bypasses row-level security; for test setup only). */

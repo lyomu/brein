@@ -61,6 +61,19 @@ public class Exports {
   /** Writes the workspace archive to a temporary file and returns it. The caller streams it and deletes it. */
   public Path workspace() {
     if (!DataPolicies.isOwner(permissions)) throw ApiException.forbidden("Only an owner can export the workspace.");
+    Path file = write();
+    audit.record("governance.workspace_exported", "workspace", TenantContext.require(), Map.of());
+    return file;
+  }
+
+  /** For an owner who opened an export link instead of signing in. The caller has checked who they are, and runs this as their workspace. */
+  public Path workspaceByLink(UUID ownerUserId, String ownerName) {
+    Path file = write();
+    audit.recordAs("user", ownerUserId, ownerName, "governance.workspace_exported", "workspace", TenantContext.require(), Map.of("via", "export link"));
+    return file;
+  }
+
+  private Path write() {
     try {
       Path file = Files.createTempFile("workspace-export-", ".zip");
       try (OutputStream raw = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(raw)) {
@@ -83,7 +96,6 @@ public class Exports {
           zip.closeEntry();
         }
       }
-      audit.record("governance.workspace_exported", "workspace", TenantContext.require(), Map.of());
       return file;
     } catch (IOException ex) {
       throw new IllegalStateException(ex);

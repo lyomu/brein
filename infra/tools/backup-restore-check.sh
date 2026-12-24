@@ -33,7 +33,7 @@ for q in "tables:select count(*) from pg_tables where schemaname='public'" \
   n=${q%%:*}; sql=${q#*:}; check "$n" "$(psql_ $DB "$sql")" "$(psql_ $SCRATCH "$sql")"
 done
 exact() {
-  psql_ "$1" "select string_agg(format('%s=%s', t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from public.%I', t), false, true, '')))[1]::text), ',' order by t) from (select tablename t from pg_tables where schemaname='public') x"
+  psql_ "$1" "select string_agg(format('%s=%s', t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %s', t), false, true, '')))[1]::text), ',' order by t) from (select format('%I.%I', schemaname, tablename) t from pg_tables where schemaname in ('public', 'platform')) x"
 }
 a=$(exact $DB); b=$(exact $SCRATCH)
 if [ "$a" = "$b" ]; then echo "   ok   row counts for every table"; else echo "   FAIL row counts differ"; fail=1; fi

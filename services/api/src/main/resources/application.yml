@@ -16,6 +16,7 @@ spring:
     password: ${DATABASE_OWNER_PASSWORD:cb_owner_dev_password}
     placeholders:
       app_role: ${DATABASE_APP_USER:cb_app}
+      platform_role: ${DATABASE_PLATFORM_USER:cb_platform}
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
@@ -230,6 +231,9 @@ cb:
       "[claude-sonnet-5-5]": { input: 2.00, output: 10.00 }
       "[claude-haiku-5-5]": { input: 0.10, output: 0.50 }
   platform:
+    # The console's own database login (ADR 0041): staff data, plans and counts, never workspace content.
+    database-user: ${DATABASE_PLATFORM_USER:cb_platform}
+    database-password: ${DATABASE_PLATFORM_PASSWORD:cb_platform_dev_password}
     # Creates the first platform admin on startup if none exists. They enrol MFA at first sign-in.
     bootstrap-email: ${PLATFORM_ADMIN_EMAIL:}
     bootstrap-password: ${PLATFORM_ADMIN_PASSWORD:}

@@ -9,28 +9,31 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Creates the platform admin named by PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD if that
- * account doesn't exist yet. An existing account is never changed (its password stays as set).
+ * Creates the first Owner, named by PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD, if that account
+ * doesn't exist yet. An existing account is never changed (its password and role stay as set).
  */
 @Component
 class PlatformBootstrap implements ApplicationRunner {
   private static final Logger log = LoggerFactory.getLogger(PlatformBootstrap.class);
-  private final PlatformAdmins admins;
+  private final PlatformDb db;
+  private final StaffAccounts accounts;
   private final Passwords passwords;
   private final CbProperties props;
 
-  PlatformBootstrap(PlatformAdmins admins, Passwords passwords, CbProperties props) {
-    this.admins = admins;
+  PlatformBootstrap(PlatformDb db, StaffAccounts accounts, Passwords passwords, CbProperties props) {
+    this.db = db;
+    this.accounts = accounts;
     this.passwords = passwords;
     this.props = props;
   }
 
   @Override
   public void run(ApplicationArguments args) {
+    db.requireConnection();
     var p = props.platform();
-    if (p == null || p.bootstrapEmail() == null || p.bootstrapEmail().isBlank()) return;
-    if (admins.findByEmail(p.bootstrapEmail()).isPresent()) return;
-    admins.create(p.bootstrapEmail(), "Platform admin", passwords.hash(p.bootstrapPassword()));
-    log.info("Created platform admin {}.", p.bootstrapEmail());
+    if (p.bootstrapEmail() == null || p.bootstrapEmail().isBlank()) return;
+    if (accounts.findByEmail(p.bootstrapEmail()).isPresent()) return;
+    accounts.create(p.bootstrapEmail(), "Platform admin", passwords.hash(p.bootstrapPassword()), StaffRole.OWNER);
+    log.info("Created the first platform Owner, {}.", p.bootstrapEmail());
   }
 }

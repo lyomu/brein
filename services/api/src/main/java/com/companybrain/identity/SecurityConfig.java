@@ -58,6 +58,7 @@ class SecurityConfig {
 
   @Bean
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
+      org.springframework.beans.factory.ObjectProvider<StaffSessions> staff,
       @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
@@ -65,7 +66,7 @@ class SecurityConfig {
           csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(memberships),
+        .addFilterAfter(new SessionFreshnessFilter(memberships, staff),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
@@ -94,7 +95,10 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
             // Platform admin
             .requestMatchers(GET, "/api/v1/platform/auth/me").permitAll()
-            .requestMatchers(POST, "/api/v1/platform/auth/login", "/api/v1/platform/auth/logout").permitAll()
+            .requestMatchers(POST, "/api/v1/platform/auth/login", "/api/v1/platform/auth/logout",
+                "/api/v1/platform/auth/password/forgot", "/api/v1/platform/auth/password/reset", "/api/v1/platform/auth/invitations/accept").permitAll()
+            // Opening an export link asks for an owner's own password and code (it works while the workspace is suspended)
+            .requestMatchers(POST, "/api/v1/export-links/open").permitAll()
             .requestMatchers(POST, "/api/v1/platform/auth/mfa/verify").access(platformSession(Authorities.MFA_PENDING))
             .requestMatchers(POST, "/api/v1/platform/auth/mfa/setup", "/api/v1/platform/auth/mfa/enable")
                 .access(platformSession(Authorities.MFA_SETUP_REQUIRED))

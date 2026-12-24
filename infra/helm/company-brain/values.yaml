@@ -20,6 +20,7 @@ database:
   url: jdbc:postgresql://postgres.example.internal:5432/companybrain
   ownerUser: cb_owner
   appUser: cb_app
+  platformUser: cb_platform   # the console's own login; its password goes in the Secret as DATABASE_PLATFORM_PASSWORD
 redis:
   url: redis://redis.example.internal:6379
 storage:
