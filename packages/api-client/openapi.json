@@ -972,6 +972,13 @@
           "name" : {
             "type" : "string"
           },
+          "nextMaintenance" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : "string"
+          },
           "purchasedOn" : {
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -982,9 +989,61 @@
           },
           "tag" : {
             "type" : "string"
+          },
+          "warrantyUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "category", "id", "name", "status", "tag" ],
+        "required" : [ "category", "id", "name", "notes", "status", "tag" ],
+        "type" : "object"
+      },
+      "AssetDetail" : {
+        "properties" : {
+          "asset" : {
+            "$ref" : "#/components/schemas/Asset"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AssetEvent"
+            },
+            "type" : "array"
+          },
+          "maintenance" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Maintenance"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "asset", "history", "maintenance" ],
+        "type" : "object"
+      },
+      "AssetEvent" : {
+        "properties" : {
+          "actorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "added", "assigned", "returned", "status", "edited", "maintenance" ],
+            "type" : "string"
+          },
+          "personName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "actorName", "createdAt", "detail", "id", "kind" ],
         "type" : "object"
       },
       "AssetRequest" : {
@@ -1010,6 +1069,39 @@
           }
         },
         "required" : [ "name", "tag" ],
+        "type" : "object"
+      },
+      "AssetUpdate" : {
+        "properties" : {
+          "category" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "costCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "purchasedOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tag" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "warrantyUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "category", "name", "tag" ],
         "type" : "object"
       },
       "Assign" : {
@@ -1474,19 +1566,28 @@
       },
       "BudgetUpdate" : {
         "properties" : {
-          "alertPercent" : {
-            "format" : "int32",
+          "amountCents" : {
+            "format" : "int64",
             "type" : "integer"
           },
-          "hardStop" : {
-            "type" : "boolean"
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
           },
-          "limitDollars" : {
-            "format" : "double",
-            "type" : [ "number", "null" ]
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "alertPercent", "hardStop" ],
+        "required" : [ "amountCents", "name", "ownerId", "year" ],
         "type" : "object"
       },
       "BulkRequest" : {
@@ -1978,6 +2079,53 @@
         "required" : [ "membershipId", "name", "status" ],
         "type" : "object"
       },
+      "Contact" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : "string"
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "jobTitle", "main", "name", "phone" ],
+        "type" : "object"
+      },
+      "ContactRequest" : {
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "main", "name" ],
+        "type" : "object"
+      },
       "Contract" : {
         "properties" : {
           "customerId" : {
@@ -2032,6 +2180,28 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "ContractUpdate" : {
+        "properties" : {
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "valueCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "title", "valueCents" ],
+        "type" : "object"
+      },
       "CorrectMemory" : {
         "properties" : {
           "body" : {
@@ -2061,6 +2231,13 @@
           "code" : {
             "type" : "string"
           },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "departmentName" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -2074,6 +2251,10 @@
           },
           "ownerName" : {
             "type" : "string"
+          },
+          "yearlyBudgetCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           }
         },
         "required" : [ "active", "code", "id", "name", "ownerId", "ownerName" ],
@@ -2085,6 +2266,10 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "name" : {
             "minLength" : 1,
             "type" : "string"
@@ -2092,9 +2277,42 @@
           "ownerId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "yearlyBudgetCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           }
         },
         "required" : [ "code", "name", "ownerId" ],
+        "type" : "object"
+      },
+      "CostCentreUpdate" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "yearlyBudgetCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "active", "code", "name", "ownerId" ],
         "type" : "object"
       },
       "CreateBriefing" : {
@@ -2637,11 +2855,18 @@
       },
       "Customer" : {
         "properties" : {
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          },
+          "notes" : {
             "type" : "string"
           },
           "onboardingDone" : {
@@ -2652,9 +2877,17 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "openCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "openOpportunities" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
           },
           "ownerName" : {
             "type" : "string"
@@ -2667,7 +2900,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "name", "onboardingDone", "onboardingTotal", "openOpportunities", "ownerName", "website", "wonCents" ],
+        "required" : [ "createdOn", "id", "name", "notes", "onboardingDone", "onboardingTotal", "openCents", "openOpportunities", "ownerId", "ownerName", "website", "wonCents" ],
         "type" : "object"
       },
       "CustomerRequest" : {
@@ -2681,6 +2914,26 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CustomerUpdate" : {
+        "properties" : {
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "ownerId" ],
         "type" : "object"
       },
       "Cycle" : {
@@ -3446,6 +3699,9 @@
           "category" : {
             "type" : "string"
           },
+          "decidedByName" : {
+            "type" : [ "string", "null" ]
+          },
           "decisionNote" : {
             "type" : "string"
           },
@@ -3459,6 +3715,10 @@
           "overBudget" : {
             "type" : "boolean"
           },
+          "requestedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "requesterId" : {
             "format" : "uuid",
             "type" : "string"
@@ -3471,7 +3731,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "canDecide", "category", "decisionNote", "description", "id", "overBudget", "requesterId", "requesterName", "status" ],
+        "required" : [ "amountCents", "canDecide", "category", "decisionNote", "description", "id", "overBudget", "requestedOn", "requesterId", "requesterName", "status" ],
         "type" : "object"
       },
       "ExpenseRequest" : {
@@ -3618,6 +3878,76 @@
           }
         },
         "required" : [ "flags" ],
+        "type" : "object"
+      },
+      "FollowUp" : {
+        "properties" : {
+          "assigneeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "statusName" : {
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "key", "projectName", "statusName", "taskId", "title" ],
+        "type" : "object"
+      },
+      "FollowUpRequest" : {
+        "properties" : {
+          "assigneeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueDate", "projectId", "title" ],
+        "type" : "object"
+      },
+      "FollowUps" : {
+        "properties" : {
+          "hidden" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FollowUp"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "hidden", "items" ],
         "type" : "object"
       },
       "FollowedBy" : {
@@ -3876,6 +4206,64 @@
         "required" : [ "database", "integrationsFailing", "notes", "outboxDead", "outboxPending", "schemaVersion", "suspended", "workspaces" ],
         "type" : "object"
       },
+      "HistoryItem" : {
+        "properties" : {
+          "authorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          },
+          "contactName" : {
+            "type" : [ "string", "null" ]
+          },
+          "happenedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "note", "call", "meeting", "email", "mail" ],
+            "type" : "string"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "canDelete", "happenedAt", "id", "kind", "title" ],
+        "type" : "object"
+      },
+      "HistoryRequest" : {
+        "properties" : {
+          "body" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "contactId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "happenedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "kind" ],
+        "type" : "object"
+      },
       "Hit" : {
         "properties" : {
           "authorName" : {
@@ -4045,11 +4433,18 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "note" : {
+            "type" : "string"
+          },
           "number" : {
             "type" : "string"
           },
           "overOrder" : {
             "type" : "boolean"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
           },
           "poId" : {
             "format" : "uuid",
@@ -4058,6 +4453,10 @@
           "poNumber" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
           },
           "status" : {
             "enum" : [ "received", "approved", "paid", "disputed" ],
@@ -4071,7 +4470,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "id", "number", "overOrder", "status", "vendorId", "vendorName" ],
+        "required" : [ "amountCents", "id", "note", "number", "overOrder", "receivedOn", "status", "vendorId", "vendorName" ],
         "type" : "object"
       },
       "InvoiceRequest" : {
@@ -4098,6 +4497,44 @@
           }
         },
         "required" : [ "amountCents", "number", "vendorId" ],
+        "type" : "object"
+      },
+      "InvoiceStatusRequest" : {
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "InvoiceUpdate" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "dueOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "number" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "poId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "amountCents", "number" ],
         "type" : "object"
       },
       "Item" : {
@@ -4242,6 +4679,10 @@
           "company" : {
             "type" : "string"
           },
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "customerId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -4256,6 +4697,10 @@
           "name" : {
             "type" : "string"
           },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "ownerName" : {
             "type" : "string"
           },
@@ -4267,7 +4712,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "company", "email", "id", "name", "ownerName", "source", "status" ],
+        "required" : [ "company", "createdOn", "email", "id", "name", "ownerId", "ownerName", "source", "status" ],
         "type" : "object"
       },
       "LeadRequest" : {
@@ -4289,14 +4734,43 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "LeadUpdate" : {
+        "properties" : {
+          "company" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "source" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "ownerId" ],
+        "type" : "object"
+      },
       "Leave" : {
         "properties" : {
+          "approverName" : {
+            "type" : [ "string", "null" ]
+          },
           "canDecide" : {
             "type" : "boolean"
           },
           "days" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "decisionNote" : {
+            "type" : "string"
           },
           "from" : {
             "format" : "date",
@@ -4326,9 +4800,13 @@
           },
           "type" : {
             "type" : "string"
+          },
+          "typeId" : {
+            "format" : "uuid",
+            "type" : "string"
           }
         },
-        "required" : [ "canDecide", "days", "from", "id", "personId", "personName", "reason", "status", "to", "type" ],
+        "required" : [ "canDecide", "days", "decisionNote", "from", "id", "personId", "personName", "reason", "status", "to", "type", "typeId" ],
         "type" : "object"
       },
       "LeaveRequest" : {
@@ -4399,6 +4877,9 @@
           "name" : {
             "type" : "string"
           },
+          "notes" : {
+            "type" : "string"
+          },
           "renewsOn" : {
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -4415,7 +4896,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "mine", "name", "seats", "seatsUsed", "vendor" ],
+        "required" : [ "id", "mine", "name", "notes", "seats", "seatsUsed", "vendor" ],
         "type" : "object"
       },
       "LicenceRequest" : {
@@ -4469,6 +4950,81 @@
           }
         },
         "required" : [ "required", "seatsUsed", "state" ],
+        "type" : "object"
+      },
+      "LicenceUpdate" : {
+        "properties" : {
+          "costCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "renewsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "seats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "vendor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "seats" ],
+        "type" : "object"
+      },
+      "LifecycleItemRequest" : {
+        "properties" : {
+          "assigneeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "Line" : {
+        "properties" : {
+          "budgetCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "invoicedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orderedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "paidCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "invoicedCents", "name", "orderedCents", "paidCents" ],
         "type" : "object"
       },
       "Link" : {
@@ -4877,6 +5433,72 @@
           }
         },
         "required" : [ "address", "backfillDays", "canManage", "displayName", "health", "healthDetail", "id", "imapHost", "imapPort", "imapTls", "kind", "memberCount", "sendVia", "smtpTls", "username" ],
+        "type" : "object"
+      },
+      "Maintenance" : {
+        "properties" : {
+          "costCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "doneOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "dueOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "everyMonths" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueOn", "id", "note", "title" ],
+        "type" : "object"
+      },
+      "MaintenanceDone" : {
+        "properties" : {
+          "costCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "doneOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "MaintenanceRequest" : {
+        "properties" : {
+          "dueOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "everyMonths" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueOn", "title" ],
         "type" : "object"
       },
       "MakeTask" : {
@@ -5341,6 +5963,24 @@
         "required" : [ "description", "doneCount", "id", "name", "overdue", "projectId", "status", "taskCount" ],
         "type" : "object"
       },
+      "Month" : {
+        "properties" : {
+          "invoicedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "month" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "paidCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "invoicedCents", "month", "paidCents" ],
+        "type" : "object"
+      },
       "MoveTask" : {
         "properties" : {
           "position" : {
@@ -5353,6 +5993,32 @@
           }
         },
         "required" : [ "position", "status" ],
+        "type" : "object"
+      },
+      "NewContract" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "valueCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "customerId", "title", "valueCents" ],
         "type" : "object"
       },
       "Note" : {
@@ -5532,6 +6198,10 @@
           "name" : {
             "type" : "string"
           },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "ownerName" : {
             "type" : "string"
           },
@@ -5540,7 +6210,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "customerId", "customerName", "id", "name", "ownerName", "stage" ],
+        "required" : [ "amountCents", "customerId", "customerName", "id", "name", "ownerId", "ownerName", "stage" ],
         "type" : "object"
       },
       "OpportunityRequest" : {
@@ -5563,6 +6233,28 @@
           }
         },
         "required" : [ "amountCents", "customerId", "name" ],
+        "type" : "object"
+      },
+      "OpportunityUpdate" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expectedClose" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "name", "ownerId" ],
         "type" : "object"
       },
       "OrderRequest" : {
@@ -5643,6 +6335,19 @@
           }
         },
         "required" : [ "asOf", "sections", "series" ],
+        "type" : "object"
+      },
+      "Owner" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
         "type" : "object"
       },
       "Person" : {
@@ -6233,6 +6938,9 @@
           "costCentreName" : {
             "type" : "string"
           },
+          "decidedByName" : {
+            "type" : [ "string", "null" ]
+          },
           "decisionNote" : {
             "type" : "string"
           },
@@ -6255,6 +6963,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "requestedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "requesterName" : {
             "type" : "string"
           },
@@ -6270,7 +6982,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "canDecide", "costCentreId", "costCentreName", "decisionNote", "description", "id", "invoicedCents", "number", "requestedBy", "requesterName", "status", "vendorId", "vendorName" ],
+        "required" : [ "amountCents", "canDecide", "costCentreId", "costCentreName", "decisionNote", "description", "id", "invoicedCents", "number", "requestedBy", "requestedOn", "requesterName", "status", "vendorId", "vendorName" ],
         "type" : "object"
       },
       "Queued" : {
@@ -6330,6 +7042,37 @@
           }
         },
         "required" : [ "count", "emoji", "mine", "names" ],
+        "type" : "object"
+      },
+      "RecordFile" : {
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "scanStatus" : {
+            "enum" : [ "clean", "unscanned" ],
+            "type" : "string"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "uploadedBy" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contentType", "createdAt", "id", "name", "scanStatus", "size", "uploadedBy" ],
         "type" : "object"
       },
       "RecoveryCodeList" : {
@@ -6587,6 +7330,19 @@
         "required" : [ "dataset", "groupBy", "name" ],
         "type" : "object"
       },
+      "ReportLine" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "name" ],
+        "type" : "object"
+      },
       "ReportRow" : {
         "properties" : {
           "label" : {
@@ -6651,12 +7407,20 @@
           "overdue" : {
             "type" : "boolean"
           },
+          "priority" : {
+            "enum" : [ "low", "normal", "high", "urgent" ],
+            "type" : "string"
+          },
           "requesterId" : {
             "format" : "uuid",
             "type" : "string"
           },
           "requesterName" : {
             "type" : "string"
+          },
+          "resolvedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           },
           "status" : {
             "enum" : [ "open", "in_progress", "resolved", "closed" ],
@@ -6666,7 +7430,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "canHandle", "createdAt", "data", "escalated", "formId", "formName", "id", "overdue", "requesterId", "requesterName", "status", "title" ],
+        "required" : [ "canHandle", "createdAt", "data", "escalated", "formId", "formName", "id", "overdue", "priority", "requesterId", "requesterName", "status", "title" ],
         "type" : "object"
       },
       "RequestBody2" : {
@@ -6685,6 +7449,58 @@
           }
         },
         "required" : [ "days", "reason", "roleKey" ],
+        "type" : "object"
+      },
+      "RequestReport" : {
+        "properties" : {
+          "averageHours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "byAssignee" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLine"
+            },
+            "type" : "array"
+          },
+          "byForm" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLine"
+            },
+            "type" : "array"
+          },
+          "byPriority" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLine"
+            },
+            "type" : "array"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finished" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openNow" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opened" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "overdueNow" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "withinDeadlinePercent" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "byAssignee", "byForm", "byPriority", "days", "finished", "openNow", "opened", "overdueNow" ],
         "type" : "object"
       },
       "RequestView" : {
@@ -7384,6 +8200,19 @@
         "required" : [ "personId" ],
         "type" : "object"
       },
+      "SeatHolder" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "personId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "personId" ],
+        "type" : "object"
+      },
       "Section" : {
         "properties" : {
           "figures" : {
@@ -7607,27 +8436,6 @@
           }
         },
         "required" : [ "occursAt" ],
-        "type" : "object"
-      },
-      "Slice" : {
-        "properties" : {
-          "costMicros" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "requests" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tokens" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "costMicros", "label", "requests", "tokens" ],
         "type" : "object"
       },
       "Source" : {
@@ -7864,6 +8672,16 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "StepRequest" : {
+        "properties" : {
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
       "Submit" : {
         "properties" : {
           "data" : {
@@ -7871,6 +8689,9 @@
               "type" : "string"
             },
             "type" : "object"
+          },
+          "priority" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "data" ],
@@ -7942,45 +8763,48 @@
       },
       "Summary" : {
         "properties" : {
-          "byAgent" : {
+          "byCostCentre" : {
             "items" : {
-              "$ref" : "#/components/schemas/Slice"
+              "$ref" : "#/components/schemas/Line"
             },
             "type" : "array"
           },
-          "byDay" : {
+          "byDepartment" : {
             "items" : {
-              "$ref" : "#/components/schemas/UsageDay"
+              "$ref" : "#/components/schemas/Line"
             },
             "type" : "array"
           },
-          "byFeature" : {
+          "byMonth" : {
             "items" : {
-              "$ref" : "#/components/schemas/Slice"
+              "$ref" : "#/components/schemas/Month"
             },
             "type" : "array"
           },
-          "byModel" : {
+          "byVendor" : {
             "items" : {
-              "$ref" : "#/components/schemas/Slice"
+              "$ref" : "#/components/schemas/Line"
             },
             "type" : "array"
           },
-          "byPerson" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Slice"
-            },
-            "type" : "array"
-          },
-          "days" : {
-            "format" : "int32",
+          "invoicedCents" : {
+            "format" : "int64",
             "type" : "integer"
           },
-          "total" : {
-            "$ref" : "#/components/schemas/Total"
+          "orderedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "paidCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "byAgent", "byDay", "byFeature", "byModel", "byPerson", "days", "total" ],
+        "required" : [ "byCostCentre", "byDepartment", "byMonth", "byVendor", "invoicedCents", "orderedCents", "paidCents", "year" ],
         "type" : "object"
       },
       "SwitchRequest" : {
@@ -8548,40 +9372,6 @@
         "required" : [ "description", "kind", "name" ],
         "type" : "object"
       },
-      "Total" : {
-        "properties" : {
-          "blocked" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "costMicros" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "errors" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "inputTokens" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "outputTokens" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "requests" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "unpricedRequests" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "blocked", "costMicros", "errors", "inputTokens", "outputTokens", "requests", "unpricedRequests" ],
-        "type" : "object"
-      },
       "TranscriptRequest" : {
         "properties" : {
           "text" : {
@@ -8820,8 +9610,14 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "priority" : {
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "type" : [ "string", "null" ]
+          },
+          "unassign" : {
+            "type" : [ "boolean", "null" ]
           }
         },
         "type" : "object"
@@ -8946,24 +9742,6 @@
             "type" : [ "string", "null" ]
           }
         },
-        "type" : "object"
-      },
-      "UsageDay" : {
-        "properties" : {
-          "costMicros" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "day" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "requests" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "costMicros", "day", "requests" ],
         "type" : "object"
       },
       "UserView" : {
@@ -10299,7 +11077,7 @@
     },
     "/api/v1/access/roles" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "content" : {
@@ -10586,7 +11364,7 @@
     },
     "/api/v1/agents" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "responses" : {
           "200" : {
             "content" : {
@@ -11221,7 +11999,7 @@
     },
     "/api/v1/apps" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "content" : {
@@ -12518,6 +13296,46 @@
         "tags" : [ "business-controller" ]
       }
     },
+    "/api/v1/business/cost-centres/{id}" : {
+      "put" : {
+        "operationId" : "updateCostCentre",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CostCentreUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CostCentre"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      }
+    },
     "/api/v1/business/crm/contracts" : {
       "get" : {
         "operationId" : "contracts",
@@ -12537,6 +13355,35 @@
           }
         },
         "tags" : [ "business-controller" ]
+      },
+      "post" : {
+        "operationId" : "addContract",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewContract"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contract"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customers-controller" ]
       }
     },
     "/api/v1/business/crm/contracts/{id}" : {
@@ -12577,6 +13424,44 @@
           }
         },
         "tags" : [ "business-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateContract",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContractUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contract"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
       }
     },
     "/api/v1/business/crm/customers" : {
@@ -12626,6 +13511,388 @@
         "tags" : [ "business-controller" ]
       }
     },
+    "/api/v1/business/crm/customers/{id}" : {
+      "get" : {
+        "operationId" : "customer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateCustomer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/contacts" : {
+      "get" : {
+        "operationId" : "contacts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contact"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
+      "post" : {
+        "operationId" : "addContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contact"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/contacts/{contactId}" : {
+      "delete" : {
+        "operationId" : "deleteContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "contactId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contact"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "contactId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contact"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/follow-ups" : {
+      "get" : {
+        "operationId" : "followUps",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FollowUps"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
+      "post" : {
+        "operationId" : "addFollowUp",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FollowUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FollowUps"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/history" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HistoryItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
+      "post" : {
+        "operationId" : "addHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HistoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HistoryItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/history/{itemId}" : {
+      "delete" : {
+        "operationId" : "deleteHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HistoryItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
     "/api/v1/business/crm/customers/{id}/onboarding" : {
       "get" : {
         "operationId" : "onboarding",
@@ -12654,6 +13921,82 @@
           }
         },
         "tags" : [ "business-controller" ]
+      },
+      "post" : {
+        "operationId" : "addStep",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StepRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OnboardingItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/onboarding/{itemId}" : {
+      "delete" : {
+        "operationId" : "deleteStep",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OnboardingItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
       }
     },
     "/api/v1/business/crm/leads" : {
@@ -12744,6 +14087,44 @@
           }
         },
         "tags" : [ "business-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateLead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeadUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Lead"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
       }
     },
     "/api/v1/business/crm/leads/{id}/convert" : {
@@ -12901,6 +14282,65 @@
           }
         },
         "tags" : [ "business-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateOpportunity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpportunityUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Opportunity"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/owners" : {
+      "get" : {
+        "operationId" : "owners",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Owner"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
       }
     },
     "/api/v1/business/crm/pipeline" : {
@@ -12912,6 +14352,40 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Pipeline"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      }
+    },
+    "/api/v1/business/exports/{what}" : {
+      "get" : {
+        "operationId" : "export_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "what",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             },
@@ -12987,7 +14461,45 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BizStatusRequest"
+                "$ref" : "#/components/schemas/InvoiceStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Invoice"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateInvoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceUpdate"
               }
             }
           },
@@ -13132,6 +14644,33 @@
         "tags" : [ "business-controller" ]
       }
     },
+    "/api/v1/business/spending" : {
+      "get" : {
+        "operationId" : "spending",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      }
+    },
     "/api/v1/business/vendors" : {
       "get" : {
         "operationId" : "vendors",
@@ -13199,6 +14738,44 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/BizStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Vendor"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateVendor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VendorRequest"
               }
             }
           },
@@ -13293,7 +14870,7 @@
     },
     "/api/v1/calendar/calendars" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -13775,7 +15352,7 @@
     },
     "/api/v1/chat/channels/{id}/files" : {
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14350,6 +15927,146 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/files/on/{type}/{id}" : {
+      "get" : {
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecordFile"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "files-controller" ]
+      },
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "contentType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/octet-stream" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordFile"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "files-controller" ]
+      }
+    },
+    "/api/v1/files/{id}" : {
+      "delete" : {
+        "operationId" : "delete_10",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "files-controller" ]
+      },
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "files-controller" ]
+      }
+    },
     "/api/v1/governance/export/me" : {
       "get" : {
         "operationId" : "mine_2",
@@ -14692,7 +16409,7 @@
     },
     "/api/v1/insights/reports/{id}" : {
       "delete" : {
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14808,7 +16525,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {
@@ -17634,6 +19351,31 @@
       }
     },
     "/api/v1/operations/assets/{id}" : {
+      "get" : {
+        "operationId" : "asset",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      },
       "put" : {
         "operationId" : "assignAsset",
         "parameters" : [ {
@@ -17664,6 +19406,160 @@
                     "$ref" : "#/components/schemas/Asset"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/{id}/details" : {
+      "put" : {
+        "operationId" : "updateAsset",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Asset"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/{id}/maintenance" : {
+      "post" : {
+        "operationId" : "scheduleMaintenance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MaintenanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/{id}/maintenance/{itemId}" : {
+      "delete" : {
+        "operationId" : "cancelMaintenance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/{id}/maintenance/{itemId}/done" : {
+      "post" : {
+        "operationId" : "maintenanceDone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MaintenanceDone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetDetail"
                 }
               }
             },
@@ -17723,6 +19619,46 @@
         "tags" : [ "operations-controller" ]
       }
     },
+    "/api/v1/operations/budgets/{id}" : {
+      "put" : {
+        "operationId" : "updateBudget",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BudgetUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Budget"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
     "/api/v1/operations/expenses" : {
       "get" : {
         "operationId" : "expenses",
@@ -17765,6 +19701,24 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/expenses/export" : {
+      "get" : {
+        "operationId" : "exportExpenses",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "operations-controller" ]
@@ -18073,6 +20027,46 @@
         "tags" : [ "operations-controller" ]
       }
     },
+    "/api/v1/operations/leave/types/{id}" : {
+      "put" : {
+        "operationId" : "updateLeaveType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeaveTypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LeaveType"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
     "/api/v1/operations/leave/{id}/cancel" : {
       "post" : {
         "operationId" : "cancelLeave",
@@ -18187,7 +20181,75 @@
         "tags" : [ "operations-controller" ]
       }
     },
+    "/api/v1/operations/licences/{id}" : {
+      "put" : {
+        "operationId" : "updateLicence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LicenceUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Licence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
     "/api/v1/operations/licences/{id}/seats" : {
+      "get" : {
+        "operationId" : "seatHolders",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SeatHolder"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      },
       "post" : {
         "operationId" : "assignSeat",
         "parameters" : [ {
@@ -18313,6 +20375,31 @@
       }
     },
     "/api/v1/operations/lifecycle/items/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLifecycleItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Process"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      },
       "put" : {
         "operationId" : "tick",
         "parameters" : [ {
@@ -18344,6 +20431,43 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/lifecycle/{id}/items" : {
+      "post" : {
+        "operationId" : "addLifecycleItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LifecycleItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Process"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "operations-controller" ]
@@ -18466,6 +20590,34 @@
                     "$ref" : "#/components/schemas/Request"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/requests/report" : {
+      "get" : {
+        "operationId" : "requestReport",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestReport"
                 }
               }
             },
@@ -18668,6 +20820,36 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/reviews/cycles/{id}/close" : {
+      "post" : {
+        "operationId" : "closeCycle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Cycle"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "operations-controller" ]
@@ -19528,7 +21710,7 @@
     },
     "/api/v1/studio/drafts" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "content" : {
@@ -19613,7 +21795,7 @@
     },
     "/api/v1/studio/drafts/{rootId}" : {
       "delete" : {
-        "operationId" : "delete_10",
+        "operationId" : "delete_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "rootId",

@@ -59,7 +59,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post: operations["create_12"];
         delete?: never;
@@ -171,7 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post: operations["create_11"];
         delete?: never;
@@ -491,7 +491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post: operations["create_10"];
         delete?: never;
@@ -1124,6 +1124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/cost-centres/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateCostCentre"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/crm/contracts": {
         parameters: {
             query?: never;
@@ -1133,7 +1149,7 @@ export interface paths {
         };
         get: operations["contracts"];
         put?: never;
-        post?: never;
+        post: operations["addContract"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1148,7 +1164,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateContract"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1172,6 +1188,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/crm/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customer"];
+        put: operations["updateCustomer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contacts"];
+        put?: never;
+        post: operations["addContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateContact"];
+        post?: never;
+        delete: operations["deleteContact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["followUps"];
+        put?: never;
+        post: operations["addFollowUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post: operations["addHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/history/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteHistory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/crm/customers/{id}/onboarding": {
         parameters: {
             query?: never;
@@ -1181,8 +1293,24 @@ export interface paths {
         };
         get: operations["onboarding"];
         put?: never;
-        post?: never;
+        post: operations["addStep"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/onboarding/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteStep"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1212,7 +1340,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateLead"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1276,12 +1404,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateOpportunity"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch: operations["stage"];
+        trace?: never;
+    };
+    "/api/v1/business/crm/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["owners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/business/crm/pipeline": {
@@ -1292,6 +1436,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["pipeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/exports/{what}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1324,7 +1484,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateInvoice"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1380,6 +1540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/spending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["spending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/vendors": {
         parameters: {
             query?: never;
@@ -1404,7 +1580,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateVendor"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1451,7 +1627,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post: operations["create_8"];
         delete?: never;
@@ -1613,7 +1789,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload"];
+        post: operations["upload_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1860,6 +2036,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/on/{type}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_10"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/export/me": {
         parameters: {
             query?: never;
@@ -2062,7 +2270,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_11"];
+        delete: operations["delete_12"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2123,7 +2331,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3355,9 +3563,73 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["asset"];
         put: operations["assignAsset"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/{id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAsset"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/{id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduleMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/{id}/maintenance/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["cancelMaintenance"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/{id}/maintenance/{itemId}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["maintenanceDone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3380,6 +3652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/expenses": {
         parameters: {
             query?: never;
@@ -3390,6 +3678,22 @@ export interface paths {
         get: operations["expenses"];
         put?: never;
         post: operations["requestExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/expenses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportExpenses"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3524,6 +3828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/leave/types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateLeaveType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/leave/{id}/cancel": {
         parameters: {
             query?: never;
@@ -3572,7 +3892,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/operations/licences/{id}/seats": {
+    "/api/v1/operations/licences/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3580,6 +3900,22 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put: operations["updateLicence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/licences/{id}/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["seatHolders"];
         put?: never;
         post: operations["assignSeat"];
         delete?: never;
@@ -3630,6 +3966,22 @@ export interface paths {
         get?: never;
         put: operations["tick"];
         post?: never;
+        delete: operations["deleteLifecycleItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/lifecycle/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addLifecycleItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3700,6 +4052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/requests/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requestReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/requests/{id}": {
         parameters: {
             query?: never;
@@ -3758,6 +4126,22 @@ export interface paths {
         get: operations["cycles"];
         put?: never;
         post: operations["startCycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/reviews/cycles/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["closeCycle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4139,7 +4523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4190,7 +4574,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_10"];
+        delete: operations["delete_11"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6310,10 +6694,31 @@ export interface components {
             id: string;
             name: string;
             /** Format: date */
+            nextMaintenance?: string | null;
+            notes: string;
+            /** Format: date */
             purchasedOn?: string | null;
             /** @enum {string} */
             status: "in_use" | "in_stock" | "repair" | "retired";
             tag: string;
+            /** Format: date */
+            warrantyUntil?: string | null;
+        };
+        AssetDetail: {
+            asset: components["schemas"]["Asset"];
+            history: components["schemas"]["AssetEvent"][];
+            maintenance: components["schemas"]["Maintenance"][];
+        };
+        AssetEvent: {
+            actorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            detail: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "added" | "assigned" | "returned" | "status" | "edited" | "maintenance";
+            personName?: string | null;
         };
         AssetRequest: {
             category?: string | null;
@@ -6323,6 +6728,18 @@ export interface components {
             /** Format: date */
             purchasedOn?: string | null;
             tag: string;
+        };
+        AssetUpdate: {
+            category: string;
+            /** Format: int64 */
+            costCents?: number | null;
+            name: string;
+            notes?: string | null;
+            /** Format: date */
+            purchasedOn?: string | null;
+            tag: string;
+            /** Format: date */
+            warrantyUntil?: string | null;
         };
         Assign: {
             /** Format: uuid */
@@ -6503,11 +6920,15 @@ export interface components {
             year: number;
         };
         BudgetUpdate: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            departmentId?: string | null;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
             /** Format: int32 */
-            alertPercent: number;
-            hardStop: boolean;
-            /** Format: double */
-            limitDollars?: number | null;
+            year: number;
         };
         BulkRequest: {
             addLabel?: string | null;
@@ -6682,6 +7103,22 @@ export interface components {
             /** @enum {string} */
             status: "granted" | "declined" | "pending";
         };
+        Contact: {
+            email: string;
+            /** Format: uuid */
+            id: string;
+            jobTitle: string;
+            main: boolean;
+            name: string;
+            phone: string;
+        };
+        ContactRequest: {
+            email?: string | null;
+            jobTitle?: string | null;
+            main: boolean;
+            name: string;
+            phone?: string | null;
+        };
         Contract: {
             /** Format: uuid */
             customerId: string;
@@ -6705,6 +7142,15 @@ export interface components {
             startsOn?: string | null;
             status: string;
         };
+        ContractUpdate: {
+            /** Format: date */
+            endsOn?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            title: string;
+            /** Format: int64 */
+            valueCents: number;
+        };
         CorrectMemory: {
             body?: string | null;
             clearExpiry?: boolean | null;
@@ -6717,17 +7163,37 @@ export interface components {
             active: boolean;
             code: string;
             /** Format: uuid */
+            departmentId?: string | null;
+            departmentName?: string | null;
+            /** Format: uuid */
             id: string;
             name: string;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
+            /** Format: int64 */
+            yearlyBudgetCents?: number | null;
         };
         CostCentreRequest: {
             code: string;
+            /** Format: uuid */
+            departmentId?: string | null;
             name: string;
             /** Format: uuid */
             ownerId: string;
+            /** Format: int64 */
+            yearlyBudgetCents?: number | null;
+        };
+        CostCentreUpdate: {
+            active: boolean;
+            code: string;
+            /** Format: uuid */
+            departmentId?: string | null;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            /** Format: int64 */
+            yearlyBudgetCents?: number | null;
         };
         CreateBriefing: {
             period?: string | null;
@@ -6913,15 +7379,22 @@ export interface components {
             token: string;
         };
         Customer: {
+            /** Format: date */
+            createdOn: string;
             /** Format: uuid */
             id: string;
             name: string;
+            notes: string;
             /** Format: int32 */
             onboardingDone: number;
             /** Format: int32 */
             onboardingTotal: number;
+            /** Format: int64 */
+            openCents: number;
             /** Format: int32 */
             openOpportunities: number;
+            /** Format: uuid */
+            ownerId: string;
             ownerName: string;
             website: string;
             /** Format: int64 */
@@ -6929,6 +7402,13 @@ export interface components {
         };
         CustomerRequest: {
             name: string;
+            website?: string | null;
+        };
+        CustomerUpdate: {
+            name: string;
+            notes?: string | null;
+            /** Format: uuid */
+            ownerId: string;
             website?: string | null;
         };
         Cycle: {
@@ -7215,11 +7695,14 @@ export interface components {
             budgetName?: string | null;
             canDecide: boolean;
             category: string;
+            decidedByName?: string | null;
             decisionNote: string;
             description: string;
             /** Format: uuid */
             id: string;
             overBudget: boolean;
+            /** Format: date */
+            requestedOn: string;
             /** Format: uuid */
             requesterId: string;
             requesterName: string;
@@ -7277,6 +7760,32 @@ export interface components {
             flags: {
                 [key: string]: boolean;
             };
+        };
+        FollowUp: {
+            assigneeName?: string | null;
+            done: boolean;
+            /** Format: date */
+            dueDate?: string | null;
+            key: string;
+            projectName: string;
+            statusName: string;
+            /** Format: uuid */
+            taskId: string;
+            title: string;
+        };
+        FollowUpRequest: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            /** Format: date */
+            dueDate: string;
+            /** Format: uuid */
+            projectId: string;
+            title: string;
+        };
+        FollowUps: {
+            /** Format: int32 */
+            hidden: number;
+            items: components["schemas"]["FollowUp"][];
         };
         FollowedBy: {
             key: string;
@@ -7373,6 +7882,28 @@ export interface components {
             /** Format: int32 */
             workspaces: number;
         };
+        HistoryItem: {
+            authorName?: string | null;
+            body: string;
+            canDelete: boolean;
+            contactName?: string | null;
+            /** Format: date-time */
+            happenedAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "note" | "call" | "meeting" | "email" | "mail";
+            link?: string | null;
+            title: string;
+        };
+        HistoryRequest: {
+            body: string;
+            /** Format: uuid */
+            contactId?: string | null;
+            /** Format: date-time */
+            happenedAt?: string | null;
+            kind: string;
+        };
         Hit: {
             authorName: string;
             /** Format: uuid */
@@ -7441,12 +7972,17 @@ export interface components {
             dueOn?: string | null;
             /** Format: uuid */
             id: string;
+            note: string;
             number: string;
             overOrder: boolean;
+            /** Format: date */
+            paidOn?: string | null;
             /** Format: uuid */
             poId?: string | null;
             /** Format: int32 */
             poNumber?: number | null;
+            /** Format: date */
+            receivedOn: string;
             /** @enum {string} */
             status: "received" | "approved" | "paid" | "disputed";
             /** Format: uuid */
@@ -7463,6 +7999,20 @@ export interface components {
             poId?: string | null;
             /** Format: uuid */
             vendorId: string;
+        };
+        InvoiceStatusRequest: {
+            note?: string | null;
+            status: string;
+        };
+        InvoiceUpdate: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: date */
+            dueOn?: string | null;
+            note?: string | null;
+            number: string;
+            /** Format: uuid */
+            poId?: string | null;
         };
         Item: {
             /** Format: uuid */
@@ -7521,12 +8071,16 @@ export interface components {
         };
         Lead: {
             company: string;
+            /** Format: date */
+            createdOn: string;
             /** Format: uuid */
             customerId?: string | null;
             email: string;
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: uuid */
+            ownerId: string;
             ownerName: string;
             source: string;
             /** @enum {string} */
@@ -7538,10 +8092,20 @@ export interface components {
             name: string;
             source?: string | null;
         };
+        LeadUpdate: {
+            company?: string | null;
+            email?: string | null;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            source?: string | null;
+        };
         Leave: {
+            approverName?: string | null;
             canDecide: boolean;
             /** Format: int32 */
             days: number;
+            decisionNote: string;
             /** Format: date */
             from: string;
             /** Format: uuid */
@@ -7555,6 +8119,8 @@ export interface components {
             /** Format: date */
             to: string;
             type: string;
+            /** Format: uuid */
+            typeId: string;
         };
         LeaveRequest: {
             /** Format: date */
@@ -7584,6 +8150,7 @@ export interface components {
             id: string;
             mine: boolean;
             name: string;
+            notes: string;
             /** Format: date */
             renewsOn?: string | null;
             /** Format: int32 */
@@ -7613,6 +8180,37 @@ export interface components {
             seatsUsed: number;
             /** @enum {string} */
             state: "not_required" | "valid" | "grace" | "expired" | "missing" | "invalid";
+        };
+        LicenceUpdate: {
+            /** Format: int64 */
+            costCents?: number | null;
+            name: string;
+            notes?: string | null;
+            /** Format: date */
+            renewsOn?: string | null;
+            /** Format: int32 */
+            seats: number;
+            vendor?: string | null;
+        };
+        LifecycleItemRequest: {
+            /** Format: uuid */
+            assigneeId?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            title: string;
+        };
+        Line: {
+            /** Format: int64 */
+            budgetCents?: number | null;
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: int64 */
+            invoicedCents: number;
+            name: string;
+            /** Format: int64 */
+            orderedCents: number;
+            /** Format: int64 */
+            paidCents: number;
         };
         Link: {
             /** Format: uuid */
@@ -7771,6 +8369,34 @@ export interface components {
             smtpPort?: number | null;
             smtpTls: string;
             username: string;
+        };
+        Maintenance: {
+            /** Format: int64 */
+            costCents?: number | null;
+            /** Format: date */
+            doneOn?: string | null;
+            /** Format: date */
+            dueOn: string;
+            /** Format: int32 */
+            everyMonths?: number | null;
+            /** Format: uuid */
+            id: string;
+            note: string;
+            title: string;
+        };
+        MaintenanceDone: {
+            /** Format: int64 */
+            costCents?: number | null;
+            /** Format: date */
+            doneOn?: string | null;
+            note?: string | null;
+        };
+        MaintenanceRequest: {
+            /** Format: date */
+            dueOn: string;
+            /** Format: int32 */
+            everyMonths?: number | null;
+            title: string;
         };
         MakeTask: {
             /** Format: uuid */
@@ -7939,10 +8565,29 @@ export interface components {
             /** Format: int32 */
             taskCount: number;
         };
+        Month: {
+            /** Format: int64 */
+            invoicedCents: number;
+            /** Format: int32 */
+            month: number;
+            /** Format: int64 */
+            paidCents: number;
+        };
         MoveTask: {
             /** Format: double */
             position: number;
             status: string;
+        };
+        NewContract: {
+            /** Format: uuid */
+            customerId: string;
+            /** Format: date */
+            endsOn?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            title: string;
+            /** Format: int64 */
+            valueCents: number;
         };
         Note: {
             /** Format: uuid */
@@ -8017,6 +8662,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: uuid */
+            ownerId: string;
             ownerName: string;
             /** @enum {string} */
             stage: "prospecting" | "proposal" | "negotiation" | "won" | "lost";
@@ -8029,6 +8676,15 @@ export interface components {
             /** Format: date */
             expectedClose?: string | null;
             name: string;
+        };
+        OpportunityUpdate: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: date */
+            expectedClose?: string | null;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
         };
         OrderRequest: {
             /** Format: int64 */
@@ -8057,6 +8713,11 @@ export interface components {
             asOf: string;
             sections: components["schemas"]["Section"][];
             series: components["schemas"]["Series"][];
+        };
+        Owner: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         Person: {
             /** Format: uuid */
@@ -8282,6 +8943,7 @@ export interface components {
             /** Format: uuid */
             costCentreId: string;
             costCentreName: string;
+            decidedByName?: string | null;
             decisionNote: string;
             description: string;
             /** Format: uuid */
@@ -8292,6 +8954,8 @@ export interface components {
             number: number;
             /** Format: uuid */
             requestedBy: string;
+            /** Format: date */
+            requestedOn: string;
             requesterName: string;
             /** @enum {string} */
             status: "submitted" | "approved" | "rejected" | "received" | "closed";
@@ -8318,6 +8982,19 @@ export interface components {
             emoji: string;
             mine: boolean;
             names: string[];
+        };
+        RecordFile: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            scanStatus: "clean" | "unscanned";
+            /** Format: int32 */
+            size: number;
+            uploadedBy: string;
         };
         RecoveryCodeList: {
             recoveryCodes: string[];
@@ -8417,6 +9094,11 @@ export interface components {
             /** Format: date */
             toDate?: string | null;
         };
+        ReportLine: {
+            /** Format: int32 */
+            count: number;
+            name: string;
+        };
         ReportRow: {
             label: string;
             /** Format: double */
@@ -8444,9 +9126,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             overdue: boolean;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high" | "urgent";
             /** Format: uuid */
             requesterId: string;
             requesterName: string;
+            /** Format: date-time */
+            resolvedAt?: string | null;
             /** @enum {string} */
             status: "open" | "in_progress" | "resolved" | "closed";
             title: string;
@@ -8456,6 +9142,25 @@ export interface components {
             days: number;
             reason: string;
             roleKey: string;
+        };
+        RequestReport: {
+            /** Format: int32 */
+            averageHours?: number | null;
+            byAssignee: components["schemas"]["ReportLine"][];
+            byForm: components["schemas"]["ReportLine"][];
+            byPriority: components["schemas"]["ReportLine"][];
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            finished: number;
+            /** Format: int32 */
+            openNow: number;
+            /** Format: int32 */
+            opened: number;
+            /** Format: int32 */
+            overdueNow: number;
+            /** Format: int32 */
+            withinDeadlinePercent?: number | null;
         };
         RequestView: {
             canDecide: boolean;
@@ -8716,6 +9421,11 @@ export interface components {
             /** Format: uuid */
             personId: string;
         };
+        SeatHolder: {
+            name: string;
+            /** Format: uuid */
+            personId: string;
+        };
         Section: {
             figures: components["schemas"]["Figure"][];
             key: string;
@@ -8786,15 +9496,6 @@ export interface components {
         Skip: {
             /** Format: date-time */
             occursAt: string;
-        };
-        Slice: {
-            /** Format: int64 */
-            costMicros: number;
-            label: string;
-            /** Format: int64 */
-            requests: number;
-            /** Format: int64 */
-            tokens: number;
         };
         Source: {
             /** Format: uuid */
@@ -8890,10 +9591,14 @@ export interface components {
         StatusRequest: {
             status: string;
         };
+        StepRequest: {
+            title: string;
+        };
         Submit: {
             data: {
                 [key: string]: string;
             };
+            priority?: string | null;
         };
         SubmitReview: {
             notes?: string | null;
@@ -8921,14 +9626,18 @@ export interface components {
             to: string;
         };
         Summary: {
-            byAgent: components["schemas"]["Slice"][];
-            byDay: components["schemas"]["UsageDay"][];
-            byFeature: components["schemas"]["Slice"][];
-            byModel: components["schemas"]["Slice"][];
-            byPerson: components["schemas"]["Slice"][];
+            byCostCentre: components["schemas"]["Line"][];
+            byDepartment: components["schemas"]["Line"][];
+            byMonth: components["schemas"]["Month"][];
+            byVendor: components["schemas"]["Line"][];
+            /** Format: int64 */
+            invoicedCents: number;
+            /** Format: int64 */
+            orderedCents: number;
+            /** Format: int64 */
+            paidCents: number;
             /** Format: int32 */
-            days: number;
-            total: components["schemas"]["Total"];
+            year: number;
         };
         SwitchRequest: {
             slug: string;
@@ -9142,22 +9851,6 @@ export interface components {
             kind: "READ" | "DRAFT" | "CHANGE";
             name: string;
         };
-        Total: {
-            /** Format: int64 */
-            blocked: number;
-            /** Format: int64 */
-            costMicros: number;
-            /** Format: int64 */
-            errors: number;
-            /** Format: int64 */
-            inputTokens: number;
-            /** Format: int64 */
-            outputTokens: number;
-            /** Format: int64 */
-            requests: number;
-            /** Format: int64 */
-            unpricedRequests: number;
-        };
         TranscriptRequest: {
             text: string;
         };
@@ -9247,7 +9940,9 @@ export interface components {
         UpdateRequest: {
             /** Format: uuid */
             assigneeId?: string | null;
+            priority?: string | null;
             status?: string | null;
+            unassign?: boolean | null;
         };
         UpdateRisk: {
             description?: string | null;
@@ -9295,14 +9990,6 @@ export interface components {
             priority?: number | null;
             status?: string | null;
             title?: string | null;
-        };
-        UsageDay: {
-            /** Format: int64 */
-            costMicros: number;
-            /** Format: date */
-            day: string;
-            /** Format: int64 */
-            requests: number;
         };
         UserView: {
             email: string;
@@ -9870,7 +10557,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -10150,7 +10837,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -10704,7 +11391,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -11823,6 +12510,32 @@ export interface operations {
             };
         };
     };
+    updateCostCentre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCentreUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostCentre"][];
+                };
+            };
+        };
+    };
     contracts: {
         parameters: {
             query?: never;
@@ -11831,6 +12544,56 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
+    addContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewContract"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
+    updateContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractUpdate"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -11913,12 +12676,326 @@ export interface operations {
             };
         };
     };
+    customer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Customer"];
+                };
+            };
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Customer"];
+                };
+            };
+        };
+    };
+    contacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    addContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    updateContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    deleteContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    followUps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowUps"];
+                };
+            };
+        };
+    };
+    addFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowUps"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HistoryItem"][];
+                };
+            };
+        };
+    };
+    addHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HistoryItem"][];
+                };
+            };
+        };
+    };
+    deleteHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HistoryItem"][];
+                };
+            };
+        };
+    };
     onboarding: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingItem"][];
+                };
+            };
+        };
+    };
+    addStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingItem"][];
+                };
+            };
+        };
+    };
+    deleteStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
             };
             cookie?: never;
         };
@@ -11970,6 +13047,32 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Lead"][];
+                };
+            };
+        };
+    };
+    updateLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12097,6 +13200,32 @@ export interface operations {
             };
         };
     };
+    updateOpportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpportunityUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opportunity"][];
+                };
+            };
+        };
+    };
     stage: {
         parameters: {
             query?: never;
@@ -12123,6 +13252,26 @@ export interface operations {
             };
         };
     };
+    owners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Owner"][];
+                };
+            };
+        };
+    };
     pipeline: {
         parameters: {
             query?: never;
@@ -12139,6 +13288,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Pipeline"];
+                };
+            };
+        };
+    };
+    export_1: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                what: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -12187,6 +13360,32 @@ export interface operations {
             };
         };
     };
+    updateInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Invoice"][];
+                };
+            };
+        };
+    };
     invoiceStatus: {
         parameters: {
             query?: never;
@@ -12198,7 +13397,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BizStatusRequest"];
+                "application/json": components["schemas"]["InvoiceStatusRequest"];
             };
         };
         responses: {
@@ -12309,6 +13508,28 @@ export interface operations {
             };
         };
     };
+    spending: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
     vendors: {
         parameters: {
             query?: never;
@@ -12344,6 +13565,32 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Vendor"][];
+                };
+            };
+        };
+    };
+    updateVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12426,7 +13673,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -12821,7 +14068,7 @@ export interface operations {
             };
         };
     };
-    upload: {
+    upload_1: {
         parameters: {
             query: {
                 name: string;
@@ -13262,6 +14509,101 @@ export interface operations {
             };
         };
     };
+    list_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordFile"][];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query: {
+                name: string;
+                contentType?: string;
+            };
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordFile"];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    delete_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mine_2: {
         parameters: {
             query?: never;
@@ -13586,7 +14928,7 @@ export interface operations {
             };
         };
     };
-    delete_11: {
+    delete_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -13677,7 +15019,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -15925,6 +17267,28 @@ export interface operations {
             };
         };
     };
+    asset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetDetail"];
+                };
+            };
+        };
+    };
     assignAsset: {
         parameters: {
             query?: never;
@@ -15947,6 +17311,108 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Asset"][];
+                };
+            };
+        };
+    };
+    updateAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Asset"];
+                };
+            };
+        };
+    };
+    scheduleMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetDetail"];
+                };
+            };
+        };
+    };
+    cancelMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetDetail"];
+                };
+            };
+        };
+    };
+    maintenanceDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceDone"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetDetail"];
                 };
             };
         };
@@ -15986,6 +17452,32 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Budget"][];
+                };
+            };
+        };
+    };
+    updateBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16035,6 +17527,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    exportExpenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -16291,6 +17803,32 @@ export interface operations {
             };
         };
     };
+    updateLeaveType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveType"][];
+                };
+            };
+        };
+    };
     cancelLeave: {
         parameters: {
             query?: never;
@@ -16379,6 +17917,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Licence"][];
+                };
+            };
+        };
+    };
+    updateLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Licence"][];
+                };
+            };
+        };
+    };
+    seatHolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeatHolder"][];
                 };
             };
         };
@@ -16502,6 +18088,54 @@ export interface operations {
             };
         };
     };
+    deleteLifecycleItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Process"];
+                };
+            };
+        };
+    };
+    addLifecycleItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Process"];
+                };
+            };
+        };
+    };
     oneOnOnes: {
         parameters: {
             query?: never;
@@ -16608,6 +18242,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Request"][];
+                };
+            };
+        };
+    };
+    requestReport: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RequestReport"];
                 };
             };
         };
@@ -16768,6 +18424,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Cycle"];
+                };
+            };
+        };
+    };
+    closeCycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cycle"][];
                 };
             };
         };
@@ -17461,7 +19139,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -17529,7 +19207,7 @@ export interface operations {
             };
         };
     };
-    delete_10: {
+    delete_11: {
         parameters: {
             query?: never;
             header?: never;
