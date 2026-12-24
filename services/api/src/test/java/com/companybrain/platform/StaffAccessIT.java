@@ -109,8 +109,8 @@ class StaffAccessIT extends IntegrationTest {
     assertThat(other.get("/api/v1/platform/tenants").status()).isEqualTo(401);
 
     // A reset by email works once, says nothing about unknown addresses, and keeps two-step on.
-    assertThat(browser(host).post(AUTH + "/password/forgot", Map.of("email", "nobody@companybrain.test")).status()).isEqualTo(202);
-    assertThat(browser(host).post(AUTH + "/password/forgot", Map.of("email", email)).status()).isEqualTo(202);
+    assertThat(browser(host).post(AUTH + "/password/forgot", Map.of("email", "nobody@companybrain.test")).status()).isEqualTo(204);
+    assertThat(browser(host).post(AUTH + "/password/forgot", Map.of("email", email)).status()).isEqualTo(204);
     var reset = Map.of("token", token(email), "password", "sam's third password");
     assertThat(browser(host).post(AUTH + "/password/reset", reset).status()).isEqualTo(204);
     assertThat(browser(host).post(AUTH + "/password/reset", reset).text("code")).isEqualTo("invalid_reset_link");

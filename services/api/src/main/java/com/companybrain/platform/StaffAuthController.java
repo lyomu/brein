@@ -175,9 +175,9 @@ class StaffAuthController {
     return new AdminView(me.id(), me.name(), me.email(), me.role().key(), List.copyOf(me.role().permissions()), me.mfaEnabled(), recovery.remaining(me.id()));
   }
 
-  /** Always answers 202, so it doesn't reveal who has a staff account. */
+  /** Always answers the same, so it doesn't reveal who has a staff account. */
   @PostMapping("/password/forgot")
-  @ResponseStatus(HttpStatus.ACCEPTED)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   void forgot(@RequestBody StaffForgotPassword req, HttpServletRequest http) {
     requirePlatformHost(http);
     recovery.requestReset(req.email());
