@@ -47,8 +47,15 @@ public class TenantDirectory {
     return query("order by created_at desc");
   }
 
+  /** Taken by a workspace, or still pointing at one that moved away from it (ADR 0041). */
   public boolean slugTaken(String slug) {
-    return jdbc.sql("select count(*) from tenants where slug = ?").param(slug).query(Integer.class).single() > 0;
+    return jdbc.sql("select exists (select 1 from tenants where slug = ?) or cb_moved_workspace(?) is not null").params(slug, slug)
+        .query(Boolean.class).single();
+  }
+
+  /** Where a workspace that used to be at this address is now, for 90 days after it moved. */
+  public java.util.Optional<String> movedTo(String slug) {
+    return jdbc.sql("select cb_moved_workspace(?)").param(slug).query(String.class).list().stream().filter(java.util.Objects::nonNull).findFirst();
   }
 
   /** Forgets a workspace here now, and on every other instance as soon as Redis tells them. */

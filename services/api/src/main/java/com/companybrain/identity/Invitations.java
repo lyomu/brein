@@ -126,6 +126,13 @@ public class Invitations {
     return create(email, "member", "owner", "Company Brain", JobDetails.NONE);
   }
 
+  /** Used by the platform team while no owner has joined: withdraws every pending owner invitation and sends a new one. Runs as that tenant. */
+  @Transactional
+  public Created replaceOwnerInvite(String email) {
+    jdbc.sql("update invitations set status = 'revoked' where role_key = 'owner' and status = 'pending'").update();
+    return create(email, "member", "owner", "Company Brain", JobDetails.NONE);
+  }
+
   private Created create(String rawEmail, String kind, String roleKey, String invitedBy, JobDetails job) {
     String email = normaliseEmail(rawEmail);
     String k = kind == null ? "member" : kind;
