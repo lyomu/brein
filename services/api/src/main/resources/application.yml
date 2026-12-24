@@ -188,6 +188,9 @@ cb:
   reminders:
     worker-enabled: ${REMINDERS_WORKER_ENABLED:true}
     poll-millis: 3600000
+  automation:
+    worker-enabled: ${AUTOMATION_WORKER_ENABLED:true}
+    poll-millis: 60000
   agents:
     worker-enabled: ${AGENTS_WORKER_ENABLED:true}
     poll-millis: 60000

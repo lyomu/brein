@@ -1776,6 +1776,24 @@
         "required" : [ "canEdit", "id", "kind", "name" ],
         "type" : "object"
       },
+      "Catalog" : {
+        "properties" : {
+          "actions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "triggers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TriggerInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "actions", "triggers" ],
+        "type" : "object"
+      },
       "Catalogue" : {
         "properties" : {
           "skills" : {
@@ -2715,7 +2733,7 @@
               "additionalProperties" : { },
               "type" : "object"
             },
-            "type" : "array"
+            "type" : [ "array", "null" ]
           },
           "conditions" : {
             "items" : {
@@ -2724,19 +2742,28 @@
             },
             "type" : [ "array", "null" ]
           },
+          "draft" : {
+            "type" : [ "boolean", "null" ]
+          },
           "enabled" : {
             "type" : [ "boolean", "null" ]
+          },
+          "graph" : {
+            "$ref" : "#/components/schemas/Graph"
           },
           "name" : {
             "minLength" : 1,
             "type" : "string"
+          },
+          "schedule" : {
+            "$ref" : "#/components/schemas/Schedule"
           },
           "trigger" : {
             "minLength" : 1,
             "type" : "string"
           }
         },
-        "required" : [ "actions", "name", "trigger" ],
+        "required" : [ "name", "trigger" ],
         "type" : "object"
       },
       "CreateTask" : {
@@ -3360,6 +3387,15 @@
           }
         },
         "required" : [ "domain", "id", "records", "status" ],
+        "type" : "object"
+      },
+      "Draft" : {
+        "properties" : {
+          "graph" : {
+            "$ref" : "#/components/schemas/Graph"
+          }
+        },
+        "required" : [ "graph" ],
         "type" : "object"
       },
       "DraftRequest" : {
@@ -4249,6 +4285,44 @@
           }
         },
         "required" : [ "archived", "id", "level", "overridden", "ownerId", "ownerName", "progress", "title" ],
+        "type" : "object"
+      },
+      "Graph" : {
+        "properties" : {
+          "start" : {
+            "type" : [ "string", "null" ]
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Step"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "steps" ],
+        "type" : "object"
+      },
+      "GraphView" : {
+        "properties" : {
+          "graph" : {
+            "$ref" : "#/components/schemas/Graph"
+          },
+          "problems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Problem"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "draft", "published", "retired", "legacy" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "graph", "problems", "status" ],
         "type" : "object"
       },
       "Health" : {
@@ -6945,6 +7019,18 @@
         "required" : [ "email", "existingAccount", "invitedBy", "kind", "tenantName" ],
         "type" : "object"
       },
+      "Problem" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "stepId" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
       "Process" : {
         "properties" : {
           "id" : {
@@ -8037,6 +8123,10 @@
             },
             "type" : "array"
           },
+          "draftVersion" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -8044,22 +8134,48 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "lastRunAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lastRunStatus" : {
+            "type" : [ "string", "null" ]
+          },
           "name" : {
             "type" : "string"
           },
+          "nextRunAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "publishedVersion" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "schedule" : {
+            "$ref" : "#/components/schemas/Schedule"
+          },
+          "stepCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "trigger" : {
-            "enum" : [ "task.created", "task.status_changed", "request.created", "webhook.received" ],
+            "enum" : [ "task.created", "task.status_changed", "request.created", "webhook.received", "schedule" ],
             "type" : "string"
           },
           "webhookToken" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "actions", "conditions", "enabled", "id", "name", "trigger" ],
+        "required" : [ "actions", "conditions", "enabled", "id", "name", "stepCount", "trigger" ],
         "type" : "object"
       },
       "Run" : {
         "properties" : {
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -8082,11 +8198,19 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "succeeded", "failed", "waiting", "rejected", "skipped" ],
+            "enum" : [ "succeeded", "failed", "waiting", "rejected", "skipped", "cancelled" ],
             "type" : "string"
           },
           "trigger" : {
             "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "wakeAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "id", "log", "ruleId", "ruleName", "startedAt", "status", "trigger" ],
@@ -8107,6 +8231,15 @@
               "type" : "string"
             },
             "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RunNow" : {
+        "properties" : {
+          "payload" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
           }
         },
         "type" : "object"
@@ -8265,6 +8398,32 @@
           }
         },
         "required" : [ "found" ],
+        "type" : "object"
+      },
+      "Schedule" : {
+        "properties" : {
+          "day" : {
+            "description" : "1 to 28. Monthly only.",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "frequency" : {
+            "enum" : [ "daily", "weekly", "monthly" ],
+            "type" : "string"
+          },
+          "time" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "weekday" : {
+            "description" : "1 is Monday, 7 is Sunday. Weekly only.",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "frequency", "time", "timeZone" ],
         "type" : "object"
       },
       "ScheduleRequest" : {
@@ -9130,6 +9289,43 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "Step" : {
+        "properties" : {
+          "config" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "next" : {
+            "type" : [ "string", "null" ]
+          },
+          "no" : {
+            "type" : [ "string", "null" ]
+          },
+          "rejected" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "enum" : [ "condition", "action", "approval", "wait" ],
+            "type" : "string"
+          },
+          "x" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "y" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "yes" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "config", "id", "type" ],
+        "type" : "object"
+      },
       "StepRequest" : {
         "properties" : {
           "title" : {
@@ -9870,6 +10066,24 @@
         "required" : [ "allGranted", "canRecord", "consents", "hasTranscript", "isAttendee" ],
         "type" : "object"
       },
+      "TriggerInfo" : {
+        "properties" : {
+          "fields" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fields", "id", "label" ],
+        "type" : "object"
+      },
       "UpdateChannel" : {
         "properties" : {
           "announcement" : {
@@ -10149,6 +10363,12 @@
           },
           "name" : {
             "type" : [ "string", "null" ]
+          },
+          "schedule" : {
+            "$ref" : "#/components/schemas/Schedule"
+          },
+          "trigger" : {
+            "type" : [ "string", "null" ]
           }
         },
         "type" : "object"
@@ -10278,6 +10498,31 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "Version" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "draft", "published", "retired" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "createdByName", "status", "version" ],
         "type" : "object"
       },
       "WebhookSecretRequest" : {
@@ -11471,7 +11716,7 @@
     },
     "/api/v1/access/requests/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel_2",
+        "operationId" : "cancel_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12822,7 +13067,7 @@
     },
     "/api/v1/apps/{id}/versions" : {
       "get" : {
-        "operationId" : "versions_2",
+        "operationId" : "versions_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12852,7 +13097,7 @@
     },
     "/api/v1/apps/{id}/versions/{version}/restore" : {
       "post" : {
-        "operationId" : "restore_1",
+        "operationId" : "restore_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13508,6 +13753,24 @@
         "tags" : [ "automation-controller" ]
       }
     },
+    "/api/v1/automation/catalog" : {
+      "get" : {
+        "operationId" : "catalog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
     "/api/v1/automation/rules" : {
       "get" : {
         "operationId" : "rules",
@@ -13574,6 +13837,31 @@
         },
         "tags" : [ "automation-controller" ]
       },
+      "get" : {
+        "operationId" : "rule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      },
       "patch" : {
         "operationId" : "update_4",
         "parameters" : [ {
@@ -13610,6 +13898,224 @@
         "tags" : [ "automation-controller" ]
       }
     },
+    "/api/v1/automation/rules/{id}/draft" : {
+      "delete" : {
+        "operationId" : "discardDraft_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveDraft_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Draft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GraphView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/rules/{id}/graph" : {
+      "get" : {
+        "operationId" : "graph",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GraphView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/rules/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/rules/{id}/run" : {
+      "post" : {
+        "operationId" : "runNow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunNow"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Run"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/rules/{id}/versions" : {
+      "get" : {
+        "operationId" : "versions_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Version"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/rules/{id}/versions/{version}/restore" : {
+      "post" : {
+        "operationId" : "restore_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GraphView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
     "/api/v1/automation/runs" : {
       "get" : {
         "operationId" : "runs",
@@ -13631,6 +14137,33 @@
                     "$ref" : "#/components/schemas/Run"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "automation-controller" ]
+      }
+    },
+    "/api/v1/automation/runs/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Run"
                 }
               }
             },

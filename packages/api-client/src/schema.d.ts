@@ -29,7 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_2"];
+        post: operations["cancel_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -603,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["versions_2"];
+        get: operations["versions_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -621,7 +621,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["restore_1"];
+        post: operations["restore_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1012,6 +1012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automation/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automation/rules": {
         parameters: {
             query?: never;
@@ -1035,13 +1051,109 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["rule"];
         put?: never;
         post?: never;
         delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch: operations["update_4"];
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveDraft_1"];
+        post?: never;
+        delete: operations["discardDraft_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["graph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["versions_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/rules/{id}/versions/{version}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/automation/runs": {
@@ -1054,6 +1166,22 @@ export interface paths {
         get: operations["runs"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/runs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7402,6 +7530,10 @@ export interface components {
             kind: "personal" | "team" | "department" | "organisation";
             name: string;
         };
+        Catalog: {
+            actions: string[];
+            triggers: components["schemas"]["TriggerInfo"][];
+        };
         Catalogue: {
             skills: components["schemas"]["SkillInfo"][];
             tools: components["schemas"]["ToolInfo"][];
@@ -7730,14 +7862,17 @@ export interface components {
             name: string;
         };
         CreateRule: {
-            actions: {
+            actions?: {
                 [key: string]: unknown;
-            }[];
+            }[] | null;
             conditions?: {
                 [key: string]: unknown;
             }[] | null;
+            draft?: boolean | null;
             enabled?: boolean | null;
+            graph?: components["schemas"]["Graph"];
             name: string;
+            schedule?: components["schemas"]["Schedule"];
             trigger: string;
         };
         CreateTask: {
@@ -7968,6 +8103,9 @@ export interface components {
             status: "pending" | "verified" | "broken";
             /** Format: date-time */
             verifiedAt?: string | null;
+        };
+        Draft: {
+            graph: components["schemas"]["Graph"];
         };
         DraftRequest: {
             /** @enum {string} */
@@ -8299,6 +8437,18 @@ export interface components {
             /** Format: uuid */
             teamId?: string | null;
             title: string;
+        };
+        Graph: {
+            start?: string | null;
+            steps: components["schemas"]["Step"][];
+        };
+        GraphView: {
+            graph: components["schemas"]["Graph"];
+            problems: components["schemas"]["Problem"][];
+            /** @enum {string} */
+            status: "draft" | "published" | "retired" | "legacy";
+            /** Format: int32 */
+            version?: number | null;
         };
         Health: {
             database: boolean;
@@ -9343,6 +9493,10 @@ export interface components {
             kind: "member" | "guest";
             tenantName: string;
         };
+        Problem: {
+            message: string;
+            stepId?: string | null;
+        };
         Process: {
             /** Format: uuid */
             id: string;
@@ -9770,15 +9924,29 @@ export interface components {
             conditions: {
                 [key: string]: unknown;
             }[];
+            /** Format: int32 */
+            draftVersion?: number | null;
             enabled: boolean;
             /** Format: uuid */
             id: string;
+            /** Format: date-time */
+            lastRunAt?: string | null;
+            lastRunStatus?: string | null;
             name: string;
+            /** Format: date-time */
+            nextRunAt?: string | null;
+            /** Format: int32 */
+            publishedVersion?: number | null;
+            schedule?: components["schemas"]["Schedule"];
+            /** Format: int32 */
+            stepCount: number;
             /** @enum {string} */
-            trigger: "task.created" | "task.status_changed" | "request.created" | "webhook.received";
+            trigger: "task.created" | "task.status_changed" | "request.created" | "webhook.received" | "schedule";
             webhookToken?: string | null;
         };
         Run: {
+            /** Format: date-time */
+            finishedAt?: string | null;
             /** Format: uuid */
             id: string;
             log: string[];
@@ -9788,14 +9956,23 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             /** @enum {string} */
-            status: "succeeded" | "failed" | "waiting" | "rejected" | "skipped";
+            status: "succeeded" | "failed" | "waiting" | "rejected" | "skipped" | "cancelled";
             trigger: string;
+            /** Format: int32 */
+            version?: number | null;
+            /** Format: date-time */
+            wakeAt?: string | null;
         };
         RunAgentRequest: {
             input?: string | null;
         };
         RunEvalRequest: {
             caseIds?: string[] | null;
+        };
+        RunNow: {
+            payload?: {
+                [key: string]: unknown;
+            } | null;
         };
         RunResult: {
             /** Format: int32 */
@@ -9845,6 +10022,22 @@ export interface components {
         ScanResult: {
             /** Format: int32 */
             found: number;
+        };
+        Schedule: {
+            /**
+             * Format: int32
+             * @description 1 to 28. Monthly only.
+             */
+            day?: number | null;
+            /** @enum {string} */
+            frequency: "daily" | "weekly" | "monthly";
+            time: string;
+            timeZone: string;
+            /**
+             * Format: int32
+             * @description 1 is Monday, 7 is Sunday. Weekly only.
+             */
+            weekday?: number | null;
         };
         ScheduleRequest: {
             clearEstimate?: boolean | null;
@@ -10154,6 +10347,22 @@ export interface components {
         StatusRequest: {
             status: string;
         };
+        Step: {
+            config: {
+                [key: string]: unknown;
+            };
+            id: string;
+            next?: string | null;
+            no?: string | null;
+            rejected?: string | null;
+            /** @enum {string} */
+            type: "condition" | "action" | "approval" | "wait";
+            /** Format: double */
+            x?: number | null;
+            /** Format: double */
+            y?: number | null;
+            yes?: string | null;
+        };
         StepRequest: {
             title: string;
         };
@@ -10426,6 +10635,11 @@ export interface components {
             summary?: string | null;
             text?: string | null;
         };
+        TriggerInfo: {
+            fields: string[];
+            id: string;
+            label: string;
+        };
         UpdateChannel: {
             announcement?: boolean | null;
             archived?: boolean | null;
@@ -10536,6 +10750,8 @@ export interface components {
             }[] | null;
             enabled?: boolean | null;
             name?: string | null;
+            schedule?: components["schemas"]["Schedule"];
+            trigger?: string | null;
         };
         UpdateTask: {
             /** Format: uuid */
@@ -10583,6 +10799,17 @@ export interface components {
             contactEmail?: string | null;
             name: string;
             notes?: string | null;
+        };
+        Version: {
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: date-time */
+            publishedAt?: string | null;
+            /** @enum {string} */
+            status: "draft" | "published" | "retired";
+            /** Format: int32 */
+            version: number;
         };
         WebhookSecretRequest: {
             secret: string | null;
@@ -11072,7 +11299,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -12238,7 +12465,7 @@ export interface operations {
             };
         };
     };
-    versions_2: {
+    versions_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -12260,7 +12487,7 @@ export interface operations {
             };
         };
     };
-    restore_1: {
+    restore_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -12853,6 +13080,26 @@ export interface operations {
             };
         };
     };
+    catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Catalog"];
+                };
+            };
+        };
+    };
     rules: {
         parameters: {
             query?: never;
@@ -12888,6 +13135,28 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Rule"];
+                };
+            };
+        };
+    };
+    rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12943,6 +13212,169 @@ export interface operations {
             };
         };
     };
+    saveDraft_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Draft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GraphView"];
+                };
+            };
+        };
+    };
+    discardDraft_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    graph: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GraphView"];
+                };
+            };
+        };
+    };
+    publish_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Rule"];
+                };
+            };
+        };
+    };
+    runNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunNow"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    versions_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Version"][];
+                };
+            };
+        };
+    };
+    restore_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GraphView"];
+                };
+            };
+        };
+    };
     runs: {
         parameters: {
             query?: {
@@ -12961,6 +13393,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Run"][];
+                };
+            };
+        };
+    };
+    cancel_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Run"];
                 };
             };
         };

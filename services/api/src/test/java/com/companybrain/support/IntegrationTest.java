@@ -21,6 +21,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.trust-forwarded-host=true",
     "cb.events.publisher-enabled=false",
     "cb.agents.worker-enabled=false",
+    "cb.automation.worker-enabled=false",
     "cb.knowledge.worker-enabled=false",
     "cb.alerts.worker-enabled=false",
     "cb.access.worker-enabled=false",
