@@ -2,7 +2,7 @@ import type { Schema } from '@company-brain/api-client';
 
 import { makeCall } from './api-call';
 
-/* The platform console's API (ADR 0040). Counts and workspace settings only: never a workspace's content. */
+/* The platform console's API (ADR 0041). Counts and workspace settings only: never a workspace's content. */
 const call = makeCall('/api/v1/platform');
 
 export type StaffMe = Schema<'AdminView'>;

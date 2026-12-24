@@ -178,9 +178,27 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "permissions" : {
+            "items" : {
+              "enum" : [ "VIEW", "WORKSPACE_MANAGE", "BILLING_MANAGE", "FLAGS_MANAGE", "WORKSPACE_DELETE", "STAFF_MANAGE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "recoveryCodesLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "role" : {
+            "enum" : [ "owner", "support", "billing", "read_only" ],
+            "type" : "string"
+          },
+          "twoStep" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "email", "id", "name" ],
+        "required" : [ "email", "id", "name", "permissions", "recoveryCodesLeft", "role", "twoStep" ],
         "type" : "object"
       },
       "AgendaItem" : {
@@ -3130,9 +3148,61 @@
         "properties" : {
           "confirm" : {
             "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
           }
         },
-        "required" : [ "confirm" ],
+        "required" : [ "confirm", "reason" ],
+        "type" : "object"
+      },
+      "DeletionRecord" : {
+        "properties" : {
+          "approvedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "files" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "filesLeft" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "loginsRemoved" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "deletedAt", "files", "filesLeft", "id", "loginsRemoved", "name", "people", "reason", "requestedBy", "slug", "workspaceId" ],
         "type" : "object"
       },
       "DepLink" : {
@@ -3755,6 +3825,16 @@
         "required" : [ "amountCents", "category" ],
         "type" : "object"
       },
+      "ExportLinkSent" : {
+        "properties" : {
+          "owners" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "owners" ],
+        "type" : "object"
+      },
       "Field" : {
         "properties" : {
           "id" : {
@@ -3875,9 +3955,12 @@
               "type" : "boolean"
             },
             "type" : "object"
+          },
+          "reason" : {
+            "type" : "string"
           }
         },
-        "required" : [ "flags" ],
+        "required" : [ "flags", "reason" ],
         "type" : "object"
       },
       "FollowUp" : {
@@ -4173,6 +4256,10 @@
           "database" : {
             "type" : "boolean"
           },
+          "filesToRemove" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "integrationsFailing" : {
             "format" : "int64",
             "type" : "integer"
@@ -4203,7 +4290,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "database", "integrationsFailing", "notes", "outboxDead", "outboxPending", "schemaVersion", "suspended", "workspaces" ],
+        "required" : [ "database", "filesToRemove", "integrationsFailing", "notes", "outboxDead", "outboxPending", "schemaVersion", "suspended", "workspaces" ],
         "type" : "object"
       },
       "HistoryItem" : {
@@ -6174,6 +6261,27 @@
         "required" : [ "personId" ],
         "type" : "object"
       },
+      "OpenExportLink" : {
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password", "token" ],
+        "type" : "object"
+      },
       "Opportunity" : {
         "properties" : {
           "amountCents" : {
@@ -6469,12 +6577,15 @@
           "plan" : {
             "type" : "string"
           },
+          "reason" : {
+            "type" : "string"
+          },
           "seatLimit" : {
             "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "licenceExpiresAt", "plan", "seatLimit" ],
+        "required" : [ "licenceExpiresAt", "plan", "reason", "seatLimit" ],
         "type" : "object"
       },
       "PlanInfo" : {
@@ -6554,6 +6665,12 @@
           "next" : {
             "enum" : [ "mfa", "enrol", "done" ],
             "type" : "string"
+          },
+          "recoveryCodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
         "required" : [ "next" ],
@@ -7832,6 +7949,13 @@
             },
             "type" : "object"
           },
+          "holdId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "holdReason" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -8520,6 +8644,327 @@
           }
         },
         "required" : [ "enabled", "enforced" ],
+        "type" : "object"
+      },
+      "StaffAcceptInvitation" : {
+        "properties" : {
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "password", "token" ],
+        "type" : "object"
+      },
+      "StaffApproval" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "delete_workspace", "make_owner", "invite_owner", "remove_owner", "disable_owner", "lift_hold" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "needsSecond" : {
+            "type" : "boolean"
+          },
+          "readyAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "pending", "done", "cancelled", "expired" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "createdAt", "expiresAt", "id", "mine", "needsSecond", "readyAt", "reason", "requestedBy", "status", "summary" ],
+        "type" : "object"
+      },
+      "StaffApprovalResult" : {
+        "properties" : {
+          "approval" : {
+            "$ref" : "#/components/schemas/StaffApproval"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "approval" ],
+        "type" : "object"
+      },
+      "StaffAuditEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "actorRole" : {
+            "type" : [ "string", "null" ]
+          },
+          "after" : {
+            "type" : [ "string", "null" ]
+          },
+          "before" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ip" : {
+            "type" : [ "string", "null" ]
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "target" : {
+            "type" : [ "string", "null" ]
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "workspaceName" : {
+            "type" : [ "string", "null" ]
+          },
+          "workspaceSlug" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actorName", "id", "occurredAt" ],
+        "type" : "object"
+      },
+      "StaffChangePassword" : {
+        "properties" : {
+          "currentPassword" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "StaffChangeResult" : {
+        "properties" : {
+          "approval" : {
+            "$ref" : "#/components/schemas/StaffApproval"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "StaffConfirm" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "StaffForgotPassword" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "StaffInvitation" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invitedBy" : {
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "support", "billing", "read_only" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "expiresAt", "id", "invitedBy", "role" ],
+        "type" : "object"
+      },
+      "StaffInviteRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "reason" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "support", "billing", "read_only" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "reason", "role" ],
+        "type" : "object"
+      },
+      "StaffList" : {
+        "properties" : {
+          "invitations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StaffInvitation"
+            },
+            "type" : "array"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StaffMember"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "invitations", "members" ],
+        "type" : "object"
+      },
+      "StaffMember" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "disabled" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastLoginAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "support", "billing", "read_only" ],
+            "type" : "string"
+          },
+          "twoStep" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "disabled", "email", "id", "name", "role", "twoStep" ],
+        "type" : "object"
+      },
+      "StaffReason" : {
+        "properties" : {
+          "reason" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "StaffRecoveryCodes" : {
+        "properties" : {
+          "recoveryCodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "recoveryCodes" ],
+        "type" : "object"
+      },
+      "StaffResetPassword" : {
+        "properties" : {
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "token" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password", "token" ],
+        "type" : "object"
+      },
+      "StaffRoleChange" : {
+        "properties" : {
+          "reason" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "owner", "support", "billing", "read_only" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "role" ],
         "type" : "object"
       },
       "StalePage" : {
@@ -11013,7 +11458,7 @@
     },
     "/api/v1/access/requests/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel_1",
+        "operationId" : "cancel_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11344,7 +11789,7 @@
     },
     "/api/v1/access/temporary/{id}" : {
       "delete" : {
-        "operationId" : "revoke_1",
+        "operationId" : "revoke_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12516,7 +12961,7 @@
     },
     "/api/v1/audit" : {
       "get" : {
-        "operationId" : "audit",
+        "operationId" : "audit_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "limit",
@@ -12994,7 +13439,7 @@
     },
     "/api/v1/automation/approvals" : {
       "get" : {
-        "operationId" : "approvals",
+        "operationId" : "approvals_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -13202,7 +13647,7 @@
     },
     "/api/v1/billing/cancel" : {
       "post" : {
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -15927,6 +16372,35 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/export-links/open" : {
+      "post" : {
+        "operationId" : "open",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenExportLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-export-controller" ]
+      }
+    },
     "/api/v1/files/on/{type}/{id}" : {
       "get" : {
         "operationId" : "list_7",
@@ -16525,7 +16999,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -16974,7 +17448,7 @@
         "tags" : [ "people-controller" ]
       },
       "post" : {
-        "operationId" : "invite",
+        "operationId" : "invite_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17002,7 +17476,7 @@
     },
     "/api/v1/invitations/{id}" : {
       "delete" : {
-        "operationId" : "revoke",
+        "operationId" : "revoke_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -17049,7 +17523,7 @@
     },
     "/api/v1/invitations/{token}/accept" : {
       "post" : {
-        "operationId" : "accept",
+        "operationId" : "accept_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -20895,6 +21369,234 @@
         "tags" : [ "operations-controller" ]
       }
     },
+    "/api/v1/platform/account/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffConfirm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-account-controller" ]
+      }
+    },
+    "/api/v1/platform/account/password" : {
+      "post" : {
+        "operationId" : "password",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffChangePassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-account-controller" ]
+      }
+    },
+    "/api/v1/platform/account/recovery-codes" : {
+      "post" : {
+        "operationId" : "recoveryCodes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffRecoveryCodes"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-account-controller" ]
+      }
+    },
+    "/api/v1/platform/account/sessions/end-others" : {
+      "post" : {
+        "operationId" : "endOthers",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-account-controller" ]
+      }
+    },
+    "/api/v1/platform/approvals" : {
+      "get" : {
+        "operationId" : "approvals",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffApproval"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/approvals/{id}/approve" : {
+      "post" : {
+        "operationId" : "approve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffApprovalResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/approvals/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffApproval"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/audit" : {
+      "get" : {
+        "operationId" : "audit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "workspace",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffAuditEntry"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/invitations/accept" : {
+      "post" : {
+        "operationId" : "accept",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffAcceptInvitation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSignInStep"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-auth-controller" ]
+      }
+    },
     "/api/v1/platform/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -20920,7 +21622,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
       }
     },
     "/api/v1/platform/auth/logout" : {
@@ -20931,7 +21633,7 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
       }
     },
     "/api/v1/platform/auth/me" : {
@@ -20949,12 +21651,12 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
       }
     },
     "/api/v1/platform/auth/mfa/enable" : {
       "post" : {
-        "operationId" : "enable",
+        "operationId" : "enable_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20977,7 +21679,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
       }
     },
     "/api/v1/platform/auth/mfa/setup" : {
@@ -20995,7 +21697,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
       }
     },
     "/api/v1/platform/auth/mfa/verify" : {
@@ -21023,7 +21725,70 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "tags" : [ "staff-auth-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/password/forgot" : {
+      "post" : {
+        "operationId" : "forgot",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffForgotPassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-auth-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/password/reset" : {
+      "post" : {
+        "operationId" : "reset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffResetPassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-auth-controller" ]
+      }
+    },
+    "/api/v1/platform/deletions" : {
+      "get" : {
+        "operationId" : "deletions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeletionRecord"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
       }
     },
     "/api/v1/platform/features" : {
@@ -21104,6 +21869,236 @@
         "tags" : [ "platform-ops-controller" ]
       }
     },
+    "/api/v1/platform/staff" : {
+      "get" : {
+        "operationId" : "list_13",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/invitations" : {
+      "post" : {
+        "operationId" : "invite",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffInviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffChangeResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/invitations/{id}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/{id}/disable" : {
+      "post" : {
+        "operationId" : "disable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffChangeResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/{id}/enable" : {
+      "post" : {
+        "operationId" : "enable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/{id}/role" : {
+      "put" : {
+        "operationId" : "role",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffRoleChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffChangeResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/{id}/sessions/end" : {
+      "post" : {
+        "operationId" : "endSessions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/platform/staff/{id}/two-step/reset" : {
+      "post" : {
+        "operationId" : "resetTwoStep",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "staff-controller" ]
+      }
+    },
     "/api/v1/platform/tenants" : {
       "get" : {
         "operationId" : "list_3",
@@ -21174,32 +22169,21 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffApproval"
+                }
+              }
+            },
+            "description" : "Accepted"
           }
         },
         "tags" : [ "platform-ops-controller" ]
       }
     },
     "/api/v1/platform/tenants/{id}/deletion" : {
-      "delete" : {
-        "operationId" : "cancelDeletion",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "platform-ops-controller" ]
-      },
       "post" : {
         "operationId" : "requestDeletion",
         "parameters" : [ {
@@ -21211,9 +22195,86 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/deletion/cancel" : {
+      "post" : {
+        "operationId" : "cancelDeletion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/export-link" : {
+      "post" : {
+        "operationId" : "exportLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExportLinkSent"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "platform-ops-controller" ]
@@ -21244,6 +22305,73 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/hold" : {
+      "post" : {
+        "operationId" : "hold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/hold/lift" : {
+      "post" : {
+        "operationId" : "liftHold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffApproval"
+                }
+              }
+            },
+            "description" : "Accepted"
           }
         },
         "tags" : [ "platform-ops-controller" ]
@@ -21291,6 +22419,16 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -21318,6 +22456,16 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffReason"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
