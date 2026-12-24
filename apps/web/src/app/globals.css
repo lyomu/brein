@@ -274,8 +274,6 @@
   --xy-selection-border: 1px dotted var(--primary);
 }
 .wf-canvas .react-flow__edge.wf-edge-alt path { stroke: var(--destructive); }
-.wf-canvas .react-flow__edge-text { @apply text-xs; fill: var(--muted-foreground); }
-.wf-canvas .react-flow__edge-textbg { fill: var(--background); }
 .wf-canvas .react-flow__controls { @apply overflow-hidden rounded-md border border-border shadow-sm; }
 .wf-canvas .react-flow__controls-button { @apply size-7 border-b border-border bg-card text-foreground hover:bg-secondary; }
 .wf-canvas .react-flow__controls-button svg { fill: currentColor; }

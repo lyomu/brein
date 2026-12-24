@@ -9,6 +9,7 @@ import {
 
 import { RunHistory, RunLog } from '@/components/operations/workflows-page';
 import { ActionMenu, usePeople } from '@/components/records/parts';
+import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { listAgents } from '@/lib/agents';
 import { errorMessage } from '@/lib/api';
@@ -33,6 +34,14 @@ const NO_CATALOG = { triggers: [], actions: [] };
  * Every change is kept in a draft; nothing changes for running workflows until it is published.
  */
 export function WorkflowEditor({ id }: { id: string }) {
+  const me = useMe();
+  if (!can(me, 'org.manage')) {
+    return <Page title="Workflow" breadcrumb={CRUMB}><EmptyState icon="lock" title="Only people who manage the organisation can change workflows" description="Approvals waiting for you are on the Workflows page and in your Inbox." /></Page>;
+  }
+  return <Editor id={id} />;
+}
+
+function Editor({ id }: { id: string }) {
   const rule = useData(`workflow:${id}`, () => getWorkflow(id), null);
   const view = useData(`workflow-graph:${id}`, () => getGraph(id), null);
   const catalog = useData('workflow-catalog', getCatalog, NO_CATALOG);

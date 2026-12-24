@@ -76,10 +76,10 @@ function Canvas({ graph, selected, problems, names, onSelect, onChange, onRemove
     source: s.id,
     sourceHandle: e.key,
     target: s[e.key]!,
-    label: exitsOf(s.type).length > 1 ? e.label.replace(/^If /, '') : undefined,
+    ariaLabel: `${e.label} from ${summary(s, names)}`,
     markerEnd: { type: MarkerType.ArrowClosed },
     className: e.key === 'no' || e.key === 'rejected' ? 'wf-edge-alt' : 'wf-edge',
-  }))), [graph]);
+  }))), [graph, names]);
 
   const onNodesChange: OnNodesChange<StepNode> = (changes) => {
     let g = graph;
