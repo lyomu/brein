@@ -13,8 +13,8 @@
   body {
     font-family: var(--font-sans);
     font-size: var(--text-sm);
-    /* Medium is the default weight: 400 reads too thin at 12px. */
-    font-weight: 500;
+    /* Regular by default, so labels (500) and headings (600) stand out from body text. */
+    font-weight: 400;
     line-height: var(--text-sm--line-height);
     background-color: var(--background);
     color: var(--foreground);

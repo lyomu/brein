@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Button, Icon } from '@company-brain/design-system';
+import { Button, Icon, Heading } from '@company-brain/design-system';
 
 import { Gallery } from '@/components/gallery/gallery';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
@@ -16,7 +16,7 @@ export default function GalleryPage() {
             <Icon name="arrow_back" size={18} /> App
           </Link>
         </Button>
-        <h1 className="font-display text-sm font-semibold text-foreground">Design gallery</h1>
+        <Heading size="page">Design gallery</Heading>
         <div className="ml-auto">
           <ThemeToggle />
         </div>

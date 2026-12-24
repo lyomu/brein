@@ -2,8 +2,8 @@
 @import '@company-brain/design-system/styles.css';
 
 /* ---- Wiki editor content ---------------------------------------------------------------------
- * Text is capped at 12px across the product. The wiki's page title and in-page headings are the
- * one exception (ADR 0013); body text stays 12px (11px with "Small text"). */
+ * Sizes come from the type scale (ADR 0039). The wiki's page title and in-page headings have their
+ * own (ADR 0013); body text is 13px (12px with "Small text"). */
 .wiki-page[data-font='serif'] {
   font-family: Georgia, 'Times New Roman', serif;
 }

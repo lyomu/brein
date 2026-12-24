@@ -9,7 +9,7 @@ Rules that apply to every module:
 - **X2 One permission layer.** Every read and write is decided by the permission service or a page/resource grant, never by ad-hoc checks in a screen (ADR 0008).
 - **X3 Audit.** Sensitive changes (access, roles, locks, AI policy, suggestion decisions) write an audit entry saying who, what and when.
 - **X4 No model call without a permission check first.** Text reaches an AI model only if the person asking could open it (ADR 0010).
-- **X5 Accessible and consistent.** Screens meet WCAG 2.1 AA in the design system's checks, work by keyboard, use only the design system's type sizes (12px cap outside wiki headings, ADR 0013), and both navigation layouts keep working.
+- **X5 Accessible and consistent.** Screens meet WCAG 2.1 AA in the design system's checks, work by keyboard, use only the design system's type sizes (ADR 0039; wiki headings, ADR 0013), and both navigation layouts keep working.
 - **X6 Plain errors.** A person who can't see something is told it "doesn't exist"; one who can see but not change it is told they can't. Messages never reveal other people's data or secrets.
 
 ## 1. Tenancy and workspaces

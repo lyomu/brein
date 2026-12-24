@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  CheckField,
   Command,
   CommandEmpty,
   CommandGroup,
@@ -22,6 +23,7 @@ import {
   CommandList,
   CommandShortcut,
   ConfidenceIndicator,
+  DataList,
   Dialog,
   DialogClose,
   DialogContent,
@@ -30,6 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  Dropdown,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -39,13 +42,19 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
   EmptyState,
+  Field,
+  FormRow,
+  Heading,
   Icon,
   Input,
-  Label,
+  List,
+  ListRow,
   MetricCard,
+  PasswordInput,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  type Presence,
   Select,
   SelectContent,
   SelectItem,
@@ -59,6 +68,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  StatGroup,
   StatusChip,
   type StatusDefinition,
   Switch,
@@ -77,7 +87,6 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  type Presence,
 } from '@company-brain/design-system';
 
 /* Example workflow statuses: in the product these come from configuration. */
@@ -130,9 +139,9 @@ const tasks = [
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="font-display text-sm font-semibold text-foreground">
+      <Heading id={id} size="section">
         {title}
-      </h2>
+      </Heading>
       <div className="rounded-xl border border-border bg-card p-6">{children}</div>
     </section>
   );
@@ -148,6 +157,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export function Gallery() {
+  const [level, setLevel] = useState('');
   const [notify, setNotify] = useState(true);
   const [showDone, setShowDone] = useState(true);
 
@@ -156,7 +166,9 @@ export function Gallery() {
       <Section id="g-foundations" title="Foundations">
         <div className="space-y-6">
           <div className="space-y-1">
-            <p className="font-display text-sm font-bold text-foreground">Instrument Sans display</p>
+            <Heading as="h3" size="page">Page title, 20px</Heading>
+            <Heading as="h3" size="section">Section title, 15px</Heading>
+            <Heading size="card">Card title, 13px</Heading>
             <p className="text-sm text-body">Body text in Instrument Sans: the quick brown fox jumps over the lazy dog.</p>
             <p className="text-sm text-muted-foreground">Secondary text for descriptions and metadata.</p>
             <p className="text-sm">
@@ -260,23 +272,16 @@ export function Gallery() {
 
       <Section id="g-forms" title="Form fields">
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="g-name">Project name</Label>
+          <Field id="g-name" label="Project name">
             <Input id="g-name" placeholder="e.g. Website relaunch" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="g-email">Email (invalid)</Label>
+          </Field>
+          <Field id="g-email" label="Email (invalid)" error="Enter a valid email address.">
             <Input id="g-email" defaultValue="not-an-email" aria-invalid aria-describedby="g-email-error" />
-            <p id="g-email-error" className="text-xs text-destructive-subtle-foreground">
-              Enter a valid email address.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="g-disabled">Disabled</Label>
+          </Field>
+          <Field id="g-disabled" label="Disabled">
             <Input id="g-disabled" disabled defaultValue="Read only value" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="g-priority">Priority</Label>
+          </Field>
+          <Field id="g-priority" label="Priority">
             <Select defaultValue="medium">
               <SelectTrigger id="g-priority">
                 <SelectValue placeholder="Choose priority" />
@@ -288,27 +293,45 @@ export function Gallery() {
                 <SelectItem value="low">Low</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="g-desc">Description</Label>
+          </Field>
+          <Field id="g-desc" label="Description" className="md:col-span-2">
             <Textarea id="g-desc" placeholder="What needs to happen, and why?" />
-          </div>
-          <div className="flex items-center gap-2">
-            <Checkbox id="g-check" defaultChecked />
-            <Label htmlFor="g-check">Notify assignees</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Checkbox id="g-check-off" disabled />
-            <Label htmlFor="g-check-off">Disabled checkbox</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="g-switch" checked={notify} onCheckedChange={setNotify} />
-            <Label htmlFor="g-switch">Email notifications {notify ? 'on' : 'off'}</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="g-switch-off" disabled />
-            <Label htmlFor="g-switch-off">Disabled switch</Label>
-          </div>
+          </Field>
+          <Field id="g-password" label="Password" hint="The eye shows what you typed.">
+            <PasswordInput id="g-password" aria-describedby="g-password-hint" />
+          </Field>
+          <Field id="g-dropdown" label="Dropdown">
+            <Dropdown id="g-dropdown" value={level} onChange={setLevel} options={[{ value: '', label: 'Any' }, { value: 'high', label: 'High' }, { value: 'low', label: 'Low' }]} />
+          </Field>
+          <FormRow className="md:col-span-2">
+            <Field id="g-row-a" label="In a row"><Input id="g-row-a" /></Field>
+            <Button>Button on the same line</Button>
+          </FormRow>
+          <CheckField id="g-check" label="Notify assignees"><Checkbox id="g-check" defaultChecked /></CheckField>
+          <CheckField id="g-check-off" label="Disabled checkbox"><Checkbox id="g-check-off" disabled /></CheckField>
+          <CheckField id="g-switch" label={<>Email notifications {notify ? 'on' : 'off'}</>}><Switch id="g-switch" checked={notify} onCheckedChange={setNotify} /></CheckField>
+          <CheckField id="g-switch-off" label={<>Disabled switch</>}><Switch id="g-switch-off" disabled /></CheckField>
+        </div>
+      </Section>
+
+      <Section id="g-lists" title="List, StatGroup, DataList">
+        <div className="space-y-6">
+          <StatGroup stats={[{ label: 'Annual leave', value: '17 days', sub: 'of 20 left' }, { label: 'Sick leave', value: '9 days', sub: 'of 10 left' }]} />
+          <List>
+            <ListRow leading={<Icon name="task_alt" size={18} />} title="A row with a title" detail="And a quieter second line" meta="2 Mar" actions={<Button size="sm" variant="secondary">Open</Button>} />
+            <ListRow title="Rows share one height, padding and gap" />
+          </List>
+          <DataList
+            label="People"
+            rows={galleryPeople}
+            rowKey={([name]) => name}
+            search={([name]) => name}
+            columns={[
+              { key: 'name', header: 'Name', cell: ([name]) => name, sort: ([name]) => name },
+              { key: 'presence', header: 'Presence', cell: ([, presence]) => presence, sort: ([, presence]) => presence },
+            ]}
+            filters={[{ key: 'presence', label: 'Presence', options: [{ value: 'online', label: 'Online' }, { value: 'away', label: 'Away' }], matches: ([, p], v) => p === v }]}
+          />
         </div>
       </Section>
 
@@ -466,10 +489,7 @@ export function Gallery() {
                   <DialogTitle>Invite a teammate</DialogTitle>
                   <DialogDescription>They will get an email with a link to join Acme Inc.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-2">
-                  <Label htmlFor="g-invite">Email</Label>
-                  <Input id="g-invite" type="email" placeholder="name@company.com" />
-                </div>
+                <Field id="g-invite" label="Email"><Input id="g-invite" type="email" placeholder="name@company.com" /></Field>
                 <DialogFooter>
                   <DialogClose asChild>
                     <Button variant="secondary">Cancel</Button>
@@ -552,10 +572,7 @@ export function Gallery() {
               </PopoverTrigger>
               <PopoverContent className="space-y-3">
                 <p className="text-sm font-medium text-foreground">Filter tasks</p>
-                <div className="flex items-center gap-2">
-                  <Checkbox id="g-pop-mine" />
-                  <Label htmlFor="g-pop-mine">Assigned to me</Label>
-                </div>
+                <CheckField id="g-pop-mine" label="Assigned to me"><Checkbox id="g-pop-mine" /></CheckField>
               </PopoverContent>
             </Popover>
           </Row>

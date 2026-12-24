@@ -44,14 +44,14 @@ export function MetricCard({
   return (
     <Card className={className}>
       <div className="mb-3 flex items-start justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="text-sm text-muted-foreground">{label}</p>
         {icon && (
           <span className={cn('flex size-8 items-center justify-center rounded-lg', tones[tone])}>
             <Icon name={icon} size={18} />
           </span>
         )}
       </div>
-      <p className="font-display text-sm font-bold text-foreground">{value}</p>
+      <p className="font-display text-title font-semibold tabular-nums text-foreground">{value}</p>
       {(trend || sub) && (
         <div className="mt-1 flex items-center gap-1.5">
           {trend && (

@@ -1108,7 +1108,7 @@ The recommended direction is a company operating system where humans and AI work
 - Release approach: the full product, every feature, in one release; no MVP.
 - Builder: mostly Gideon, working with AI.
 - Platforms: web-first; mobile comes later, and its technology (Flutter or otherwise) is decided then.
-- Design system: shadcn/ui components styled with the content-engine project's design tokens, with Instrument Sans as the typeface and text capped at 12px.
+- Design system: shadcn/ui components styled with the content-engine project's design tokens, with Instrument Sans as the typeface and the type scale in ADR 0039.
 - Backend: Java with Spring Boot. Chat: native chat, built on Elixir (Phoenix) as a separate realtime service, reusing the pattern from the sales-dashboard chat service.
 - Core goal: wiki (Notion) + project and task management (Jira, Linear, Asana) + an organisation-aware brain. HR, finance, CRM, service desk, assets, calendar and chat remain in scope on the same model.
 - Calendar: a native calendar engine (the full scope in §4.4), with two-way sync to Google Calendar, Outlook and similar tools.
