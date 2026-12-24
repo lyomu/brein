@@ -6,7 +6,7 @@ import { WorkQueuePage } from '@/components/work/work-queue';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ calls: [] as string[], items: [] as unknown[] }));
+const state = vi.hoisted(() => ({ calls: [] as string[], items: [] as unknown[], incomplete: false }));
 // Outside a session, useMe returns the preview person, which the shell needs.
 vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/work/inbox', useRouter: () => ({ push: vi.fn() }) }));
@@ -20,7 +20,7 @@ vi.hoisted(() => {
     if (url.includes('/inbox/counts')) return json({ inbox: 3, reviews: 1, drafts: 2 });
     if (url.includes('/inbox?view=')) {
       const view = new URL(url, 'http://x').searchParams.get('view');
-      return json({ view, items: state.items, counts: { inbox: 3, reviews: 1, drafts: 2 } });
+      return json({ view, items: state.items, counts: { inbox: 3, reviews: 1, drafts: 2 }, incomplete: state.incomplete });
     }
     if (url.includes('/notifications/')) return new Response(null, { status: 204 });
     return json({});
@@ -53,6 +53,14 @@ describe('Work Inbox', () => {
     render(<WorkQueuePage view="inbox" />);
     await userEvent.click(await screen.findByRole('button', { name: /Mark read: Tomas Herrera mentioned you/ }));
     await waitFor(() => expect(state.calls).toContain('POST /api/v1/notifications/n1/read'));
+  });
+
+  it('says when part of the list could not be loaded, and still shows the rest', async () => {
+    state.incomplete = true;
+    render(<WorkQueuePage view="inbox" />);
+    expect(await screen.findByRole('status')).toHaveTextContent('this list may be incomplete');
+    expect(screen.getByRole('link', { name: 'INB-1 Write the brief' })).toBeInTheDocument();
+    state.incomplete = false;
   });
 
   it('says so when nothing needs you', async () => {

@@ -20,12 +20,12 @@ export type ItemKind =
 
 export interface WorkItem { category: ItemCategory; kind: ItemKind; id: string; title: string; detail: string; link: string; at: string; due: string | null }
 export interface QueueCounts { inbox: number; reviews: number; drafts: number }
-export interface QueueResult { view: QueueView; items: WorkItem[]; counts: QueueCounts }
+export interface QueueResult { view: QueueView; items: WorkItem[]; counts: QueueCounts; incomplete: boolean }
 
 const empty: QueueCounts = { inbox: 0, reviews: 0, drafts: 0 };
 
 export const workQueue = (view: QueueView) =>
-  preview<QueueResult>({ view, items: [], counts: empty }, () => call<QueueResult>('GET', `/inbox?view=${view}`));
+  preview<QueueResult>({ view, items: [], counts: empty, incomplete: false }, () => call<QueueResult>('GET', `/inbox?view=${view}`));
 export const queueCounts = () => preview<QueueCounts>(empty, () => call<QueueCounts>('GET', '/inbox/counts'));
 /** Mentions come from notifications: reading one clears it from the Inbox too. */
 export const markMentionRead = (id: string) => call<void>('POST', `/notifications/${id}/read`, {});

@@ -62,7 +62,13 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {data && items.length === 0 && <EmptyState icon={copy.emptyIcon} title={copy.empty} description="New items appear here as they arrive." />}
+        {data?.incomplete && (
+          <p role="status" className="mb-3 text-sm text-muted-foreground">
+            Some items could not be loaded, so this list may be incomplete.{' '}
+            <Button size="sm" variant="ghost" onClick={() => void reload()}>Try again</Button>
+          </p>
+        )}
+        {data && !data.incomplete && items.length === 0 && <EmptyState icon={copy.emptyIcon} title={copy.empty} description="New items appear here as they arrive." />}
         {items.length > 0 && (
           <ul aria-label={copy.title}>
             {items.map((item) => (

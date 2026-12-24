@@ -6408,6 +6408,40 @@
         "required" : [ "freq", "interval" ],
         "type" : "object"
       },
+      "ReplyDraft" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "replyToMessageId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "threadId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "id", "subject", "threadId", "to", "updatedAt" ],
+        "type" : "object"
+      },
       "Repo" : {
         "properties" : {
           "id" : {
@@ -7131,6 +7165,28 @@
           }
         },
         "required" : [ "kind", "name", "ok" ],
+        "type" : "object"
+      },
+      "SaveDraft" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "replyToMessageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "body", "replyToMessageId", "subject", "to" ],
         "type" : "object"
       },
       "SaveForm" : {
@@ -9645,7 +9701,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "studio_draft", "wiki_draft", "agent_proposal" ],
+            "enum" : [ "task", "workflow_approval", "leave", "expense", "wiki_suggestion", "mention", "mail_draft", "mail_reply_draft", "studio_draft", "wiki_draft", "agent_proposal" ],
             "type" : "string"
           },
           "link" : {
@@ -9780,6 +9836,9 @@
           "counts" : {
             "$ref" : "#/components/schemas/WorkQueueCounts"
           },
+          "incomplete" : {
+            "type" : "boolean"
+          },
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/WorkItem"
@@ -9791,7 +9850,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "counts", "items", "view" ],
+        "required" : [ "counts", "incomplete", "items", "view" ],
         "type" : "object"
       },
       "WorkTask" : {
@@ -15870,6 +15929,86 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/threads/{id}/draft" : {
+      "delete" : {
+        "operationId" : "discardDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      },
+      "get" : {
+        "operationId" : "myDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReplyDraft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReplyDraft"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "mail-controller" ]

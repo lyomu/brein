@@ -2740,6 +2740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/threads/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["myDraft"];
+        put: operations["saveDraft"];
+        post?: never;
+        delete: operations["discardDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/threads/{id}/links": {
         parameters: {
             query?: never;
@@ -8283,6 +8299,19 @@ export interface components {
             /** Format: int32 */
             interval: number;
         };
+        ReplyDraft: {
+            body: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            replyToMessageId?: string | null;
+            subject: string;
+            /** Format: uuid */
+            threadId: string;
+            to: string[];
+            /** Format: date-time */
+            updatedAt: string;
+        };
         Repo: {
             /** Format: uuid */
             id: string;
@@ -8563,6 +8592,13 @@ export interface components {
             name: string;
             note?: string | null;
             ok: boolean;
+        };
+        SaveDraft: {
+            body: string;
+            /** Format: uuid */
+            replyToMessageId: string;
+            subject: string;
+            to: string[];
         };
         SaveForm: {
             category: string;
@@ -9493,7 +9529,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "task" | "workflow_approval" | "leave" | "expense" | "wiki_suggestion" | "mention" | "mail_draft" | "studio_draft" | "wiki_draft" | "agent_proposal";
+            kind: "task" | "workflow_approval" | "leave" | "expense" | "wiki_suggestion" | "mention" | "mail_draft" | "mail_reply_draft" | "studio_draft" | "wiki_draft" | "agent_proposal";
             link: string;
             title: string;
         };
@@ -9548,6 +9584,7 @@ export interface components {
         };
         WorkQueueView: {
             counts: components["schemas"]["WorkQueueCounts"];
+            incomplete: boolean;
             items: components["schemas"]["WorkItem"][];
             /** @enum {string} */
             view: "inbox" | "reviews" | "drafts";
@@ -14549,6 +14586,74 @@ export interface operations {
                 "application/json": components["schemas"]["Assign"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    myDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplyDraft"];
+                };
+            };
+        };
+    };
+    saveDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplyDraft"];
+                };
+            };
+        };
+    };
+    discardDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
