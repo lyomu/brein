@@ -134,4 +134,33 @@ defmodule ChatWeb.SocketTest do
       assert_reply(ref, :error, %{reason: "unknown"})
     end
   end
+
+  describe "a suspended workspace" do
+    test "loses its open connections at once, and only its own, until it is reactivated" do
+      Process.flag(:trap_exit, true)
+      secret_token = fn tenant, member ->
+        Chat.Token.sign(%{"sub" => member, "tenant" => tenant, "slug" => "acme", "name" => member}, @secret)
+      end
+
+      {:ok, gone} = connect(ChatWeb.MemberSocket, %{"token" => secret_token.("t-closed", "m-8")})
+      {:ok, stays} = connect(ChatWeb.MemberSocket, %{"token" => secret_token.("t-1", "m-9")})
+      {:ok, _, tenant} = subscribe_and_join(gone, "tenant:t-closed", %{})
+      {:ok, _, room} = subscribe_and_join(gone, "room:c-8", %{"token" => room_token("c-8", tenant: "t-closed", sub: "m-8")})
+      {:ok, _, page} = subscribe_and_join(gone, "page:p-8", %{"token" => page_token("p-8", tenant: "t-closed", sub: "m-8")})
+      {:ok, _, other} = subscribe_and_join(stays, "tenant:t-1", %{})
+      ChatWeb.Endpoint.subscribe("member:m-8")
+      refs = for s <- [tenant, room, page], do: Process.monitor(s.channel_pid)
+
+      Chat.RedisBridge.relay(%{"tenantId" => "t-closed", "type" => "tenant.suspended", "payload" => %{}})
+      for ref <- refs, do: assert_receive({:DOWN, ^ref, :process, _, {:shutdown, :closed}})
+      assert_receive %Phoenix.Socket.Broadcast{topic: "member:m-8", event: "disconnect"}
+      assert Process.alive?(other.channel_pid)
+
+      assert :error = connect(ChatWeb.MemberSocket, %{"token" => secret_token.("t-closed", "m-8")})
+      assert {:error, %{reason: "forbidden"}} = subscribe_and_join(gone, "tenant:t-closed", %{})
+
+      Chat.RedisBridge.relay(%{"tenantId" => "t-closed", "type" => "tenant.reactivated", "payload" => %{}})
+      assert {:ok, _} = connect(ChatWeb.MemberSocket, %{"token" => secret_token.("t-closed", "m-8")})
+    end
+  end
 end

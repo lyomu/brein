@@ -45,7 +45,11 @@ defmodule Chat.RedisBridge do
 
   def relay(%{"type" => type}) when type in @page_only, do: :ok
 
+  # Suspended: end every connection of that workspace now. Nobody is left to tell.
+  def relay(%{"type" => "tenant.suspended", "tenantId" => tenant}), do: Chat.ClosedTenants.close(tenant)
+
   def relay(%{"tenantId" => tenant} = event) do
+    if event["type"] == "tenant.reactivated", do: Chat.ClosedTenants.reopen(tenant)
     message = Map.take(event, ["id", "type", "occurredAt", "payload"])
     ChatWeb.Endpoint.broadcast("tenant:" <> tenant, "event", message)
 

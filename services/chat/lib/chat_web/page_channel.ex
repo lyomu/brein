@@ -6,6 +6,7 @@ defmodule ChatWeb.PageChannel do
   here: they go to the API, which checks edit rights, numbers them and sends them back out.
   """
   use Phoenix.Channel
+  use ChatWeb.TenantGuard
   alias Chat.Presence
 
   # A cursor or selection update is small; anything larger is not awareness.
@@ -16,7 +17,8 @@ defmodule ChatWeb.PageChannel do
     with {:ok, claims} <- Chat.Token.verify_page(token, Application.fetch_env!(:chat, :token_secret)),
          true <- claims["page"] == page,
          true <- claims["tenant"] == socket.assigns.tenant_id,
-         true <- claims["sub"] == socket.assigns.member_id do
+         true <- claims["sub"] == socket.assigns.member_id,
+         true <- ChatWeb.TenantGuard.open?(socket) do
       send(self(), :after_join)
       {:ok, assign(socket, page_id: page, can_edit: claims["edit"])}
     else

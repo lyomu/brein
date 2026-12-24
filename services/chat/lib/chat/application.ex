@@ -7,6 +7,7 @@ defmodule Chat.Application do
 
   @impl true
   def start(_type, _args) do
+    Chat.ClosedTenants.init()
     redis = Application.get_env(:chat, :redis_url)
 
     children =

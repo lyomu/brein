@@ -9,7 +9,9 @@ defmodule ChatWeb.MemberSocket do
   def connect(%{"token" => token}, socket, _connect_info) do
     case Chat.Token.verify(token, Application.fetch_env!(:chat, :token_secret)) do
       {:ok, %{"sub" => member, "tenant" => tenant, "slug" => slug} = claims} ->
-        {:ok, assign(socket, member_id: member, tenant_id: tenant, slug: slug, name: claims["name"] || "")}
+        if Chat.ClosedTenants.closed?(tenant),
+          do: :error,
+          else: {:ok, assign(socket, member_id: member, tenant_id: tenant, slug: slug, name: claims["name"] || "")}
 
       :error ->
         :error

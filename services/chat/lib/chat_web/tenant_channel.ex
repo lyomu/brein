@@ -4,11 +4,12 @@ defmodule ChatWeb.TenantChannel do
   join their own tenant's topic.
   """
   use Phoenix.Channel
+  use ChatWeb.TenantGuard
   alias Chat.Presence
 
   @impl true
   def join("tenant:" <> tenant, _params, socket) do
-    if tenant == socket.assigns.tenant_id do
+    if tenant == socket.assigns.tenant_id and ChatWeb.TenantGuard.open?(socket) do
       send(self(), :after_join)
       {:ok, socket}
     else

@@ -6,6 +6,7 @@ defmodule ChatWeb.RoomChannel do
   nudge (ids only) over the tenant channel. A missed typing signal costs nothing.
   """
   use Phoenix.Channel
+  use ChatWeb.TenantGuard
   alias Chat.Presence
 
   @impl true
@@ -13,7 +14,8 @@ defmodule ChatWeb.RoomChannel do
     with {:ok, claims} <- Chat.Token.verify_room(token, Application.fetch_env!(:chat, :token_secret)),
          true <- claims["room"] == room,
          true <- claims["tenant"] == socket.assigns.tenant_id,
-         true <- claims["sub"] == socket.assigns.member_id do
+         true <- claims["sub"] == socket.assigns.member_id,
+         true <- ChatWeb.TenantGuard.open?(socket) do
       send(self(), :after_join)
       {:ok, assign(socket, room_id: room)}
     else
