@@ -12,23 +12,22 @@ import {
   CommandSeparator,
   CommandShortcut,
   Icon,
-  toast,
 } from '@company-brain/design-system';
 
-import { useCreatePage } from '@/components/wiki/wiki-home';
 import { hasWords, searchType, useSearch } from '@/lib/search';
 
+import { useCreateItems } from './create';
 import { navItems } from './nav';
 
 /**
- * The universal command centre (blueprint §7.5). Typing searches the workspace and "New page"
- * starts a wiki page; "Ask" opens Company AI with the question; the "Create" items other than a page toast until tasks exist.
+ * The universal command centre (blueprint §7.5). Typing searches the workspace, "Ask"
+ * opens Company AI with the question, and "Create" offers the same forms as the "+" menu.
  */
 export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const search = useSearch(query, { limit: 8 });
-  const newPage = useCreatePage();
+  const createItems = useCreateItems();
   const q = query.trim();
 
   useEffect(() => {
@@ -94,15 +93,8 @@ export function CommandCentre({ open, onOpenChange }: { open: boolean; onOpenCha
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Create">
-          <CommandItem onSelect={() => run(() => void newPage.create())}>
-            <Icon name="note_add" size={18} />
-            New page
-          </CommandItem>
-          {[
-            { label: 'New task', icon: 'add_task' },
-            { label: 'New project', icon: 'create_new_folder' },
-          ].map((c) => (
-            <CommandItem key={c.label} onSelect={() => run(() => toast(`${c.label}: coming soon.`))}>
+          {createItems.map((c) => (
+            <CommandItem key={c.label} onSelect={() => run(c.run)}>
               <Icon name={c.icon} size={18} />
               {c.label}
             </CommandItem>

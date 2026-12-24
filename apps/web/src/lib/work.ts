@@ -168,11 +168,24 @@ export const putSharing = (id: string, workspaceAccess: Project['workspaceAccess
 export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
 export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
 /** The address of a task's own page. */
+export interface Activity {
+  id: string;
+  actorName: string;
+  taskKey: string;
+  taskTitle: string;
+  projectName: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+/** The latest change to each recently changed task, among projects you can open. */
+export const recentActivity = (limit = 8) => preview<Activity[]>([], () => call('GET', `/activity?limit=${limit}`));
 export const taskHref = (key: string) => `/work/tasks/${key}`;
 export const getTaskByKey = (key: string) => call<WorkTask>('GET', `/tasks/by-key/${encodeURIComponent(key)}`);
 export const listSubtasks = (projectId: string, parentId: string) => call<WorkTask[]>('GET', `/projects/${projectId}/tasks?parentId=${parentId}`);
 export const getTask = (id: string) => call<WorkTask>('GET', `/tasks/${id}`);
-export const createTask = (projectId: string, t: { title: string; description?: string; priority?: number; status?: StatusKey; parentId?: string; assigneeId?: string }) =>
+export const createTask = (projectId: string, t: { title: string; description?: string; priority?: number; status?: StatusKey; parentId?: string; assigneeId?: string; dueDate?: string }) =>
   call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
 export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
 export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });

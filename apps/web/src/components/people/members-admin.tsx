@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Badge,
   Button,
   Card,
-  CardDescription,
-  CardHeader,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -24,15 +22,10 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-  Field,
-  Heading,
   Icon,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  List,
+  ListRow,
+  Section,
   Table,
   TableBody,
   TableCell,
@@ -42,111 +35,79 @@ import {
   toast,
 } from '@company-brain/design-system';
 
-import { FormError } from '@/components/auth/auth-card';
+import { useCreate } from '@/components/shell/create';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { client, errorMessage, unwrap, type Member } from '@/lib/api';
+import { client, errorMessage, unwrap, type Invitation, type Member } from '@/lib/api';
+import { shortDate } from '@/lib/dates';
 import { sampleDepartments, sampleInvitations, sampleLocations, sampleMembers } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
+import { copyLink } from './invite-dialog';
 import { PersonAvatar } from './person-avatar';
 import { EditProfileDialog } from './profile-dialog';
 
 const roleLabels: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager: 'Manager', member: 'Member' };
 
-function InviteDialog({ open, onOpenChange, onInvited, canInviteOwner }: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  onInvited: () => void;
-  canInviteOwner: boolean;
-}) {
-  const [email, setEmail] = useState('');
-  const [access, setAccess] = useState('member');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState<string | null>(null);
+function PendingInvitations({ invitations, onChanged }: { invitations: Invitation[]; onChanged: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
 
-  function close(o: boolean) {
-    onOpenChange(o);
-    if (!o) {
-      setEmail('');
-      setAccess('member');
-      setError(null);
-      setLink(null);
+  async function resend(inv: Invitation) {
+    setBusy(inv.id);
+    try {
+      const r = await unwrap(client.POST('/api/v1/invitations/{id}/resend', { params: { path: { id: inv.id } } }));
+      if (r.mailed) toast.success(`Sent again to ${inv.email}.`);
+      else toast(`The email could not be sent. Share the new link with ${inv.email}.`, { duration: 20_000, action: { label: 'Copy link', onClick: () => copyLink(r.link) } });
+      onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancel(inv: Invitation) {
+    if (!window.confirm(`Cancel the invitation to ${inv.email}? Its link stops working.`)) return;
+    setBusy(inv.id);
+    try {
+      await unwrap(client.DELETE('/api/v1/invitations/{id}', { params: { path: { id: inv.id } } }));
+      toast(`Invitation to ${inv.email} cancelled.`);
+      onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={close}>
-      <DialogContent size="sm">
-        <DialogHeader>
-          <DialogTitle>Invite someone</DialogTitle>
-          <DialogDescription>They’ll get an email with a link that works for 7 days.</DialogDescription>
-        </DialogHeader>
-        {link ? (
-          <div className="space-y-3">
-            <p className="text-sm text-body">Invitation created. If the email doesn’t arrive, share this link with them directly:</p>
-            <Input readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.currentTarget.select()} />
-            <DialogFooter>
-              <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(link).then(() => toast('Link copied.'))}>
-                Copy link
-              </Button>
-              <Button onClick={() => close(false)}>Done</Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <form
-            className="space-y-5"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError(null);
-              try {
-                const body =
-                  access === 'guest' ? { email, kind: 'guest' as const } : { email, kind: 'member' as const, role: access };
-                const r = await unwrap(client.POST('/api/v1/invitations', { body }));
-                onInvited();
-                if (r.mailed) {
-                  toast.success(`Invitation sent to ${email}.`);
-                  close(false);
-                } else setLink(r.link);
-              } catch (err) {
-                setError(errorMessage(err));
-              } finally {
-                setBusy(false);
+    <Section title="Pending invitations" description="People who have not joined yet. Links work for 7 days.">
+      <List>
+        {invitations.map((inv) => {
+          const expired = new Date(inv.expiresAt).getTime() < Date.now();
+          return (
+            <ListRow
+              key={inv.id}
+              leading={<Icon name="mail" size={18} className="text-muted-foreground" />}
+              title={inv.email}
+              detail={[inv.jobTitle, `Invited by ${inv.invitedBy}`, `${expired ? 'expired' : 'expires'} ${shortDate(inv.expiresAt)}`].filter(Boolean).join(' · ')}
+              meta={
+                <>
+                  {expired && <Badge variant="warning">Expired</Badge>}
+                  <Badge variant="neutral">{inv.kind === 'guest' ? 'Guest' : (roleLabels[inv.roleKey ?? 'member'] ?? inv.roleKey)}</Badge>
+                </>
               }
-            }}
-          >
-            <Field id="invite-email" label="Email">
-              <Input id="invite-email" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-            </Field>
-            <Field id="invite-access" label="Access" hint="Guests only see what’s shared with them.">
-              <Select value={access} onValueChange={setAccess}>
-                <SelectTrigger id="invite-access" aria-describedby="invite-access-hint">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="member">Member</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  {canInviteOwner && <SelectItem value="owner">Owner</SelectItem>}
-                  <SelectItem value="guest">Guest</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <FormError message={error} />
-            <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => close(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? 'Sending…' : 'Send invitation'}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+              actions={
+                <>
+                  <Button variant="secondary" size="sm" disabled={busy === inv.id} aria-label={`Send again to ${inv.email}`} onClick={() => void resend(inv)}>Send again</Button>
+                  <Button variant="ghost" size="sm" disabled={busy === inv.id} aria-label={`Cancel invitation to ${inv.email}`} onClick={() => void cancel(inv)}>Cancel</Button>
+                </>
+              }
+            />
+          );
+        })}
+      </List>
+    </Section>
   );
 }
 
@@ -299,10 +260,14 @@ export function MembersAdmin() {
   const isOwner = me.roles.includes('owner');
   const departments = useData(mayManage ? 'departments' : null, () => unwrap(client.GET('/api/v1/departments')), sampleDepartments);
   const locations = useData(mayManage ? 'locations' : null, () => unwrap(client.GET('/api/v1/locations')), sampleLocations);
-  const [inviting, setInviting] = useState(false);
+  const create = useCreate();
   const [editing, setEditing] = useState<Member | null>(null);
   const [deactivating, setDeactivating] = useState<Member | null>(null);
   const pending = mayInvite ? (invitations.data ?? []) : [];
+  const reloadInvitations = invitations.reload;
+  useEffect(() => {
+    if (create.invited > 0) void reloadInvitations();
+  }, [create.invited, reloadInvitations]);
 
   return (
     <PageContainer>
@@ -311,8 +276,8 @@ export function MembersAdmin() {
         description="People in this workspace and their access."
         actions={
           mayInvite && (
-            <Button onClick={() => setInviting(true)}>
-              <Icon name="person_add" size={18} /> Invite
+            <Button size="sm" onClick={create.invite}>
+              <Icon name="person_add" size={16} /> Invite people
             </Button>
           )
         }
@@ -379,38 +344,7 @@ export function MembersAdmin() {
         </Table>
       </Card>
 
-      {mayInvite && pending.length > 0 && (
-        <Card padding="none">
-          <CardHeader className="px-5 pt-5">
-            <Heading size="section">Pending invitations</Heading>
-            <CardDescription>Links expire 7 days after they’re sent.</CardDescription>
-          </CardHeader>
-          <ul className="divide-y divide-border">
-            {pending.map((inv) => (
-              <li key={inv.id} className="flex items-center gap-3 px-5 py-3">
-                <Icon name="mail" size={18} className="text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-sm text-foreground">{inv.email}</span>
-                <Badge variant="neutral">{inv.kind === 'guest' ? 'Guest' : (roleLabels[inv.roleKey ?? 'member'] ?? inv.roleKey)}</Badge>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={async () => {
-                    try {
-                      await unwrap(client.DELETE('/api/v1/invitations/{id}', { params: { path: { id: inv.id } } }));
-                      toast(`Invitation to ${inv.email} revoked.`);
-                      void invitations.reload();
-                    } catch (e) {
-                      toast.error(errorMessage(e));
-                    }
-                  }}
-                >
-                  Revoke
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {pending.length > 0 && <PendingInvitations invitations={pending} onChanged={() => void invitations.reload()} />}
 
       <EditProfileDialog
         member={editing}
@@ -421,15 +355,6 @@ export function MembersAdmin() {
         onSaved={() => void members.reload()}
       />
       <ConfirmDeactivate member={deactivating} onClose={() => setDeactivating(null)} onDone={() => void members.reload()} />
-      <InviteDialog
-        open={inviting}
-        onOpenChange={setInviting}
-        canInviteOwner={can(me, 'roles.manage')}
-        onInvited={() => {
-          void members.reload();
-          void invitations.reload();
-        }}
-      />
     </PageContainer>
   );
 }

@@ -5,8 +5,9 @@ import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { cn, Icon, toast, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
+import { cn, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
 
+import { useCreate } from './create';
 import { activeSection, moduleNav, panelLinks, type PanelLink } from './nav';
 import { useQueueCounts } from './use-queue-counts';
 import { WorkspaceMenu } from './workspace-menu';
@@ -69,6 +70,7 @@ function TeamGroup({ group, pathname }: { group: { label: string; icon: string; 
  */
 export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
   const pathname = usePathname() ?? '/';
+  const create = useCreate();
   const section = activeSection(pathname);
   const sections = (section && moduleNav[section.id]) || [];
   const counts = useQueueCounts(panelLinks(sections).some((l) => l.badge), pathname);
@@ -94,7 +96,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
           <TooltipTrigger asChild>
             <button
               type="button"
-              onClick={() => toast('New task: coming soon.')}
+              onClick={create.task}
               aria-label="New task"
               className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring"
             >

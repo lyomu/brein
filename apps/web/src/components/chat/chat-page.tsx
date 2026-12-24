@@ -93,6 +93,14 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [creating, setCreating] = useState(false);
 
+  // The "+" menu's New message arrives here with ?new=1; the address is tidied so a refresh doesn't ask again.
+  const wantsNew = mode === 'dms' && params?.get('new') === '1';
+  useEffect(() => {
+    if (!wantsNew) return;
+    setCreating(true);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [wantsNew]);
+
   const channels = useData('chat-channels', () => listChannels(), []);
   const threads = useData(mode === 'threads' ? 'chat-threads' : null, () => myThreads(), []);
   const all = Array.isArray(channels.data) ? channels.data : [];

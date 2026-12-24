@@ -2,18 +2,22 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Badge, EmptyState, Icon, Input } from '@company-brain/design-system';
+import { Badge, Button, EmptyState, Icon, Input } from '@company-brain/design-system';
 
+import { useCreate } from '@/components/shell/create';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, unwrap } from '@/lib/api';
 import { useOnlineCount } from '@/lib/realtime';
 import { sampleLocations, sampleMembers } from '@/lib/sample-data';
+import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { PersonAvatar } from './person-avatar';
 
 /** Everyone in the workspace, with who's online now. */
 export function Directory() {
+  const me = useMe();
+  const create = useCreate();
   const { data, error } = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   // Search results link here with ?q=, so the list opens already narrowed.
   const linked = useSearchParams().get('q') ?? '';
@@ -38,6 +42,7 @@ export function Directory() {
         title="Directory"
         description={data ? `${data.length} people · ${online} online now` : 'Everyone in your workspace.'}
         actions={
+          <>
           <Input
             type="search"
             placeholder="Search people"
@@ -46,6 +51,8 @@ export function Directory() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {can(me, 'members.invite') && <Button size="sm" onClick={create.invite}><Icon name="person_add" size={16} /> Invite people</Button>}
+          </>
         }
       />
       {error && (

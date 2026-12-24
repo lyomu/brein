@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { CreateProvider } from '@/components/shell/create';
 import { ProjectsPage } from '@/components/work/projects-page';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
@@ -18,11 +19,11 @@ vi.hoisted(() => {
     return json({});
   }) as typeof fetch;
 });
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/work/projects' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/work/projects', useParams: () => ({}) }));
 
 describe('Projects page', () => {
   it('lists projects and opens the new-project form, with no accessibility problems', async () => {
-    const { container } = render(<ProjectsPage />);
+    const { container } = render(<CreateProvider><ProjectsPage /></CreateProvider>);
     expect(await screen.findByText('Billing rebuild')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: /new project/i }));

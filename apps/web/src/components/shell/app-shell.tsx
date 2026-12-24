@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ClassicSidebar } from './classic-sidebar';
 import { ClassicTopBar } from './classic-top-bar';
 import { CommandCentre } from './command-centre';
+import { CreateProvider } from './create';
 import { NAV_LAYOUT_KEY, NavLayoutContext, type NavLayout } from './nav-layout';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <NavLayoutContext.Provider value={{ layout, setLayout }}>
+      <CreateProvider>
       <div className="flex h-dvh overflow-hidden bg-background">
         <a
           href="#main"
@@ -59,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <CommandCentre open={commandOpen} onOpenChange={setCommandOpen} />
       </div>
+      </CreateProvider>
     </NavLayoutContext.Provider>
   );
 }

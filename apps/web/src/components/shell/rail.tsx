@@ -9,23 +9,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Icon,
-  toast,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@company-brain/design-system';
 
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { can, useMe } from '@/lib/session';
 
 import { AccountMenu } from './account-menu';
+import { useCreate, useCreateItems } from './create';
 import { activeHref, navGroups } from './nav';
-
-const createItems = [
-  { label: 'New task', icon: 'add_task' },
-  { label: 'New page', icon: 'note_add' },
-  { label: 'New project', icon: 'create_new_folder' },
-  { label: 'New message', icon: 'chat' },
-];
 
 function RailButton({ label, icon, onClick, pressed }: { label: string; icon: string; onClick: () => void; pressed?: boolean }) {
   return (
@@ -53,6 +47,9 @@ function RailButton({ label, icon, onClick, pressed }: { label: string; icon: st
 export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTogglePanel: () => void }) {
   const pathname = usePathname() ?? '/';
   const active = activeHref(pathname);
+  const me = useMe();
+  const create = useCreate();
+  const createItems = useCreateItems();
 
   return (
     <div className="flex h-full w-[84px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
@@ -68,7 +65,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" className="w-48">
           {createItems.map((c) => (
-            <DropdownMenuItem key={c.label} onSelect={() => toast(`${c.label}: coming soon.`)}>
+            <DropdownMenuItem key={c.label} onSelect={c.run}>
               <Icon name={c.icon} size={18} /> {c.label}
             </DropdownMenuItem>
           ))}
@@ -81,7 +78,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
             {group.items.map((item) => {
               const isActive = item.href === active;
               return (
-                <li key={item.id} className="w-full px-1.5">
+                <li key={item.id} className="w-full px-0.5">
                   <Link
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
@@ -99,7 +96,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
                     </span>
                     <span
                       className={cn(
-                        'w-full truncate px-0.5 text-center text-2xs',
+                        'w-full truncate text-center text-2xs',
                         isActive ? 'font-semibold text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
                       )}
                     >
@@ -120,9 +117,9 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
           onClick={onTogglePanel}
           pressed={panelOpen}
         />
-        <RailButton label="Invite people" icon="person_add" onClick={() => toast('Invitations arrive with identity in Step 1.')} />
+        {can(me, 'members.invite') && <RailButton label="Invite people" icon="person_add" onClick={create.invite} />}
         <NotificationBell placement="rail" />
-        <RailButton label="Help" icon="help" onClick={() => toast('Help centre: coming soon.')} />
+        <RailButton label="Help" icon="help" onClick={create.help} />
         <div className="mt-1">
           <AccountMenu />
         </div>

@@ -1,65 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import {
-  Button,
-  cn,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Dropdown,
-  EmptyState,
-  Field,
-  FormStack,
-  Icon,
-  Input,
-  List,
-  Page,
-  toast,
-} from '@company-brain/design-system';
+import { Button, cn, EmptyState, Icon, List, Page } from '@company-brain/design-system';
 
-import { errorMessage } from '@/lib/api';
+import { useCreate } from '@/components/shell/create';
 import { useRealtimeEvent } from '@/lib/realtime';
-import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { canEdit, createTask, dueLabel, isOverdue, KIND_INFO, listProjects, myTasks, priorityOf, taskHref } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, myTasks, priorityOf, taskHref } from '@/lib/work';
 
 /** Work → My tasks: what is assigned to you, soonest due first, and a way to add one for yourself. */
 export function MyTasks() {
   const { data, error, reload } = useData('work-my-tasks', () => myTasks(), []);
-  const projects = useData('work-projects', () => listProjects(), []);
-  const me = useMe();
-  const [open, setOpen] = useState(false);
-  const [projectId, setProjectId] = useState('');
-  const [title, setTitle] = useState('');
+  const create = useCreate();
   useRealtimeEvent((e) => {
     if (e.type === 'work.task_changed') void reload();
   });
   const tasks = data ?? [];
-  const choices = (projects.data ?? []).filter((p) => canEdit(p.access) && !p.archived);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await createTask(projectId, { title, assigneeId: me.user.membershipId });
-      setOpen(false);
-      setTitle('');
-      void reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  }
 
   return (
     <Page
       title="My tasks"
       description="Assigned to you, soonest due first."
       actions={
-        <Button size="sm" onClick={() => setOpen(true)}>
+        <Button size="sm" onClick={create.task}>
           <Icon name="add" size={16} /> New task
         </Button>
       }
@@ -95,32 +58,6 @@ export function MyTasks() {
           })}
         </List>}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent size="sm">
-          <form onSubmit={submit}>
-            <DialogHeader>
-              <DialogTitle>New task</DialogTitle>
-              <DialogDescription>It is assigned to you. Pick the project it belongs to.</DialogDescription>
-            </DialogHeader>
-            <FormStack className="py-4">
-              <Field id="new-task-title" label="Task">
-                <Input id="new-task-title" required autoFocus maxLength={300} placeholder="What needs doing?" value={title} onChange={(e) => setTitle(e.target.value)} />
-              </Field>
-              <Field id="new-task-project" label="Project">
-                <Dropdown id="new-task-project" value={projectId} onChange={setProjectId} options={[{ value: '', label: 'Choose a project' }, ...choices.map((p) => ({ value: p.id, label: p.name }))]} />
-              </Field>
-            </FormStack>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={!projectId || !title.trim()}>
-                Add task
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </Page>
   );
 }
