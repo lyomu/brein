@@ -7482,7 +7482,6 @@ export interface components {
         JobDetails: {
             /** Format: uuid */
             departmentId?: string | null;
-            empty: boolean;
             jobTitle?: string | null;
             /** Format: uuid */
             locationId?: string | null;

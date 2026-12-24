@@ -4144,9 +4144,6 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
-          "empty" : {
-            "type" : "boolean"
-          },
           "jobTitle" : {
             "type" : [ "string", "null" ]
           },
@@ -4163,7 +4160,6 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "empty" ],
         "type" : "object"
       },
       "JsonNode" : { },

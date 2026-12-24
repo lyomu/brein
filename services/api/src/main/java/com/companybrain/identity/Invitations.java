@@ -93,7 +93,7 @@ public class Invitations {
     String role = "guest".equals(kind) ? null : (roleKey == null || roleKey.isBlank() ? "member" : roleKey);
     requireMayGrant(role);
     JobDetails details = job == null ? JobDetails.NONE : org.checkJob(job);
-    if (!details.isEmpty()) {
+    if (!details.nothing()) {
       if (role == null) throw ApiException.badRequest("guest", "Guests don't have an employee profile.");
       permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_MANAGE, Scope.TENANT);
     }

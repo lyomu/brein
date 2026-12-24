@@ -47,7 +47,8 @@ public class OrgStructure {
       @Nullable UUID locationId) {
     public static final JobDetails NONE = new JobDetails(null, null, null, null, null);
 
-    public boolean isEmpty() {
+    /** Not a getter, so it stays out of the API. */
+    public boolean nothing() {
       return equals(NONE);
     }
   }
