@@ -15,9 +15,10 @@ export interface KeyLink { type: 'project' | 'task' | 'milestone'; id: string; v
 export interface KeyResult { id: string; title: string; progress: number; overridden: boolean; links: KeyLink[] }
 export interface GoalDetail { goal: GoalSummary; description: string; keyResults: KeyResult[]; canEdit: boolean }
 export interface AgendaItem { id: string; title: string; minutes: number | null; ownerName: string | null; done: boolean }
-export interface MeetingAction { id: string; title: string; assigneeName: string | null; dueDate: string | null; taskId: string | null; taskKey: string | null }
-export interface MeetingDetail { id: string; eventId: string; title: string; notesPageId: string | null; agenda: AgendaItem[]; actions: MeetingAction[]; decisions: { id: string; title: string; status: string; decidedOn: string }[]; canEdit: boolean }
-export interface Decision { id: string; title: string; rationale: string; status: 'proposed' | 'decided' | 'superseded'; decidedByName: string; decidedOn: string; meetingId: string | null; meetingTitle: string | null; followedBy: { taskId: string; key: string; title: string; status: string }[]; hiddenTaskCount: number; canEdit: boolean }
+export interface MeetingAction { id: string; title: string; assigneeId?: string | null; assigneeName: string | null; dueDate: string | null; taskId: string | null; taskKey: string | null }
+export interface MeetingRef { id: string; eventId: string; title: string; startsAt: string }
+export interface MeetingDetail { id: string; eventId: string; title: string; startsAt: string; endsAt: string; notesPageId: string | null; agenda: AgendaItem[]; actions: MeetingAction[]; decisions: { id: string; title: string; status: string; decidedOn: string }[]; canEdit: boolean }
+export interface Decision { id: string; title: string; rationale: string; status: 'proposed' | 'decided' | 'superseded'; decidedByName: string; decidedOn: string; meetingId: string | null; meetingTitle: string | null; supersedes?: string | null; followedBy: { taskId: string; key: string; title: string; status: string }[]; hiddenTaskCount: number; canEdit: boolean }
 
 export const getEffort = (taskId: string) => work<TaskEffort>('GET', `/tasks/${taskId}/effort`);
 export const setSchedule = (taskId: string, b: { startDate?: string; clearStart?: boolean; estimateMinutes?: number; clearEstimate?: boolean }) => work<TaskEffort>('PATCH', `/tasks/${taskId}/schedule`, b);
@@ -36,12 +37,15 @@ export const addKeyResult = (goalId: string, title: string) => work<GoalDetail>(
 export const updateKeyResult = (id: string, b: Record<string, unknown>) => work<GoalDetail>('PATCH', `/key-results/${id}`, b);
 export const linkKeyResult = (id: string, type: string, linkId: string) => work<GoalDetail>('POST', `/key-results/${id}/links`, { type, id: linkId });
 
+export const listMeetings = (from: Date, to: Date) => preview<MeetingRef[]>([], async () => asList<MeetingRef>(await meet('GET', `?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`)));
 export const meetingForEvent = (eventId: string) => meet<MeetingDetail>('GET', `/by-event/${eventId}`);
 export const makeMeeting = (eventId: string) => meet<MeetingDetail>('POST', '', { eventId });
-export const addAgenda = (id: string, title: string, minutes?: number) => meet<MeetingDetail>('POST', `/${id}/agenda`, { title, minutes });
+export const addAgenda = (id: string, title: string, minutes?: number, ownerId?: string) => meet<MeetingDetail>('POST', `/${id}/agenda`, { title, minutes, ownerId });
 export const patchAgenda = (itemId: string, b: { done?: boolean }) => meet<MeetingDetail>('PATCH', `/agenda/${itemId}`, b);
+export const deleteAgenda = (itemId: string) => meet<MeetingDetail>('DELETE', `/agenda/${itemId}`);
 export const startNotes = (id: string) => meet<MeetingDetail>('POST', `/${id}/notes`, {});
 export const addAction = (id: string, title: string, assigneeId?: string, dueDate?: string) => meet<MeetingDetail>('POST', `/${id}/actions`, { title, assigneeId, dueDate });
+export const deleteAction = (id: string) => meet<MeetingDetail>('DELETE', `/actions/${id}`);
 export const actionToTask = (actionId: string, projectId: string) => meet<MeetingDetail>('POST', `/actions/${actionId}/task`, { projectId });
 export const listDecisions = (q = '') => preview<Decision[]>([], async () => asList<Decision>(await meet('GET', `/decisions${q ? `?q=${encodeURIComponent(q)}` : ''}`)));
 export const createDecision = (b: { title: string; rationale?: string; status?: string; meetingId?: string; supersedes?: string }) => meet<Decision>('POST', '/decisions', b);

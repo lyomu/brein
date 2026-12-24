@@ -1,61 +1,43 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Field, Heading, Input, Label, Page, Textarea, toast } from '@company-brain/design-system';
+import { Button, Dropdown, EmptyState, FormRow, Icon, Input, Page } from '@company-brain/design-system';
 
-import { errorMessage } from '@/lib/api';
-import { createDecision, listDecisions } from '@/lib/planning';
+import { rows } from '@/components/records/parts';
+import { listDecisions, type Decision } from '@/lib/planning';
 import { useData } from '@/lib/use-data';
+
+import { DECISION_STATUS, DecisionCard, DecisionForm } from './decision-parts';
 
 /** Knowledge → Decisions: what was decided, by whom, when, why, and the work that followed. */
 export function DecisionsPage() {
   const [q, setQ] = useState('');
-  const decisions = useData(`decisions-${q}`, () => listDecisions(q), []);
-  const [title, setTitle] = useState('');
-  const [why, setWhy] = useState('');
-  const list = Array.isArray(decisions.data) ? decisions.data : [];
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await createDecision({ title, rationale: why });
-      setTitle('');
-      setWhy('');
-      void decisions.reload();
-    } catch (err) {
-      toast(errorMessage(err));
-    }
-  }
+  const [status, setStatus] = useState('');
+  const decisions = useData(`decisions-${q.trim()}`, () => listDecisions(q.trim()), []);
+  const [open, setOpen] = useState<Decision | 'new' | null>(null);
+  const all = rows(decisions.data);
+  const shown = all.filter((d) => !status || d.status === status);
+  const searching = !!q.trim() || !!status;
   return (
-    <Page title="Decisions"
-      actions={<div className="w-56">
-          <Label htmlFor="decision-search" className="sr-only">Search decisions</Label>
-          <Input id="decision-search" placeholder="Search decisions" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>}>
-        {decisions.error && <p role="alert" className="text-sm text-destructive">{decisions.error}</p>}
-        {list.length === 0 && !decisions.error && <EmptyState icon="gavel" title="No decisions recorded" description="Record what was decided and why, so the reasoning isn't lost." />}
-        <ul className="space-y-2">
-          {list.map((d) => (
-            <li key={d.id} className="rounded-md border border-border bg-card p-3">
-              <div className="flex items-center gap-2">
-                <Heading size="section" className="flex-1">{d.title}</Heading>
-                <span className="text-xs text-muted-foreground capitalize">{d.status}</span>
-              </div>
-              <p className="text-xs text-muted-foreground">{d.decidedByName} on {d.decidedOn}{d.meetingTitle ? ` in “${d.meetingTitle}”` : ''}</p>
-              {d.rationale && <p className="mt-1 text-sm text-foreground">{d.rationale}</p>}
-              {(d.followedBy.length > 0 || d.hiddenTaskCount > 0) && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Followed by: {d.followedBy.map((t) => `${t.key} ${t.title}`).join(', ')}{d.hiddenTaskCount > 0 ? ` and ${d.hiddenTaskCount} you can't open` : ''}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={add} className="max-w-xl space-y-5">
-          <Field id="dec-title" label="Decision"><Input id="dec-title" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /></Field>
-          <Field id="dec-why" label="Why"><Textarea id="dec-why" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-          <Button type="submit" size="sm" disabled={!title.trim()}>Record decision</Button>
-        </form>
-      </Page>
+    <Page
+      title="Decisions"
+      description="What was decided and why, so the reasoning isn't lost."
+      actions={<Button size="sm" onClick={() => setOpen('new')}><Icon name="add" size={16} /> Record a decision</Button>}
+    >
+      {(all.length > 0 || searching) && (
+        <FormRow className="gap-2">
+          <Input type="search" aria-label="Search decisions" placeholder="Search decisions" className="w-full sm:w-64" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Dropdown aria-label="Status" className="w-44" value={status} onChange={setStatus} options={[{ value: '', label: 'Status: all' }, ...Object.entries(DECISION_STATUS).map(([value, label]) => ({ value, label }))]} />
+        </FormRow>
+      )}
+      {decisions.error && <p role="alert" className="text-sm text-destructive">{decisions.error}</p>}
+      {decisions.data && shown.length === 0 && (searching
+        ? <p className="text-sm text-muted-foreground">No decision matches.</p>
+        : <EmptyState icon="gavel" title="No decisions recorded" description="Record what was decided and why, here or in a meeting." cta={{ label: 'Record a decision', onClick: () => setOpen('new') }} />)}
+      <ul className="space-y-3">
+        {shown.map((d) => <DecisionCard key={d.id} decision={d} replaces={all.find((x) => x.id === d.supersedes)?.title} onEdit={() => setOpen(d)} />)}
+      </ul>
+      {open && <DecisionForm decision={open === 'new' ? undefined : open} earlier={all} onClose={() => setOpen(null)} onSaved={decisions.reload} />}
+    </Page>
   );
 }

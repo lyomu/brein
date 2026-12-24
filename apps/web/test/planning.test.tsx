@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 
 import { DecisionsPage } from '@/components/planning/decisions-page';
 import { GoalsPage } from '@/components/planning/goals-page';
-import { MeetingPanel } from '@/components/planning/meeting-panel';
+import { MeetingPage } from '@/components/planning/meeting-panel';
+import { MeetingsPage } from '@/components/planning/meetings-page';
 import { TimelineView } from '@/components/planning/timeline-view';
 import { WorkloadPage } from '@/components/planning/workload-page';
 
@@ -32,11 +33,14 @@ vi.hoisted(() => {
       { id: 't1', key: 'P-1', title: 'Design', parentId: null, startDate: '2026-03-02', dueDate: '2026-03-04', statusKind: 'started', estimateMinutes: null, assigneeName: null, critical: true },
       { id: 't2', key: 'P-2', title: 'Build', parentId: null, startDate: null, dueDate: '2026-03-06', statusKind: 'unstarted', estimateMinutes: null, assigneeName: null, critical: true }] });
     if (url.includes('/meetings/decisions')) return json([{ id: 'd1', title: 'Move billing', rationale: 'Cheaper', status: 'decided', decidedByName: 'Priya Raman', decidedOn: '2026-03-01', meetingId: null, meetingTitle: null, followedBy: [{ taskId: 't1', key: 'P-1', title: 'Design', status: 'To do' }], hiddenTaskCount: 1, canEdit: true }]);
-    if (url.includes('/meetings/by-event/')) return json({ id: 'mt1', eventId: 'e1', title: 'Sync', notesPageId: null, canEdit: true, agenda: [{ id: 'a1', title: 'Roadmap', minutes: 15, ownerName: null, done: false }], actions: [], decisions: [] });
+    if (url.includes('/meetings/by-event/e404')) return json({ code: 'not_found', detail: 'Not found.' }, 404);
+    if (url.includes('/meetings?from=')) return json([{ id: 'mt1', eventId: 'e1', title: 'Sync', startsAt: '2099-03-02T09:00:00Z' }]);
+    if (url.includes('/meetings/by-event/')) return json({ id: 'mt1', eventId: 'e1', title: 'Sync', startsAt: '2026-03-02T09:00:00Z', endsAt: '2026-03-02T09:30:00Z', notesPageId: null, canEdit: true, agenda: [{ id: 'a1', title: 'Roadmap', minutes: 15, ownerName: null, done: false }], actions: [{ id: 'ac1', title: 'Send the plan', assigneeName: 'Kofi Mensah', dueDate: '2026-03-09', taskId: null, taskKey: null }], decisions: [] });
     if (url.endsWith('/meetings/mt1/notes')) return json({ id: 'mt1', notesPageId: 'pg1', agenda: [], actions: [], decisions: [], canEdit: true });
     return json({});
   }) as typeof fetch;
 });
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => undefined }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/lib/session', () => ({
   useMe: () => ({ user: { membershipId: 'm1', name: 'Amara Okafor' }, permissions: ['org.manage'] }),
   can: (me: { permissions: string[] }, p: string) => me.permissions.includes(p),
@@ -101,11 +105,36 @@ describe('planning screens', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('starts meeting notes from the event', async () => {
-    const { container } = render(<MeetingPanel eventId="e1" canEdit />);
+  it('changes a decision', async () => {
+    render(<DecisionsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Move billing' }));
+    const why = await screen.findByLabelText(/^Why/);
+    await userEvent.clear(why);
+    await userEvent.type(why, 'Much cheaper');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'PATCH' && c.url.endsWith('/decisions/d1'))?.body).toMatchObject({ title: 'Move billing', rationale: 'Much cheaper', status: 'decided' }));
+  });
+
+  it('lists meetings, each linked to its own page', async () => {
+    const { container } = render(<MeetingsPage />);
+    expect(await screen.findByRole('link', { name: 'Sync' })).toHaveAttribute('href', '/calendar/meetings/e1');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('starts meeting notes and turns an action into a task', async () => {
+    const { container } = render(<MeetingPage eventId="e1" />);
     expect(await screen.findByText('Roadmap')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Start notes' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/meetings/mt1/notes'))).toBe(true));
-    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Make a task of Send the plan' }));
+    await choose(await screen.findByLabelText('Project'), 'Launch');
+    await userEvent.click(screen.getByRole('button', { name: 'Make task' }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/actions/ac1/task'))?.body).toEqual({ projectId: 'p1' }));
+  });
+
+  it('says so when an event is not a meeting', async () => {
+    render(<MeetingPage eventId="e404" />);
+    expect(await screen.findByText(/isn't set up as a meeting/)).toBeInTheDocument();
   });
 });

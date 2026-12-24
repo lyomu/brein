@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Heading, Label, Textarea, toast } from '@company-brain/design-system';
+import { Button, Field, Section, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addAudio, addTranscript, deleteTranscript, getTranscript, setConsent, summariseTranscript, type TranscriptState } from '@/lib/integrations';
@@ -29,41 +29,36 @@ export function TranscriptPanel({ meetingId, meId }: { meetingId: string; meId: 
     }
   };
   return (
-    <section aria-label="Transcript" className="space-y-2 border-t border-border pt-2">
-      <Heading size="card">Transcript</Heading>
-      <p className="text-xs text-muted-foreground">A transcript is kept only if everyone invited agrees. If anyone changes their mind, it is deleted.</p>
-      <ul className="text-sm">
+    <Section title="Transcript" description="A transcript is kept only if everyone invited agrees. If anyone changes their mind, it is deleted.">
+      <ul className="space-y-1 text-sm">
         {d.consents.map((c) => <li key={c.membershipId} className="text-foreground">{c.name}: <span className="text-muted-foreground">{LABEL[c.status]}</span></li>)}
       </ul>
-      <div className="flex gap-1">
+      <div className="flex gap-2">
         {mine?.status !== 'granted' && <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => setConsent(meetingId, true))}>I agree</Button>}
         {mine?.status !== 'declined' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => setConsent(meetingId, false))}>{mine?.status === 'granted' ? 'Withdraw my consent' : 'I do not agree'}</Button>}
       </div>
       {d.canRecord && d.allGranted && (
-        <form onSubmit={(e) => { e.preventDefault(); void run(() => addTranscript(meetingId, text)); setText(''); }} className="space-y-1">
-          <Label htmlFor={`tr-${meetingId}`}>Paste the transcript</Label>
-          <Textarea id={`tr-${meetingId}`} value={text} onChange={(e) => setText(e.target.value)} />
+        <form onSubmit={(e) => { e.preventDefault(); void run(() => addTranscript(meetingId, text)); setText(''); }} className="space-y-3">
+          <Field id={`tr-${meetingId}`} label="Paste the transcript"><Textarea id={`tr-${meetingId}`} value={text} onChange={(e) => setText(e.target.value)} /></Field>
           <Button type="submit" size="sm" disabled={busy || !text.trim()}>Save transcript</Button>
         </form>
       )}
       {d.canRecord && d.allGranted && (
-        <div className="space-y-1">
-          <Label htmlFor={`au-${meetingId}`}>Or upload the recording</Label>
+        <Field id={`au-${meetingId}`} label="Or upload the recording" hint="The recording is turned into text and then thrown away. Only the text is kept, and only for 90 days.">
           <input id={`au-${meetingId}`} type="file" accept="audio/*,video/mp4,video/webm" disabled={busy} className="block w-full text-sm"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(() => addAudio(meetingId, f)); e.target.value = ''; }} />
-          <p className="text-xs text-muted-foreground">The recording is turned into text and then thrown away. Only the text is kept, and only for 90 days.</p>
-        </div>
+        </Field>
       )}
       {d.hasTranscript && (
-        <div className="space-y-1">
-          <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-xs text-foreground">{d.text}</pre>
-          <div className="flex gap-1">
+        <div className="space-y-3">
+          <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs text-foreground">{d.text}</pre>
+          <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => summariseTranscript(meetingId))}>{d.summary ? 'Summarise again' : 'Summarise'}</Button>
             {d.canRecord && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => deleteTranscript(meetingId))}>Delete transcript</Button>}
           </div>
           {d.summary && <p className="whitespace-pre-wrap text-sm text-foreground">{d.summary}</p>}
         </div>
       )}
-    </section>
+    </Section>
   );
 }

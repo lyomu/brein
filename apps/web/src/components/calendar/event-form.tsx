@@ -60,7 +60,8 @@ export function EventForm({
   members: Member[];
   meId: string;
   onClose: () => void;
-  onSaved: () => void;
+  /** Called with the event's id once it is saved. */
+  onSaved: (eventId: string) => void;
 }) {
   return (
     <Dialog open={start !== null} onOpenChange={(o) => !o && onClose()}>
@@ -91,7 +92,7 @@ function defaults(start: FormStart) {
   return { title: '', description: '', location: '', allDay: false, from: `${d}T09:00`, to: `${d}T10:00`, freq: 'none' as Freq, interval: 1, until: '', calendarId: '', roomId: '', attendees: [] as string[] };
 }
 
-function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start: FormStart; calendars: CalendarInfo[]; members: Member[]; meId: string; onClose: () => void; onSaved: () => void }) {
+function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start: FormStart; calendars: CalendarInfo[]; members: Member[]; meId: string; onClose: () => void; onSaved: (eventId: string) => void }) {
   const editing = 'event' in start ? start.event : null;
   const init = defaults(start);
   const [title, setTitle] = useState(init.title);
@@ -175,9 +176,8 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
         attendeeIds: attendees.filter((a) => a !== meId),
         ...(roomId ? { roomId } : editing ? { clearRoom: true } : {}),
       };
-      if (editing) await updateEvent(editing.id, body);
-      else await createEvent({ ...body, calendarId: calendarId || undefined });
-      onSaved();
+      const saved = editing ? await updateEvent(editing.id, body) : await createEvent({ ...body, calendarId: calendarId || undefined });
+      onSaved(saved.id);
       onClose();
     } catch (err) {
       toast(errorMessage(err));

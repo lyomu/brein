@@ -71,7 +71,7 @@ describe('gallery', () => {
       </TooltipProvider>,
     );
     expect(await axeViolations()).toEqual([]);
-  });
+  }, 40_000); // every component of the library is on this page
 });
 
 describe('rail and panel', () => {

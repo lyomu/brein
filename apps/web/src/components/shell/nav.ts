@@ -127,6 +127,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   calendar: [{ links: [
     { label: 'My calendar', href: '/calendar/me', icon: 'calendar_today' },
     { label: 'Team calendars', href: '/calendar/teams', icon: 'calendar_month' },
+    { label: 'Meetings', href: '/calendar/meetings', icon: 'groups' },
     { label: 'Rooms', href: '/calendar/rooms', icon: 'meeting_room' },
   ] }],
   mail: [{ links: [
