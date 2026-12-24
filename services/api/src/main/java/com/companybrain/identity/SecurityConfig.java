@@ -58,7 +58,7 @@ class SecurityConfig {
 
   @Bean
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
-      org.springframework.beans.factory.ObjectProvider<StaffSessions> staff,
+      org.springframework.beans.factory.ObjectProvider<StaffSessions> staff, DailyActivity activity,
       @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
@@ -66,7 +66,7 @@ class SecurityConfig {
           csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(memberships, staff),
+        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)

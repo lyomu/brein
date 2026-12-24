@@ -1,5 +1,7 @@
 package com.companybrain.identity;
 
+import com.companybrain.shared.TenantContext;
+
 import com.companybrain.shared.CurrentUser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,10 +21,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class SessionFreshnessFilter extends OncePerRequestFilter {
   private final Memberships memberships;
   private final ObjectProvider<StaffSessions> staff;
+  private final DailyActivity activity;
 
-  SessionFreshnessFilter(Memberships memberships, ObjectProvider<StaffSessions> staff) {
+  SessionFreshnessFilter(Memberships memberships, ObjectProvider<StaffSessions> staff, DailyActivity activity) {
     this.memberships = memberships;
     this.staff = staff;
+    this.activity = activity;
   }
 
   @Override
@@ -37,6 +41,8 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) session.invalidate();
+      } else if (user.isTenantUser()) {
+        TenantContext.current().ifPresent(t -> activity.mark(t, user.membershipId()));
       }
     }
     chain.doFilter(request, response);
