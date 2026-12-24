@@ -3,7 +3,7 @@
  * JSON in and out, the CSRF header on writes, and the API's own error text. Same behaviour as the
  * hand-written helpers in lib/work.ts and lib/calendar.ts.
  */
-import { ApiError } from './api';
+import { ApiError, followMove } from './api';
 import { csrfToken } from './assistant';
 import { PREVIEW } from './host';
 
@@ -22,7 +22,8 @@ export function makeCall(base: string) {
       throw new ApiError(0, 'network', 'Something went wrong. Check your connection and try again.');
     }
     if (!r.ok) {
-      const problem = (await r.json().catch(() => ({}))) as { code?: string; detail?: string };
+      const problem = (await r.json().catch(() => ({}))) as { code?: string; detail?: string; location?: string };
+      followMove(problem);
       throw new ApiError(r.status, problem.code ?? 'error', problem.detail ?? 'That did not work. Try again.');
     }
     return (r.status === 204 ? undefined : await r.json()) as T;

@@ -18,6 +18,18 @@ export class ApiError extends Error {
 }
 
 /** Returns a call's data, or throws an ApiError carrying the API's problem `code` and `detail`. */
+/**
+ * A workspace that moved to a new address answers its old one with workspace_moved for 90 days (ADR 0041). Send the
+ * person to the same page there. Only an address on the page's own base domain is followed.
+ */
+export function followMove(problem: { code?: string; location?: string }) {
+  if (problem.code !== 'workspace_moved' || !problem.location || typeof window === 'undefined') return;
+  const to = new URL(problem.location);
+  const base = window.location.hostname.split('.').slice(1).join('.');
+  if (!base || !to.hostname.endsWith(`.${base}`)) return;
+  window.location.replace(`${to.origin}${window.location.pathname}${window.location.search}`);
+}
+
 export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   let result: Awaited<typeof call>;
   try {
@@ -26,7 +38,8 @@ export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; respo
     throw new ApiError(0, 'network', 'Something went wrong. Check your connection and try again.');
   }
   if (result.response.ok) return result.data as T;
-  const problem = (result.error ?? {}) as { code?: string; detail?: string; message?: string };
+  const problem = (result.error ?? {}) as { code?: string; detail?: string; message?: string; location?: string };
+  followMove(problem);
   throw new ApiError(
     result.response.status,
     problem.code ?? 'error',
