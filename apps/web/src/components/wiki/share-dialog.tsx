@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Icon,
   Label,
   Select,
@@ -126,8 +127,7 @@ export function ShareDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="share-workspace">Workspace</Label>
+          <Field id="share-workspace" label="Workspace">
             <Select value={workspace} onValueChange={(v) => setWorkspace(v as WikiWorkspaceAccess)} disabled={!canChange}>
               <SelectTrigger id="share-workspace" className="w-full">
                 <SelectValue />
@@ -141,7 +141,7 @@ export function ShareDialog({
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">Guests only ever see pages shared with them below.</p>
-          </div>
+          </Field>
 
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-foreground">People and teams</p>

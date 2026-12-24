@@ -36,7 +36,7 @@ export function MfaEnrol({
   if (error) {
     return (
       <div className="space-y-3">
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
         <Button variant="secondary" onClick={() => void begin()}>

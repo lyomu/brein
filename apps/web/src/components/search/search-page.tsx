@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { EmptyState, Icon, Input } from '@company-brain/design-system';
+import { EmptyState, Icon, Input, Segmented } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
-import { Segmented } from '@/components/work/task-list';
 import type { SearchType } from '@/lib/api';
 import { SEARCH_TYPES, hasWords, useSearch } from '@/lib/search';
 

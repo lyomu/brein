@@ -9,6 +9,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
+  Heading,
   Icon,
   Select,
   SelectContent,
@@ -91,10 +93,8 @@ export function ProjectShare({
           <DialogDescription>Choose who in the workspace can open it, and add people or teams with their own level.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          <label className="block space-y-1 text-xs text-muted-foreground">
-            Workspace access
-            <Select value={workspace} onValueChange={(v) => setWorkspace(v as ProjectSharing['workspaceAccess'])}>
-              <SelectTrigger aria-label="Workspace access">
+          <Field id="share-workspace" label="Workspace access"><Select value={workspace} onValueChange={(v) => setWorkspace(v as ProjectSharing['workspaceAccess'])}>
+              <SelectTrigger id="share-workspace">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -104,11 +104,10 @@ export function ProjectShare({
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
-          </label>
+            </Select></Field>
 
           <section aria-label="People and teams">
-            <h3 className="mb-1 text-xs font-semibold text-foreground">People and teams</h3>
+            <Heading size="card" className="mb-1">People and teams</Heading>
             <ul className="space-y-1">
               {grants.map((g) => (
                 <li key={`${g.subjectType}-${g.subjectId}`} className="flex items-center gap-2 text-sm">

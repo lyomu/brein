@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, EmptyState, Input, Label, toast } from '@company-brain/design-system';
+import { Badge, Button, Dropdown, EmptyState, Field, Input, Page, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -10,7 +10,6 @@ import {
 } from '@/lib/memory';
 import { useData } from '@/lib/use-data';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 const kinds = Object.keys(KIND_LABEL).filter((k) => k !== 'conversational') as MemoryKind[];
 
 /** Knowledge → Memory: what the company has deliberately written down. Corrections keep history; deleting really deletes. */
@@ -24,25 +23,16 @@ export function MemoryPage() {
   const reload = () => void data.reload();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Memory</h1>
-        <Button size="sm" onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'Add a memory'}</Button>
-      </header>
-      <div className="flex shrink-0 flex-wrap items-end gap-2 border-b border-border px-4 py-2">
-        <div>
-          <Label htmlFor="mem-search">Search</Label>
+    <Page title="Memory"
+      actions={<Button size="sm" onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'Add a memory'}</Button>}
+      toolbar={<><div className="flex shrink-0 flex-wrap items-end gap-4 border-b border-border px-4 py-2">
+        <Field id="mem-search" label="Search">
           <Input id="mem-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Words in a memory" />
-        </div>
-        <div>
-          <Label htmlFor="mem-kind">Kind</Label>
-          <select id="mem-kind" className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">All kinds</option>
-            {(Object.keys(KIND_LABEL) as MemoryKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        </Field>
+        <Field id="mem-kind" label="Kind">
+          <Dropdown id="mem-kind" value={kind} onChange={(v) => setKind(v)} options={[{ value: '', label: 'All kinds' }, ...(Object.keys(KIND_LABEL) as MemoryKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))]} />
+        </Field>
+      </div></>}>
         {adding && <AddForm onDone={() => { setAdding(false); reload(); }} />}
         {data.error && <p role="alert" className="text-sm text-destructive">{data.error}</p>}
         {list.length === 0 && !data.error && <EmptyState icon="psychology" title="Nothing remembered yet" description="Add the facts, procedures and history people keep having to ask about." />}
@@ -59,8 +49,7 @@ export function MemoryPage() {
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+      </Page>
   );
 }
 
@@ -84,15 +73,14 @@ function AddForm({ onDone }: { onDone: () => void }) {
   };
   return (
     <form className="space-y-2 rounded-md border border-border p-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div><Label htmlFor="new-kind">Kind</Label>
-          <select id="new-kind" className={field} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>{kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></div>
-        <div><Label htmlFor="new-scope">Who can read it</Label>
-          <select id="new-scope" className={field} value={scope} onChange={(e) => setScope(e.target.value as MemoryScope)}>
-            <option value="private">{SCOPE_LABEL.private}</option><option value="workspace">{SCOPE_LABEL.workspace} (managers only)</option></select></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="new-kind" label="Kind">
+          <Dropdown id="new-kind" value={kind} onChange={(v) => setKind(v as MemoryKind)} options={kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></Field>
+        <Field id="new-scope" label="Who can read it">
+          <Dropdown id="new-scope" value={scope} onChange={(v) => setScope(v as MemoryScope)} options={[{ value: 'private', label: SCOPE_LABEL.private }, { value: 'workspace', label: `${SCOPE_LABEL.workspace} (managers only)` }]} /></Field>
       </div>
-      <div><Label htmlFor="new-title">Title</Label><Input id="new-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      <div><Label htmlFor="new-body">What to remember</Label><textarea id="new-body" className={field} rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></div>
+      <Field id="new-title" label="Title"><Input id="new-title" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field id="new-body" label="What to remember"><Textarea id="new-body" rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
       <Button type="submit" size="sm" disabled={busy || !title.trim() || !body.trim()}>Save memory</Button>
     </form>
   );
@@ -118,8 +106,8 @@ function Detail({ entry: m, onChanged }: { entry: MemoryEntry; onChanged: () => 
   if (!m.canEdit) return <p className="mt-2 text-xs text-muted-foreground">Only the person who wrote this, or a manager, can change it.</p>;
   return (
     <div className="mt-3 space-y-2 border-t border-border pt-3">
-      <div><Label htmlFor={`fix-${m.id}`}>Correct the text</Label><textarea id={`fix-${m.id}`} className={field} rows={3} value={body} onChange={(e) => setBody(e.target.value)} /></div>
-      <div><Label htmlFor={`note-${m.id}`}>Why it changed</Label><Input id={`note-${m.id}`} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      <Field id={`fix-${m.id}`} label="Correct the text"><Textarea id={`fix-${m.id}`} rows={3} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+      <Field id={`note-${m.id}`} label="Why it changed"><Input id={`note-${m.id}`} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <div className="flex gap-2">
         <Button size="sm" disabled={busy || !note.trim() || body === m.body} onClick={() => void run(() => correctMemory(m.id, { body, note }), 'Corrected. The old text is kept in the history.')}>Save correction</Button>
         <Button size="sm" variant="danger" disabled={busy} onClick={() => void run(() => deleteMemory(m.id), 'Deleted for good.')}>Delete for good</Button>

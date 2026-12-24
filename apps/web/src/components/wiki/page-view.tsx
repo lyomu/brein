@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Editor } from '@tiptap/react';
-import { Button, EmptyState, Icon, avatarColourIndex, cn, toast } from '@company-brain/design-system';
+import { avatarColourIndex, Button, cn, EmptyState, Heading, Icon, toast } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { client, errorMessage, unwrap, type WikiPage } from '@/lib/api';
@@ -523,7 +523,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
 
         {page.children.length > 0 && (
           <section aria-label="Pages inside" className="space-y-1 border-t border-border pt-4">
-            <h2 className="text-xs font-semibold text-muted-foreground">Pages inside</h2>
+            <Heading as="h2" size="card" className="text-muted-foreground">Pages inside</Heading>
             <ul className="grid gap-1 sm:grid-cols-2">
               {page.children.map((c) => (
                 <li key={c.id}>

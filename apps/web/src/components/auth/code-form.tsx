@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, Input } from '@company-brain/design-system';
 
-import { Field, FormError } from './auth-card';
+import { FormError } from './auth-card';
 
 /** Authenticator code entry; with allowRecovery, a recovery code works too. */
 export function CodeForm({

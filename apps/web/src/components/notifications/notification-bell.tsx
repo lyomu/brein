@@ -6,6 +6,7 @@ import {
   Button,
   cn,
   EmptyState,
+  Heading,
   Icon,
   Popover,
   PopoverContent,
@@ -158,7 +159,7 @@ export function NotificationBell({ placement = 'bar' }: { placement?: 'bar' | 'r
         aria-label="Notifications"
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-          <h2 className="font-display text-sm font-semibold text-foreground">Notifications</h2>
+          <Heading size="section">Notifications</Heading>
           {unread > 0 && (
             <Button variant="ghost" size="sm" onClick={() => void readAll()}>
               Mark all read

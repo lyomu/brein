@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Button,
+  cn,
   EmptyState,
+  Heading,
   Icon,
   Sheet,
   SheetBody,
@@ -14,7 +16,6 @@ import {
   SheetHeader,
   SheetTitle,
   Textarea,
-  cn,
 } from '@company-brain/design-system';
 
 import { useNavLayout } from '@/components/shell/nav-layout';
@@ -342,7 +343,7 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
           )}
           {shown.length > 0 && status === 'done' && (
             <section aria-label="Sources">
-              <h2 className="mb-1 text-xs font-semibold text-muted-foreground">Sources</h2>
+              <Heading as="h2" size="card" className="mb-1 text-muted-foreground">Sources</Heading>
               <ul className="grid gap-1 sm:grid-cols-2">
                 {shown.map((source) => (
                   <li key={source.number}>
@@ -414,7 +415,7 @@ function SourceCard({ source }: { source: AssistantSource }) {
         {source.number}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-foreground">{source.title}</span>
+        <span className="block truncate text-sm font-semibold text-foreground">{source.title}</span>
         <span className="block truncate text-xs text-muted-foreground">{source.subtitle ?? kind.label}</span>
       </span>
       <Icon name={kind.icon} size={16} className="shrink-0 text-muted-foreground" />

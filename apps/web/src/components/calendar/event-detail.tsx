@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Heading,
   Icon,
   toast,
 } from '@company-brain/design-system';
@@ -83,8 +84,8 @@ export function EventView({
             {e.description && <p className="whitespace-pre-wrap text-body">{e.description}</p>}
             {e.attendees.length > 1 && (
               <section aria-label="Guests">
-                <h3 className="text-xs font-semibold text-foreground">Guests</h3>
-                <ul className="mt-1 space-y-0.5 text-xs">
+                <Heading size="card">Guests</Heading>
+                <ul className="mt-1 space-y-0.5 text-sm">
                   {e.attendees.map((a) => (
                     <li key={a.membershipId} className="flex justify-between gap-3">
                       <span className="text-foreground">{a.name}</span>

@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Label, toast } from '@company-brain/design-system';
+import { Button, Field, Input, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { PAGE, listAudit, type AuditEntry } from '@/lib/audit';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** The words after the first dot, with the dots and underscores softened: "expense.approved" reads "approved". */
 function readable(action: string) {
@@ -48,25 +47,19 @@ export function AuditPage() {
   }, [load]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Audit log</h1>
-      </header>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+    <Page title="Audit log">
         {state === 'denied' ? (
           <p className="text-muted-foreground">Only owners and admins can read the audit log.</p>
         ) : (
           <>
             <p className="text-muted-foreground">Every sensitive change in this workspace, newest first: access, people, money, data leaving, integrations and AI settings. Rows cannot be edited or deleted.</p>
-            <div className="grid gap-2 md:grid-cols-3">
-              <div>
-                <Label htmlFor="audit-action">Action starts with</Label>
-                <input id="audit-action" className={field} placeholder="expense. or member." value={action} onChange={(e) => setAction(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="audit-actor">Done by</Label>
-                <input id="audit-actor" className={field} placeholder="A name" value={actor} onChange={(e) => setActor(e.target.value)} />
-              </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field id="audit-action" label="Action starts with">
+                <Input id="audit-action" placeholder="expense. or member." value={action} onChange={(e) => setAction(e.target.value)} />
+              </Field>
+              <Field id="audit-actor" label="Done by">
+                <Input id="audit-actor" placeholder="A name" value={actor} onChange={(e) => setActor(e.target.value)} />
+              </Field>
             </div>
             {state === 'loading' && <p className="text-muted-foreground">Loading…</p>}
             {state === 'ready' && rows.length === 0 && <p className="text-muted-foreground">Nothing matches.</p>}
@@ -98,7 +91,6 @@ export function AuditPage() {
             )}
           </>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }

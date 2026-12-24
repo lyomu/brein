@@ -13,7 +13,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
+  Heading,
   Icon,
+  Segmented,
   toast,
   Tooltip,
   TooltipContent,
@@ -64,44 +66,6 @@ function countBy(list: Task[], by: Breakdown): Map<string, number> {
   const m = new Map<string, number>();
   for (const t of list) m.set(valueOf(t, by), (m.get(valueOf(t, by)) ?? 0) + 1);
   return new Map([...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
-}
-
-/**
- * Pill-style switcher (looks like pill tabs). A group of pressed/unpressed
- * buttons rather than tabs, because it filters one list instead of showing
- * separate tab panels.
- */
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  className?: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className={cn('inline-flex gap-1 rounded-lg bg-secondary p-1', className)}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-            o.value === value ? 'bg-card text-foreground shadow-sm' : 'text-body hover:text-foreground',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function PersonAvatar({ name }: { name: string | null }) {
@@ -182,11 +146,11 @@ export function TaskList() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Header: breadcrumb, favourite, main action */}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 pt-5 md:px-6">
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
           <span className="text-muted-foreground">Engineering</span>
           <Icon name="chevron_right" size={16} className="text-faint-foreground" />
-          <h1 className="font-semibold text-foreground">Tasks</h1>
+          <Heading size="page">Tasks</Heading>
         </nav>
         <Button
           variant="ghost"

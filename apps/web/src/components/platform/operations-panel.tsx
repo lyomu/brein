@@ -1,7 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  toast,
+} from '@company-brain/design-system';
 
 import { PageHeader } from '@/components/shell/page-header';
 import { errorMessage } from '@/lib/api';
@@ -96,14 +109,8 @@ function OpsRowView({ row, flags, run }: { row: OpsRow; flags: OpsFlag[]; run: (
       <TableCell className="font-medium text-foreground">{row.name}</TableCell>
       <TableCell>
         <div className="flex items-end gap-2">
-          <label className="text-xs">
-            <span className="block">Plan for {row.name}</span>
-            <Input value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={`Plan for ${row.name}`} className="w-24" />
-          </label>
-          <label className="text-xs">
-            <span className="block">Seat limit for {row.name}</span>
-            <Input value={seats} onChange={(e) => setSeats(e.target.value)} inputMode="numeric" aria-label={`Seat limit for ${row.name}`} className="w-20" />
-          </label>
+          <Field id={`plan-${row.id}`} label="Plan"><Input id={`plan-${row.id}`} value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={`Plan for ${row.name}`} className="w-24" /></Field>
+          <Field id={`seats-${row.id}`} label="Seat limit"><Input id={`seats-${row.id}`} value={seats} onChange={(e) => setSeats(e.target.value)} inputMode="numeric" aria-label={`Seat limit for ${row.name}`} className="w-20" /></Field>
           <Button
             size="sm"
             variant="outline"
@@ -114,7 +121,7 @@ function OpsRowView({ row, flags, run }: { row: OpsRow; flags: OpsFlag[]; run: (
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{row.members} people{row.seatLimit != null ? ` of ${row.seatLimit} seats` : ', no seat limit'}</p>
       </TableCell>
-      <TableCell className="text-xs">
+      <TableCell className="text-sm">
         {row.tasks} tasks · {row.aiCalls} AI calls ({money(row.aiCostMicros)})
         <br />
         {row.outboxDead > 0 || row.integrationsFailing > 0 ? <Badge variant="warning">{row.outboxDead} failed events, {row.integrationsFailing} integrations failing</Badge> : 'Healthy'}
@@ -122,7 +129,7 @@ function OpsRowView({ row, flags, run }: { row: OpsRow; flags: OpsFlag[]; run: (
       <TableCell>
         <div className="flex flex-col gap-1">
           {flags.map((f) => (
-            <label key={f.key} className="flex items-center gap-2 text-xs" title={f.description}>
+            <label key={f.key} className="flex items-center gap-2 text-sm" title={f.description}>
               <input
                 type="checkbox"
                 checked={row.flags[f.key] !== false}
@@ -140,7 +147,7 @@ function OpsRowView({ row, flags, run }: { row: OpsRow; flags: OpsFlag[]; run: (
             Request deletion
           </Button>
         ) : (
-          <div className="space-y-1 text-xs">
+          <div className="space-y-1 text-sm">
             <p>Deletes after {row.deleteAfter ? new Date(row.deleteAfter).toLocaleDateString() : 'the grace period'}.</p>
             <Button size="sm" variant="outline" onClick={() => run(() => platformOps.cancelDeletion(row.id), `Deletion cancelled for ${row.name}.`)}>
               Cancel deletion

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   EmptyState,
+  Heading,
   Sheet,
   SheetBody,
   SheetContent,
@@ -57,7 +58,7 @@ export function AnalyticsSheet({ open, onClose, pageId }: { open: boolean; onClo
                 </div>
               </dl>
               <section aria-label="Recent viewers" className="space-y-1">
-                <h3 className="text-xs font-semibold text-muted-foreground">Recent viewers</h3>
+                <Heading size="card" className="text-muted-foreground">Recent viewers</Heading>
                 {stats.recentViewers.length === 0 && <p className="text-sm text-muted-foreground">Nobody yet.</p>}
                 <ul className="space-y-1">
                   {stats.recentViewers.map((v) => (
@@ -71,7 +72,7 @@ export function AnalyticsSheet({ open, onClose, pageId }: { open: boolean; onClo
                 </ul>
               </section>
               <section aria-label="Recent editors" className="space-y-1">
-                <h3 className="text-xs font-semibold text-muted-foreground">Recent editors</h3>
+                <Heading size="card" className="text-muted-foreground">Recent editors</Heading>
                 {stats.recentEditors.length === 0 && <p className="text-sm text-muted-foreground">Nobody yet.</p>}
                 <ul className="space-y-1">
                   {stats.recentEditors.map((v) => (

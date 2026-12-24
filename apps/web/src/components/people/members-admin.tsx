@@ -24,6 +24,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
+  Field,
+  Heading,
   Icon,
   Input,
   Select,
@@ -40,7 +42,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap, type Member } from '@/lib/api';
 import { sampleDepartments, sampleInvitations, sampleLocations, sampleMembers } from '@/lib/sample-data';
@@ -380,7 +382,7 @@ export function MembersAdmin() {
       {mayInvite && pending.length > 0 && (
         <Card padding="none">
           <CardHeader className="px-5 pt-5">
-            <h2 className="font-display text-sm font-semibold text-foreground">Pending invitations</h2>
+            <Heading size="section">Pending invitations</Heading>
             <CardDescription>Links expire 7 days after they’re sent.</CardDescription>
           </CardHeader>
           <ul className="divide-y divide-border">

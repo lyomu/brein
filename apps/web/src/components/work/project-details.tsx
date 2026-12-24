@@ -9,9 +9,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Icon,
   Input,
-  Label,
   Textarea,
   toast,
 } from '@company-brain/design-system';
@@ -82,19 +82,16 @@ export function ProjectDetails({ project, onSaved }: { project: Project; onSaved
               <DialogDescription>The name, description and tags everyone sees.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3 py-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="details-name">Name</Label>
+              <Field id="details-name" label="Name">
                 <Input id="details-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="details-description">Description</Label>
+              </Field>
+              <Field id="details-description" label="Description">
                 <Textarea id="details-description" rows={4} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="details-tags">Tags</Label>
+              </Field>
+              <Field id="details-tags" label="Tags">
                 <Input id="details-tags" placeholder="Customer, Q1" value={tags} onChange={(e) => setTags(e.target.value)} />
                 <p className="text-xs text-muted-foreground">Separate tags with commas.</p>
-              </div>
+              </Field>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

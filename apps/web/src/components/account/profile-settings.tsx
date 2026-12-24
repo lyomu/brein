@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Card, CardDescription, CardHeader, Input, toast } from '@company-brain/design-system';
+import { Button, Card, CardDescription, CardHeader, Field, Heading, Input, toast } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { ProfileFields, profileValue, saveProfile } from '@/components/people/profile-dialog';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleDepartments, sampleLocations, sampleMembers } from '@/lib/sample-data';
 import { useMe, useSession } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-const H = 'font-display text-sm font-semibold text-foreground';
 
 /** Account → Profile: your name (every workspace) and your profile in this one. */
 export function ProfileSettings() {
@@ -52,7 +51,7 @@ export function ProfileSettings() {
     >
       <Card>
         <CardHeader>
-          <h2 className={H}>Your name</h2>
+          <Heading size="section">Your name</Heading>
           <CardDescription>Used in every workspace you belong to.</CardDescription>
         </CardHeader>
         <Field id="profile-name" label="Name">
@@ -62,7 +61,7 @@ export function ProfileSettings() {
       {mine && value && mine.kind === 'member' && (
         <Card>
           <CardHeader>
-            <h2 className={H}>In {me.tenant.name}</h2>
+            <Heading size="section">In {me.tenant.name}</Heading>
             <CardDescription>Shown in the directory and the org chart.</CardDescription>
           </CardHeader>
           <div className="space-y-4">

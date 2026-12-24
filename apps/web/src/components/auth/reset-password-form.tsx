@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, PasswordInput } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap } from '@/lib/api';
 
-import { AuthCard, Field, FormError } from './auth-card';
+import { AuthCard, FormError } from './auth-card';
 
 export function ResetPasswordForm() {
   const params = useSearchParams();
@@ -66,9 +66,8 @@ export function ResetPasswordForm() {
         }}
       >
         <Field id="password" label="New password" hint="At least 12 characters.">
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={12}
             autoFocus
@@ -79,9 +78,8 @@ export function ResetPasswordForm() {
           />
         </Field>
         <Field id="confirm" label="Type it again" error={mismatch ? 'The passwords don’t match.' : null}>
-          <Input
+          <PasswordInput
             id="confirm"
-            type="password"
             required
             autoComplete="new-password"
             aria-invalid={mismatch}

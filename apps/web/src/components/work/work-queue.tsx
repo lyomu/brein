@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, EmptyState, Icon, toast } from '@company-brain/design-system';
+import { Button, EmptyState, Icon, Page, toast } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { decideProposal } from '@/lib/agents';
@@ -55,12 +55,8 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">{copy.title}</h1>
-        <p className="hidden truncate text-xs text-muted-foreground sm:block">{copy.description}</p>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+    <Page title={copy.title}
+      actions={<p className="hidden truncate text-xs text-muted-foreground sm:block">{copy.description}</p>}>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {data?.incomplete && (
           <p role="status" className="mb-3 text-sm text-muted-foreground">
@@ -81,8 +77,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
             ))}
           </ul>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }
 

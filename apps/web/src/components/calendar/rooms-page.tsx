@@ -10,9 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
+  Field,
+  Heading,
   Icon,
   Input,
-  Label,
+  Page,
   toast,
 } from '@company-brain/design-system';
 
@@ -68,16 +70,16 @@ export function RoomsPage() {
 
   const list = rooms.data ?? [];
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Rooms</h1>
-        {manage && (
-          <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+    <Page
+      title="Rooms"
+      actions={
+        manage && (
+          <Button size="sm" onClick={() => setAdding(true)}>
             <Icon name="add" size={16} /> Add room
           </Button>
-        )}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        )
+      }
+    >
         {rooms.error && (
           <p role="alert" className="text-sm text-destructive">
             {rooms.error}
@@ -90,18 +92,18 @@ export function RoomsPage() {
           {list.map((r) => {
             const mine = (bookings.data ?? []).filter((b) => b.roomId === r.id);
             return (
-              <li key={r.id} aria-label={r.name} className="rounded-md border border-border bg-card p-3">
+              <li key={r.id} aria-label={r.name} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex items-center gap-2">
                   <Icon name="meeting_room" size={18} className="text-muted-foreground" />
-                  <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{r.name}</h2>
+                  <Heading size="section" className="min-w-0 flex-1 truncate">{r.name}</Heading>
                   {!r.active && <span className="text-xs text-muted-foreground">Not bookable</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">{r.capacity ? `${r.capacity} seats` : 'Capacity not set'}</p>
-                <h3 className="mt-2 text-xs font-semibold text-foreground">Next two weeks</h3>
+                <Heading size="card" className="mt-3">Next two weeks</Heading>
                 {mine.length === 0 ? (
                   <p className="text-xs text-muted-foreground">Free.</p>
                 ) : (
-                  <ul className="mt-1 space-y-0.5 text-xs">
+                  <ul className="mt-1 space-y-1 text-sm">
                     {mine.slice(0, 6).map((b) => (
                       <li key={`${b.eventId}-${b.startsAt}`} className="flex justify-between gap-2">
                         <span className="text-foreground">{slot(b)}</span>
@@ -120,22 +122,19 @@ export function RoomsPage() {
             );
           })}
         </ul>
-      </div>
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent size="sm">
-          <form onSubmit={add} className="space-y-3">
+          <form onSubmit={add} className="space-y-5">
             <DialogHeader>
               <DialogTitle>Add a room</DialogTitle>
               <DialogDescription>People book it when they create an event.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-1">
-              <Label htmlFor="room-name">Name</Label>
+            <Field id="room-name" label="Name">
               <Input id="room-name" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="room-cap">Seats (optional)</Label>
+            </Field>
+            <Field id="room-cap" label="Seats (optional)">
               <Input id="room-cap" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-            </div>
+            </Field>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
                 Cancel
@@ -147,6 +146,6 @@ export function RoomsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

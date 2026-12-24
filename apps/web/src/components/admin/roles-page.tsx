@@ -1,7 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Checkbox, Label, Textarea, toast } from '@company-brain/design-system';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Dropdown,
+  Field,
+  Heading,
+  Input,
+  Label,
+  Page,
+  Textarea,
+  toast,
+} from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -11,7 +23,6 @@ import {
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** Administration → Roles and permissions: custom roles, temporary access and access requests (ADR 0033). */
 export function RolesPage() {
@@ -40,15 +51,11 @@ export function RolesPage() {
   const save = () => run(async () => { await saveRole(editing === 'new' ? null : editing, { name, description, permissions: picked }); setEditing(null); }, 'Role saved.');
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Roles and permissions</h1>
-        {manager && <Button size="sm" onClick={() => edit(null)}>New role</Button>}
-      </header>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-xs">
+    <Page title="Roles and permissions"
+      actions={manager && <Button size="sm" onClick={() => edit(null)}>New role</Button>}>
         {(roles.error || requests.error) && <p role="alert" className="text-sm text-destructive">{roles.error ?? requests.error}</p>}
         <section aria-label="Roles">
-          <h2 className="mb-2 text-sm font-semibold text-foreground">Roles</h2>
+          <Heading size="section" className="mb-2">Roles</Heading>
           <ul className="space-y-2">
             {list.map((r) => (
               <li key={r.key} className="rounded-md border border-border p-3">
@@ -73,9 +80,9 @@ export function RolesPage() {
         </section>
         {editing && manager && (
           <section aria-label="Role editor" className="space-y-2 rounded-md border border-border p-3">
-            <h2 className="text-sm font-semibold text-foreground">{editing === 'new' ? 'New role' : 'Edit role'}</h2>
-            <div><Label htmlFor="role-name">Name</Label><input id="role-name" className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div><Label htmlFor="role-desc">What it is for</Label><Textarea id="role-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+            <Heading size="section">{editing === 'new' ? 'New role' : 'Edit role'}</Heading>
+            <Field id="role-name" label="Name"><Input id="role-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field id="role-desc" label="What it is for"><Textarea id="role-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
             <fieldset className="space-y-1"><legend className="font-semibold text-foreground">What it allows</legend>
               {PERMISSIONS.map((p) => (
                 <div key={p.key} className="flex items-center gap-2">
@@ -89,20 +96,17 @@ export function RolesPage() {
           </section>
         )}
         <section aria-label="Ask for access" className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Ask for a role for a while</h2>
-          <div className="grid gap-2 md:grid-cols-3">
-            <div><Label htmlFor="ask-role">Role</Label>
-              <select id="ask-role" className={field} value={askRole} onChange={(e) => setAskRole(e.target.value)}>
-                <option value="">Choose…</option>
-                {list.filter((r) => r.key !== 'owner').map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-              </select></div>
-            <div><Label htmlFor="ask-days">Days (1 to 90)</Label><input id="ask-days" type="number" min={1} max={90} className={field} value={askDays} onChange={(e) => setAskDays(Number(e.target.value))} /></div>
-            <div><Label htmlFor="ask-why">Why you need it</Label><input id="ask-why" className={field} value={askWhy} onChange={(e) => setAskWhy(e.target.value)} /></div>
+          <Heading size="section">Ask for a role for a while</Heading>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field id="ask-role" label="Role">
+              <Dropdown id="ask-role" value={askRole} onChange={(v) => setAskRole(v)} options={[{ value: '', label: 'Choose…' }, ...list.filter((r) => r.key !== 'owner').map((r) => ({ value: r.key, label: r.name }))]} /></Field>
+            <Field id="ask-days" label="Days (1 to 90)"><Input id="ask-days" type="number" min={1} max={90} value={askDays} onChange={(e) => setAskDays(Number(e.target.value))} /></Field>
+            <Field id="ask-why" label="Why you need it"><Input id="ask-why" value={askWhy} onChange={(e) => setAskWhy(e.target.value)} /></Field>
           </div>
           <Button size="sm" disabled={!askRole || !askWhy.trim()} onClick={() => void run(async () => { await askForRole(askRole, askDays, askWhy); setAskWhy(''); }, 'Request sent.')}>Send request</Button>
         </section>
         <section aria-label="Access requests">
-          <h2 className="mb-2 text-sm font-semibold text-foreground">{manager ? 'Access requests' : 'Your requests'}</h2>
+          <Heading size="section" className="mb-2">{manager ? 'Access requests' : 'Your requests'}</Heading>
           {reqs.length === 0 && <p className="text-muted-foreground">No requests.</p>}
           <ul className="space-y-2">
             {reqs.map((q) => (
@@ -123,7 +127,7 @@ export function RolesPage() {
         </section>
         {manager && (
           <section aria-label="Temporary access">
-            <h2 className="mb-2 text-sm font-semibold text-foreground">Temporary access right now</h2>
+            <Heading size="section" className="mb-2">Temporary access right now</Heading>
             {grants.length === 0 && <p className="text-muted-foreground">Nobody has temporary access.</p>}
             <ul className="space-y-1">
               {grants.map((g) => (
@@ -135,7 +139,6 @@ export function RolesPage() {
             </ul>
           </section>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }

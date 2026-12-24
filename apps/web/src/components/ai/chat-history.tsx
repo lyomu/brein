@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Icon, cn, toast } from '@company-brain/design-system';
+import { cn, Icon, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -54,14 +54,14 @@ export function ChatHistory({ onOpen, className }: { onOpen?: () => void; classN
   const list = chats.data ?? [];
   return (
     <div className={className}>
-      <p className="mb-1 px-2.5 text-xs font-medium text-sidebar-muted">Chats</p>
+      <p className="mb-1 px-2.5 text-sm font-medium text-sidebar-muted">Chats</p>
       {chats.error && (
-        <p role="alert" className="px-2.5 text-xs text-destructive">
+        <p role="alert" className="px-2.5 text-sm text-destructive">
           {chats.error}
         </p>
       )}
       {chats.data && list.length === 0 && !chats.error && (
-        <p className="px-2.5 py-1 text-xs text-sidebar-muted">Your chats will appear here.</p>
+        <p className="px-2.5 py-1 text-sm text-sidebar-muted">Your chats will appear here.</p>
       )}
       <ul aria-label="Your chats" className="space-y-0.5">
         {list.map((chat) => {
@@ -80,7 +80,7 @@ export function ChatHistory({ onOpen, className }: { onOpen?: () => void; classN
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-                <span className="shrink-0 text-xs text-sidebar-muted">{when(chat.updatedAt)}</span>
+                <span className="shrink-0 text-sm text-sidebar-muted">{when(chat.updatedAt)}</span>
               </Link>
               <button
                 type="button"

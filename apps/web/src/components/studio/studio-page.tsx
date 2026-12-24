@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Button, Checkbox, Label, Textarea, toast } from '@company-brain/design-system';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  CheckField,
+  Dropdown,
+  Field,
+  Heading,
+  Input,
+  Page,
+  Textarea,
+  toast,
+} from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { listProjects } from '@/lib/work';
@@ -12,7 +24,6 @@ const LABEL: Record<DraftKind, string> = {
   sop: 'Procedure (SOP)', policy: 'Policy', brief: 'Brief', email: 'Email', announcement: 'Announcement', agenda: 'Meeting agenda', report: 'Report',
   rewrite: 'Rewrite my text', translate: 'Translate my text', deck: 'Slide deck outline', tracker: 'Tracker (tasks)',
 };
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** AI → Studio: write procedures, emails, agendas, decks and trackers. Drafts are private, versioned, and never saved anywhere else without you. */
 /** `draft` (a draft's root id, from ?draft=) opens that draft once the list has loaded; Work → Drafts links here. */
@@ -72,34 +83,27 @@ export function StudioPage({ draft }: { draft?: string } = {}) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Studio</h1></header>
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-2">
-        <section aria-label="Write something" className="space-y-2 text-xs">
-          <div><Label htmlFor="st-kind">What to write</Label>
-            <select id="st-kind" className={field} value={kind} onChange={(e) => setKind(e.target.value as DraftKind)}>
-              {DRAFT_KINDS.map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}
-            </select></div>
-          <div><Label htmlFor="st-prompt">What it should say</Label>
-            <Textarea id="st-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} /></div>
-          {needsText && <div><Label htmlFor="st-source">Your text</Label><Textarea id="st-source" value={sourceText} onChange={(e) => setSourceText(e.target.value)} rows={4} /></div>}
-          <div className="grid grid-cols-3 gap-2">
-            <div><Label htmlFor="st-tone">Tone</Label><input id="st-tone" className={field} value={tone} onChange={(e) => setTone(e.target.value)} /></div>
-            <div><Label htmlFor="st-aud">Audience</Label><input id="st-aud" className={field} value={audience} onChange={(e) => setAudience(e.target.value)} /></div>
-            <div><Label htmlFor="st-lang">Language</Label><input id="st-lang" className={field} value={language} onChange={(e) => setLanguage(e.target.value)} /></div>
+    <Page title="Studio" description="Drafts, reports and rewrites, written with company knowledge you can already read."><div className="grid gap-8 md:grid-cols-2">
+        <section aria-label="Write something" className="space-y-5">
+          <Field id="st-kind" label="What to write">
+            <Dropdown id="st-kind" value={kind} onChange={(v) => setKind(v as DraftKind)} options={DRAFT_KINDS.map((k) => ({ value: k, label: LABEL[k] }))} /></Field>
+          <Field id="st-prompt" label="What it should say">
+            <Textarea id="st-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} /></Field>
+          {needsText && <Field id="st-source" label="Your text"><Textarea id="st-source" value={sourceText} onChange={(e) => setSourceText(e.target.value)} rows={4} /></Field>}
+          <div className="grid grid-cols-3 gap-4">
+            <Field id="st-tone" label="Tone"><Input id="st-tone" value={tone} onChange={(e) => setTone(e.target.value)} /></Field>
+            <Field id="st-aud" label="Audience"><Input id="st-aud" value={audience} onChange={(e) => setAudience(e.target.value)} /></Field>
+            <Field id="st-lang" label="Language"><Input id="st-lang" value={language} onChange={(e) => setLanguage(e.target.value)} /></Field>
           </div>
-          <div className="flex items-center gap-2">
-            <Checkbox id="st-know" checked={knowledge} onCheckedChange={(v) => setKnowledge(v === true)} />
-            <Label htmlFor="st-know">Use company knowledge I can already read</Label>
-          </div>
+          <CheckField id="st-know" label="Use company knowledge I can already read"><Checkbox id="st-know" checked={knowledge} onCheckedChange={(v) => setKnowledge(v === true)} /></CheckField>
           <Button size="sm" disabled={busy || prompt.trim() === ''} onClick={() => void generate()}>Write draft</Button>
-          <h2 className="pt-2 text-xs font-semibold text-foreground">Your drafts</h2>
+          <Heading as="h2" size="card" className="pt-2">Your drafts</Heading>
           {list.length === 0 && <p className="text-muted-foreground">Nothing yet.</p>}
           <ul className="space-y-1">
             {list.map((d) => <li key={d.rootId}><Button size="sm" variant="link" onClick={() => void open(d)}>{d.title || LABEL[d.kind]} (v{d.version})</Button></li>)}
           </ul>
         </section>
-        <section aria-label="Draft" className="space-y-2 text-xs">
+        <section aria-label="Draft" className="space-y-3">
           {!current && <p className="text-muted-foreground">Pick or write a draft to see it here.</p>}
           {current && (
             <>
@@ -116,14 +120,10 @@ export function StudioPage({ draft }: { draft?: string } = {}) {
                 <Button size="sm" variant="danger" onClick={() => void remove()}>Delete draft</Button>
               </div>
               {current.kind === 'tracker' && (
-                <div className="flex items-end gap-2">
-                  <div className="grow">
-                    <Label htmlFor="st-proj">Project for the tasks</Label>
-                    <select id="st-proj" className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-                      <option value="">Choose a project</option>
-                      {editable.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
-                    </select>
-                  </div>
+                <div className="flex items-end gap-4">
+                  <Field id="st-proj" label="Project for the tasks" className="grow">
+                    <Dropdown id="st-proj" value={projectId} onChange={(v) => setProjectId(v)} options={[{ value: '', label: 'Choose a project' }, ...editable.map((p) => ({ value: p.id, label: `${p.key} · ${p.name}` }))]} />
+                  </Field>
                   <Button size="sm" disabled={projectId.trim() === ''} onClick={() => void tasks()}>Create tasks</Button>
                 </div>
               )}
@@ -131,6 +131,6 @@ export function StudioPage({ draft }: { draft?: string } = {}) {
           )}
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

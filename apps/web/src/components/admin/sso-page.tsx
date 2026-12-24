@@ -1,13 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, Checkbox, Label, toast } from '@company-brain/design-system';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  CheckField,
+  Field,
+  Heading,
+  Input,
+  Page,
+  PasswordInput,
+  toast,
+} from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { getSso, getTokens, makeToken, removeSso, revokeToken, saveSso } from '@/lib/sso';
 import { useData } from '@/lib/use-data';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** Administration → Single sign-on: connect an OpenID Connect provider, and issue SCIM tokens so it can add and remove people (ADR 0033). */
 export function SsoPage() {
@@ -34,23 +44,21 @@ export function SsoPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Single sign-on</h1></header>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-xs">
+    <Page title="Single sign-on">
         {!c && <p className="text-muted-foreground">Only owners can see these settings.</p>}
         {c && (
           <section aria-label="Provider" className="space-y-2">
-            <h2 className="text-sm font-semibold text-foreground">Identity provider (OpenID Connect)</h2>
+            <Heading size="section">Identity provider (OpenID Connect)</Heading>
             <p className="text-muted-foreground">Works with Okta, Microsoft Entra, Google and any provider that supports OpenID Connect. In the provider, register this address as the redirect: <code className="text-foreground">{c.redirectUri}</code></p>
-            <div className="grid gap-2 md:grid-cols-3">
-              <div><Label htmlFor="sso-issuer">Provider address (issuer)</Label><input id="sso-issuer" className={field} value={issuer} onChange={(e) => setIssuer(e.target.value)} /></div>
-              <div><Label htmlFor="sso-client">Client id</Label><input id="sso-client" className={field} value={clientId} onChange={(e) => setClientId(e.target.value)} /></div>
-              <div><Label htmlFor="sso-secret">Client secret {c.hasSecret ? '(leave empty to keep)' : ''}</Label><input id="sso-secret" type="password" autoComplete="off" className={field} value={secret} onChange={(e) => setSecret(e.target.value)} /></div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field id="sso-issuer" label="Provider address (issuer)"><Input id="sso-issuer" value={issuer} onChange={(e) => setIssuer(e.target.value)} /></Field>
+              <Field id="sso-client" label="Client id"><Input id="sso-client" value={clientId} onChange={(e) => setClientId(e.target.value)} /></Field>
+              <Field id="sso-secret" label={<>Client secret {c.hasSecret ? '(leave empty to keep)' : ''}</>}><PasswordInput id="sso-secret" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} /></Field>
             </div>
-            <div className="flex items-center gap-2"><Checkbox id="sso-on" checked={enabled} onCheckedChange={(v) => setEnabled(v === true)} /><Label htmlFor="sso-on">Switch single sign-on on</Label></div>
-            <div className="flex items-center gap-2"><Checkbox id="sso-force" checked={enforced} onCheckedChange={(v) => setEnforced(v === true)} /><Label htmlFor="sso-force">Require it: turn off password sign-in for everyone except owners</Label></div>
-            <div className="flex items-center gap-2"><Checkbox id="sso-new" checked={provision} onCheckedChange={(v) => setProvision(v === true)} /><Label htmlFor="sso-new">Create people automatically the first time they sign in</Label></div>
-            <div><Label htmlFor="sso-domains">Email domains to trust (comma separated)</Label><input id="sso-domains" className={field} value={domains} onChange={(e) => setDomains(e.target.value)} /></div>
+            <CheckField id="sso-on" label="Switch single sign-on on"><Checkbox id="sso-on" checked={enabled} onCheckedChange={(v) => setEnabled(v === true)} /></CheckField>
+            <CheckField id="sso-force" label="Require it: turn off password sign-in for everyone except owners"><Checkbox id="sso-force" checked={enforced} onCheckedChange={(v) => setEnforced(v === true)} /></CheckField>
+            <CheckField id="sso-new" label="Create people automatically the first time they sign in"><Checkbox id="sso-new" checked={provision} onCheckedChange={(v) => setProvision(v === true)} /></CheckField>
+            <Field id="sso-domains" label="Email domains to trust (comma separated)"><Input id="sso-domains" value={domains} onChange={(e) => setDomains(e.target.value)} /></Field>
             <div className="flex gap-1">
               <Button size="sm" disabled={!issuer.trim() || !clientId.trim()} onClick={() => void run(() => saveSso({
                 issuer, clientId, clientSecret: secret || undefined, allowedDomains: domains.split(',').map((d) => d.trim()).filter(Boolean),
@@ -62,10 +70,10 @@ export function SsoPage() {
         )}
         {c && (
           <section aria-label="Provisioning" className="space-y-2">
-            <h2 className="text-sm font-semibold text-foreground">Automatic provisioning (SCIM)</h2>
+            <Heading size="section">Automatic provisioning (SCIM)</Heading>
             <p className="text-muted-foreground">Lets your provider add, rename and switch off people. Give it this address: <code className="text-foreground">{c.scimBaseUrl}</code> and a token below. A token can do nothing except manage people.</p>
-            <div className="flex items-end gap-2">
-              <div className="grow"><Label htmlFor="scim-label">Token name</Label><input id="scim-label" className={field} value={label} onChange={(e) => setLabel(e.target.value)} /></div>
+            <div className="flex items-end gap-4">
+              <Field id="scim-label" label="Token name" className="grow"><Input id="scim-label" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
               <Button size="sm" disabled={!label.trim()} onClick={() => void run(async () => { const t = await makeToken(label); setFresh(t.token); setLabel(''); }, 'Token made.')}>Make token</Button>
             </div>
             {fresh && <p role="status" className="rounded-md border border-border p-2 text-foreground">Copy this token now, it is shown only once: <code>{fresh}</code></p>}
@@ -79,7 +87,6 @@ export function SsoPage() {
             </ul>
           </section>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }

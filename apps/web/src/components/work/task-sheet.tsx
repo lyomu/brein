@@ -5,6 +5,7 @@ import { EffortPanel } from '@/components/planning/effort-panel';
 import { useEffect, useState } from 'react';
 import {
   Button,
+  Heading,
   Icon,
   Input,
   Select,
@@ -261,7 +262,7 @@ export function TaskSheet({
               </div>
 
               <section aria-label="Dependencies">
-                <h3 className="mb-1 text-xs font-semibold text-foreground">Blocked by</h3>
+                <Heading size="card" className="mb-1">Blocked by</Heading>
                 {deps.blockedBy.length === 0 && <p className="text-xs text-muted-foreground">Not waiting on anything.</p>}
                 <ul>
                   {deps.blockedBy.map((d) => (
@@ -328,7 +329,7 @@ export function TaskSheet({
                 )}
                 {deps.blocks.length > 0 && (
                   <>
-                    <h3 className="mb-1 mt-3 text-xs font-semibold text-foreground">Blocks</h3>
+                    <Heading size="card" className="mb-1 mt-3">Blocks</Heading>
                     <ul>
                       {deps.blocks.map((d) => (
                         <li key={d.taskId} className="py-0.5 text-sm text-foreground">
@@ -341,9 +342,9 @@ export function TaskSheet({
               </section>
 
               <section aria-label="Subtasks">
-                <h3 className="mb-1 text-xs font-semibold text-foreground">
+                <Heading size="card" className="mb-1">
                   Subtasks {task.subtaskCount > 0 && `(${task.subtasksDone} of ${task.subtaskCount})`}
-                </h3>
+                </Heading>
                 <ul>
                   {subtasks.map((s) => (
                     <li key={s.id} className="flex items-center gap-2 py-1 text-sm">
@@ -375,11 +376,11 @@ export function TaskSheet({
               <TaskExtrasPanel taskId={task.id} editable={editable} />
 
               <section aria-label="Comments">
-                <h3 className="mb-1 text-xs font-semibold text-foreground">Comments</h3>
+                <Heading size="card" className="mb-1">Comments</Heading>
                 <ul className="space-y-2">
                   {comments.map((c) => (
                     <li key={c.id} className="rounded-md bg-secondary p-2 text-sm">
-                      <span className="text-xs font-semibold text-foreground">{c.authorName}</span>
+                      <span className="text-sm font-semibold text-foreground">{c.authorName}</span>
                       <p className="whitespace-pre-wrap text-body">{c.body}</p>
                     </li>
                   ))}
@@ -395,7 +396,7 @@ export function TaskSheet({
               </section>
 
               <section aria-label="History">
-                <h3 className="mb-1 text-xs font-semibold text-foreground">History</h3>
+                <Heading size="card" className="mb-1">History</Heading>
                 <ul className="space-y-1 text-xs text-muted-foreground">
                   {events.map((e) => (
                     <li key={e.id}>

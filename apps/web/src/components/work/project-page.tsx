@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -16,6 +17,8 @@ import {
   DropdownMenuTrigger,
   Icon,
   Input,
+  Page,
+  Segmented,
   toast,
 } from '@company-brain/design-system';
 
@@ -51,7 +54,6 @@ import { ProjectHealth } from './project-health';
 import { ProjectMilestones } from './project-milestones';
 import { TaskTable } from './task-table';
 import { ProjectShare } from './project-share';
-import { Segmented } from './task-list';
 import { TaskSheet } from './task-sheet';
 
 type View = 'list' | 'board' | 'table';
@@ -241,19 +243,20 @@ export function ProjectPage({ projectId }: { projectId: string }) {
 
   const p = project.data;
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-          <span className="text-muted-foreground">Projects</span>
-          <Icon name="chevron_right" size={16} className="text-faint-foreground" />
-          <h1 className="truncate font-semibold text-foreground">{p?.name ?? 'Project'}</h1>
+    <Page
+      title={p?.name ?? 'Project'}
+      breadcrumb={<nav aria-label="Breadcrumb"><Link href="/work/projects" className="hover:underline">Projects</Link></nav>}
+      description={
+        <span className="flex flex-wrap items-center gap-3">
           {p && <span className="rounded-full border border-border px-2 py-0.5 text-xs text-body">{p.key}</span>}
           {p?.archived && <span className="text-xs text-muted-foreground">Archived</span>}
-          <a href={`/work/projects/${projectId}/timeline`} className="text-xs text-primary underline">Timeline</a>
-          <a href={`/work/projects/${projectId}/backlog`} className="text-xs text-primary underline">Backlog</a>
-          <a href={`/work/projects/${projectId}/gallery`} className="text-xs text-primary underline">Gallery</a>
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
+          <a href={`/work/projects/${projectId}/timeline`} className="text-sm text-primary underline">Timeline</a>
+          <a href={`/work/projects/${projectId}/backlog`} className="text-sm text-primary underline">Backlog</a>
+          <a href={`/work/projects/${projectId}/gallery`} className="text-sm text-primary underline">Gallery</a>
+        </span>
+      }
+      actions={
+        <>
           <Segmented
             label="View"
             value={view}
@@ -284,8 +287,9 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               </DropdownMenu>
             </>
           )}
-        </div>
-      </div>
+        </>
+      }
+    >
       {p && <ProjectDetails project={p} onSaved={refresh} />}
       {p && <ProjectMilestones project={p} milestones={milestones.data ?? []} onChanged={() => void milestones.reload()} />}
       {p && <ProjectDocuments project={p} />}
@@ -297,7 +301,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       )}
 
       {view === 'list' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div>
           {statuses.map((s, index) => {
             const items = top.filter((t) => t.status === s.key).sort((a, b) => a.position - b.position);
             if (items.length === 0 && s.kind !== 'unstarted') return null;
@@ -405,6 +409,6 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       <p className="sr-only" aria-live="polite">
         {top.length} tasks shown
       </p>
-    </div>
+    </Page>
   );
 }

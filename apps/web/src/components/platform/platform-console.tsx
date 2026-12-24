@@ -11,7 +11,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Input,
+  PasswordInput,
   Table,
   TableBody,
   TableCell,
@@ -21,7 +23,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
-import { AuthCard, Field, FormError } from '@/components/auth/auth-card';
+import { AuthCard, FormError } from '@/components/auth/auth-card';
 import { CodeForm } from '@/components/auth/code-form';
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
@@ -101,7 +103,7 @@ function PasswordStep({ onNext }: { onNext: (s: Step) => void }) {
           <Input id="email" type="email" required autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field id="password" label="Password">
-          <Input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <FormError message={error} />
         <Button type="submit" className="w-full" disabled={busy}>

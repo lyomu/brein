@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState } from '@company-brain/design-system';
+import { Button, EmptyState, Heading, Page } from '@company-brain/design-system';
 
 import { getTimeline, type TimelineTask } from '@/lib/planning';
 import { useData } from '@/lib/use-data';
@@ -27,16 +27,12 @@ export function TimelinePage({ projectId }: { projectId: string }) {
   for (const t of dated) byDay.set(t.dueDate!, [...(byDay.get(t.dueDate!) ?? []), t]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Timeline</h1>
-        {tl.data && tl.data.criticalDays > 0 && <span className="text-xs text-muted-foreground">Critical path: {tl.data.criticalDays} days</span>}
-        <div className="ml-auto flex gap-1" role="group" aria-label="View">
+    <Page title="Timeline"
+      actions={<>{tl.data && tl.data.criticalDays > 0 && <span className="text-xs text-muted-foreground">Critical path: {tl.data.criticalDays} days</span>}
+        <div className="flex gap-1" role="group" aria-label="View">
           <Button size="sm" variant={mode === 'timeline' ? 'secondary' : 'ghost'} aria-pressed={mode === 'timeline'} onClick={() => setMode('timeline')}>Timeline</Button>
           <Button size="sm" variant={mode === 'calendar' ? 'secondary' : 'ghost'} aria-pressed={mode === 'calendar'} onClick={() => setMode('calendar')}>By due date</Button>
-        </div>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto p-4">
+        </div></>}>
         {tl.error && <p role="alert" className="text-sm text-destructive">{tl.error}</p>}
         {dated.length === 0 && !tl.error && <EmptyState icon="timeline" title="No dated tasks" description="Give tasks a due date (and a start date) to see them here." />}
         {dated.length > 0 && mode === 'timeline' && (
@@ -65,13 +61,12 @@ export function TimelinePage({ projectId }: { projectId: string }) {
           <ul className="space-y-2">
             {[...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, ts]) => (
               <li key={d}>
-                <h2 className="text-xs font-semibold text-foreground">{d}</h2>
+                <Heading as="h2" size="card">{d}</Heading>
                 <ul className="text-xs text-muted-foreground">{ts.map((t) => <li key={t.id}>{t.key} {t.title}{t.critical ? ' (critical)' : ''}</li>)}</ul>
               </li>
             ))}
           </ul>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }

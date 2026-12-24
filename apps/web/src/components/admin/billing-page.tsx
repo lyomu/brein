@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Input, Label, toast } from '@company-brain/design-system';
+import { Button, EmptyState, Field, Heading, Input, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { cancelSubscription, getBilling, subscribe } from '@/lib/billing';
@@ -22,9 +22,7 @@ export function BillingPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Billing</h1></header>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs text-foreground">
+    <Page title="Billing"><div className="space-y-6 text-sm text-foreground">
         <p>
           Plan: <strong>{s.plan}</strong> · status: {s.status.replace('_', ' ')} · {s.seatsUsed} people{s.seatsBilled != null ? ` of ${s.seatsBilled} seats` : ''}
           {s.monthlyCents > 0 ? ` · ${money(s.monthlyCents)} a month` : ''}
@@ -36,8 +34,8 @@ export function BillingPage() {
             <ul className="space-y-1">
               {s.plans.map((p) => <li key={p.key}>{p.name}: {p.selfServe ? `${money(p.seatPriceCents)} per seat a month` : 'not self-serve'}. {p.summary}</li>)}
             </ul>
-            <div className="flex flex-wrap items-end gap-2">
-              <div><Label htmlFor="bill-seats">Seats</Label><Input id="bill-seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value)} /></div>
+            <div className="flex flex-wrap items-end gap-4">
+              <Field id="bill-seats" label="Seats"><Input id="bill-seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value)} /></Field>
               {s.plans.filter((p) => p.selfServe).map((p) => (
                 <Button key={p.key} size="sm" variant="outline" disabled={!seats} onClick={() => void act(() => subscribe(p.key, Number(seats)), `Switched to ${p.name}.`)}>Choose {p.name}</Button>
               ))}
@@ -46,10 +44,10 @@ export function BillingPage() {
           </section>
         )}
         <section aria-label="Invoices">
-          <h2 className="font-medium">Invoices</h2>
+          <Heading size="section">Invoices</Heading>
           {s.invoices.length === 0 ? <p className="text-muted-foreground">No invoices yet.</p> : <ul>{s.invoices.map((i) => <li key={i.id}>{new Date(i.createdAt).toLocaleDateString()} · {i.description || 'Invoice'} · {money(i.amountCents)} · {i.status}</li>)}</ul>}
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

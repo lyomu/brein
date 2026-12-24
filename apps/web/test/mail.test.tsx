@@ -7,7 +7,7 @@ import { MailPage } from '@/components/mail/mail-page';
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
 const state = vi.hoisted(() => ({ calls: [] as string[], search: '' }));
-vi.mock('@/lib/session', () => ({ useMe: () => ({ membershipId: 'm1', name: 'Amara Okafor' }), can: () => true }));
+vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm1', name: 'Amara Okafor' } }), can: () => true }));
 vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(state.search) }));
 vi.hoisted(() => {

@@ -46,7 +46,7 @@ export function MailCard() {
           title="No mailbox connected"
           description="Connect a mailbox to see your mail here."
           className="py-8"
-          action={<Link href="/mail" className="text-xs text-foreground underline">Open Mail</Link>}
+          action={<Link href="/mail" className="text-sm text-foreground underline">Open Mail</Link>}
         />
       ) : (
         <div className="space-y-3 px-4 pb-4">
@@ -65,14 +65,14 @@ export function MailCard() {
           ) : (
             <ul aria-label="Latest unread" className="space-y-1">
               {latest.map((t) => (
-                <li key={t.id} className="truncate text-xs">
+                <li key={t.id} className="truncate text-sm">
                   <Link href="/mail" className="text-foreground hover:underline">{t.subject || '(no subject)'}</Link>
                   <span className="text-muted-foreground"> · {t.participants[0] ?? ''}</span>
                 </li>
               ))}
             </ul>
           )}
-          <Link href="/mail" className="text-xs text-foreground underline">Open Mail</Link>
+          <Link href="/mail" className="text-sm text-foreground underline">Open Mail</Link>
         </div>
       )}
     </Card>

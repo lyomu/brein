@@ -9,9 +9,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
+  Heading,
   Icon,
   Input,
-  Label,
   toast,
 } from '@company-brain/design-system';
 
@@ -60,7 +61,7 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
   return (
     <section aria-label="Milestones" className="shrink-0 border-b border-border px-4 py-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-xs font-semibold text-foreground">Milestones</h2>
+        <Heading as="h2" size="card">Milestones</Heading>
         {editable && (
           <Button variant="ghost" size="sm" onClick={() => start('new')}>
             <Icon name="add" size={16} /> Add milestone
@@ -73,7 +74,7 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
           const pct = m.taskCount === 0 ? 0 : Math.round((100 * m.doneCount) / m.taskCount);
           const allDone = m.status === 'open' && m.taskCount > 0 && m.doneCount === m.taskCount;
           return (
-            <li key={m.id} className="w-56 rounded-md border border-border bg-card p-2 text-xs">
+            <li key={m.id} className="w-56 rounded-md border border-border bg-card p-2 text-sm">
               <div className="flex items-center gap-1">
                 <Icon name={m.status === 'reached' ? 'flag_circle' : 'flag'} size={16} className="text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">{m.name}</span>
@@ -133,14 +134,12 @@ export function ProjectMilestones({ project, milestones, onChanged }: { project:
               <DialogDescription>A dated checkpoint. Assign tasks to it from each task.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3 py-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="milestone-name">Name</Label>
+              <Field id="milestone-name" label="Name">
                 <Input id="milestone-name" required autoFocus maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="milestone-date">Date</Label>
+              </Field>
+              <Field id="milestone-date" label="Date">
                 <Input id="milestone-date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-              </div>
+              </Field>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>

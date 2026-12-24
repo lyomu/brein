@@ -88,7 +88,7 @@ export function MessageBody({
           className="h-96 w-full rounded border border-border bg-white"
         />
       ) : (
-        <pre className="whitespace-pre-wrap break-words font-sans text-xs text-body">{text}</pre>
+        <pre className="whitespace-pre-wrap break-words font-sans text-sm text-body">{text}</pre>
       )}
       {html && (
         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">

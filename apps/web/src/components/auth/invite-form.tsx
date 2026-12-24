@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, Input, PasswordInput } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap, type InvitationPreview as Preview } from '@/lib/api';
 
-import { AuthCard, Field, FormError } from './auth-card';
+import { AuthCard, FormError } from './auth-card';
 import { CodeForm } from './code-form';
 
 export function InviteForm({ token }: { token: string }) {
@@ -98,9 +98,8 @@ export function InviteForm({ token }: { token: string }) {
           label={preview.existingAccount ? 'Your Company Brain password' : 'Choose a password'}
           hint={preview.existingAccount ? 'You already have an account with this email.' : 'At least 12 characters.'}
         >
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={preview.existingAccount ? 1 : 12}
             autoComplete={preview.existingAccount ? 'current-password' : 'new-password'}

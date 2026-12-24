@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Input,
   Select,
   SelectContent,
@@ -18,7 +19,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { client, errorMessage, unwrap, type Department, type Location, type Member } from '@/lib/api';
 
 /** Radix Select can't hold an empty value, so "nobody / none" uses this. */

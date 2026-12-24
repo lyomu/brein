@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Input, Label, toast } from '@company-brain/design-system';
+import { Button, Field, Heading, Input, PasswordInput, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addMcp, allowMcpTools, discoverMcp, listMcp, removeMcp, type McpServer } from '@/lib/mcp';
@@ -21,15 +21,15 @@ export function McpPanel() {
 
   return (
     <section aria-label="MCP servers" className="mt-6 space-y-3">
-      <h2 className="text-sm font-medium text-foreground">Outside tool servers (MCP)</h2>
+      <Heading size="section">Outside tool servers (MCP)</Heading>
       <p className="text-xs text-muted-foreground">Agents can propose calls to the tools you switch on here. A person approves each call, and results come back as data, never as instructions.</p>
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => { await addMcp({ name, url, token: token || undefined }); setName(''); setUrl(''); setToken(''); }, 'Server added.'); }}>
-        <div><Label htmlFor="mcp-name">Short name</Label><Input id="mcp-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><Label htmlFor="mcp-url">Server address</Label><Input id="mcp-url" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
-        <div><Label htmlFor="mcp-token">Access token (optional)</Label><Input id="mcp-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} /></div>
+      <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void act(async () => { await addMcp({ name, url, token: token || undefined }); setName(''); setUrl(''); setToken(''); }, 'Server added.'); }}>
+        <Field id="mcp-name" label="Short name"><Input id="mcp-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field id="mcp-url" label="Server address"><Input id="mcp-url" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>
+        <Field id="mcp-token" label="Access token (optional)"><PasswordInput id="mcp-token" value={token} onChange={(e) => setToken(e.target.value)} /></Field>
         <Button type="submit" size="sm" disabled={!name || !url}>Add server</Button>
       </form>
-      <ul className="space-y-2 text-xs text-foreground">
+      <ul className="space-y-2 text-sm text-foreground">
         {list.map((s) => <ServerRow key={s.id} s={s} act={act} />)}
       </ul>
     </section>

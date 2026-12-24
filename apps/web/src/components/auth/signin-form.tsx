@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, Input, PasswordInput } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { safeNext } from '@/lib/host';
 
-import { AuthCard, Field, FormError } from './auth-card';
+import { AuthCard, FormError } from './auth-card';
 import { CodeForm } from './code-form';
 
 export function SigninForm() {
@@ -108,9 +108,8 @@ export function SigninForm() {
             </Link>
           }
         >
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="current-password"
             value={password}

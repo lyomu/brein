@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { ReportsPage } from '@/components/insights/reports-page';
 
+import { choose } from './choose';
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
 const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[] }));
@@ -25,7 +26,7 @@ describe('Reports', () => {
     const { container } = render(<ReportsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Run Tasks by status' }));
     expect(await screen.findByText('todo')).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Schedule for Tasks by status'), 'weekly');
+    await choose(screen.getByLabelText('Schedule for Tasks by status'), 'Weekly');
     await waitFor(() => expect(state.calls.some((c) => c.method === 'PUT' && c.url.endsWith('/r1/schedule') && JSON.stringify(c.body).includes('weekly'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);
   });

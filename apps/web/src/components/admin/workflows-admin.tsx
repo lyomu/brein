@@ -9,8 +9,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Icon,
   Input,
+  Page,
   Select,
   SelectContent,
   SelectItem,
@@ -119,18 +121,12 @@ export function WorkflowsAdmin() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Workflows</h1>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <p className="mb-4 max-w-2xl text-sm text-body">
-          A workflow is the list of statuses a task moves through. Projects use their department&apos;s workflow, or the default one.
-        </p>
-        <label className="mb-4 block max-w-xs space-y-1 text-xs text-muted-foreground">
-          Workflow for
-          <Select value={selected} onValueChange={setSelected}>
-            <SelectTrigger aria-label="Workflow for">
+    <Page
+      title="Workflows"
+      description="A workflow is the list of statuses a task moves through. Projects use their department's workflow, or the default one."
+    >
+        <Field id="wf-for" label="Workflow for" className="max-w-xs"><Select value={selected} onValueChange={setSelected}>
+            <SelectTrigger id="wf-for">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -142,8 +138,7 @@ export function WorkflowsAdmin() {
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
-        </label>
+          </Select></Field>
 
         {!current && selected !== DEFAULT_ID && (
           <div className="max-w-xl rounded-md border border-border p-4">
@@ -210,7 +205,6 @@ export function WorkflowsAdmin() {
             </dl>
           </section>
         )}
-      </div>
 
       <Dialog open={moving !== null} onOpenChange={(o) => !o && setMoving(null)}>
         <DialogContent size="sm">
@@ -220,10 +214,8 @@ export function WorkflowsAdmin() {
           </DialogHeader>
           <div className="space-y-3 py-2">
             {removed.map((s) => (
-              <label key={s.key} className="block space-y-1 text-xs text-muted-foreground">
-                Tasks in {s.name}
-                <Select value={moving?.[s.key] ?? ''} onValueChange={(v) => setMoving((m) => ({ ...(m ?? {}), [s.key]: v }))}>
-                  <SelectTrigger aria-label={`Move tasks from ${s.name} to`}>
+              <Field key={s.key} id={`wf-move-${s.key}`} label={`Tasks in ${s.name}`}><Select value={moving?.[s.key] ?? ''} onValueChange={(v) => setMoving((m) => ({ ...(m ?? {}), [s.key]: v }))}>
+                  <SelectTrigger id={`wf-move-${s.key}`} aria-label={`Move tasks from ${s.name} to`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -235,8 +227,7 @@ export function WorkflowsAdmin() {
                         </SelectItem>
                       ))}
                   </SelectContent>
-                </Select>
-              </label>
+                </Select></Field>
             ))}
           </div>
           <DialogFooter>
@@ -249,6 +240,6 @@ export function WorkflowsAdmin() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

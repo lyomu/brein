@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { DataPage } from '@/components/admin/data-page';
 
+import { choose } from './choose';
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
 const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[] }));
@@ -26,7 +27,7 @@ describe('Data and privacy', () => {
     await userEvent.type(chat, '120');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'PUT' && JSON.stringify(c.body).includes('"chatDays":120'))).toBe(true));
-    await userEvent.selectOptions(await screen.findByLabelText('Person'), 'm-2');
+    await choose(await screen.findByLabelText('Person'), 'Kofi Mensah');
     await userEvent.click(screen.getByRole('button', { name: 'Erase' }));
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/members/m-2/erase'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, cn, Icon, Label } from '@company-brain/design-system';
+import { Button, Checkbox, CheckField, cn, Heading, Icon, Label, Page } from '@company-brain/design-system';
 
 import { client, unwrap } from '@/lib/api';
 import {
@@ -85,36 +85,41 @@ export function CalendarPage() {
   const edit = (e: EventDetail) => setForm({ event: e });
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-        <h1 className="text-sm font-semibold text-foreground">Calendar</h1>
-        <div className="ml-2 flex items-center gap-1">
+    <Page
+      title="Calendar"
+      body="fill"
+      bodyClassName="flex flex-col"
+      actions={
+        <Button size="sm" onClick={() => setForm({ day: sameDay(cursor, today) ? today : cursor })}>
+          <Icon name="add" size={16} /> New event
+        </Button>
+      }
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 md:px-6">
+        <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label={view === 'month' ? 'Previous month' : 'Previous week'} onClick={() => step(-1)}>
             <Icon name="chevron_left" size={18} />
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => step(1)}>
-            <Icon name="chevron_right" size={18} />
           </Button>
           <Button variant="secondary" size="sm" onClick={() => setCursor(new Date())}>
             Today
           </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => step(1)}>
+            <Icon name="chevron_right" size={18} />
+          </Button>
         </div>
-        <h2 aria-live="polite" className="text-sm font-medium text-foreground">
+        <Heading size="section" aria-live="polite">
           {label}
-        </h2>
+        </Heading>
         <div role="group" aria-label="View" className="ml-auto flex items-center gap-1">
           {(['month', 'week'] as const).map((v) => (
             <Button key={v} size="sm" variant={view === v ? 'primary' : 'secondary'} aria-pressed={view === v} onClick={() => setView(v)}>
               {v === 'month' ? 'Month' : 'Week'}
             </Button>
           ))}
-          <Button size="sm" onClick={() => setForm({ day: sameDay(cursor, today) ? today : cursor })}>
-            <Icon name="add" size={16} /> New event
-          </Button>
         </div>
-      </header>
+      </div>
 
-      <div role="group" aria-label="Show on the calendar" className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-1.5 text-xs">
+      <div role="group" aria-label="Show on the calendar" className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-3 text-sm md:px-6">
         {(calendars.data ?? []).map((c) => (
           <div key={c.id} className="flex items-center gap-1.5">
             <Checkbox
@@ -125,10 +130,7 @@ export function CalendarPage() {
             <Label htmlFor={`cal-${c.id}`}>{c.name}</Label>
           </div>
         ))}
-        <div className="flex items-center gap-1.5">
-          <Checkbox id="cal-tasks" checked={showTasks} onCheckedChange={(v) => setShowTasks(v === true)} />
-          <Label htmlFor="cal-tasks">My task due dates</Label>
-        </div>
+        <CheckField id="cal-tasks" label="My task due dates"><Checkbox id="cal-tasks" checked={showTasks} onCheckedChange={(v) => setShowTasks(v === true)} /></CheckField>
       </div>
       {(events.error || calendars.error) && (
         <p role="alert" className="p-3 text-sm text-destructive">
@@ -136,7 +138,7 @@ export function CalendarPage() {
         </p>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6">
         <div className="grid grid-cols-7 gap-px text-xs text-muted-foreground" aria-hidden="true">
           {WEEKDAYS.map((d) => (
             <div key={d} className="px-2 pb-1">
@@ -203,6 +205,6 @@ export function CalendarPage() {
 
       <EventView occurrence={open} onClose={() => setOpen(null)} onEdit={edit} onChanged={refresh} />
       <EventForm start={form} calendars={calendars.data ?? []} members={members.data ?? []} meId={me.user.membershipId} onClose={() => setForm(null)} onSaved={refresh} />
-    </div>
+    </Page>
   );
 }

@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, Input } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap } from '@/lib/api';
 
-import { AuthCard, Field, FormError } from './auth-card';
+import { AuthCard, FormError } from './auth-card';
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState('');

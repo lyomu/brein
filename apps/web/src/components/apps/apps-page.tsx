@@ -1,13 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Input, Label, toast } from '@company-brain/design-system';
+import { Button, Dropdown, EmptyState, Field, Heading, Input, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addRow, calculate, createApp, deleteApp, deleteRow, draftApp, getApp, listApps, listRows, setAppSharing, type AppDetail, type AppDraft, type AppRow } from '@/lib/apps';
 import { useData } from '@/lib/use-data';
 
-const select = 'rounded border border-border bg-background px-2 py-1 text-xs';
 const arr = <T,>(v: T[] | null) => (Array.isArray(v) ? v : []);
 
 /** AI → Apps: small trackers and calculators. A model can draft one; a person reads it and saves it. */
@@ -24,20 +23,18 @@ export function AppsPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Apps</h1></header>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs text-foreground">
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => { const d = await draftApp(kind, prompt); setDraft(d); setName(d.name); }); }}>
-          <div><Label htmlFor="app-kind">Kind</Label>
-            <select id="app-kind" className={select} value={kind} onChange={(e) => setKind(e.target.value)}><option value="tracker">Tracker</option><option value="calculator">Calculator</option></select></div>
-          <div className="min-w-64 flex-1"><Label htmlFor="app-prompt">Describe what you need</Label><Input id="app-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} /></div>
+    <Page title="Apps"><div className="space-y-6 text-sm text-foreground">
+        <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void act(async () => { const d = await draftApp(kind, prompt); setDraft(d); setName(d.name); }); }}>
+          <Field id="app-kind" label="Kind">
+            <Dropdown id="app-kind" className="w-auto min-w-40" value={kind} onChange={(v) => setKind(v)} options={[{ value: 'tracker', label: 'Tracker' }, { value: 'calculator', label: 'Calculator' }]} /></Field>
+          <Field id="app-prompt" label="Describe what you need" className="min-w-64 flex-1"><Input id="app-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} /></Field>
           <Button type="submit" size="sm" disabled={!prompt}>Draft with AI</Button>
         </form>
         {draft && (
           <section aria-label="Draft" className="space-y-2 rounded-md border border-border p-3">
             <p className="text-muted-foreground">A draft. Nothing is saved until you save it.</p>
-            <div><Label htmlFor="app-name">Name</Label><Input id="app-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <pre className="overflow-x-auto text-xs">{JSON.stringify(draft.spec, null, 2)}</pre>
+            <Field id="app-name" label="Name"><Input id="app-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <pre className="overflow-x-auto text-sm">{JSON.stringify(draft.spec, null, 2)}</pre>
             <Button size="sm" onClick={() => void act(async () => { await createApp({ name, kind: draft.kind, spec: draft.spec }); setDraft(null); setPrompt(''); }, 'App saved.')}>Save app</Button>
           </section>
         )}
@@ -54,7 +51,7 @@ export function AppsPage() {
         </ul>
         {open && (open.app.kind === 'tracker' ? <TrackerView detail={open} /> : <CalculatorView detail={open} />)}
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -67,25 +64,24 @@ function TrackerView({ detail }: { detail: AppDetail }) {
   const act = async (f: () => Promise<unknown>) => { try { await f(); void rows.reload(); } catch (e) { toast(errorMessage(e)); } };
   return (
     <section aria-label={detail.app.name} className="space-y-2">
-      <h2 className="font-medium">{detail.app.name}</h2>
+      <Heading size="section">{detail.app.name}</Heading>
       {canEdit && (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void act(async () => { await addRow(id, vals); setVals({}); }); }}>
+        <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void act(async () => { await addRow(id, vals); setVals({}); }); }}>
           {cols.map((c) => (
-            <div key={c.key}>
-              <Label htmlFor={`col-${c.key}`}>{c.label}</Label>
+            <Field key={c.key} id={`col-${c.key}`} label={c.label}>
               {c.type === 'select' ? (
-                <select id={`col-${c.key}`} className={select} value={String(vals[c.key] ?? '')} onChange={(e) => setVals({ ...vals, [c.key]: e.target.value })}><option value="">—</option>{(c.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                <Dropdown id={`col-${c.key}`} className="w-auto min-w-40" value={String(vals[c.key] ?? '')} onChange={(v) => setVals({ ...vals, [c.key]: v })} options={[{ value: '', label: '—' }, ...(c.options ?? []).map((o) => ({ value: o, label: o }))]} />
               ) : c.type === 'checkbox' ? (
                 <input id={`col-${c.key}`} type="checkbox" checked={vals[c.key] === true} onChange={(e) => setVals({ ...vals, [c.key]: e.target.checked })} />
               ) : (
                 <Input id={`col-${c.key}`} type={c.type === 'date' ? 'date' : 'text'} value={String(vals[c.key] ?? '')} onChange={(e) => setVals({ ...vals, [c.key]: e.target.value })} />
               )}
-            </div>
+            </Field>
           ))}
           <Button type="submit" size="sm">Add row</Button>
         </form>
       )}
-      <table className="text-xs">
+      <table className="text-sm">
         <thead><tr>{cols.map((c) => <th key={c.key} scope="col" className="pr-4 text-left">{c.label}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {arr(rows.data).map((r) => (
@@ -107,9 +103,9 @@ function CalculatorView({ detail }: { detail: AppDetail }) {
   const [out, setOut] = useState<Record<string, number | null> | null>(null);
   return (
     <section aria-label={detail.app.name} className="space-y-2">
-      <h2 className="font-medium">{detail.app.name}</h2>
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void calculate(id, vals).then((r) => setOut(r.values)).catch((err) => toast(errorMessage(err))); }}>
-        {inputs.map((i) => <div key={i.key}><Label htmlFor={`in-${i.key}`}>{i.label}</Label><Input id={`in-${i.key}`} inputMode="decimal" placeholder={String(i.default ?? 0)} value={vals[i.key] ?? ''} onChange={(e) => setVals({ ...vals, [i.key]: e.target.value })} /></div>)}
+      <Heading size="section">{detail.app.name}</Heading>
+      <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => { e.preventDefault(); void calculate(id, vals).then((r) => setOut(r.values)).catch((err) => toast(errorMessage(err))); }}>
+        {inputs.map((i) => <Field key={i.key} id={`in-${i.key}`} label={i.label}><Input id={`in-${i.key}`} inputMode="decimal" placeholder={String(i.default ?? 0)} value={vals[i.key] ?? ''} onChange={(e) => setVals({ ...vals, [i.key]: e.target.value })} /></Field>)}
         <Button type="submit" size="sm">Calculate</Button>
       </form>
       {out && <ul>{(detail.spec.outputs ?? []).map((o) => <li key={o.key}>{o.label}: {out[o.key] == null ? '—' : out[o.key]}</li>)}</ul>}

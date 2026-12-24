@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Card, EmptyState, Icon, toast } from '@company-brain/design-system';
+import { Button, Card, EmptyState, Heading, Icon, toast } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap } from '@/lib/api';
@@ -133,7 +133,7 @@ export function WikiHome() {
           <>
             {(favourites.data?.length ?? 0) > 0 && (
               <section className="space-y-1">
-                <h2 className="text-xs font-semibold text-muted-foreground">Favourites</h2>
+                <Heading as="h2" size="card" className="text-muted-foreground">Favourites</Heading>
                 <Card className="p-2">
                   <WikiTree pages={(favourites.data ?? []).map((f) => ({ ...f, parentId: null }))} label="Favourites" />
                 </Card>

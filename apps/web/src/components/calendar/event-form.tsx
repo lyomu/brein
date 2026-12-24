@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import {
   Button,
   Checkbox,
+  CheckField,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
   Input,
   Label,
   Select,
@@ -191,23 +193,17 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
         <DialogTitle>{editing ? 'Edit event' : 'New event'}</DialogTitle>
         <DialogDescription>{editing && freq !== 'none' ? 'Changes apply to every occurrence.' : 'Add the details and invite people.'}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-1">
-        <Label htmlFor="ev-title">Title</Label>
+      <Field id="ev-title" label="Title">
         <Input id="ev-title" value={title} maxLength={200} autoFocus required onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div className="flex items-center gap-2">
-        <Checkbox id="ev-allday" checked={allDay} onCheckedChange={(v) => switchAllDay(v === true)} />
-        <Label htmlFor="ev-allday">All day</Label>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="ev-from">Starts</Label>
+      </Field>
+      <CheckField id="ev-allday" label="All day"><Checkbox id="ev-allday" checked={allDay} onCheckedChange={(v) => switchAllDay(v === true)} /></CheckField>
+      <div className="grid grid-cols-2 gap-4">
+        <Field id="ev-from" label="Starts">
           <Input id="ev-from" type={allDay ? 'date' : 'datetime-local'} value={from} required onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="ev-to">Ends</Label>
+        </Field>
+        <Field id="ev-to" label="Ends">
           <Input id="ev-to" type={allDay ? 'date' : 'datetime-local'} value={to} required onChange={(e) => setTo(e.target.value)} />
-        </div>
+        </Field>
       </div>
       <fieldset className="space-y-1">
         <legend className="text-xs text-muted-foreground">Invite people</legend>
@@ -226,7 +222,7 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
         </div>
       </fieldset>
       {clashes.length > 0 && (
-        <p role="status" className="text-xs text-destructive">
+        <p role="status" className="text-sm text-destructive">
           {clashes.join(', ')} {clashes.length === 1 ? 'is' : 'are'} busy at this time.
         </p>
       )}
@@ -249,9 +245,8 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
           )}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="ev-repeat">Repeats</Label>
+      <div className="grid grid-cols-2 gap-4">
+        <Field id="ev-repeat" label="Repeats">
           <Select value={freq} onValueChange={(v) => setFreq(v as Freq)}>
             <SelectTrigger id="ev-repeat" aria-label="Repeats">
               <SelectValue />
@@ -264,10 +259,9 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
         {!editing && (
-          <div className="space-y-1">
-            <Label htmlFor="ev-cal">Calendar</Label>
+          <Field id="ev-cal" label="Calendar">
             <Select value={calendarId || 'mine'} onValueChange={(v) => setCalendarId(v === 'mine' ? '' : v)}>
               <SelectTrigger id="ev-cal" aria-label="Calendar">
                 <SelectValue />
@@ -283,11 +277,10 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
                   ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
         )}
       </div>
-      <div className="space-y-1">
-        <Label htmlFor="ev-room">Room</Label>
+      <Field id="ev-room" label="Room">
         <Select value={roomId || 'none'} onValueChange={(v) => setRoomId(v === 'none' ? '' : v)}>
           <SelectTrigger id="ev-room" aria-label="Room">
             <SelectValue />
@@ -302,27 +295,23 @@ function FormBody({ start, calendars, members, meId, onClose, onSaved }: { start
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Field>
       {freq !== 'none' && (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="ev-interval">Every ({UNIT[freq]})</Label>
+        <div className="grid grid-cols-2 gap-4">
+          <Field id="ev-interval" label={<>Every ({UNIT[freq]})</>}>
             <Input id="ev-interval" type="number" min={1} max={52} value={interval} onChange={(e) => setInterval(Math.max(1, Math.min(52, Number(e.target.value) || 1)))} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="ev-until">Until (optional)</Label>
+          </Field>
+          <Field id="ev-until" label="Until (optional)">
             <Input id="ev-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
-          </div>
+          </Field>
         </div>
       )}
-      <div className="space-y-1">
-        <Label htmlFor="ev-place">Place</Label>
+      <Field id="ev-place" label="Place">
         <Input id="ev-place" value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="ev-desc">Notes</Label>
+      </Field>
+      <Field id="ev-desc" label="Notes">
         <Textarea id="ev-desc" value={description} rows={3} maxLength={5000} onChange={(e) => setDescription(e.target.value)} />
-      </div>
+      </Field>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel

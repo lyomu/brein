@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, toast } from '@company-brain/design-system';
+import { Badge, Button, Heading, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { getEvals, runEvals, type EvalRun } from '@/lib/maintenance';
@@ -31,12 +31,8 @@ export function AiEvaluationPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">AI evaluation</h1>
-        <Button size="sm" disabled={busy} onClick={() => void run()}>{busy ? 'Running…' : 'Run evaluation'}</Button>
-      </header>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <Page title="AI evaluation"
+      actions={<Button size="sm" disabled={busy} onClick={() => void run()}>{busy ? 'Running…' : 'Run evaluation'}</Button>}>
         {overview.error && <p role="alert" className="text-sm text-destructive">{overview.error}</p>}
         <p className="text-xs text-muted-foreground">{cases.length} fixed cases with made-up sources, so no company data is sent to a model. A run makes about 15 model calls and counts against your AI budget. Scores come from word matching, so a low score is a prompt to look, not a verdict.</p>
         {!current && <p className="text-xs text-muted-foreground">No evaluation has been run yet.</p>}
@@ -51,7 +47,7 @@ export function AiEvaluationPage() {
             <p className="text-xs text-muted-foreground">Model: {current.route || 'unknown'}. Run by {current.startedBy} on {new Date(current.createdAt).toLocaleString()}. {current.modelCalls} model calls.</p>
             <ul aria-label="Cases" className="space-y-2">
               {current.cases.map((c) => (
-                <li key={c.id} className="rounded-md border border-border p-3 text-xs">
+                <li key={c.id} className="rounded-md border border-border p-3 text-sm">
                   <p className="flex flex-wrap items-center gap-2 text-foreground"><Badge variant={c.passed ? 'success' : 'danger'}>{c.passed ? 'Passed' : 'Failed'}</Badge><span className="font-semibold">{c.title}</span></p>
                   {c.notes.map((n) => <p key={n} className="mt-1 text-destructive">{n}</p>)}
                   {c.answer && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">Answer: {c.answer}</p>}
@@ -62,11 +58,11 @@ export function AiEvaluationPage() {
         )}
         {history.length > 1 && (
           <section aria-label="Earlier runs">
-            <h2 className="mb-1 text-sm font-semibold text-foreground">Earlier runs</h2>
+            <Heading size="section" className="mb-1">Earlier runs</Heading>
             <ul className="space-y-1">
               {history.map((h) => (
                 <li key={h.id}>
-                  <button type="button" className="text-xs underline" onClick={() => setShown(h)}>
+                  <button type="button" className="text-sm underline" onClick={() => setShown(h)}>
                     {new Date(h.createdAt).toLocaleString()}: {h.passed} of {h.total} passed, grounded {pct(h.groundedness)}, cited {pct(h.citationAccuracy)}, tools {pct(h.toolBehaviour)} ({h.route})
                   </button>
                 </li>
@@ -74,8 +70,7 @@ export function AiEvaluationPage() {
             </ul>
           </section>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }
 

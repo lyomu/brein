@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Input } from '@company-brain/design-system';
+import { Button, Field, Input, PasswordInput } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap, type Availability } from '@/lib/api';
 import { BASE_DOMAIN } from '@/lib/host';
 
-import { AuthCard, Field, FormError } from './auth-card';
+import { AuthCard, FormError } from './auth-card';
 
 function slugify(name: string) {
   return name
@@ -100,9 +100,8 @@ export function SignupForm() {
           <Input id="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
         </Field>
         <Field id="password" label="Password" hint="At least 12 characters.">
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={12}
             autoComplete="new-password"

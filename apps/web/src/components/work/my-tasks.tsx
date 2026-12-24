@@ -11,8 +11,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  EmptyState,
   Icon,
   Input,
+  List,
+  Page,
   Select,
   SelectContent,
   SelectItem,
@@ -54,25 +57,26 @@ export function MyTasks() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">My tasks</h1>
-        <Button size="sm" className="ml-auto" onClick={() => setOpen(true)}>
+    <Page
+      title="My tasks"
+      description="Assigned to you, soonest due first."
+      actions={
+        <Button size="sm" onClick={() => setOpen(true)}>
           <Icon name="add" size={16} /> New task
         </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      }
+    >
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {data && tasks.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Nothing is assigned to you.</p>}
-        <ul>
+        {data && tasks.length === 0 && <EmptyState icon="task_alt" title="Nothing is assigned to you" description="Tasks given to you in any project appear here." />}
+        {tasks.length > 0 && <List>
           {tasks.map((t) => {
             const s = KIND_INFO[t.statusKind];
             const p = priorityOf(t.priority);
             return (
-              <li key={t.id} className="border-b border-border">
+              <li key={t.id}>
                 <Link
                   href={`/work/projects/${t.projectId}?task=${t.id}`}
-                  className="flex h-10 items-center gap-3 px-3 text-sm hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
                   <span className="w-20 shrink-0 text-xs text-muted-foreground">{t.key}</span>
@@ -91,8 +95,7 @@ export function MyTasks() {
               </li>
             );
           })}
-        </ul>
-      </div>
+        </List>}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="sm">
@@ -127,6 +130,6 @@ export function MyTasks() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

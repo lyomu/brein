@@ -137,7 +137,7 @@ export function ProjectAi({ project, onCreated }: { project: Project; onCreated:
                   <section aria-label="Suggested tasks" className="space-y-2">
                     <ul className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-border p-2">
                       {proposed.map((t, i) => (
-                        <li key={i} className="text-xs">
+                        <li key={i} className="text-sm">
                           <div className="flex items-start gap-2">
                             <Checkbox
                               id={`pm-task-${i}`}

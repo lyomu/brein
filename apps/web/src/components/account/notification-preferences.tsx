@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, CardDescription, CardHeader, Switch, toast } from '@company-brain/design-system';
+import { Card, CardDescription, CardHeader, Heading, Switch, toast } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap, type NotificationPreference } from '@/lib/api';
 import { sampleNotificationPreferences } from '@/lib/sample-data';
@@ -29,7 +29,7 @@ export function NotificationPreferences() {
   return (
     <Card padding="none">
       <CardHeader className="px-5 pt-5">
-        <h2 className="font-display text-sm font-semibold text-foreground">Notifications</h2>
+        <Heading size="section">Notifications</Heading>
         <CardDescription>For {me.tenant.name}. You’re never notified about things you did yourself.</CardDescription>
       </CardHeader>
       {prefs.error && (

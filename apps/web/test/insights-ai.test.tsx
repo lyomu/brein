@@ -65,8 +65,10 @@ describe('Studio', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Write draft' }));
     expect(await screen.findByText('Book venue')).toBeInTheDocument();
     const picker = await screen.findByLabelText('Project for the tasks');
+    await userEvent.click(picker);
+    expect(await screen.findByRole('option', { name: /Launch/ })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Read only/ })).not.toBeInTheDocument(); // viewers cannot add tasks
-    await userEvent.selectOptions(picker, 'p1');
+    await userEvent.click(screen.getByRole('option', { name: /Launch/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Create tasks' }));
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/drafts/d1/tasks'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);

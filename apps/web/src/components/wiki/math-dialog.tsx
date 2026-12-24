@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Label,
+  Field,
   Textarea,
 } from '@company-brain/design-system';
 
@@ -51,8 +51,7 @@ export function MathDialog({
           <DialogDescription>Write it in LaTeX, for example E = mc^2 or \frac{'{a}{b}'}.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="equation-latex">LaTeX</Label>
+          <Field id="equation-latex" label="LaTeX">
             <Textarea
               id="equation-latex"
               value={value}
@@ -63,7 +62,7 @@ export function MathDialog({
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !invalid) onSave(value);
               }}
             />
-          </div>
+          </Field>
           <div aria-live="polite" className="min-h-12 overflow-x-auto rounded-lg border border-border bg-secondary p-3">
             {invalid ? (
               <p className="text-sm text-destructive">That isn't valid LaTeX yet.</p>

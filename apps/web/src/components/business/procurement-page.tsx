@@ -1,7 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, EmptyState, Input, Label, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@company-brain/design-system';
+import {
+  Button,
+  Dropdown,
+  EmptyState,
+  Field,
+  Input,
+  Page,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  toast,
+} from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { costCentres, decideOrder, invoices, orders, requestOrder, setInvoiceStatus, setOrderStatus, vendors } from '@/lib/business';
@@ -10,7 +22,6 @@ import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 const arr = <T,>(v: T[] | null) => (Array.isArray(v) ? v : []);
-const select = 'rounded border border-border bg-background px-2 py-1 text-xs';
 
 /** Operations → Procurement: purchase orders anyone can ask for, and the vendor invoices finance handles. */
 export function ProcurementPage() {
@@ -36,9 +47,7 @@ export function ProcurementPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Procurement</h1></header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <Page title="Procurement">
         <Tabs defaultValue="orders">
           <TabsList>
             <TabsTrigger value="orders">Purchase orders</TabsTrigger>
@@ -46,7 +55,7 @@ export function ProcurementPage() {
           </TabsList>
           <TabsContent value="orders">
             <form
-              className="mb-3 flex flex-wrap items-end gap-2"
+              className="mb-3 flex flex-wrap items-end gap-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 void act(async () => {
@@ -56,22 +65,16 @@ export function ProcurementPage() {
                 });
               }}
             >
-              <div><Label htmlFor="po-vendor">Vendor</Label>
-                <select id="po-vendor" className={select} value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
-                  <option value="">Choose…</option>
-                  {arr(v.data).filter((x) => x.status === 'active').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select></div>
-              <div><Label htmlFor="po-centre">Cost centre</Label>
-                <select id="po-centre" className={select} value={centreId} onChange={(e) => setCentreId(e.target.value)}>
-                  <option value="">Choose…</option>
-                  {arr(c.data).filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.code} {x.name}</option>)}
-                </select></div>
-              <div><Label htmlFor="po-what">What do you need?</Label><Input id="po-what" value={what} onChange={(e) => setWhat(e.target.value)} /></div>
-              <div><Label htmlFor="po-amount">Amount</Label><Input id="po-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+              <Field id="po-vendor" label="Vendor">
+                <Dropdown id="po-vendor" className="w-auto min-w-40" value={vendorId} onChange={(v) => setVendorId(v)} options={[{ value: '', label: 'Choose…' }, ...arr(v.data).filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: x.name }))]} /></Field>
+              <Field id="po-centre" label="Cost centre">
+                <Dropdown id="po-centre" className="w-auto min-w-40" value={centreId} onChange={(v) => setCentreId(v)} options={[{ value: '', label: 'Choose…' }, ...arr(c.data).filter((x) => x.active).map((x) => ({ value: x.id, label: `${x.code} ${x.name}` }))]} /></Field>
+              <Field id="po-what" label="What do you need?"><Input id="po-what" value={what} onChange={(e) => setWhat(e.target.value)} /></Field>
+              <Field id="po-amount" label="Amount"><Input id="po-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
               <Button type="submit" size="sm" disabled={!vendorId || !centreId || !what || !amount}>Ask for an order</Button>
             </form>
             {arr(po.data).length === 0 && <EmptyState icon="shopping_cart" title="No purchase orders" description="Ask for one above. The cost centre's owner or finance decides it." />}
-            <ul className="space-y-1 text-xs text-foreground">
+            <ul className="space-y-1 text-sm text-foreground">
               {arr(po.data).map((x) => (
                 <li key={x.id} className="flex flex-wrap items-center gap-2">
                   <span className="flex-1">PO-{x.number} · {x.vendorName} · {x.costCentreName} · {x.description} · {money(x.amountCents)} · {x.status} (asked by {x.requesterName})</span>
@@ -87,7 +90,7 @@ export function ProcurementPage() {
           {finance && (
             <TabsContent value="invoices">
               {arr(inv.data).length === 0 && <EmptyState icon="receipt_long" title="No invoices" description="Invoices are recorded by finance and checked against their purchase order." />}
-              <ul className="space-y-1 text-xs text-foreground">
+              <ul className="space-y-1 text-sm text-foreground">
                 {arr(inv.data).map((x) => (
                   <li key={x.id} className="flex flex-wrap items-center gap-2">
                     <span className="flex-1">{x.vendorName} · {x.number} · {money(x.amountCents)}{x.poNumber ? ` · PO-${x.poNumber}` : ''} · {x.status}{x.overOrder ? ' · more than the order' : ''}</span>
@@ -99,7 +102,6 @@ export function ProcurementPage() {
             </TabsContent>
           )}
         </Tabs>
-      </div>
-    </div>
+      </Page>
   );
 }

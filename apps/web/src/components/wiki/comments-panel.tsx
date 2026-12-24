@@ -5,6 +5,7 @@ import {
   Button,
   EmptyState,
   Icon,
+  Input,
   Sheet,
   SheetBody,
   SheetContent,
@@ -247,13 +248,12 @@ function ReplyBox({ onSend }: { onSend: (body: string) => Promise<boolean> }) {
         if (text.trim() && (await onSend(text.trim()))) setText('');
       }}
     >
-      <input
+      <Input
         aria-label="Reply"
         placeholder="Reply…"
         value={text}
         maxLength={4000}
         onChange={(e) => setText(e.target.value)}
-        className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </form>
   );

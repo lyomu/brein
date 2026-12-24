@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Label, Textarea, toast } from '@company-brain/design-system';
+import { Button, Heading, Label, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addAudio, addTranscript, deleteTranscript, getTranscript, setConsent, summariseTranscript, type TranscriptState } from '@/lib/integrations';
@@ -30,9 +30,9 @@ export function TranscriptPanel({ meetingId, meId }: { meetingId: string; meId: 
   };
   return (
     <section aria-label="Transcript" className="space-y-2 border-t border-border pt-2">
-      <h3 className="text-xs font-semibold text-foreground">Transcript</h3>
+      <Heading size="card">Transcript</Heading>
       <p className="text-xs text-muted-foreground">A transcript is kept only if everyone invited agrees. If anyone changes their mind, it is deleted.</p>
-      <ul className="text-xs">
+      <ul className="text-sm">
         {d.consents.map((c) => <li key={c.membershipId} className="text-foreground">{c.name}: <span className="text-muted-foreground">{LABEL[c.status]}</span></li>)}
       </ul>
       <div className="flex gap-1">
@@ -49,7 +49,7 @@ export function TranscriptPanel({ meetingId, meId }: { meetingId: string; meId: 
       {d.canRecord && d.allGranted && (
         <div className="space-y-1">
           <Label htmlFor={`au-${meetingId}`}>Or upload the recording</Label>
-          <input id={`au-${meetingId}`} type="file" accept="audio/*,video/mp4,video/webm" disabled={busy} className="block w-full text-xs"
+          <input id={`au-${meetingId}`} type="file" accept="audio/*,video/mp4,video/webm" disabled={busy} className="block w-full text-sm"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(() => addAudio(meetingId, f)); e.target.value = ''; }} />
           <p className="text-xs text-muted-foreground">The recording is turned into text and then thrown away. Only the text is kept, and only for 90 days.</p>
         </div>
@@ -61,7 +61,7 @@ export function TranscriptPanel({ meetingId, meId }: { meetingId: string; meId: 
             <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => summariseTranscript(meetingId))}>{d.summary ? 'Summarise again' : 'Summarise'}</Button>
             {d.canRecord && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => deleteTranscript(meetingId))}>Delete transcript</Button>}
           </div>
-          {d.summary && <p className="whitespace-pre-wrap text-xs text-foreground">{d.summary}</p>}
+          {d.summary && <p className="whitespace-pre-wrap text-sm text-foreground">{d.summary}</p>}
         </div>
       )}
     </section>

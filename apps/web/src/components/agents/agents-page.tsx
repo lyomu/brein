@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Input, Label, toast } from '@company-brain/design-system';
+import { Badge, Button, Dropdown, Field, Heading, Input, Page, Textarea, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -12,7 +12,6 @@ import { getCatalogue } from '@/lib/skills';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 const LEVEL: Record<number, string> = { 1: 'Reads and analyses', 2: 'Reads and proposes changes' };
 const RUN_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = { ok: 'success', invalid: 'warning', failed: 'danger', stopped: 'warning', queued: 'neutral', running: 'neutral' };
 
@@ -33,18 +32,14 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
   const tools = Array.isArray(catalogue.data?.tools) ? catalogue.data.tools : [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Agents</h1>
-        {manager && <Button size="sm" onClick={() => setEditing('new')}>New agent</Button>}
-      </header>
-      <div role="tablist" aria-label="Agents sections" className="flex gap-1 border-b border-border px-4 py-1">
+    <Page title="Agents"
+      actions={manager && <Button size="sm" onClick={() => setEditing('new')}>New agent</Button>}
+      toolbar={<><div role="tablist" aria-label="Agents sections" className="flex gap-1 border-b border-border px-4 py-1">
         <Button role="tab" aria-selected={tab === 'agents'} size="sm" variant={tab === 'agents' ? 'secondary' : 'ghost'} onClick={() => setTab('agents')}>Agents</Button>
         <Button role="tab" aria-selected={tab === 'approvals'} size="sm" variant={tab === 'approvals' ? 'secondary' : 'ghost'} onClick={() => setTab('approvals')}>
           {`Approvals${waiting.length ? ` (${waiting.length})` : ''}`}
         </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      </div></>}>
         {(agents.error || proposals.error) && <p role="alert" className="mb-2 text-sm text-destructive">{agents.error ?? proposals.error}</p>}
         {tab === 'approvals' ? (
           <Approvals items={Array.isArray(proposals.data) ? proposals.data : []} onChanged={() => void proposals.reload()} />
@@ -76,8 +71,7 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
               onChanged={() => { void agents.reload(); void proposals.reload(); }} />}
           </div>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }
 
@@ -118,7 +112,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
       <div className="rounded-md border border-border p-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">{agent.name}</h2>
+            <Heading size="section">{agent.name}</Heading>
             <p className="text-xs text-muted-foreground">{agent.purpose || 'No purpose written.'}</p>
           </div>
           {manager && (
@@ -129,7 +123,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
             </div>
           )}
         </div>
-        <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+        <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
           <div><dt className="inline text-muted-foreground">Owner: </dt><dd className="inline text-foreground">{agent.ownerName}</dd></div>
           <div><dt className="inline text-muted-foreground">Level: </dt><dd className="inline text-foreground">{LEVEL[agent.actionLevel]}</dd></div>
           <div><dt className="inline text-muted-foreground">Tools: </dt><dd className="inline text-foreground">{agent.tools.length ? agent.tools.join(', ') : 'none'}</dd></div>
@@ -141,15 +135,16 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
       </div>
 
       <div className="space-y-2 rounded-md border border-border p-3">
-        <Label htmlFor="agent-input">What should {agent.name} do?</Label>
-        <Input id="agent-input" value={input} onChange={(e) => setInput(e.target.value)} />
+        <Field id="agent-input" label={<>What should {agent.name} do?</>}>
+          <Input id="agent-input" value={input} onChange={(e) => setInput(e.target.value)} />
+        </Field>
         <Button size="sm" disabled={busy || !input.trim() || agent.status !== 'active'} onClick={() => void run()}>Run agent</Button>
         {latest && <RunCard run={latest} />}
       </div>
 
       <div className="space-y-2 rounded-md border border-border p-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">{seesAll ? 'Recent runs' : 'Your recent runs'}</h3>
+          <Heading size="card">{seesAll ? 'Recent runs' : 'Your recent runs'}</Heading>
           {seesAll && <Button size="sm" variant="outline" onClick={() => void showStats()}>How it is doing</Button>}
         </div>
         {stats && (
@@ -169,7 +164,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
 
 function RunCard({ run }: { run: AgentRun }) {
   return (
-    <div className="rounded border border-border p-2 text-xs">
+    <div className="rounded border border-border p-2 text-sm">
       <p className="flex flex-wrap items-center gap-2 text-foreground">
         <Badge variant={RUN_TONE[run.status] ?? 'neutral'}>{run.status}</Badge>
         <span>{run.trigger}{run.depth > 0 ? ` (handed over, level ${run.depth})` : ''} for {run.actingName}</span>
@@ -203,15 +198,15 @@ function Approvals({ items, onChanged }: { items: Proposal[]; onChanged: () => v
   return (
     <ul aria-label="Proposed changes" className="space-y-2">
       {items.map((p) => (
-        <li key={p.id} className="rounded-md border border-border p-3 text-xs">
+        <li key={p.id} className="rounded-md border border-border p-3 text-sm">
           <p className="flex flex-wrap items-center gap-2 text-foreground"><span className="font-semibold">{p.agentName}</span> proposes: {p.summary}
             <Badge variant={p.status === 'pending' ? 'warning' : p.status === 'approved' ? 'success' : p.status === 'failed' ? 'danger' : 'neutral'}>{p.status}</Badge></p>
           {p.outcome && <p className="mt-1 text-muted-foreground">{p.outcome}</p>}
           {p.decidedByName && <p className="mt-1 text-muted-foreground">Decided by {p.decidedByName}{p.comment ? `: ${p.comment}` : ''}</p>}
           {p.status === 'pending' && p.canDecide && (
-            <div className="mt-2 flex flex-wrap items-end gap-2">
-              <div className="min-w-48 flex-1"><Label htmlFor={`c-${p.id}`}>Comment (optional)</Label>
-                <Input id={`c-${p.id}`} value={comment[p.id] ?? ''} onChange={(e) => setComment({ ...comment, [p.id]: e.target.value })} /></div>
+            <div className="mt-2 flex flex-wrap items-end gap-4">
+              <Field id={`c-${p.id}`} label="Comment (optional)" className="min-w-48 flex-1">
+                <Input id={`c-${p.id}`} value={comment[p.id] ?? ''} onChange={(e) => setComment({ ...comment, [p.id]: e.target.value })} /></Field>
               <Button size="sm" onClick={() => void decide(p, true)} aria-label={`Approve: ${p.summary}`}>Approve</Button>
               <Button size="sm" variant="outline" onClick={() => void decide(p, false)} aria-label={`Reject: ${p.summary}`}>Reject</Button>
             </div>
@@ -252,36 +247,34 @@ function AgentForm({ agent, others, tools, onDone }: { agent: Agent | null; othe
 
   return (
     <form aria-label={agent ? `Edit ${agent.name}` : 'New agent'} className="max-w-2xl space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div><Label htmlFor="ag-name">Name</Label><Input id="ag-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><Label htmlFor="ag-role">Role</Label><Input id="ag-role" value={role} onChange={(e) => setRole(e.target.value)} /></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="ag-name" label="Name"><Input id="ag-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field id="ag-role" label="Role"><Input id="ag-role" value={role} onChange={(e) => setRole(e.target.value)} /></Field>
       </div>
-      <div><Label htmlFor="ag-purpose">Purpose</Label><textarea id="ag-purpose" className={field} rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} /></div>
-      <div><Label htmlFor="ag-instructions">Instructions</Label><textarea id="ag-instructions" className={field} rows={4} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div><Label htmlFor="ag-level">What it may do</Label>
-          <select id="ag-level" className={field} value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-            <option value={1}>{LEVEL[1]}</option><option value={2}>{LEVEL[2]}</option>
-          </select></div>
-        <label className="flex items-end gap-2 pb-1 text-xs text-foreground"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />Anyone in the workspace may run it</label>
+      <Field id="ag-purpose" label="Purpose"><Textarea id="ag-purpose" rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} /></Field>
+      <Field id="ag-instructions" label="Instructions"><Textarea id="ag-instructions" rows={4} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="ag-level" label="What it may do">
+          <Dropdown id="ag-level" value={level} onChange={(v) => setLevel(Number(v))} options={[{ value: 1, label: LEVEL[1] ?? 'Level 1' }, { value: 2, label: LEVEL[2] ?? 'Level 2' }]} /></Field>
+        <label className="flex items-end gap-2 pb-1 text-sm text-foreground"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />Anyone in the workspace may run it</label>
       </div>
-      <fieldset className="space-y-1"><legend className="text-xs font-semibold text-foreground">Tools</legend>
+      <fieldset className="space-y-1"><legend className="text-sm font-semibold text-foreground">Tools</legend>
         {tools.map((t) => (
-          <label key={t.name} className="flex items-start gap-2 text-xs text-foreground">
+          <label key={t.name} className="flex items-start gap-2 text-sm text-foreground">
             <input type="checkbox" checked={picked.includes(t.name)} onChange={() => setPicked(toggle(picked, t.name))} />
             <span>{t.name} <span className="text-muted-foreground">({t.kind === 'CHANGE' ? 'proposes a change, needs level 2' : t.kind === 'DRAFT' ? 'drafts' : 'reads'}) {t.description}</span></span>
           </label>
         ))}
       </fieldset>
-      <div className="grid gap-2 sm:grid-cols-3">
-        <div><Label htmlFor="ag-sched">Run every (hours)</Label><Input id="ag-sched" inputMode="numeric" value={schedule} onChange={(e) => setSchedule(e.target.value)} /></div>
-        <div><Label htmlFor="ag-daily">Runs a day, at most</Label><Input id="ag-daily" inputMode="numeric" value={daily} onChange={(e) => setDaily(e.target.value)} /></div>
-        <div><Label htmlFor="ag-steps">Steps a run, at most</Label><Input id="ag-steps" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} /></div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id="ag-sched" label="Run every (hours)"><Input id="ag-sched" inputMode="numeric" value={schedule} onChange={(e) => setSchedule(e.target.value)} /></Field>
+        <Field id="ag-daily" label="Runs a day, at most"><Input id="ag-daily" inputMode="numeric" value={daily} onChange={(e) => setDaily(e.target.value)} /></Field>
+        <Field id="ag-steps" label="Steps a run, at most"><Input id="ag-steps" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} /></Field>
       </div>
       {others.length > 0 && (
-        <fieldset className="space-y-1"><legend className="text-xs font-semibold text-foreground">May hand work to</legend>
+        <fieldset className="space-y-1"><legend className="text-sm font-semibold text-foreground">May hand work to</legend>
           {others.map((o) => (
-            <label key={o.id} className="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" checked={delegates.includes(o.id)} onChange={() => setDelegates(toggle(delegates, o.id))} />{o.name}</label>
+            <label key={o.id} className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={delegates.includes(o.id)} onChange={() => setDelegates(toggle(delegates, o.id))} />{o.name}</label>
           ))}
         </fieldset>
       )}

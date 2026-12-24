@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Input, Label, toast } from '@company-brain/design-system';
+import { Badge, Button, Dropdown, Field, Heading, Input, Label, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { dollars, getBudget, getUsage, setBudget, type Slice } from '@/lib/memory';
@@ -32,28 +32,19 @@ export function AiUsagePage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">AI usage</h1>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="usage-days">Period</Label>
-          <select id="usage-days" className="rounded border border-border bg-background px-2 py-1 text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            <option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option>
-          </select>
-        </div>
-      </header>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <Page title="AI usage"
+      actions={<Dropdown aria-label="Period" size="sm" className="w-auto min-w-40" value={days} onChange={(v) => setDays(Number(v))} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }]} />}>
         {(usage.error || budget.error) && <p role="alert" className="text-sm text-destructive">{usage.error ?? budget.error}</p>}
         {b && (
           <section aria-label="Monthly budget" className="space-y-2 rounded-md border border-border p-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">Monthly budget</h2>
+              <Heading size="section">Monthly budget</Heading>
               {b.blocked ? <Badge variant="danger">AI paused</Badge> : b.limitMicros ? <Badge variant={b.percent >= b.alertPercent ? 'warning' : 'success'}>{b.percent}% used</Badge> : <Badge variant="neutral">No limit set</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">Spent this month: {dollars(b.spentMicros)}{b.limitMicros ? ` of ${dollars(b.limitMicros)}` : ''}. Only models with a price set in the configuration count towards money.</p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <div><Label htmlFor="b-limit">Limit in US dollars</Label><Input id="b-limit" inputMode="decimal" value={limit ?? (b.limitMicros ? String(b.limitMicros / 1_000_000) : '')} onChange={(e) => setLimit(e.target.value)} /></div>
-              <div><Label htmlFor="b-alert">Warn managers at (%)</Label><Input id="b-alert" inputMode="numeric" value={alert ?? String(b.alertPercent)} onChange={(e) => setAlert(e.target.value)} /></div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field id="b-limit" label="Limit in US dollars"><Input id="b-limit" inputMode="decimal" value={limit ?? (b.limitMicros ? String(b.limitMicros / 1_000_000) : '')} onChange={(e) => setLimit(e.target.value)} /></Field>
+              <Field id="b-alert" label="Warn managers at (%)"><Input id="b-alert" inputMode="numeric" value={alert ?? String(b.alertPercent)} onChange={(e) => setAlert(e.target.value)} /></Field>
               <div className="flex items-end gap-2">
                 <input id="b-hard" type="checkbox" checked={hard ?? b.hardStop} onChange={(e) => setHard(e.target.checked)} />
                 <Label htmlFor="b-hard">Pause AI at the limit</Label>
@@ -78,8 +69,7 @@ export function AiUsagePage() {
             </div>
           </>
         )}
-      </div>
-    </div>
+      </Page>
   );
 }
 
@@ -87,9 +77,9 @@ function Table({ title, rows }: { title: string; rows: Slice[] }) {
   const list = Array.isArray(rows) ? rows : [];
   return (
     <section aria-label={title} className="rounded-md border border-border p-3">
-      <h2 className="mb-1 text-sm font-semibold text-foreground">{title}</h2>
+      <Heading size="section" className="mb-1">{title}</Heading>
       {list.length === 0 ? <p className="text-xs text-muted-foreground">Nothing yet.</p> : (
-        <table className="w-full text-xs">
+        <table className="w-full text-sm">
           <thead><tr className="text-left text-muted-foreground"><th scope="col" className="font-medium">Name</th><th scope="col" className="font-medium">Requests</th><th scope="col" className="font-medium">Tokens</th><th scope="col" className="font-medium">Cost</th></tr></thead>
           <tbody>{list.map((r) => <tr key={r.label}><td>{r.label}</td><td>{r.requests}</td><td>{r.tokens}</td><td>{dollars(r.costMicros)}</td></tr>)}</tbody>
         </table>

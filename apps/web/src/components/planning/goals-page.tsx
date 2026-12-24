@@ -1,7 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Icon, Input, Label, toast } from '@company-brain/design-system';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Field,
+  Heading,
+  Icon,
+  Input,
+  Page,
+  toast,
+} from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { addKeyResult, createGoal, getGoal, listGoals, updateGoal, updateKeyResult, type GoalDetail, type GoalSummary } from '@/lib/planning';
@@ -26,7 +41,7 @@ function Tree({ goals, parent, depth, onOpen }: { goals: GoalSummary[]; parent: 
             <span className="min-w-0 flex-1 truncate text-sm text-foreground">{g.title}</span>
             <span className="text-xs text-muted-foreground">{g.ownerName}</span>
             <Bar value={g.progress} label={`${g.title} progress`} />
-            <span className="w-9 text-right text-xs text-foreground">{g.progress}%{g.overridden ? '*' : ''}</span>
+            <span className="w-9 text-right text-sm text-foreground">{g.progress}%{g.overridden ? '*' : ''}</span>
           </button>
           <Tree goals={goals} parent={g.id} depth={depth + 1} onOpen={onOpen} />
         </li>
@@ -70,20 +85,21 @@ export function GoalsPage() {
 
   const d = detail.data;
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Goals</h1>
-        <span className="text-xs text-muted-foreground">* progress set by hand</span>
-        {list.length > 0 && (
-          <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+    <Page
+      title="Goals"
+      description="* progress set by hand"
+      actions={
+        list.length > 0 && (
+          <Button size="sm" onClick={() => setAdding(true)}>
             <Icon name="add" size={16} /> {open ? 'New sub-goal' : 'New goal'}
           </Button>
-        )}
-      </header>
+        )
+      }
+    >
       {list.length === 0 && !goals.error && (
         <EmptyState className="flex-1" icon="flag" title="No goals yet" description="Set a goal, then link key results to projects and tasks." cta={{ label: 'Add your first goal', onClick: () => setAdding(true) }} />
       )}
-      <div className={list.length === 0 && !goals.error ? 'hidden' : 'grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-2'}>
+      <div className={list.length === 0 && !goals.error ? 'hidden' : 'grid gap-6 lg:grid-cols-2'}>
         <section aria-label="Goal tree">
           {goals.error && <p role="alert" className="text-sm text-destructive">{goals.error}</p>}
           <Tree goals={list} parent={null} depth={0} onOpen={setOpen} />
@@ -92,7 +108,7 @@ export function GoalsPage() {
           {!d && <p className="text-xs text-muted-foreground">Choose a goal to see its key results.</p>}
           {d && (
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-foreground">{d.goal.title}</h2>
+              <Heading size="section">{d.goal.title}</Heading>
               <p className="text-xs text-muted-foreground">Owner {d.goal.ownerName}. Progress {d.goal.progress}%.</p>
               {d.canEdit && (
                 <div className="flex gap-2">
@@ -106,7 +122,7 @@ export function GoalsPage() {
                     <div className="flex items-center gap-2">
                       <span className="flex-1 text-sm text-foreground">{k.title}</span>
                       <Bar value={k.progress} label={`${k.title} progress`} />
-                      <span className="text-xs">{k.progress}%{k.overridden ? '*' : ''}</span>
+                      <span className="text-sm">{k.progress}%{k.overridden ? '*' : ''}</span>
                     </div>
                     <ul className="mt-1 text-xs text-muted-foreground">
                       {k.links.map((l) => (
@@ -118,11 +134,10 @@ export function GoalsPage() {
                 ))}
               </ul>
               {d.canEdit && (
-                <form onSubmit={(e) => { e.preventDefault(); void run(addKeyResult(d.goal.id, kr)); setKr(''); }} className="flex items-end gap-2">
-                  <div className="flex-1 space-y-1">
-                    <Label htmlFor="kr-title">New key result</Label>
+                <form onSubmit={(e) => { e.preventDefault(); void run(addKeyResult(d.goal.id, kr)); setKr(''); }} className="flex items-end gap-4">
+                  <Field id="kr-title" label="New key result" className="flex-1">
                     <Input id="kr-title" value={kr} maxLength={200} onChange={(e) => setKr(e.target.value)} />
-                  </div>
+                  </Field>
                   <Button type="submit" size="sm" disabled={!kr.trim()}>Add</Button>
                 </form>
               )}
@@ -137,10 +152,9 @@ export function GoalsPage() {
               <DialogTitle>{open ? 'New sub-goal' : 'New goal'}</DialogTitle>
               <DialogDescription>{open ? 'It sits under the goal you have open.' : 'Name what you want to achieve. You can add key results next.'}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-1 py-4">
-              <Label htmlFor="goal-title">Goal</Label>
+            <Field id="goal-title" label="Goal" className="py-4">
               <Input id="goal-title" value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} />
-            </div>
+            </Field>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
               <Button type="submit" disabled={!title.trim()}>Add goal</Button>
@@ -148,6 +162,6 @@ export function GoalsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

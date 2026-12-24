@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Button, EmptyState, Input, Label, Textarea, toast } from '@company-brain/design-system';
+import { Button, Dropdown, EmptyState, Field, Heading, Input, Label, Page, Textarea, toast } from '@company-brain/design-system';
 
 import { MessageBody } from '@/components/mail/message-body';
 import { errorMessage } from '@/lib/api';
@@ -33,7 +33,6 @@ import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { listProjects } from '@/lib/work';
 
-const field = 'w-full rounded border border-border bg-background px-2 py-1 text-xs';
 const FOLDERS = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'drafts', label: 'Drafts' },
@@ -142,42 +141,40 @@ export function MailPage() {
 
   if (mailboxes.data && boxes.length === 0) {
     return (
-      <div className="p-6">
-        <h1 className="text-sm font-semibold text-foreground">Mail</h1>
-        <EmptyState title="No mailbox connected" description="Connect your work email, or ask a manager to connect a shared inbox, in Administration > Mail." />
-      </div>
+      <Page title="Mail">
+        <EmptyState icon="mail" title="No mailbox connected" description="Connect your work email, or ask a manager to connect a shared inbox, in Administration > Mail." />
+      </Page>
     );
   }
 
-  const myId = (me as { membershipId?: string } | null)?.membershipId ?? null;
+  const myId = me.user.membershipId;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Mail</h1>
-        <Label htmlFor="mail-box" className="sr-only">Mailbox</Label>
-        <select id="mail-box" className={`${field} w-56`} value={box?.id ?? ''} onChange={(e) => { setBoxId(e.target.value); setOpen(null); }}>
-          {boxes.map((b) => <option key={b.id} value={b.id}>{b.address}{b.kind === 'shared' ? ' (shared)' : ''}</option>)}
-        </select>
-        {box?.health === 'needs_attention' && <span role="status" className="text-xs text-destructive">Needs attention: {box.healthDetail}</span>}
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => box && void run(syncMailbox(box.id), () => void threads.reload())}>Check for mail</Button>
-      </div>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[22rem_1fr]">
+    <Page
+      title="Mail"
+      body="fill"
+      actions={<>
+        <Dropdown aria-label="Mailbox" size="sm" className="w-64" value={box?.id ?? ''} onChange={(v) => { setBoxId(v); setOpen(null); }} options={boxes.map((b) => ({ value: b.id, label: `${b.address}${b.kind === 'shared' ? ' (shared)' : ''}` }))} />
+        {box?.health === 'needs_attention' && <span role="status" className="text-sm text-destructive">Needs attention: {box.healthDetail}</span>}
+        <Button size="sm" variant="secondary" onClick={() => box && void run(syncMailbox(box.id), () => void threads.reload())}>Check for mail</Button>
+      </>}
+    >
+      <div className="grid h-full min-h-0 lg:grid-cols-[22rem_1fr]">
         <div className="flex min-h-0 flex-col border-r border-border">
           <div className="flex gap-1 border-b border-border p-2" role="tablist" aria-label="Folders">
             {FOLDERS.map((f) => (
-              <button key={f.id} type="button" role="tab" aria-selected={folder === f.id} onClick={() => setFolder(f.id)} className={`rounded px-2 py-1 text-xs ${folder === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{f.label}</button>
+              <button key={f.id} type="button" role="tab" aria-selected={folder === f.id} onClick={() => setFolder(f.id)} className={`rounded-md px-2.5 py-1.5 text-sm ${folder === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{f.label}</button>
             ))}
           </div>
           <div className="border-b border-border p-2">
             <Label htmlFor="mail-search" className="sr-only">Search mail</Label>
             <Input id="mail-search" placeholder="Search mail" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto">
+          <ul className="relative min-h-0 flex-1 overflow-y-auto">
             {rows.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => setOpen(t.id)} aria-current={open === t.id} className="block w-full border-b border-border px-3 py-2 text-left hover:bg-muted">
-                  <span className="flex items-center gap-2 text-xs">
+                <button type="button" onClick={() => setOpen(t.id)} aria-current={open === t.id} className="block w-full border-b border-border px-4 py-3 text-left hover:bg-muted">
+                  <span className="flex items-center gap-2 text-sm">
                     <span className={`min-w-0 flex-1 truncate ${t.unread ? 'font-semibold text-foreground' : 'text-body'}`}>{t.subject || '(no subject)'}</span>
                     <span className="text-muted-foreground">{when(t.lastMessageAt)}</span>
                   </span>
@@ -189,20 +186,16 @@ export function MailPage() {
             {rows.length === 0 && <li className="p-4 text-xs text-muted-foreground">No conversations here.</li>}
           </ul>
         </div>
-        <div className="min-h-0 overflow-y-auto p-4">
+        <div className="relative min-h-0 overflow-y-auto p-6">
           {!d && <p className="text-xs text-muted-foreground">Choose a conversation to read it.</p>}
           {d && (
             <section aria-label={d.thread.subject} className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="min-w-0 flex-1 text-sm text-foreground">{d.thread.subject || '(no subject)'}</h2>
+                <Heading size="section" className="min-w-0 flex-1">{d.thread.subject || '(no subject)'}</Heading>
                 {box?.kind === 'shared' && (
                   <>
                     <Label htmlFor="mail-status" className="sr-only">Status</Label>
-                    <select id="mail-status" className={`${field} w-28`} value={d.thread.status} onChange={(e) => void run(setThreadStatus(d.thread.id, e.target.value), () => void detail.reload())}>
-                      <option value="open">Open</option>
-                      <option value="waiting">Waiting</option>
-                      <option value="closed">Closed</option>
-                    </select>
+                    <Dropdown id="mail-status" className="w-28" value={d.thread.status} onChange={(v) => void run(setThreadStatus(d.thread.id, v), () => void detail.reload())} options={[{ value: 'open', label: 'Open' }, { value: 'waiting', label: 'Waiting' }, { value: 'closed', label: 'Closed' }]} />
                     <Button size="sm" variant="secondary" onClick={() => myId && void run(assignThread(d.thread.id, d.thread.assigneeId === myId ? null : myId), () => void detail.reload())}>
                       {d.thread.assigneeId === myId ? 'Unassign me' : d.thread.assigneeId ? 'Take over' : 'Assign to me'}
                     </Button>
@@ -217,7 +210,7 @@ export function MailPage() {
               <ul className="space-y-3">
                 {d.messages.map((m) => (
                   <li key={m.id} className="rounded border border-border p-3">
-                    <div className="flex items-center gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-sm">
                       <span className="text-foreground">{m.fromName || m.fromAddr}</span>
                       <span className="text-muted-foreground">to {m.to.join(', ')}</span>
                       <span className="ml-auto text-muted-foreground">{new Date(m.sentAt).toLocaleString()}</span>
@@ -260,37 +253,33 @@ export function MailPage() {
               </form>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <h3 className="text-xs text-foreground">Linked</h3>
+                  <Heading size="card">Linked</Heading>
                   <ul className="mt-1 space-y-1">
                     {(Array.isArray(links.data) ? links.data : []).map((l) => (
-                      <li key={l.id} className="flex items-center gap-2 text-xs">
+                      <li key={l.id} className="flex items-center gap-2 text-sm">
                         <span className="text-muted-foreground capitalize">{l.type}</span>
                         <span className="min-w-0 flex-1 truncate text-foreground">{l.label ?? 'Private item'}</span>
                         <Button size="sm" variant="ghost" aria-label={`Remove link to ${l.label ?? 'private item'}`} onClick={() => void run(import('@/lib/mail').then((m) => m.removeLink(l.id)), () => void links.reload())}>Remove</Button>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-2 flex items-end gap-2">
-                    <div className="flex-1">
-                      <Label htmlFor="mail-project">Make a task in</Label>
-                      <select id="mail-project" className={field} value={project} onChange={(e) => setProject(e.target.value)}>
-                        <option value="">Choose a project</option>
-                        {(Array.isArray(projects.data) ? projects.data : []).filter((p) => p.access === 'owner' || p.access === 'editor').map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
-                      </select>
-                    </div>
+                  <div className="mt-2 flex items-end gap-4">
+                    <Field id="mail-project" label="Make a task in" className="flex-1">
+                      <Dropdown id="mail-project" value={project} onChange={(v) => setProject(v)} options={[{ value: '', label: 'Choose a project' }, ...(Array.isArray(projects.data) ? projects.data : []).filter((p) => p.access === 'owner' || p.access === 'editor').map((p) => ({ value: p.id, label: `${p.key} · ${p.name}` }))]} />
+                    </Field>
                     <Button size="sm" variant="secondary" disabled={!project} onClick={() => void run(threadToTask(d.thread.id, project), () => { setProject(''); void links.reload(); toast('Task created.'); })}>Create task</Button>
                   </div>
                 </div>
                 {box?.kind === 'shared' && (
                   <div>
-                    <h3 className="text-xs text-foreground">Internal notes (never sent)</h3>
+                    <Heading size="card">Internal notes (never sent)</Heading>
                     <ul className="mt-1 space-y-1">
                       {(Array.isArray(notes.data) ? notes.data : []).map((n) => (
                         <li key={n.id} className="rounded bg-muted px-2 py-1 text-xs"><span className="text-foreground">{n.authorName}: </span><span className="text-body">{n.body}</span></li>
                       ))}
                     </ul>
-                    <form className="mt-2 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(addNote(d.thread.id, note), () => { setNote(''); void notes.reload(); }); }}>
-                      <div className="flex-1"><Label htmlFor="mail-note">Add a note</Label><Input id="mail-note" required value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                    <form className="mt-2 flex items-end gap-4" onSubmit={(e) => { e.preventDefault(); void run(addNote(d.thread.id, note), () => { setNote(''); void notes.reload(); }); }}>
+                      <Field id="mail-note" label="Add a note" className="flex-1"><Input id="mail-note" required value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                       <Button size="sm" type="submit" variant="secondary">Add</Button>
                     </form>
                   </div>
@@ -300,6 +289,6 @@ export function MailPage() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

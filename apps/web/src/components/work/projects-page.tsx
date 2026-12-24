@@ -11,9 +11,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Dropdown,
+  Field,
   Icon,
   Input,
-  Label,
+  Page,
   Textarea,
   toast,
 } from '@company-brain/design-system';
@@ -63,16 +65,14 @@ export function ProjectsPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="text-sm font-semibold text-foreground">Projects</h1>
-        <div className="ml-auto">
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Icon name="add" size={16} /> New project
-          </Button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <Page
+      title="Projects"
+      actions={
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Icon name="add" size={16} /> New project
+        </Button>
+      }
+    >
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {data && data.length === 0 && (
           <p className="p-6 text-center text-sm text-muted-foreground">No projects yet. Start one to give your tasks a home.</p>
@@ -106,7 +106,6 @@ export function ProjectsPage() {
             </li>
           ))}
         </ul>
-      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="sm">
@@ -116,12 +115,10 @@ export function ProjectsPage() {
               <DialogDescription>Everyone in the workspace can edit it until you change who has access.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3 py-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="project-name">Name</Label>
+              <Field id="project-name" label="Name">
                 <Input id="project-name" required autoFocus maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="project-key">Key</Label>
+              </Field>
+              <Field id="project-key" label="Key" hint="Two to six capitals. Tasks are numbered with it, like ENG-12.">
                 <Input
                   id="project-key"
                   maxLength={6}
@@ -129,26 +126,18 @@ export function ProjectsPage() {
                   value={key}
                   onChange={(e) => setKey(e.target.value.toUpperCase())}
                 />
-                <p className="text-xs text-muted-foreground">Two to six capitals. Tasks are numbered with it, like ENG-12.</p>
-              </div>
+              </Field>
               {Array.isArray(templates.data) && templates.data.length > 0 && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="project-template">Start from</Label>
-                  <select id="project-template" className="w-full rounded border border-border bg-background px-2 py-1 text-xs" value={template} onChange={(e) => setTemplate(e.target.value)}>
-                    <option value="">A blank project</option>
-                    {templates.data.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.taskCount} tasks)</option>)}
-                  </select>
-                </div>
+                <Field id="project-template" label="Start from">
+                  <Dropdown id="project-template" value={template} onChange={(v) => setTemplate(v)} options={[{ value: '', label: 'A blank project' }, ...templates.data.map((t) => ({ value: t.id, label: `${t.name} (${t.taskCount} tasks)` }))]} />
+                </Field>
               )}
-              <div className="space-y-1.5">
-                <Label htmlFor="project-description">Description</Label>
+              <Field id="project-description" label="Description">
                 <Textarea id="project-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="project-tags">Tags</Label>
+              </Field>
+              <Field id="project-tags" label="Tags" hint="Separate tags with commas.">
                 <Input id="project-tags" placeholder="Customer, Q1" value={tags} onChange={(e) => setTags(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Separate tags with commas.</p>
-              </div>
+              </Field>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
@@ -161,6 +150,6 @@ export function ProjectsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

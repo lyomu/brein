@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Button, Icon, Textarea, toast } from '@company-brain/design-system';
+import { Button, Heading, Icon, Textarea, toast } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { timeAgo } from '@/components/notifications/notification-bell';
@@ -105,7 +105,7 @@ export function SuggestionList({
 
   return (
     <section aria-label="Suggested edits" className="space-y-2">
-      <h3 className="text-xs font-semibold text-muted-foreground">Suggested edits ({open.length})</h3>
+      <Heading size="card" className="text-muted-foreground">Suggested edits ({open.length})</Heading>
       <ul className="space-y-2">
         {open.map((s) => (
           <li key={s.id} className="space-y-1.5 rounded-lg border border-border bg-card p-3">

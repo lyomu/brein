@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, EmptyState, Icon, Input, toast } from '@company-brain/design-system';
+import { Button, Card, EmptyState, Field, Icon, Input, toast } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleLocations } from '@/lib/sample-data';
@@ -26,7 +26,7 @@ export function LocationsAdmin() {
       {mayManage && (
         <Card>
           <form
-            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+            className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
             onSubmit={async (e) => {
               e.preventDefault();
               setBusy(true);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, CardDescription, CardHeader, toast } from '@company-brain/design-system';
+import { Badge, Button, Card, CardDescription, CardHeader, Heading, toast } from '@company-brain/design-system';
 
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
 import { client, errorMessage, unwrap } from '@/lib/api';
@@ -9,7 +9,6 @@ import { useMe, useSession } from '@/lib/session';
 
 import { RecoveryCodesPanel } from './recovery-codes';
 
-const H = 'font-display text-sm font-semibold text-foreground';
 
 export function SecuritySettings() {
   const me = useMe();
@@ -32,7 +31,7 @@ export function SecuritySettings() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <h2 className={H}>Two-step verification</h2>
+          <Heading size="section">Two-step verification</Heading>
           <Badge variant={on ? 'success' : 'neutral'} dot>
             {on ? 'On' : 'Off'}
           </Badge>

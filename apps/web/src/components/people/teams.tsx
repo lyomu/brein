@@ -11,6 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
+  Field,
+  Heading,
   Icon,
   Input,
   Select,
@@ -21,7 +23,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap, type Department } from '@/lib/api';
 import { sampleDepartments, sampleMembers, sampleTeams } from '@/lib/sample-data';
@@ -155,7 +157,7 @@ export function TeamsPage() {
           )}
         >
           <Icon name="corporate_fare" size={18} className="text-muted-foreground" />
-          <h3 className="flex-1 text-sm font-semibold text-foreground">{d.name}</h3>
+          <Heading size="card" className="flex-1">{d.name}</Heading>
           {mayManage && (
             <>
               <Button variant="ghost" size="sm" onClick={() => setCreating({ kind: 'team', parentId: d.id })}>

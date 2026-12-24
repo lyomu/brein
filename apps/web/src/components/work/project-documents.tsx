@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button, Icon, toast } from '@company-brain/design-system';
+import { Button, Heading, Icon, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { useData } from '@/lib/use-data';
@@ -29,7 +29,7 @@ export function ProjectDocuments({ project }: { project: Project }) {
   return (
     <section aria-label="Documents" className="shrink-0 border-b border-border px-4 py-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-xs font-semibold text-foreground">Documents</h2>
+        <Heading as="h2" size="card">Documents</Heading>
         {editable && (
           <Button variant="ghost" size="sm" onClick={() => setPicking(true)}>
             <Icon name="add" size={16} /> Attach a page
@@ -39,7 +39,7 @@ export function ProjectDocuments({ project }: { project: Project }) {
       {list.length === 0 && <p className="text-xs text-muted-foreground">No wiki pages attached yet.</p>}
       <ul className="mt-1 flex flex-wrap gap-2">
         {list.map((d) => (
-          <li key={d.pageId} className="flex items-center gap-1 rounded-md border border-border bg-card py-1 pl-2 pr-1 text-xs">
+          <li key={d.pageId} className="flex items-center gap-1 rounded-md border border-border bg-card py-1 pl-2 pr-1 text-sm">
             <Icon name="description" size={16} className="text-muted-foreground" />
             <Link href={`/knowledge/wiki/${d.pageId}`} className="max-w-56 truncate font-medium text-foreground hover:underline">
               {d.title || 'Untitled'}

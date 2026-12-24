@@ -49,7 +49,7 @@ export function TaskTable({ tasks, onOpen }: { tasks: WorkTask[]; onOpen: (id: s
   }, [tasks, sort]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto p-3">
+    <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">

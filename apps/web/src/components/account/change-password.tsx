@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, CardDescription, CardHeader, Input, toast } from '@company-brain/design-system';
+import { Button, Card, CardDescription, CardHeader, Field, Heading, PasswordInput, toast } from '@company-brain/design-system';
 
-import { Field, FormError } from '@/components/auth/auth-card';
+import { FormError } from '@/components/auth/auth-card';
 import { client, errorMessage, unwrap } from '@/lib/api';
 
 export function ChangePasswordCard() {
@@ -15,7 +15,7 @@ export function ChangePasswordCard() {
   return (
     <Card>
       <CardHeader>
-        <h2 className="font-display text-sm font-semibold text-foreground">Password</h2>
+        <Heading size="section">Password</Heading>
         <CardDescription>Changing it signs you out on every other device. You stay signed in here.</CardDescription>
       </CardHeader>
       <form
@@ -39,9 +39,8 @@ export function ChangePasswordCard() {
         }}
       >
         <Field id="current-password" label="Current password">
-          <Input
+          <PasswordInput
             id="current-password"
-            type="password"
             required
             autoComplete="current-password"
             value={current}
@@ -49,9 +48,8 @@ export function ChangePasswordCard() {
           />
         </Field>
         <Field id="new-password" label="New password" hint="At least 12 characters.">
-          <Input
+          <PasswordInput
             id="new-password"
-            type="password"
             required
             minLength={12}
             autoComplete="new-password"

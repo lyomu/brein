@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, EmptyState, Input, Label, toast } from '@company-brain/design-system';
+import { Badge, Button, EmptyState, Field, Heading, Input, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -26,17 +26,14 @@ export function IntegrationsPage() {
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-b border-border px-4"><h1 className="text-sm font-semibold text-foreground">Integrations</h1></header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <Page title="Integrations">
         {providers.error && <p role="alert" className="text-sm text-destructive">{providers.error}</p>}
         {list.length === 0 && !providers.error && <EmptyState icon="extension" title="Nothing to connect yet" description="Services you can connect will show here." />}
         <ul className="grid gap-3 lg:grid-cols-2">
           {list.map((p) => <ProviderCard key={p.id} provider={p} onChanged={() => void providers.reload()} />)}
         </ul>
         <McpPanel />
-      </div>
-    </div>
+      </Page>
   );
 }
 
@@ -61,7 +58,7 @@ function ProviderCard({ provider: p, onChanged }: { provider: Provider; onChange
     <li className="space-y-2 rounded-md border border-border p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-medium text-foreground">{p.name}</h2>
+          <Heading size="section">{p.name}</Heading>
           <p className="text-xs text-muted-foreground">{p.workspaceLevel ? 'For the whole workspace' : 'Your own account'}{p.calendar ? ', calendar sync' : ''}</p>
         </div>
         {!p.configured && <Badge variant="outline">Not set up</Badge>}
@@ -73,9 +70,9 @@ function ProviderCard({ provider: p, onChanged }: { provider: Provider; onChange
       {p.canConnect && isTeams && connections.length === 0 && (
         <form
           onSubmit={(e) => { e.preventDefault(); void run(() => connectTeams(hook), 'Saved.'); setHook(''); }}
-          className="flex items-end gap-2"
+          className="flex items-end gap-4"
         >
-          <div className="flex-1 space-y-1"><Label htmlFor="teams-hook">Incoming webhook address</Label><Input id="teams-hook" type="url" value={hook} onChange={(e) => setHook(e.target.value)} required /></div>
+          <Field id="teams-hook" label="Incoming webhook address" className="flex-1"><Input id="teams-hook" type="url" value={hook} onChange={(e) => setHook(e.target.value)} required /></Field>
           <Button type="submit" size="sm" disabled={busy}>Save</Button>
         </form>
       )}
@@ -92,7 +89,7 @@ function ConnectionRow({ provider: p, conn: c, busy, run }: { provider: Provider
   const [text, setText] = useState('');
   const [channel, setChannel] = useState('');
   return (
-    <li className="space-y-2 border-t border-border pt-2 text-xs">
+    <li className="space-y-2 border-t border-border pt-2 text-sm">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-medium text-foreground">{c.account || p.name}</p>
@@ -115,9 +112,9 @@ function ConnectionRow({ provider: p, conn: c, busy, run }: { provider: Provider
         </div>
       )}
       {p.workspaceLevel && (
-        <form onSubmit={(e) => { e.preventDefault(); void run(() => sendTest(p.id, text, channel || undefined), 'Sent.'); }} className="flex flex-wrap items-end gap-2">
-          {p.id === 'slack' && <div className="space-y-1"><Label htmlFor={`ch-${c.id}`}>Channel id</Label><Input id={`ch-${c.id}`} value={channel} onChange={(e) => setChannel(e.target.value)} /></div>}
-          <div className="flex-1 space-y-1"><Label htmlFor={`tx-${c.id}`}>Test message</Label><Input id={`tx-${c.id}`} value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <form onSubmit={(e) => { e.preventDefault(); void run(() => sendTest(p.id, text, channel || undefined), 'Sent.'); }} className="flex flex-wrap items-end gap-4">
+          {p.id === 'slack' && <Field id={`ch-${c.id}`} label="Channel id"><Input id={`ch-${c.id}`} value={channel} onChange={(e) => setChannel(e.target.value)} /></Field>}
+          <Field id={`tx-${c.id}`} label="Test message" className="flex-1"><Input id={`tx-${c.id}`} value={text} onChange={(e) => setText(e.target.value)} /></Field>
           <Button type="submit" size="sm" disabled={busy || !text.trim()}>Send</Button>
         </form>
       )}
