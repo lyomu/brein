@@ -64,7 +64,15 @@ beforeEach(() => {
 describe('Administration → Support access', () => {
   it('approves a request for chosen areas and hours, and lists the pages a session opened', async () => {
     reply('GET /support-access', { status: 200, body: { grants: [requested, active], sessions: [session], maxHours: 72 } });
-    reply('GET /support-access/sessions/s1/views', { status: 200, body: [{ path: '/api/v1/work/projects', firstAt: '2026-07-01T10:06:00Z', times: 2 }] });
+    reply('GET /support-access/sessions/s1/views', {
+      status: 200,
+      body: [
+        { path: '/api/v1/work/projects', firstAt: '2026-07-01T10:06:00Z', times: 2 },
+        { path: '/api/v1/wiki/pages/11111111-2222-3333-4444-555555555555', firstAt: '2026-07-01T10:07:00Z', times: 1 },
+        { path: '/api/v1/access/sso', firstAt: '2026-07-01T10:08:00Z', times: 1 },
+        { path: '/api/v1/something/new', firstAt: '2026-07-01T10:09:00Z', times: 1 },
+      ],
+    });
     const page = render(<SupportAccessPage />);
     expect(await screen.findByText('Your board view fails to load')).toBeInTheDocument();
     expect(await axeViolations(page.container)).toEqual([]);
@@ -79,7 +87,11 @@ describe('Administration → Support access', () => {
     expect(sent('POST', '/support-access/g1/approve')[0]!.body).toEqual({ areas: ['work', 'settings'], hours: 4 });
 
     await userEvent.click(screen.getByRole('button', { name: 'Pages opened' }));
-    expect(await screen.findByText('/api/v1/work/projects')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Projects list' })).toHaveAttribute('href', '/work/projects');
+    expect(screen.getByRole('link', { name: 'A wiki page' })).toHaveAttribute('href', '/knowledge/wiki/11111111-2222-3333-4444-555555555555');
+    expect(screen.getByRole('link', { name: 'Single sign-on settings' })).toHaveAttribute('href', '/admin/sso');
+    expect(screen.getByText('/api/v1/something/new')).toBeInTheDocument();
+    expect(screen.queryByText('/api/v1/work/projects')).not.toBeInTheDocument();
     expect(await axeViolations(page.container)).toEqual([]);
   });
 

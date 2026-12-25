@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Badge, Button, Field, Input, List, ListRow, Section } from '@company-brain/design-system';
 
+import { supportPageName } from '@/lib/support-access';
 import { dateTime, platform, type PermissionAnswer, type SupportGrant, type SupportLink, type SupportSession, type WorkspaceDetail } from '@/lib/platform';
 
 import { ActionDialog, type StaffAction } from './action-dialog';
@@ -244,7 +245,9 @@ function SessionPages({ ws, session }: { ws: WorkspaceDetail; session: string })
     <ul aria-label="Pages opened" className="order-last basis-full space-y-1 py-2 pl-4 text-sm">
       {data.map((p) => (
         <li key={p.path} className="flex justify-between gap-4">
-          <code className="truncate">{p.path}</code>
+          <span title={p.path} className="truncate">
+            {supportPageName(p.path).name}
+          </span>
           <span className="shrink-0 text-muted-foreground">
             {dateTime(p.firstAt)}
             {p.times > 1 ? ` · ${p.times} times` : ''}

@@ -643,7 +643,13 @@ describe('support access', () => {
     reply('POST /workspaces/w1/support/sessions', {
       status: 200, body: { sessionId: 'ss2', url: 'http://demo.localhost:3000/support/enter?token=t1', endsAt: '2099-01-01T00:00:00Z', areas: ['work'] },
     });
-    reply('GET /workspaces/w1/support/sessions/ss1/views', { status: 200, body: [{ path: '/api/v1/work/projects', firstAt: '2026-07-01T10:06:00Z', times: 3 }] });
+    reply('GET /workspaces/w1/support/sessions/ss1/views', {
+      status: 200,
+      body: [
+        { path: '/api/v1/work/projects', firstAt: '2026-07-01T10:06:00Z', times: 3 },
+        { path: '/api/v1/work/tasks/by-key/ENG-12', firstAt: '2026-07-01T10:07:00Z', times: 1 },
+      ],
+    });
     reply('POST /workspaces/w1/support/permission-check', {
       status: 200, body: { allowed: false, rule: 'It’s private, and not shared with them or any team they’re in.', resourceType: 'project', level: null },
     });
@@ -657,7 +663,9 @@ describe('support access', () => {
     expect(sent('POST', '/workspaces/w1/support/sessions')[0]!.body).toEqual({ grantId: 'g1', reason: 'Customer reported a broken board' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Pages opened' }));
-    expect(await screen.findByText('/api/v1/work/projects')).toBeInTheDocument();
+    expect(await screen.findByText('Projects list')).toBeInTheDocument();
+    expect(screen.getByText('Task ENG-12')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Projects list' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Check a permission' }));
     dialog = await screen.findByRole('dialog', { name: 'Check a permission' });

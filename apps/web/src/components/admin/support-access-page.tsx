@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   Badge,
@@ -29,6 +30,7 @@ import { errorMessage } from '@/lib/api';
 import {
   supportAccess,
   supportAreas,
+  supportPageName,
   type SupportArea,
   type SupportGrantView,
   type SupportSessionView,
@@ -327,15 +329,26 @@ function PagesOpened({ session }: { session: string }) {
   if (!pages.data) return <p className="order-last basis-full py-2 pl-4 text-sm text-muted-foreground">{pages.error ?? 'Loading…'}</p>;
   return (
     <ul aria-label="Pages opened" className="order-last basis-full space-y-1 py-2 pl-4 text-sm">
-      {pages.data.map((p) => (
-        <li key={p.path} className="flex justify-between gap-4">
-          <code className="truncate">{p.path}</code>
-          <span className="shrink-0 text-muted-foreground">
-            {when(p.firstAt)}
-            {p.times > 1 ? ` · ${p.times} times` : ''}
-          </span>
-        </li>
-      ))}
+      {pages.data.map((p) => {
+        const page = supportPageName(p.path);
+        return (
+          <li key={p.path} className="flex justify-between gap-4">
+            {page.href ? (
+              <Link href={page.href} title={p.path} className="truncate underline-offset-2 hover:underline">
+                {page.name}
+              </Link>
+            ) : (
+              <span title={p.path} className="truncate">
+                {page.name}
+              </span>
+            )}
+            <span className="shrink-0 text-muted-foreground">
+              {when(p.firstAt)}
+              {p.times > 1 ? ` · ${p.times} times` : ''}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
