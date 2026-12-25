@@ -137,7 +137,6 @@ public class MailSync {
       for (Folder f : imap.getDefaultFolder().list("*")) {
         if ((f.getType() & Folder.HOLDS_MESSAGES) == 0) continue;
         String role = roleOf(f);
-        if ("junk".equals(role)) continue;
         FolderState found = tx.execute(st -> ensureFolder(mailboxId, f.getFullName(), role));
         FolderState fs = found;
         try {
@@ -266,6 +265,9 @@ public class MailSync {
     if (!p.fromAddr().isEmpty()) parts.add(p.fromAddr());
     String[] participants = parts.stream().distinct().toArray(String[]::new);
     boolean out = mailboxAddress.equalsIgnoreCase(p.fromAddr()) || "sent".equals(folderRole);
+    // Junk is kept so the Junk view and moves made in other mail apps agree, but spam never links itself
+    // to customers, reopens a closed conversation or announces itself as new mail.
+    boolean junk = "junk".equals(folderRole);
     UUID threadId = resolveThread(mailboxId, p, subject, participants);
     UUID id = UUID.randomUUID();
     int added = jdbc.sql("""
@@ -291,9 +293,9 @@ public class MailSync {
           update mail_threads set message_count = message_count + 1, last_message_at = greatest(last_message_at, :at),
             participants = (select coalesce(array_agg(distinct x), '{}') from unnest(participants || cast(:p as text[])) x),
             status = case when status = 'closed' and :inbound then 'open' else status end
-          where id = :t""").param("at", OffsetDateTime.ofInstant(p.sentAt(), ZoneOffset.UTC)).param("p", participants).param("inbound", !out).param("t", threadId).update();
-      threads.autoLink(threadId, mailboxAddress, List.of(participants));
-      if (!out && p.sentAt().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
+          where id = :t""").param("at", OffsetDateTime.ofInstant(p.sentAt(), ZoneOffset.UTC)).param("p", participants).param("inbound", !out && !junk).param("t", threadId).update();
+      if (!junk) threads.autoLink(threadId, mailboxAddress, List.of(participants));
+      if (!out && !junk && p.sentAt().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
         outbox.publish("mail.message_received", Map.of("mailboxId", mailboxId.toString(), "threadId", threadId.toString()));
     }
     jdbc.sql("update mail_folders set highest_uid = greatest(highest_uid, :u) where id = :f").param("u", uid).param("f", folderId).update();

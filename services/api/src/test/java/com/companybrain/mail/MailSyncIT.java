@@ -168,6 +168,48 @@ class MailSyncIT extends IntegrationTest {
     return StreamSupport.stream(threads.spliterator(), false).filter(t -> t.path("subject").asString().equals(subject)).findFirst().orElseThrow().path("id").asString();
   }
 
+  private static int count(String address, String folder) throws Exception {
+    try (var store = GreenMailUtil.getSession(server.getImap().getServerSetup()).getStore("imap")) {
+      store.connect("127.0.0.1", imapPort, address, "pw-" + address);
+      var f = store.getFolder(folder);
+      return f.exists() ? f.getMessageCount() : 0;
+    }
+  }
+
+  @Test
+  void mailFiledInJunkElsewhereShowsUnderJunkOnlyAndCanBeRescued() throws Exception {
+    String address = "junk-" + System.nanoTime() + "@sync.test";
+    server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-junk");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    // the server's spam filter (or another mail app) files a message straight into Junk
+    try (var store = GreenMailUtil.getSession(server.getImap().getServerSetup()).getStore("imap")) {
+      store.connect("127.0.0.1", imapPort, address, "pw-" + address);
+      var junk = store.getFolder("Junk");
+      if (!junk.exists()) junk.create(jakarta.mail.Folder.HOLDS_MESSAGES);
+      junk.appendMessages(new jakarta.mail.Message[] {mail("prize@spam.test", address, "You won a yacht", "Claim your yacht now", "<s1@spam.test>", null)});
+    }
+    assertThat(ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of()).body().path("received").asInt()).isEqualTo(1);
+
+    var junkRows = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=junk").body();
+    assertThat(junkRows).hasSize(1);
+    assertThat(junkRows.get(0).path("subject").asString()).isEqualTo("You won a yacht");
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=inbox").body()).isEmpty();
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body()).isEmpty();
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/counts").body().path("junk").asInt()).isEqualTo(1);
+    assertThat(ws.owner().get("/api/v1/search?q=yacht").body().path("results")).noneMatch(r -> r.path("type").asString().equals("mail"));
+
+    // "Not junk" moves it back to the inbox on the server too, and the next sync doesn't bring a second copy
+    String id = junkRows.get(0).path("id").asString();
+    assertThat(ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(id), "action", "inbox")).status()).isEqualTo(200);
+    assertThat(count(address, "INBOX")).isEqualTo(1);
+    assertThat(count(address, "Junk")).isZero();
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of());
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=inbox").body()).hasSize(1);
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=junk").body()).isEmpty();
+    assertThat(ws.owner().get("/api/v1/mail/threads/" + id).body().path("messages")).hasSize(1);
+  }
+
   @Test
   void conversationsAreStarredArchivedTrashedAndRestoredOnTheMailHostToo() throws Exception {
     String address = "priya-" + System.nanoTime() + "@sync.test";
