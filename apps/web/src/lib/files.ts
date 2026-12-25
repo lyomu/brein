@@ -8,15 +8,15 @@ import { csrfToken } from './assistant';
 const files = makeCall('/api/v1/files');
 
 export type RecordFile = Schema<'RecordFile'>;
-export type FileOwner = 'vendor' | 'invoice' | 'order' | 'customer' | 'contract' | 'asset' | 'expense';
+export type FileOwner = 'vendor' | 'invoice' | 'order' | 'customer' | 'contract' | 'asset' | 'expense' | 'task';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const listFiles = (type: FileOwner, id: string) => preview<RecordFile[]>([], async () => asList<RecordFile>(await files('GET', `/on/${type}/${id}`)));
 export const deleteFile = (id: string) => files<void>('DELETE', `/${id}`);
 export const recordFileUrl = (id: string) => `/api/v1/files/${id}`;
 
-/** The file's bytes are the request body. */
-export async function addFile(type: FileOwner, id: string, file: File): Promise<void> {
+/** The file's bytes are the request body. Answers with the file as stored. */
+export async function addFile(type: FileOwner, id: string, file: File): Promise<RecordFile> {
   if (file.size > MAX_FILE_BYTES) throw new ApiError(400, 'file_too_large', `${file.name} is larger than 10 MB.`);
   const token = await csrfToken();
   const query = new URLSearchParams({ name: file.name, ...(file.type ? { contentType: file.type } : {}) });
@@ -26,7 +26,7 @@ export async function addFile(type: FileOwner, id: string, file: File): Promise<
     headers: { 'content-type': 'application/octet-stream', ...(token ? { 'x-xsrf-token': token } : {}) },
     body: file,
   });
-  if (r.ok) return;
+  if (r.ok) return (await r.json()) as RecordFile;
   const problem = (await r.json().catch(() => ({}))) as { code?: string; detail?: string };
   throw new ApiError(r.status, problem.code ?? 'error', problem.detail ?? 'The file did not upload.');
 }

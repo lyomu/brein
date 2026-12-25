@@ -74,7 +74,24 @@ export interface WorkTask {
   milestoneId: string | null;
   milestoneName: string | null;
   blockedByCount: number;
+  createdBy?: string;
+  kind?: TaskKind;
+  startDate?: string | null;
+  sprintId?: string | null;
+  sprintName?: string | null;
+  commentCount?: number;
+  fileCount?: number;
 }
+
+/** What sort of work a task is (ADR 0022). */
+export type TaskKind = 'task' | 'story' | 'bug' | 'epic';
+export const TASK_KINDS: { key: TaskKind; label: string; icon: string; className: string }[] = [
+  { key: 'task', label: 'Task', icon: 'check_box', className: 'text-primary' },
+  { key: 'story', label: 'Story', icon: 'bookmark', className: 'text-success' },
+  { key: 'bug', label: 'Bug', icon: 'bug_report', className: 'text-destructive' },
+  { key: 'epic', label: 'Epic', icon: 'bolt', className: 'text-warning' },
+];
+export const kindOf = (k: TaskKind | undefined) => TASK_KINDS.find((x) => x.key === k) ?? TASK_KINDS[0]!;
 
 export interface DepLink {
   taskId: string;
@@ -109,6 +126,7 @@ export interface TaskComment {
   authorName: string;
   body: string;
   createdAt: string;
+  editedAt?: string | null;
 }
 
 export interface TaskEvent {
@@ -165,7 +183,32 @@ export const getSharing = (id: string) => call<ProjectSharing>('GET', `/projects
 export const putSharing = (id: string, workspaceAccess: Project['workspaceAccess'], grants: Pick<ProjectGrant, 'subjectType' | 'subjectId' | 'relation'>[]) =>
   call<ProjectSharing>('PUT', `/projects/${id}/sharing`, { workspaceAccess, grants });
 
-export const listTasks = (projectId: string) => preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks`));
+/** Which of a project's tasks to show; empty lists mean any. Assignees are ids, or "me" and "none". */
+export interface TaskFilter {
+  q?: string;
+  statuses?: string[];
+  assignees?: string[];
+  priorities?: number[];
+  kinds?: TaskKind[];
+  labels?: string[];
+  dueFrom?: string;
+  dueTo?: string;
+}
+export const filterQuery = (f: TaskFilter = {}) => {
+  const q = new URLSearchParams();
+  if (f.q?.trim()) q.set('q', f.q.trim());
+  for (const [name, values] of [['statuses', f.statuses], ['assignees', f.assignees], ['priorities', f.priorities], ['kinds', f.kinds], ['labels', f.labels]] as const) {
+    for (const v of values ?? []) q.append(name, String(v));
+  }
+  if (f.dueFrom) q.set('dueFrom', f.dueFrom);
+  if (f.dueTo) q.set('dueTo', f.dueTo);
+  return q;
+};
+export const isFiltered = (f: TaskFilter) => filterQuery(f).toString() !== '';
+export const listTasks = (projectId: string, filter?: TaskFilter) => {
+  const q = filterQuery(filter).toString();
+  return preview<WorkTask[]>([], () => call('GET', `/projects/${projectId}/tasks${q ? `?${q}` : ''}`));
+};
 export const myTasks = (includeDone = false) => preview<WorkTask[]>([], () => call('GET', `/my-tasks?includeDone=${includeDone}`));
 /** The address of a task's own page. */
 export interface Activity {
@@ -185,13 +228,82 @@ export const taskHref = (key: string) => `/work/tasks/${key}`;
 export const getTaskByKey = (key: string) => call<WorkTask>('GET', `/tasks/by-key/${encodeURIComponent(key)}`);
 export const listSubtasks = (projectId: string, parentId: string) => call<WorkTask[]>('GET', `/projects/${projectId}/tasks?parentId=${parentId}`);
 export const getTask = (id: string) => call<WorkTask>('GET', `/tasks/${id}`);
-export const createTask = (projectId: string, t: { title: string; description?: string; priority?: number; status?: StatusKey; parentId?: string; assigneeId?: string; dueDate?: string }) =>
-  call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
+export interface NewTask {
+  title: string;
+  description?: string;
+  priority?: number;
+  status?: StatusKey;
+  parentId?: string;
+  assigneeId?: string;
+  assigneeType?: 'membership' | 'agent';
+  dueDate?: string;
+  labels?: string[];
+  kind?: TaskKind;
+  startDate?: string;
+  milestoneId?: string;
+  sprintId?: string;
+}
+export const createTask = (projectId: string, t: NewTask) => call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
 export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
 export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });
 export const deleteTask = (id: string) => call<void>('DELETE', `/tasks/${id}`);
 export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/${id}/comments`);
 export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
+export const editTaskComment = (commentId: string, body: string) => call<TaskComment>('PATCH', `/comments/${commentId}`, { body });
+export const deleteTaskComment = (commentId: string) => call<void>('DELETE', `/comments/${commentId}`);
+
+/** People who hear about a task. */
+export interface Followers {
+  people: { membershipId: string; name: string }[];
+  following: boolean;
+}
+export const taskFollowers = (id: string) => call<Followers>('GET', `/tasks/${id}/followers`);
+export const followTask = (id: string, on: boolean) => call<Followers>(on ? 'PUT' : 'DELETE', `/tasks/${id}/followers/me`);
+
+/** A saved set of filters, grouping and view; personal, or shared with everyone in the project. */
+export interface ViewQuery {
+  filter?: TaskFilter;
+  group?: GroupBy;
+  view?: string;
+}
+export type GroupBy = 'status' | 'assignee' | 'priority' | 'kind' | 'label' | 'none';
+export interface SavedView {
+  id: string;
+  projectId: string;
+  name: string;
+  query: ViewQuery;
+  shared: boolean;
+  ownerId: string;
+  ownerName: string;
+  canEdit: boolean;
+  updatedAt: string;
+}
+export const listViews = (projectId: string) => preview<SavedView[]>([], () => call('GET', `/projects/${projectId}/views`));
+export const saveView = (projectId: string, v: { name: string; query: ViewQuery; shared: boolean }) => call<SavedView>('POST', `/projects/${projectId}/views`, v);
+export const updateView = (id: string, v: { name?: string; query?: ViewQuery; shared?: boolean }) => call<SavedView>('PATCH', `/views/${id}`, v);
+export const deleteView = (id: string) => call<void>('DELETE', `/views/${id}`);
+
+/** AI agents as assignees: their runs act for whoever gave them the task, and changes wait for approval. */
+export interface AssignableAgent {
+  id: string;
+  name: string;
+  role: string;
+}
+export interface AgentWork {
+  runId: string;
+  agentId: string;
+  agentName: string;
+  status: 'queued' | 'running' | 'ok' | 'invalid' | 'failed' | 'stopped';
+  result: string;
+  problem: string | null;
+  proposalsWaiting: number;
+  actingName: string;
+  createdAt: string;
+  finishedAt: string | null;
+}
+export const assignableAgents = () => preview<AssignableAgent[]>([], () => call('GET', '/agents'));
+export const agentWork = (taskId: string) => preview<AgentWork[]>([], () => call('GET', `/tasks/${taskId}/agent-runs`));
+export const askAgentAgain = (taskId: string) => call<AgentWork[]>('POST', `/tasks/${taskId}/agent-runs`);
 export const taskEvents = (id: string) => call<TaskEvent[]>('GET', `/tasks/${id}/events`);
 
 /** How each kind of status looks and is explained. */
