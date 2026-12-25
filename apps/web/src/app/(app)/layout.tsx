@@ -1,14 +1,11 @@
-import { AppShell } from '@/components/shell/app-shell';
-import { RealtimeProvider } from '@/lib/realtime';
+import { ShellSwitch } from '@/components/support/shell-switch';
 import { SessionGate, SessionProvider } from '@/lib/session';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <SessionGate>
-        <RealtimeProvider>
-          <AppShell>{children}</AppShell>
-        </RealtimeProvider>
+        <ShellSwitch>{children}</ShellSwitch>
       </SessionGate>
     </SessionProvider>
   );

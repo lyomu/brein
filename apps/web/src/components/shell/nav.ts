@@ -173,6 +173,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Single sign-on', href: '/admin/sso', icon: 'passkey' },
     { label: 'Data and privacy', href: '/admin/data', icon: 'privacy_tip' },
     { label: 'Audit log', href: '/admin/audit', icon: 'history' },
+    { label: 'Support access', href: '/admin/support', icon: 'support_agent' },
     { label: 'Mail setup', href: '/admin/mail', icon: 'mark_email_read' },
     { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
