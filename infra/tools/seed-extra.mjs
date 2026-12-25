@@ -2,7 +2,7 @@
 // deal stages, contracts, customer contacts, history and follow-ups, assigned assets and licence seats,
 // task estimates, more meetings and decisions, direct messages and workflows, and CRM products and quotes.
 //   node infra/tools/seed-extra.mjs --base http://eins-demo.localhost:3000
-// Safe to run twice: products and quotes are added only when there are no products yet, and the rest
+// Safe to run twice: products and quotes are added only where missing, and the rest
 // stops if Northwind Traders already has a contact.
 import http from 'node:http';
 
@@ -64,38 +64,39 @@ const customer = n => customers.find(c => c.name === n)?.id;
 if (!customer('Northwind Traders')) { console.log('Run seed-demo.mjs and seed-more.mjs first.'); process.exit(1); }
 
 // ---- products and quotes (also added to a stack seeded before quotes existed) -------------------------
-if (list(await amara.get('/business/crm/products')).length === 0) {
-  console.log('products and quotes');
-  let catalogue = [];
+// Each product is added unless one has its name, and each quote unless its deal already has one with its title.
+{
+  let catalogue = list(await amara.get('/business/crm/products'));
   for (const [name, code, unitPriceCents, description] of [
     ['Workspace seat (yearly)', 'SEAT-Y', 14400, 'One person, billed yearly.'],
     ['Onboarding package', 'ONB', 250000, 'Set-up, data import and two training sessions.'],
     ['Premium support (yearly)', 'SUP-P', 480000, 'Named contact, four-hour response.'],
     ['Extra storage, 1 TB (yearly)', 'STO-1T', 60000, ''],
-  ]) catalogue = list(await amara.post('/business/crm/products', { name, code, unitPriceCents, description }));
+  ]) {
+    if (catalogue.some(p => p.name === name)) continue;
+    console.log(`product: ${name}`);
+    const added = await amara.post('/business/crm/products', { name, code, unitPriceCents, description });
+    if (added) catalogue = list(added);
+  }
   const product = code => catalogue.find(p => p.code === code);
   const line = (code, quantity, discountBp = 0) => ({ productId: product(code)?.id ?? null, description: product(code)?.name ?? code, quantity, unitPriceCents: product(code)?.unitPriceCents ?? 0, discountBp });
   const deals = list(await amara.get('/business/crm/opportunities'));
   const deal = n => deals.find(o => o.name === n && ['prospecting', 'proposal', 'negotiation'].includes(o.stage));
   const terms = 'Prices exclude tax unless shown. Payment within 30 days of invoice.';
-  const northwind = deal('Northwind design partnership');
-  if (northwind) {
-    const q = await amara.post(`/business/crm/opportunities/${northwind.id}/quotes`);
-    if (q) {
-      await amara.put(`/business/crm/quotes/${q.id}`, { title: 'Design partnership, year one', validUntil: day(21), taxRateBp: 750, terms, notes: 'Includes the design partner discount.',
-        lines: [line('SEAT-Y', 40, 1500), line('ONB', 1), line('SUP-P', 1, 2500)] });
-      await amara.post(`/business/crm/quotes/${q.id}/send`);
-    }
-  }
-  const contoso = deal('Contoso annual plan');
-  if (contoso) {
-    const q = await amara.post(`/business/crm/opportunities/${contoso.id}/quotes`);
-    if (q) {
-      await amara.put(`/business/crm/quotes/${q.id}`, { title: 'Annual plan', validUntil: day(30), taxRateBp: 0, terms, lines: [line('SEAT-Y', 120, 1000), line('STO-1T', 2)] });
-      await amara.post(`/business/crm/quotes/${q.id}/send`);
-      await amara.post(`/business/crm/quotes/${q.id}/accept`, { markWon: false });
-    }
-  }
+  const quote = async (dealName, content, accept) => {
+    const o = deal(dealName);
+    if (!o) return;
+    if (list(await amara.get(`/business/crm/quotes?opportunityId=${o.id}`)).some(q => q.title === content.title)) return;
+    console.log(`quote: ${content.title}`);
+    const q = await amara.post(`/business/crm/opportunities/${o.id}/quotes`);
+    if (!q) return;
+    if (!(await amara.put(`/business/crm/quotes/${q.id}`, content))) { await amara.call('DELETE', `/business/crm/quotes/${q.id}`); return; }
+    await amara.post(`/business/crm/quotes/${q.id}/send`);
+    if (accept) await amara.post(`/business/crm/quotes/${q.id}/accept`, { markWon: false });
+  };
+  await quote('Northwind design partnership', { title: 'Design partnership, year one', validUntil: day(21), taxRateBp: 750, terms, notes: 'Includes the design partner discount.',
+    lines: [line('SEAT-Y', 40, 1500), line('ONB', 1), line('SUP-P', 1, 2500)] }, false);
+  await quote('Contoso annual plan', { title: 'Annual plan', validUntil: day(30), taxRateBp: 0, terms, lines: [line('SEAT-Y', 120, 1000), line('STO-1T', 2)] }, true);
 }
 const already = await amara.get(`/business/crm/customers/${customer('Northwind Traders')}/contacts`);
 if (list(already).length > 0) { console.log('Already seeded (Northwind Traders has contacts). Nothing to do.'); process.exit(0); }
