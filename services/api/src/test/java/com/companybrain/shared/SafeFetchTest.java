@@ -1,4 +1,4 @@
-package com.companybrain.mail;
+package com.companybrain.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,10 +7,10 @@ import java.net.InetAddress;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
 
-/** The picture proxy must never be able to reach our own network (ADR 0037). */
-class ImageGuardTest {
+/** The mail picture proxy and chat link previews must never be able to reach our own network (ADR 0037, ADR 0024). */
+class SafeFetchTest {
   private static boolean blocked(String ip) throws Exception {
-    return ImageGuard.blocked(InetAddress.getByName(ip));
+    return SafeFetch.blocked(InetAddress.getByName(ip));
   }
 
   @Test
@@ -30,7 +30,7 @@ class ImageGuardTest {
 
   @Test
   void linksAreVettedBeforeAnythingIsFetched() {
-    var guard = new ImageGuard(false, false);
+    var guard = new SafeFetch(false, false, 1024, 1000, "test");
     assertThatThrownBy(() -> guard.vet(URI.create("http://93.184.216.34/a.png"))).hasMessageContaining("https");
     assertThatThrownBy(() -> guard.vet(URI.create("ftp://93.184.216.34/a.png"))).hasMessageContaining("https");
     assertThatThrownBy(() -> guard.vet(URI.create("https://user:pw@93.184.216.34/a.png"))).hasMessageContaining("user name");

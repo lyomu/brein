@@ -26,7 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * Pictures in received mail: inline (cid) pictures are listed with their content id, and linked
  * pictures go through the server's picture proxy (ADR 0037). The picture host here is a stand-in on
  * the loopback address, so the test switches on the two test-only settings that normally keep the
- * proxy away from private addresses and plain http (those rules are covered by ImageGuardTest).
+ * proxy away from private addresses and plain http (those rules are covered by SafeFetchTest).
  */
 class MailImageIT extends IntegrationTest {
   static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 'I', 'H', 'D', 'R'};
