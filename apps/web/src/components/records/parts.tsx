@@ -34,7 +34,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 const TONES: Record<string, BadgeVariant> = {
   active: 'success', approved: 'success', paid: 'success', received: 'info', won: 'success', converted: 'success', resolved: 'success', done: 'success', submitted: 'info', in_use: 'success',
   pending: 'warning', open: 'info', in_progress: 'warning', contacted: 'info', qualified: 'info', new: 'info', repair: 'warning', expired: 'warning', disputed: 'warning', high: 'warning', overdue: 'danger',
-  rejected: 'danger', blocked: 'danger', terminated: 'danger', lost: 'neutral', urgent: 'danger',
+  rejected: 'danger', blocked: 'danger', terminated: 'danger', lost: 'neutral', urgent: 'danger', sent: 'info', accepted: 'success', declined: 'neutral',
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

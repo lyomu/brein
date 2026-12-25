@@ -141,6 +141,15 @@ export function MailPage() {
     setCompose({ key: crypto.randomUUID(), mode: 'new', mailboxId: box.id, to: [], cc: [], bcc: [], subject: '', html: '' });
   }
 
+  // A link such as a customer's contact (/mail?compose=1&to=…) opens a new message to them, once.
+  const composed = useRef(false);
+  useEffect(() => {
+    if (composed.current || !box || linked.get('compose') !== '1') return;
+    composed.current = true;
+    const to = (linked.get('to') ?? '').split(',').map((a) => a.trim()).filter((a) => /^[^@\s]+@[^@\s]+$/.test(a));
+    setCompose({ key: crypto.randomUUID(), mode: 'new', mailboxId: box.id, to, cc: [], bcc: [], subject: linked.get('subject') ?? '', html: '' });
+  }, [box, linked]);
+
   async function act(ids: string[], action: ThreadActionName) {
     if (!ids.length) return;
     try {

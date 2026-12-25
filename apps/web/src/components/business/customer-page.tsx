@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Checkbox, cn, DataList, Dropdown, EmptyState, Field, FormRow, Icon, Input, List, ListRow, Page, Section, StatGroup, Textarea } from '@company-brain/design-system';
 
@@ -12,16 +13,20 @@ import {
   addFollowUp,
   addHistory,
   addOnboarding,
+  archiveCustomer,
   contacts,
+  createQuote,
   contracts,
   customer,
   deleteContact,
   deleteHistory,
   deleteOnboarding,
+  deleteOpportunity,
   followUps,
   history,
   onboarding,
   opportunities,
+  quotes,
   saveContact,
   setStage,
   tickOnboarding,
@@ -37,8 +42,9 @@ import { useData } from '@/lib/use-data';
 import { canEdit, listProjects } from '@/lib/work';
 
 import { ContractsTable } from './contracts-table';
-import { ContractForm, CustomerForm, OpportunityForm } from './crm-forms';
+import { ContractForm, CustomerForm, LostForm, OpportunityForm } from './crm-forms';
 import { STAGES } from './pipeline-board';
+import { quoteHref, QuotesTable } from './quotes-table';
 
 const KINDS: Record<HistoryItem['kind'], { label: string; icon: string }> = {
   note: { label: 'Note', icon: 'sticky_note_2' },
@@ -52,13 +58,15 @@ const webHref = (site: string) => (/^https?:\/\//i.test(site) ? site : `https://
 
 /** Everything about one customer: what was said, what is being sold, and what happens next. */
 export function CustomerPage({ id }: { id: string }) {
+  const router = useRouter();
   const c = useData(`customer-${id}`, () => customer(id), null as Customer | null);
   const people = useData(`customer-${id}-contacts`, () => contacts(id), []);
   const opps = useData('crm-opps', () => opportunities(), []);
   const deals = useData('crm-contracts', () => contracts(), []);
   const steps = useData(`customer-${id}-onboarding`, () => onboarding(id), []);
-  const [form, setForm] = useState<{ what: 'customer' | 'opportunity' | 'contract' | 'contact'; opportunity?: Opportunity; contact?: Contact } | null>(null);
-  const act = useAct(c.reload, people.reload, opps.reload, deals.reload, steps.reload);
+  const offers = useData(`customer-${id}-quotes`, () => quotes({ customerId: id }), []);
+  const [form, setForm] = useState<{ what: 'customer' | 'opportunity' | 'contract' | 'contact' | 'lost'; opportunity?: Opportunity; contact?: Contact } | null>(null);
+  const act = useAct(c.reload, people.reload, opps.reload, deals.reload, steps.reload, offers.reload);
   const close = () => setForm(null);
   const mine = rows(opps.data).filter((o) => o.customerId === id);
   const d = c.data;
@@ -71,8 +79,21 @@ export function CustomerPage({ id }: { id: string }) {
       title={d.name}
       breadcrumb={crumb}
       description={<>Owner {d.ownerName}{d.website && <> · <a href={webHref(d.website)} target="_blank" rel="noreferrer noopener" className="text-primary hover:underline">{d.website}</a></>}</>}
-      actions={<Button size="sm" variant="outline" onClick={() => setForm({ what: 'customer' })}><Icon name="edit" size={16} /> Edit</Button>}
+      actions={
+        <>
+          <Button size="sm" variant="outline" onClick={() => setForm({ what: 'customer' })}><Icon name="edit" size={16} /> Edit</Button>
+          <ActionMenu label={`More for ${d.name}`} actions={[
+            { label: 'Archive', icon: 'inventory_2', hidden: d.archived, onSelect: () => { if (window.confirm(`Archive ${d.name}? Their history stays, and you can restore them later.`)) void act(() => archiveCustomer(id, true), `${d.name} is archived.`); } },
+            { label: 'Restore', icon: 'unarchive', hidden: !d.archived, onSelect: () => void act(() => archiveCustomer(id, false), `${d.name} is restored.`) },
+          ]} />
+        </>
+      }
     >
+      {d.archived && (
+        <p role="status" className="flex items-center gap-2 rounded-md border border-border bg-secondary/60 px-3 py-2 text-sm">
+          <Icon name="inventory_2" size={16} /> {d.name} is archived. Restore them to add opportunities, quotes or contracts.
+        </p>
+      )}
       <StatGroup
         stats={[
           { label: 'In the pipeline', value: money(d.openCents), sub: plural(d.openOpportunities, 'open opportunity', 'open opportunities') },
@@ -92,6 +113,7 @@ export function CustomerPage({ id }: { id: string }) {
                   {rows(people.data).map((p) => (
                     <ListRow key={p.id} actions={
                       <ActionMenu label={`Actions for ${p.name}`} actions={[
+                        { label: 'Email', icon: 'mail', hidden: !p.email, onSelect: () => router.push(`/mail?compose=1&to=${encodeURIComponent(p.email)}`) },
                         { label: 'Edit', icon: 'edit', onSelect: () => setForm({ what: 'contact', contact: p }) },
                         { label: 'Remove', icon: 'delete', onSelect: () => { if (window.confirm(`Remove ${p.name}?`)) void act(() => deleteContact(id, p.id)); } },
                       ]} />
@@ -114,28 +136,54 @@ export function CustomerPage({ id }: { id: string }) {
         }
       >
         <History customerId={id} people={rows(people.data)} />
-        <Section title="Opportunities" actions={<Button size="sm" variant="outline" onClick={() => setForm({ what: 'opportunity' })}><Icon name="add" size={16} /> New opportunity</Button>}>
+        <Section title="Opportunities" actions={<Button size="sm" variant="outline" disabled={d.archived} onClick={() => setForm({ what: 'opportunity' })}><Icon name="add" size={16} /> New opportunity</Button>}>
           <DataList
             label="Opportunities"
             rows={mine}
             rowKey={(o) => o.id}
             columns={[
               { key: 'name', header: 'Name', cell: (o) => <span className="font-medium text-foreground">{o.name}</span> },
-              { key: 'stage', header: 'Stage', cell: (o) => <Dropdown quiet size="sm" aria-label={`Stage of ${o.name}`} value={o.stage} options={STAGES.map((s) => ({ value: s, label: words(s) }))} onChange={(s) => void act(() => setStage(o.id, s))} /> },
+              {
+                key: 'stage',
+                header: 'Stage',
+                cell: (o) => (
+                  <>
+                    <Dropdown quiet size="sm" aria-label={`Stage of ${o.name}`} value={o.stage} options={STAGES.map((s) => ({ value: s, label: words(s) }))}
+                      onChange={(s) => (s === 'lost' ? setForm({ what: 'lost', opportunity: o }) : void act(() => setStage(o.id, s)))} />
+                    {o.stage === 'lost' && o.lostReason && <span className="block text-xs text-muted-foreground">{o.lostReason}</span>}
+                  </>
+                ),
+              },
               { key: 'close', header: 'Expected to close', cell: (o) => shortDate(o.expectedClose) || '–' },
+              { key: 'chance', header: 'Chance', align: 'right', cell: (o) => `${o.probability}%` },
               { key: 'value', header: 'Value', align: 'right', cell: (o) => money(o.amountCents) },
-              { key: 'actions', header: '', align: 'right', cell: (o) => <ActionMenu label={`Actions for ${o.name}`} actions={[{ label: 'Edit', icon: 'edit', onSelect: () => setForm({ what: 'opportunity', opportunity: o }) }]} /> },
+              {
+                key: 'actions',
+                header: '',
+                align: 'right',
+                cell: (o) => (
+                  <ActionMenu label={`Actions for ${o.name}`} actions={[
+                    { label: 'Edit', icon: 'edit', onSelect: () => setForm({ what: 'opportunity', opportunity: o }) },
+                    { label: 'New quote', icon: 'request_quote', hidden: d.archived || !['prospecting', 'proposal', 'negotiation'].includes(o.stage), onSelect: () => void act(async () => router.push(quoteHref((await createQuote(o.id)).id))) },
+                    { label: 'Remove', icon: 'delete', hidden: o.stage === 'won', onSelect: () => { if (window.confirm(`Remove “${o.name}” and its quotes?`)) void act(() => deleteOpportunity(o.id), 'Opportunity removed.'); } },
+                  ]} />
+                ),
+              },
             ]}
             empty={opps.data && <p className="text-sm text-muted-foreground">No opportunities with {d.name} yet.</p>}
           />
         </Section>
-        <Section title="Contracts" actions={<Button size="sm" variant="outline" onClick={() => setForm({ what: 'contract' })}><Icon name="add" size={16} /> New contract</Button>}>
+        <Section title="Quotes" description="Write one from an opportunity's menu.">
+          <QuotesTable quotes={rows(offers.data)} empty={offers.data && <p className="text-sm text-muted-foreground">No quotes for {d.name} yet.</p>} />
+        </Section>
+        <Section title="Contracts" actions={<Button size="sm" variant="outline" disabled={d.archived} onClick={() => setForm({ what: 'contract' })}><Icon name="add" size={16} /> New contract</Button>}>
           <ContractsTable contracts={rows(deals.data).filter((k) => k.customerId === id)} reload={deals.reload} empty={deals.data && <p className="text-sm text-muted-foreground">No contracts yet. Winning an opportunity drafts one.</p>} />
         </Section>
       </RecordLayout>
       {form?.what === 'customer' && <CustomerForm customer={d} onClose={close} onSaved={() => void c.reload()} />}
       {form?.what === 'opportunity' && <OpportunityForm customerId={id} opportunity={form.opportunity} onClose={close} onSaved={() => { void opps.reload(); void c.reload(); }} />}
       {form?.what === 'contract' && <ContractForm customerId={id} onClose={close} onSaved={() => void deals.reload()} />}
+      {form?.what === 'lost' && form.opportunity && <LostForm opportunity={form.opportunity} onClose={close} onSaved={() => { void opps.reload(); void c.reload(); }} />}
       {form?.what === 'contact' && (
         <RecordForm
           title={form.contact ? 'Edit contact' : 'New contact'}

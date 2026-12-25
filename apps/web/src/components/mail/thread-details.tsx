@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   Button,
@@ -103,11 +104,15 @@ export function ThreadDetails({
               {(Array.isArray(links.data) ? links.data : []).map((l) => (
                 <li key={l.id} className="flex items-center gap-2 text-sm">
                   <span className="w-16 shrink-0 capitalize text-muted-foreground">{l.type}</span>
-                  <span className="min-w-0 flex-1 truncate text-foreground">{l.label ?? 'Private item'}</span>
+                  {l.type === 'customer' && l.visible ? (
+                    <Link href={`/operations/customers/${l.entityId}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{l.label}</Link>
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate text-foreground">{l.label ?? 'Private item'}</span>
+                  )}
                   <Button size="sm" variant="ghost" aria-label={`Remove link to ${l.label ?? 'private item'}`} onClick={() => void run(removeLink(l.id), () => void links.reload())}>Remove</Button>
                 </li>
               ))}
-              {links.data && (Array.isArray(links.data) ? links.data : []).length === 0 && <li className="text-xs text-muted-foreground">Nothing linked yet. Senders who are CRM leads are linked automatically.</li>}
+              {links.data && (Array.isArray(links.data) ? links.data : []).length === 0 && <li className="text-xs text-muted-foreground">Nothing linked yet. Senders who are CRM leads or customer contacts are linked automatically.</li>}
             </ul>
           </section>
           <section aria-labelledby="mail-task" className="space-y-2">

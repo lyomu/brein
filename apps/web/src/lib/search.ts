@@ -16,6 +16,7 @@ export const SEARCH_TYPES: { type: SearchType; label: string; plural: string; ic
   { type: 'project', label: 'Project', plural: 'Projects', icon: 'deployed_code' },
   { type: 'task', label: 'Task', plural: 'Tasks', icon: 'task_alt' },
   { type: 'mail', label: 'Conversation', plural: 'Mail', icon: 'mail' },
+  { type: 'customer', label: 'Customer record', plural: 'Customers', icon: 'handshake' },
 ];
 
 export function searchType(type: SearchType) {

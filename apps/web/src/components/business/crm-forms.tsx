@@ -4,13 +4,17 @@ import { toast } from '@company-brain/design-system';
 
 import { RecordForm, type FormFieldSpec } from '@/components/records/record-form';
 import { rows } from '@/components/records/parts';
+import { ApiError } from '@/lib/api';
 import {
   addContract,
   addCustomer,
   addLead,
   addOpportunity,
+  convertLead,
   crmOwners,
+  saveProduct,
   setContract,
+  setStage,
   updateContract,
   updateCustomer,
   updateLead,
@@ -19,8 +23,9 @@ import {
   type Customer,
   type Lead,
   type Opportunity,
+  type Product,
 } from '@/lib/business';
-import { fromCents, toCents } from '@/lib/money';
+import { fromCents, money, toCents } from '@/lib/money';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
@@ -86,17 +91,35 @@ export function OpportunityForm({ opportunity, customerId, customers = [], onClo
       title={opportunity ? 'Edit opportunity' : 'New opportunity'}
       description="A deal you are working on. Winning it drafts a contract and starts onboarding."
       submitLabel={opportunity ? 'Save' : 'Add opportunity'}
-      initial={{ customerId: customerId ?? '', ...(opportunity && { name: opportunity.name, amount: fromCents(opportunity.amountCents), expectedClose: opportunity.expectedClose ?? '', ownerId: opportunity.ownerId }) }}
+      initial={{
+        customerId: customerId ?? '',
+        ...(opportunity && {
+          name: opportunity.name,
+          amount: fromCents(opportunity.amountCents),
+          expectedClose: opportunity.expectedClose ?? '',
+          ownerId: opportunity.ownerId,
+          probability: opportunity.ownProbability == null ? '' : String(opportunity.ownProbability),
+          notes: opportunity.notes,
+        }),
+      }}
       fields={[
         ...(opportunity || customerId ? [] : [{ key: 'customerId', label: 'Customer', type: 'select', required: true, options: customers.map((c) => ({ value: c.id, label: c.name })) } as FormFieldSpec]),
         { key: 'name', label: 'Name', required: true, maxLength: 120, placeholder: 'Yearly plan' },
         { key: 'amount', label: 'Value', type: 'money', required: true, half: true },
         { key: 'expectedClose', label: 'Expected to close', type: 'date', half: true },
-        ...(opportunity ? [ownerField(owners)] : []),
+        ...(opportunity
+          ? [
+              ownerField(owners),
+              { key: 'probability', label: 'Chance of winning (%)', type: 'number', min: 0, max: 100, hint: `Leave empty to use the stage's usual figure. Now ${opportunity.probability}%.` } as FormFieldSpec,
+              { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 5000 } as FormFieldSpec,
+            ]
+          : []),
       ]}
       onSubmit={async (v) => {
         const body = { name: v.name, amountCents: toCents(v.amount) ?? 0, expectedClose: v.expectedClose || null };
-        await (opportunity ? updateOpportunity(opportunity.id, { ...body, ownerId: v.ownerId }) : addOpportunity({ ...body, customerId: customerId ?? v.customerId }));
+        await (opportunity
+          ? updateOpportunity(opportunity.id, { ...body, ownerId: v.ownerId, probability: v.probability ? Number(v.probability) : null, notes: v.notes ?? '' })
+          : addOpportunity({ ...body, customerId: customerId ?? v.customerId }));
         onSaved();
       }}
       onClose={onClose}
@@ -143,6 +166,76 @@ export function ActivateContract({ contract, onClose, onSaved }: Close & { contr
       onSubmit={async (v) => {
         await setContract(contract.id, { status: 'active', startsOn: v.startsOn, endsOn: v.endsOn });
         toast('The contract is active.');
+        onSaved();
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Losing a deal asks why, so the team can learn from it. */
+export function LostForm({ opportunity, onClose, onSaved }: Close & { opportunity: Opportunity }) {
+  return (
+    <RecordForm
+      title="Mark as lost"
+      description={`${opportunity.name} with ${opportunity.customerName}, worth ${money(opportunity.amountCents)}.`}
+      submitLabel="Mark lost"
+      fields={[{ key: 'reason', label: 'Why was it lost?', required: true, maxLength: 300, placeholder: 'Price, timing, chose a competitor' }]}
+      onSubmit={async (v) => { await setStage(opportunity.id, 'lost', v.reason); onSaved(); }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Turns a lead into a customer: a new one, or one you already have. A first deal can be added at the same time. */
+export function ConvertLeadForm({ lead, customers, onClose, onSaved }: { lead: Lead; customers: Customer[]; onClose: () => void; onSaved: (c: Customer) => void }) {
+  const name = lead.company || lead.name;
+  const match = customers.find((c) => c.name.toLowerCase() === name.toLowerCase());
+  return (
+    <RecordForm
+      title={`Convert ${lead.name}`}
+      description={match ? `${match.name} is already a customer, so ${lead.name} is added there as a contact.` : `${lead.name} becomes a contact at the customer.`}
+      submitLabel="Convert"
+      initial={{ customerId: match?.id ?? 'new' }}
+      fields={[
+        { key: 'customerId', label: 'Customer', type: 'select', required: true, options: [...(match ? [] : [{ value: 'new', label: `A new customer, “${name}”` }]), ...customers.map((c) => ({ value: c.id, label: c.name }))] },
+        { key: 'dealName', label: 'First opportunity', maxLength: 120, placeholder: 'Yearly plan', hint: 'Leave empty to add deals later.' },
+        { key: 'amount', label: 'Value', type: 'money', half: true },
+        { key: 'expectedClose', label: 'Expected to close', type: 'date', half: true },
+      ]}
+      onSubmit={async (v) => {
+        try {
+          onSaved(await convertLead(lead.id, {
+            customerId: v.customerId === 'new' ? null : v.customerId,
+            opportunity: v.dealName ? { name: v.dealName, amountCents: toCents(v.amount) ?? 0, expectedClose: v.expectedClose || null } : null,
+          }));
+        } catch (e) {
+          if (e instanceof ApiError && e.code === 'customer_exists') throw new Error(`${name} is already a customer. Choose them under Customer.`);
+          throw e;
+        }
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Something you sell, with its usual price. Quotes copy the price when a line is added. */
+export function ProductForm({ product, onClose, onSaved }: Close & { product?: Product }) {
+  return (
+    <RecordForm
+      title={product ? 'Edit product' : 'New product'}
+      description={product ? 'Changing the price does not change quotes already written.' : 'Something you sell, to pick when writing a quote.'}
+      submitLabel={product ? 'Save' : 'Add product'}
+      initial={product ? { name: product.name, code: product.code, price: fromCents(product.unitPriceCents), description: product.description, active: product.active ? 'yes' : 'no' } : { active: 'yes' }}
+      fields={[
+        { key: 'name', label: 'Name', required: true, maxLength: 120 },
+        { key: 'code', label: 'Code', maxLength: 40, half: true, placeholder: 'SKU or plan code' },
+        { key: 'price', label: 'Unit price', type: 'money', required: true, half: true },
+        { key: 'description', label: 'Description', type: 'textarea', maxLength: 1000 },
+        ...(product ? [{ key: 'active', label: 'Available on new quotes', type: 'select', required: true, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, retired' }] } as FormFieldSpec] : []),
+      ]}
+      onSubmit={async (v) => {
+        await saveProduct(product?.id ?? null, { name: v.name, code: v.code, description: v.description, unitPriceCents: toCents(v.price) ?? 0, active: v.active !== 'no' });
         onSaved();
       }}
       onClose={onClose}

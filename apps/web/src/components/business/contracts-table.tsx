@@ -6,7 +6,7 @@ import { DataList, type DataColumn } from '@company-brain/design-system';
 
 import { ActionMenu, StatusBadge, useAct, words } from '@/components/records/parts';
 import { FilesDialog } from '@/components/records/record-files';
-import { setContract, type Contract } from '@/lib/business';
+import { deleteContract, setContract, type Contract } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
 import { money } from '@/lib/money';
 
@@ -37,6 +37,12 @@ export function ContractsTable({ contracts, reload, showCustomer = false, empty 
             { label: c.status === 'draft' ? 'Start contract' : 'Renew', icon: 'play_arrow', hidden: c.status === 'active' || c.status === 'terminated', onSelect: () => setOpen({ what: 'activate', contract: c }) },
             { label: 'Edit', icon: 'edit', hidden: c.status === 'terminated', onSelect: () => setOpen({ what: 'edit', contract: c }) },
             { label: 'Files', icon: 'attach_file', onSelect: () => setOpen({ what: 'files', contract: c }) },
+            {
+              label: 'Remove draft',
+              icon: 'delete',
+              hidden: c.status !== 'draft',
+              onSelect: () => { if (window.confirm(`Remove the draft “${c.title}” and its files?`)) void act(() => deleteContract(c.id), 'Draft removed.'); },
+            },
             {
               label: 'End early',
               icon: 'block',

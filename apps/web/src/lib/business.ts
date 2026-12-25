@@ -18,6 +18,12 @@ export type OnboardingItem = Schema<'OnboardingItem'>;
 export type Contact = Schema<'Contact'>;
 export type HistoryItem = Schema<'HistoryItem'>;
 export type FollowUps = Schema<'FollowUps'>;
+export type Product = Schema<'Product'>;
+export type Quote = Schema<'Quote'>;
+export type QuoteSummary = Schema<'QuoteSummary'>;
+export type QuoteLine = Schema<'QuoteLine'>;
+export type ImportResult = Schema<'ImportResult'>;
+export type Pipeline = Schema<'Pipeline'>;
 export type Spending = Schema<'Summary'>;
 type Body = Record<string, unknown>;
 
@@ -46,18 +52,24 @@ export const leads = () => list<Lead>('/crm/leads');
 export const addLead = (b: Body) => biz('POST', '/crm/leads', b);
 export const updateLead = (id: string, b: Body) => biz('PUT', `/crm/leads/${id}`, b);
 export const setLeadStatus = (id: string, status: string) => biz('PATCH', `/crm/leads/${id}`, { status });
-export const convertLead = (id: string) => biz<Customer>('POST', `/crm/leads/${id}/convert`, {});
-export const customers = () => list<Customer>('/crm/customers');
+export const convertLead = (id: string, b: { customerId?: string | null; opportunity?: { name: string; amountCents: number; expectedClose: string | null } | null } = {}) =>
+  biz<Customer>('POST', `/crm/leads/${id}/convert`, b);
+export const deleteLead = (id: string) => biz('DELETE', `/crm/leads/${id}`);
+export const customers = (archived = false) => list<Customer>(`/crm/customers${archived ? '?archived=true' : ''}`);
+export const archiveCustomer = (id: string, archived: boolean) => biz<Customer>('POST', `/crm/customers/${id}/${archived ? 'archive' : 'restore'}`);
 export const customer = (id: string) => preview<Customer | null>(null, () => biz<Customer>('GET', `/crm/customers/${id}`));
 export const addCustomer = (b: Body) => biz<Customer>('POST', '/crm/customers', b);
 export const updateCustomer = (id: string, b: Body) => biz('PUT', `/crm/customers/${id}`, b);
 export const opportunities = () => list<Opportunity>('/crm/opportunities');
 export const addOpportunity = (b: Body) => biz('POST', '/crm/opportunities', b);
 export const updateOpportunity = (id: string, b: Body) => biz('PUT', `/crm/opportunities/${id}`, b);
-export const setStage = (id: string, status: string) => biz('PATCH', `/crm/opportunities/${id}`, { status });
+export const setStage = (id: string, status: string, reason?: string) => biz('PATCH', `/crm/opportunities/${id}`, { status, reason: reason ?? null });
+export const deleteOpportunity = (id: string) => biz('DELETE', `/crm/opportunities/${id}`);
+export const pipeline = () => preview<Pipeline | null>(null, () => biz<Pipeline>('GET', '/crm/pipeline'));
 export const contracts = () => list<Contract>('/crm/contracts');
 export const addContract = (b: Body) => biz('POST', '/crm/contracts', b);
 export const updateContract = (id: string, b: Body) => biz('PUT', `/crm/contracts/${id}`, b);
+export const deleteContract = (id: string) => biz('DELETE', `/crm/contracts/${id}`);
 export const setContract = (id: string, b: { status: 'active' | 'terminated'; startsOn?: string | null; endsOn?: string | null }) => biz('PATCH', `/crm/contracts/${id}`, b);
 
 const at = (customerId: string, rest: string) => `/crm/customers/${customerId}/${rest}`;
@@ -73,3 +85,46 @@ export const addHistory = (id: string, b: Body) => biz('POST', at(id, 'history')
 export const deleteHistory = (id: string, item: string) => biz('DELETE', at(id, `history/${item}`));
 export const followUps = (id: string) => preview<FollowUps>({ items: [], hidden: 0 }, () => biz<FollowUps>('GET', at(id, 'follow-ups')));
 export const addFollowUp = (id: string, b: Body) => biz('POST', at(id, 'follow-ups'), b);
+
+// ---- Products and quotes
+export const products = () => list<Product>('/crm/products');
+export const saveProduct = (id: string | null, b: Body) => (id ? biz('PUT', `/crm/products/${id}`, b) : biz('POST', '/crm/products', b));
+export const deleteProduct = (id: string) => biz('DELETE', `/crm/products/${id}`);
+export const quotes = (filter: { opportunityId?: string; customerId?: string } = {}) =>
+  list<QuoteSummary>(`/crm/quotes${filter.opportunityId ? `?opportunityId=${filter.opportunityId}` : filter.customerId ? `?customerId=${filter.customerId}` : ''}`);
+export const quote = (id: string) => preview<Quote | null>(null, () => biz<Quote>('GET', `/crm/quotes/${id}`));
+export const createQuote = (opportunityId: string) => biz<Quote>('POST', `/crm/opportunities/${opportunityId}/quotes`);
+export const updateQuote = (id: string, b: Body) => biz<Quote>('PUT', `/crm/quotes/${id}`, b);
+export const sendQuote = (id: string) => biz<Quote>('POST', `/crm/quotes/${id}/send`);
+export const acceptQuote = (id: string, markWon: boolean) => biz<Quote>('POST', `/crm/quotes/${id}/accept`, { markWon });
+export const declineQuote = (id: string) => biz<Quote>('POST', `/crm/quotes/${id}/decline`);
+export const reviseQuote = (id: string) => biz<Quote>('POST', `/crm/quotes/${id}/revise`);
+export const deleteQuote = (id: string) => biz('DELETE', `/crm/quotes/${id}`);
+export const quoteNumber = (n: number) => `Q-${String(n).padStart(4, '0')}`;
+
+/** A line's money, worked out as the API does: per line, rounded half up to the cent. */
+export function lineMoney(quantity: number, unitPriceCents: number, discountBp: number) {
+  // Quantities have at most two decimals: working in hundredths keeps halves exact, so Math.round rounds them up as the API does.
+  const gross = Math.round((Math.round(quantity * 100) * unitPriceCents) / 100);
+  const discount = Math.round((gross * discountBp) / 10_000);
+  return { gross, discount, total: gross - discount };
+}
+
+/** A quote's totals from its lines and tax rate, matching the API. */
+export function quoteTotals(lines: { quantity: number; unitPriceCents: number; discountBp: number }[], taxRateBp: number) {
+  let subtotal = 0;
+  let discount = 0;
+  for (const l of lines) {
+    const m = lineMoney(l.quantity, l.unitPriceCents, l.discountBp);
+    subtotal += m.gross;
+    discount += m.discount;
+  }
+  const net = subtotal - discount;
+  const tax = Math.round((net * taxRateBp) / 10_000);
+  return { subtotal, discount, tax, total: net + tax };
+}
+
+// ---- Import and export
+export type CrmImportKind = 'leads' | 'customers' | 'contacts';
+export const importCrm = (kind: CrmImportKind, csv: string, save: boolean) => biz<ImportResult>('POST', `/crm/import/${kind}`, { csv, save });
+export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => `/api/v1/business/crm/exports/${what}`;

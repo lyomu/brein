@@ -11,8 +11,16 @@ import { money } from '@/lib/money';
 
 export const STAGES = ['prospecting', 'proposal', 'negotiation', 'won', 'lost'] as const;
 
-/** Deals by stage. Drag a card to another column, or use its menu, which works from the keyboard. */
-export function PipelineBoard({ opportunities, onMove, onEdit }: { opportunities: Opportunity[]; onMove: (o: Opportunity, stage: string) => void; onEdit: (o: Opportunity) => void }) {
+/**
+ * Deals by stage. Drag a card to another column, or use its menu, which works from the keyboard.
+ * Each open column also shows its weighted value: every deal counted at its chance of winning.
+ */
+export function PipelineBoard({ opportunities, onMove, onEdit, onDelete }: {
+  opportunities: Opportunity[];
+  onMove: (o: Opportunity, stage: string) => void;
+  onEdit: (o: Opportunity) => void;
+  onDelete?: (o: Opportunity) => void;
+}) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const drop = (stage: string) => {
@@ -37,7 +45,10 @@ export function PipelineBoard({ opportunities, onMove, onEdit }: { opportunities
             >
               <div className="px-1 py-1">
                 <Heading size="card">{words(stage)} <span className="font-normal text-muted-foreground">{cards.length}</span></Heading>
-                <p className="text-xs tabular-nums text-muted-foreground">{money(cards.reduce((n, o) => n + o.amountCents, 0))}</p>
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {money(cards.reduce((n, o) => n + o.amountCents, 0))}
+                  {stage !== 'won' && stage !== 'lost' && cards.length > 0 && <> · {money(Math.round(cards.reduce((n, o) => n + (o.amountCents * o.probability) / 100, 0)))} weighted</>}
+                </p>
               </div>
               {cards.map((o) => (
                 <article
@@ -54,12 +65,14 @@ export function PipelineBoard({ opportunities, onMove, onEdit }: { opportunities
                       actions={[
                         { label: 'Edit', icon: 'edit', onSelect: () => onEdit(o) },
                         ...STAGES.filter((s) => s !== o.stage).map((s) => ({ label: `Move to ${words(s).toLowerCase()}`, icon: 'arrow_forward', onSelect: () => onMove(o, s) })),
+                        { label: 'Remove', icon: 'delete', hidden: !onDelete || o.stage === 'won', onSelect: () => onDelete?.(o) },
                       ]}
                     />
                   </div>
                   <Link href={`/operations/customers/${o.customerId}`} draggable={false} className="block truncate text-muted-foreground hover:underline">{o.customerName}</Link>
                   <p className="font-medium tabular-nums text-foreground">{money(o.amountCents)}</p>
-                  <p className="text-xs text-muted-foreground">{o.ownerName}{o.expectedClose ? ` · ${shortDate(o.expectedClose)}` : ''}</p>
+                  <p className="text-xs text-muted-foreground">{o.ownerName}{o.expectedClose ? ` · ${shortDate(o.expectedClose)}` : ''}{stage !== 'won' && stage !== 'lost' ? ` · ${o.probability}%` : ''}</p>
+                  {o.stage === 'lost' && o.lostReason && <p className="text-xs text-muted-foreground">Lost: {o.lostReason}</p>}
                 </article>
               ))}
             </section>
