@@ -5417,10 +5417,10 @@
             "type" : "string"
           },
           "save" : {
-            "type" : "boolean"
+            "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "csv", "save" ],
+        "required" : [ "csv" ],
         "type" : "object"
       },
       "ImportResult" : {
@@ -6656,7 +6656,7 @@
           },
           "discountBp" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "productId" : {
             "format" : "uuid",
@@ -6670,7 +6670,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "discountBp", "unitPriceCents" ],
+        "required" : [ "unitPriceCents" ],
         "type" : "object"
       },
       "Link" : {
@@ -9595,10 +9595,9 @@
       "QuoteAcceptRequest" : {
         "properties" : {
           "markWon" : {
-            "type" : "boolean"
+            "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "markWon" ],
         "type" : "object"
       },
       "QuoteInput" : {
@@ -9614,7 +9613,7 @@
           },
           "taxRateBp" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "terms" : {
             "type" : [ "string", "null" ]
@@ -9627,7 +9626,6 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "taxRateBp" ],
         "type" : "object"
       },
       "QuoteLine" : {

@@ -36,7 +36,7 @@ class CustomersController {
   }
 
   /** save: false reads the file and says what each row would do, changing nothing. */
-  record ImportRequest(@NotBlank String csv, boolean save) {}
+  record ImportRequest(@NotBlank String csv, @Nullable Boolean save) {}
 
   record LeadUpdate(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source, @NotNull UUID ownerId) {}
 
@@ -60,7 +60,7 @@ class CustomersController {
   /** kind: leads, customers or contacts. */
   @PostMapping("/import/{kind}")
   CrmCsv.ImportResult importCsv(@PathVariable String kind, @Valid @RequestBody ImportRequest r) {
-    return csv.importCsv(kind, r.csv(), r.save());
+    return csv.importCsv(kind, r.csv(), Boolean.TRUE.equals(r.save()));
   }
 
   /** what: leads, customers, contacts, opportunities, contracts, products or quotes. */

@@ -59,9 +59,19 @@ public class Quotes {
       List<QuoteLine> lines, long subtotalCents, long discountCents, long taxCents, long totalCents,
       String createdByName, LocalDate createdOn, @Nullable Instant sentAt, @Nullable Instant decidedAt) {}
 
-  public record LineInput(@Nullable UUID productId, @Nullable String description, @Nullable BigDecimal quantity, long unitPriceCents, int discountBp) {}
+  /** discountBp: none when left out. */
+  public record LineInput(@Nullable UUID productId, @Nullable String description, @Nullable BigDecimal quantity, long unitPriceCents, @Nullable Integer discountBp) {
+    int discount() {
+      return discountBp == null ? 0 : discountBp;
+    }
+  }
 
-  public record QuoteInput(@Nullable String title, @Nullable LocalDate validUntil, int taxRateBp, @Nullable String notes, @Nullable String terms, @Nullable List<LineInput> lines) {}
+  /** taxRateBp: no tax when left out. */
+  public record QuoteInput(@Nullable String title, @Nullable LocalDate validUntil, @Nullable Integer taxRateBp, @Nullable String notes, @Nullable String terms, @Nullable List<LineInput> lines) {
+    int tax() {
+      return taxRateBp == null ? 0 : taxRateBp;
+    }
+  }
 
   private UUID guard() {
     UUID me = access.me();
@@ -204,7 +214,7 @@ public class Quotes {
     jdbc.sql("select 1 from (select pg_advisory_xact_lock(hashtext('crm_quotes:' || cast(? as text)))) l").param(tenant.toString()).query(Integer.class).single();
     int number = jdbc.sql("select coalesce(max(number), 0) + 1 from crm_quotes").query(Integer.class).single();
     jdbc.sql("insert into crm_quotes (id, tenant_id, opportunity_id, number, title, valid_until, tax_rate_bp, notes, terms, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .params(id, tenant, opportunityId, number, title(in.title() == null || in.title().isBlank() ? o.name() : in.title()), in.validUntil(), taxRate(in.taxRateBp()),
+        .params(id, tenant, opportunityId, number, title(in.title() == null || in.title().isBlank() ? o.name() : in.title()), in.validUntil(), taxRate(in.tax()),
             notes(in.notes()), terms(in.terms()), me).update();
     writeLines(id, in.lines());
     audit.record("quote.created", "crm_quote", id, Map.of("number", number, "opportunity", opportunityId.toString()));
@@ -216,7 +226,7 @@ public class Quotes {
     guard();
     requireDraft(id);
     jdbc.sql("update crm_quotes set title = ?, valid_until = ?, tax_rate_bp = ?, notes = ?, terms = ? where id = ?")
-        .params(title(in.title()), in.validUntil(), taxRate(in.taxRateBp()), notes(in.notes()), terms(in.terms()), id).update();
+        .params(title(in.title()), in.validUntil(), taxRate(in.tax()), notes(in.notes()), terms(in.terms()), id).update();
     jdbc.sql("delete from crm_quote_lines where quote_id = ?").param(id).update();
     writeLines(id, in.lines());
     var q = quote(id);
@@ -260,9 +270,9 @@ public class Quotes {
         throw ApiException.badRequest("bad_quantity", where + "the quantity is a positive number with at most two decimals.");
       }
       if (l.unitPriceCents() < 0) throw ApiException.badRequest("bad_price", where + "the price can't be negative.");
-      if (l.discountBp() < 0 || l.discountBp() > 10_000) throw ApiException.badRequest("bad_discount", where + "the discount is between 0 and 100%.");
+      if (l.discount() < 0 || l.discount() > 10_000) throw ApiException.badRequest("bad_discount", where + "the discount is between 0 and 100%.");
       jdbc.sql("insert into crm_quote_lines (id, tenant_id, quote_id, product_id, description, quantity, unit_price_cents, discount_bp, position) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .params(UUID.randomUUID(), tenant, quoteId, l.productId(), description, q, l.unitPriceCents(), l.discountBp(), i).update();
+          .params(UUID.randomUUID(), tenant, quoteId, l.productId(), description, q, l.unitPriceCents(), l.discount(), i).update();
     }
   }
 

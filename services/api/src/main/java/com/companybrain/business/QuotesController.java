@@ -29,7 +29,8 @@ class QuotesController {
 
   record ProductRequest(@NotBlank String name, @Nullable String code, @Nullable String description, long unitPriceCents, @Nullable Boolean active) {}
 
-  record QuoteAcceptRequest(boolean markWon) {}
+  /** markWon: also win the deal; false when left out. */
+  record QuoteAcceptRequest(@Nullable Boolean markWon) {}
 
   @GetMapping("/products")
   List<Quotes.Product> products() {
@@ -81,7 +82,7 @@ class QuotesController {
 
   @PostMapping("/quotes/{id}/accept")
   Quotes.Quote accept(@PathVariable UUID id, @RequestBody(required = false) @Nullable QuoteAcceptRequest r) {
-    return quotes.accept(id, r != null && r.markWon());
+    return quotes.accept(id, r != null && Boolean.TRUE.equals(r.markWon()));
   }
 
   @PostMapping("/quotes/{id}/decline")

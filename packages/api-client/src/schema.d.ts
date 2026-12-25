@@ -10396,7 +10396,7 @@ export interface components {
         };
         ImportRequest: {
             csv: string;
-            save: boolean;
+            save?: boolean | null;
         };
         ImportResult: {
             /** Format: int32 */
@@ -10888,7 +10888,7 @@ export interface components {
         LineInput: {
             description?: string | null;
             /** Format: int32 */
-            discountBp: number;
+            discountBp?: number | null;
             /** Format: uuid */
             productId?: string | null;
             quantity?: number | null;
@@ -12017,13 +12017,13 @@ export interface components {
             validUntil?: string | null;
         };
         QuoteAcceptRequest: {
-            markWon: boolean;
+            markWon?: boolean | null;
         };
         QuoteInput: {
             lines?: components["schemas"]["LineInput"][] | null;
             notes?: string | null;
             /** Format: int32 */
-            taxRateBp: number;
+            taxRateBp?: number | null;
             terms?: string | null;
             title?: string | null;
             /** Format: date */
