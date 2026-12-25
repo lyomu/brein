@@ -307,7 +307,8 @@ export function MailPage() {
         </div>
       </div>
 
-      {box && !compose && (
+      {/* phones: the list only, as an open conversation has its own Reply and Forward */}
+      {box && !compose && !open && (
         <Button size="lg" className="fixed bottom-6 right-6 z-30 rounded-2xl shadow-lg lg:hidden" onClick={newMessage}>
           <Icon name="edit" size={20} />Compose
         </Button>

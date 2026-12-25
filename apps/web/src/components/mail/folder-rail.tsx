@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   Button,
@@ -120,6 +121,9 @@ export function FolderRail({
         <button type="button" onClick={onShortcuts} className="flex h-8 w-full items-center gap-3 rounded-full px-3 text-sm text-body hover:bg-muted">
           <Icon name="keyboard" size={18} />Keyboard shortcuts
         </button>
+        <Link href="/admin/mail" className="flex h-8 w-full items-center gap-3 rounded-full px-3 text-sm text-body hover:bg-muted">
+          <Icon name="mark_email_read" size={18} />Mail setup
+        </Link>
       </div>
       {box && <SignatureDialog open={signatureOpen} onOpenChange={setSignatureOpen} box={box} onSaved={onSignatureSaved} />}
     </nav>
