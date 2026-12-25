@@ -176,6 +176,12 @@ class WorkController {
     return projects.drafts();
   }
 
+  @DeleteMapping("/projects/{id}/draft")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void discardProjectDraft(@PathVariable UUID id) {
+    projects.discardDraft(id);
+  }
+
   @GetMapping("/features")
   ProjectAgent.WorkFeatures features() {
     return agent.features();

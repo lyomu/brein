@@ -5,7 +5,7 @@
 alter table projects
   add column priority smallint not null default 0 check (priority between 0 and 4),
   add column icon     text check (icon is null or icon ~ '^[a-z_]{2,40}$'),
-  add column color    text check (color is null or color in ('gray', 'blue', 'indigo', 'violet', 'pink', 'red', 'orange', 'amber', 'green', 'teal')),
+  add column color    text check (color is null or color in ('gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink')),
   add column summary  text not null default '' check (length(summary) <= 255),
   add column draft    boolean not null default false;
 

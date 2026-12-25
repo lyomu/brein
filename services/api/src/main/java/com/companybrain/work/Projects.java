@@ -33,7 +33,7 @@ public class Projects {
   static final Set<String> ICONS = Set.of("deployed_code", "rocket_launch", "savings", "payments", "cloud", "shield", "account_balance",
       "public", "hub", "bolt", "build", "campaign", "school", "favorite", "inventory_2", "storefront", "insights", "groups",
       "support_agent", "code", "database", "flag", "lightbulb", "calendar_month");
-  static final Set<String> COLORS = Set.of("gray", "blue", "indigo", "violet", "pink", "red", "orange", "amber", "green", "teal");
+  static final Set<String> COLORS = Set.of("gray", "red", "orange", "yellow", "green", "blue", "purple", "pink");
   static final String UNTITLED = "Untitled project";
 
   private final JdbcClient jdbc;
@@ -76,9 +76,9 @@ public class Projects {
       Instant updatedAt,
       List<String> labels,
       UUID workflowId,
-      @Schema(description = "0 none, 1 urgent, 2 high, 3 medium, 4 low") int priority,
+      @Schema(description = "0 none, 1 low, 2 medium, 3 high, 4 urgent (as on tasks)") int priority,
       @Nullable String icon,
-      @Nullable @Schema(allowableValues = {"gray", "blue", "indigo", "violet", "pink", "red", "orange", "amber", "green", "teal"}) String color,
+      @Nullable @Schema(allowableValues = {"gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"}) String color,
       String summary,
       boolean draft,
       List<ProjectMember> members,
@@ -447,6 +447,21 @@ public class Projects {
     audit.record(archived ? "work.project_archived" : "work.project_restored", "project", id, Map.of());
     search.refreshProject(id);
     outbox.publish("work.project_changed", Map.of("projectId", id));
+  }
+
+  /** Throws away one of the person's own drafts, with any milestones it was given. A draft that has tasks must be published or kept. */
+  public void discardDraft(UUID id) {
+    var me = CurrentUser.require();
+    boolean mine = jdbc.sql("select count(*) from projects where id = ? and draft and created_by = ?")
+        .params(id, me.membershipId()).query(Integer.class).single() > 0;
+    if (!mine) throw ApiException.notFound("No such draft.");
+    if (jdbc.sql("select count(*) from tasks where project_id = ?").param(id).query(Integer.class).single() > 0) {
+      throw ApiException.conflict("draft_has_tasks", "This draft already has tasks. Publish it, or archive it once published.");
+    }
+    jdbc.sql("delete from milestones where project_id = ?").param(id).update();
+    jdbc.sql("delete from resource_grants where resource_type = 'project' and resource_id = ?").param(id).update();
+    jdbc.sql("delete from projects where id = ?").param(id).update();
+    audit.record("work.project_draft_discarded", "project", id, Map.of());
   }
 
   // ---- Sharing ----------------------------------------------------------------------------

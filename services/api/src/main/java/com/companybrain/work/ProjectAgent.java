@@ -65,7 +65,7 @@ public class ProjectAgent {
       {"proposal": {"name": "...", "summary": "one line under 200 characters", "description": "Markdown, short sections",
       "priority": 0, "startDate": "YYYY-MM-DD or null", "targetDate": "YYYY-MM-DD or null",
       "milestones": [{"name": "...", "description": "...", "dueDate": "YYYY-MM-DD or null"}]}}
-      Priority is 0 for none, 1 urgent, 2 high, 3 medium, 4 low. Use at most eight milestones. Match the person's language.""";
+      Priority is 0 for none, 1 low, 2 medium, 3 high, 4 urgent. Use at most eight milestones. Match the person's language.""";
 
   public ProjectAgentReply next(List<ProjectAgentTurn> turns) {
     if (!enabled) throw ApiException.notFound("Not found.");
