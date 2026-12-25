@@ -39,7 +39,7 @@ public class Search {
 
   public record SearchResult(
       UUID id,
-      @Schema(allowableValues = {"person", "team", "department", "location", "page", "project", "task", "mail"}) String type,
+      @Schema(allowableValues = {"person", "team", "department", "location", "page", "project", "task", "mail", "customer"}) String type,
       String title,
       @Nullable String subtitle,
       String link) {}

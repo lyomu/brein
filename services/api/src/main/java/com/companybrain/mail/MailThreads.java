@@ -54,7 +54,7 @@ public class MailThreads {
 
   public record Note(UUID id, UUID authorId, String authorName, String body, OffsetDateTime createdAt) {}
 
-  public record LinkView(UUID id, @Schema(allowableValues = {"contact", "deal", "task", "ticket", "page"}) String type, UUID entityId, @Nullable String label,
+  public record LinkView(UUID id, @Schema(allowableValues = {"contact", "deal", "task", "ticket", "page", "customer"}) String type, UUID entityId, @Nullable String label,
       @Schema(allowableValues = {"auto", "manual"}) String source, boolean visible) {}
 
   public record Presence(UUID membershipId, String name, @Schema(allowableValues = {"viewing", "replying"}) String mode) {}
@@ -142,6 +142,7 @@ public class MailThreads {
       case "task" -> tasks.find(entity).map(t -> t.key() + " " + t.title()).orElse(null);
       case "page" -> wiki.openable(entity, me).map(WikiLookup.PageRef::title).orElse(null);
       case "contact" -> crm.openable(entity, me).map(l -> l.name() + (l.company().isBlank() ? "" : " (" + l.company() + ")")).orElse(null);
+      case "customer" -> crm.openableCustomer(entity, me).map(CrmLookup.CustomerRef::name).orElse(null);
       default -> null;
     };
     return new LinkView(id, type, entity, label, source, label != null);
@@ -154,7 +155,8 @@ public class MailThreads {
       case "task" -> tasks.find(entityId).isPresent();
       case "page" -> wiki.openable(entityId, me).isPresent();
       case "contact" -> crm.openable(entityId, me).isPresent();
-      default -> throw ApiException.badRequest("invalid_type", "Link a task, a wiki page or a CRM contact.");
+      case "customer" -> crm.openableCustomer(entityId, me).isPresent();
+      default -> throw ApiException.badRequest("invalid_type", "Link a task, a wiki page, a CRM contact or a customer.");
     };
     if (!ok) throw ApiException.notFound("You can't open that, so it can't be linked.");
     UUID id = UUID.randomUUID();
@@ -189,12 +191,16 @@ public class MailThreads {
     return addLink(threadId, "task", task.id());
   }
 
-  /** Links a conversation to the CRM lead of any outside person on it. Runs while mail is stored; shows nothing to anyone. */
+  /** Links a conversation to the CRM lead, and the customers, of any outside person on it. Runs while mail is stored; shows nothing to anyone. */
   void autoLink(UUID threadId, String mailboxAddress, List<String> participants) {
     for (String p : participants) {
       if (p.equalsIgnoreCase(mailboxAddress)) continue;
       crm.leadByEmail(p).ifPresent(lead -> jdbc.sql("insert into mail_entity_links (id, tenant_id, thread_id, entity_type, entity_id, source) values (:id, cb_current_tenant(), :t, 'contact', :e, 'auto') on conflict do nothing")
           .param("id", UUID.randomUUID()).param("t", threadId).param("e", lead.id()).update());
+      for (var customer : crm.customersByContactEmail(p)) {
+        jdbc.sql("insert into mail_entity_links (id, tenant_id, thread_id, entity_type, entity_id, source) values (:id, cb_current_tenant(), :t, 'customer', :e, 'auto') on conflict do nothing")
+            .param("id", UUID.randomUUID()).param("t", threadId).param("e", customer.id()).update();
+      }
     }
   }
 
