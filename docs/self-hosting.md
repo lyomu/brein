@@ -38,9 +38,11 @@ A vendor-issued install sets `LICENCE_REQUIRED=true`, `LICENCE_PUBLIC_KEY` (the 
 
 The vendor makes licences with `infra/tools/LicenceTool.java` (plain Java, no build): `java LicenceTool.java keys private.key public.key` once, then `java LicenceTool.java sign private.key "Customer Ltd" 50 2027-06-30T23:59:59Z` for each customer. The private key never goes on a customer install.
 
+The vendor records each licence in their console (Installs), which checks it against their public key and gives a **check-in token**, shown once. Check-in is **off** unless the install sets both `INSTALL_CHECK_IN_URL` and `INSTALL_CHECK_IN_TOKEN`. When on, once a day the install sends a random install id, its version (`CB_VERSION`) and how many workspaces and people it has, and nothing else; the reply says what the newest release is. The install's console shows this under This install, along with its licence. Billing and revenue pages don't appear on a self-hosted install.
+
 ## Per-install AI and sign-in settings
 
-Each install brings its own keys; nothing is shared with the vendor:
+Each install brings its own keys; nothing is shared with the vendor (apart from the optional check-in above):
 
 - **AI:** `ANTHROPIC_API_KEY` and the `AI_ROUTE_*` model lists. Leave the key empty to run without AI. Text sent to the assistant goes to Anthropic, so read their data terms first.
 - **Search by meaning:** `EMBEDDINGS_PROVIDER` and its settings, or a self-hosted embeddings server (compose profile `embeddings`).

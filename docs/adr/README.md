@@ -23,3 +23,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0040](0040-business-records.md) | Files, history, spending and reminders on business records | Accepted |
 | [0041](0041-platform-admin-console.md) | The platform admin console: own database login, staff roles, lasting audit, second approval | Accepted |
 | [0042](0042-workflow-graphs.md) | Workflows as versioned graphs of steps, with waits and schedules | Accepted |
+| [0043](0043-platform-admin-extensions.md) | Platform admin extensions: revenue, licences and check-ins, custom domains, self-hosted console | Accepted |
