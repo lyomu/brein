@@ -167,7 +167,7 @@
       "AddComment" : {
         "properties" : {
           "body" : {
-            "maxLength" : 4000,
+            "maxLength" : 20000,
             "minLength" : 0,
             "type" : "string"
           }
@@ -502,7 +502,7 @@
             "type" : "array"
           },
           "trigger" : {
-            "enum" : [ "manual", "schedule", "workflow", "delegation" ],
+            "enum" : [ "manual", "schedule", "workflow", "delegation", "task" ],
             "type" : "string"
           }
         },
@@ -690,6 +690,48 @@
           }
         },
         "required" : [ "actionLevel", "createdAt", "dailyRunLimit", "delegates", "id", "instructions", "maxSteps", "name", "ownerId", "ownerName", "purpose", "role", "runsToday", "shared", "status", "tools" ],
+        "type" : "object"
+      },
+      "AgentWork" : {
+        "properties" : {
+          "actingName" : {
+            "type" : "string"
+          },
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "agentName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "problem" : {
+            "type" : [ "string", "null" ]
+          },
+          "proposalsWaiting" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "runId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "queued", "running", "ok", "invalid", "failed", "stopped" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "actingName", "agentId", "agentName", "createdAt", "proposalsWaiting", "result", "runId", "status" ],
         "type" : "object"
       },
       "AiCost" : {
@@ -1348,6 +1390,22 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "AssignableAgent" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "role" ],
         "type" : "object"
       },
       "AssistantConversation" : {
@@ -3318,6 +3376,10 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "assigneeType" : {
+            "enum" : [ "membership", "agent" ],
+            "type" : [ "string", "null" ]
+          },
           "description" : {
             "maxLength" : 20000,
             "minLength" : 0,
@@ -3327,11 +3389,19 @@
             "format" : "date",
             "type" : [ "string", "null" ]
           },
+          "kind" : {
+            "enum" : [ "task", "story", "bug", "epic" ],
+            "type" : [ "string", "null" ]
+          },
           "labels" : {
             "items" : {
               "type" : "string"
             },
             "type" : [ "array", "null" ]
+          },
+          "milestoneId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
           },
           "parentId" : {
             "format" : "uuid",
@@ -3340,6 +3410,14 @@
           "priority" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "sprintId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
           },
           "status" : {
             "type" : [ "string", "null" ]
@@ -10962,6 +11040,23 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "SaveView" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "query" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          },
+          "shared" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "SaveWorkflow" : {
         "properties" : {
           "moves" : {
@@ -13269,6 +13364,10 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "assigneeType" : {
+            "enum" : [ "membership", "agent" ],
+            "type" : [ "string", "null" ]
+          },
           "clearAssignee" : {
             "type" : [ "boolean", "null" ]
           },
@@ -13278,6 +13377,12 @@
           "clearMilestone" : {
             "type" : [ "boolean", "null" ]
           },
+          "clearSprint" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearStartDate" : {
+            "type" : [ "boolean", "null" ]
+          },
           "description" : {
             "maxLength" : 20000,
             "minLength" : 0,
@@ -13285,6 +13390,10 @@
           },
           "dueDate" : {
             "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "task", "story", "bug", "epic" ],
             "type" : [ "string", "null" ]
           },
           "labels" : {
@@ -13300,6 +13409,14 @@
           "priority" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "sprintId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
           },
           "status" : {
             "type" : [ "string", "null" ]
@@ -14137,12 +14254,44 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "editedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           }
         },
         "required" : [ "authorId", "authorName", "body", "createdAt", "id" ],
+        "type" : "object"
+      },
+      "WorkFollower" : {
+        "properties" : {
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId", "name" ],
+        "type" : "object"
+      },
+      "WorkFollowers" : {
+        "properties" : {
+          "following" : {
+            "type" : "boolean"
+          },
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkFollower"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "following", "people" ],
         "type" : "object"
       },
       "WorkGrant" : {
@@ -14358,6 +14507,44 @@
         "required" : [ "counts", "incomplete", "items", "view" ],
         "type" : "object"
       },
+      "WorkSavedView" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "query" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "shared" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "canEdit", "id", "name", "ownerId", "ownerName", "projectId", "query", "shared", "updatedAt" ],
+        "type" : "object"
+      },
       "WorkTask" : {
         "properties" : {
           "access" : {
@@ -14376,6 +14563,10 @@
             "type" : [ "string", "null" ]
           },
           "blockedByCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "commentCount" : {
             "format" : "int32",
             "type" : "integer"
           },
@@ -14401,11 +14592,19 @@
             "format" : "date",
             "type" : [ "string", "null" ]
           },
+          "fileCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
           "key" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "task", "story", "bug", "epic" ],
             "type" : "string"
           },
           "labels" : {
@@ -14447,6 +14646,17 @@
           "projectName" : {
             "type" : "string"
           },
+          "sprintId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "sprintName" : {
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "type" : "string"
           },
@@ -14473,7 +14683,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "blockedByCount", "createdAt", "createdBy", "createdByName", "description", "id", "key", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "statusKind", "statusName", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
+        "required" : [ "access", "blockedByCount", "commentCount", "createdAt", "createdBy", "createdByName", "description", "fileCount", "id", "key", "kind", "labels", "number", "position", "priority", "projectId", "projectKey", "projectName", "status", "statusKind", "statusName", "subtaskCount", "subtasksDone", "title", "updatedAt" ],
         "type" : "object"
       },
       "WorkTaskEvent" : {
@@ -21221,6 +21431,34 @@
       },
       "get" : {
         "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "files-controller" ]
+      }
+    },
+    "/api/v1/files/{id}/picture" : {
+      "get" : {
+        "operationId" : "picture",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -30654,7 +30892,7 @@
     },
     "/api/v1/wiki/comments/{id}" : {
       "delete" : {
-        "operationId" : "deleteComment",
+        "operationId" : "deleteComment_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -31883,6 +32121,27 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/agents" : {
+      "get" : {
+        "operationId" : "assignableAgents",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssignableAgent"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/checklist/{itemId}" : {
       "delete" : {
         "operationId" : "deleteItem",
@@ -31949,6 +32208,61 @@
           }
         },
         "tags" : [ "engineering-controller" ]
+      }
+    },
+    "/api/v1/work/comments/{id}" : {
+      "delete" : {
+        "operationId" : "deleteComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "patch" : {
+        "operationId" : "editComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddComment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkComment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/goals" : {
@@ -33423,6 +33737,83 @@
             "default" : false,
             "type" : "boolean"
           }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "statuses",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "description" : "Member or agent ids, \"me\" or \"none\"",
+          "in" : "query",
+          "name" : "assignees",
+          "required" : false,
+          "schema" : {
+            "description" : "Member or agent ids, \"me\" or \"none\"",
+            "items" : {
+              "description" : "Member or agent ids, \"me\" or \"none\"",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "priorities",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "kinds",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "labels",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "dueFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "dueTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
         } ],
         "responses" : {
           "200" : {
@@ -33509,6 +33900,71 @@
           }
         },
         "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/views" : {
+      "get" : {
+        "operationId" : "savedViews",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkSavedView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "saveView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkSavedView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/projects/{projectId}/risks" : {
@@ -33942,6 +34398,64 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WorkTask"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/agent-runs" : {
+      "get" : {
+        "operationId" : "agentWork",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentWork"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "post" : {
+        "operationId" : "askAgentAgain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentWork"
+                  },
+                  "type" : "array"
                 }
               }
             },
@@ -34407,6 +34921,85 @@
         "tags" : [ "engineering-controller" ]
       }
     },
+    "/api/v1/work/tasks/{id}/followers" : {
+      "get" : {
+        "operationId" : "taskFollowers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkFollowers"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/tasks/{id}/followers/me" : {
+      "delete" : {
+        "operationId" : "unfollow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkFollowers"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "put" : {
+        "operationId" : "follow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkFollowers"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/tasks/{id}/move" : {
       "post" : {
         "operationId" : "moveTask",
@@ -34672,6 +35265,61 @@
           }
         },
         "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/views/{id}" : {
+      "delete" : {
+        "operationId" : "deleteView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkSavedView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/workflows" : {

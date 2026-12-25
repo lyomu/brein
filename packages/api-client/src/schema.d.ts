@@ -2548,6 +2548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/export/me": {
         parameters: {
             query?: never;
@@ -6814,7 +6830,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["deleteComment"];
+        delete: operations["deleteComment_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7348,6 +7364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["assignableAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/checklist/{itemId}": {
         parameters: {
             query?: never;
@@ -7362,6 +7394,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["setItem"];
+        trace?: never;
+    };
+    "/api/v1/work/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        patch: operations["editComment"];
         trace?: never;
     };
     "/api/v1/work/goals": {
@@ -7908,6 +7956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["savedViews"];
+        put?: never;
+        post: operations["saveView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{projectId}/risks": {
         parameters: {
             query?: never;
@@ -8066,6 +8130,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateTask"];
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/agent-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agentWork"];
+        put?: never;
+        post: operations["askAgentAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/work/tasks/{id}/checklist": {
@@ -8228,6 +8308,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/tasks/{id}/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["taskFollowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/tasks/{id}/followers/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["follow"];
+        post?: never;
+        delete: operations["unfollow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/tasks/{id}/move": {
         parameters: {
             query?: never;
@@ -8338,6 +8450,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/views/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteView"];
+        options?: never;
+        head?: never;
+        patch: operations["updateView"];
         trace?: never;
     };
     "/api/v1/work/workflows": {
@@ -8581,7 +8709,7 @@ export interface components {
             status: "queued" | "running" | "ok" | "invalid" | "failed" | "stopped";
             steps: components["schemas"]["AgentRunStep"][];
             /** @enum {string} */
-            trigger: "manual" | "schedule" | "workflow" | "delegation";
+            trigger: "manual" | "schedule" | "workflow" | "delegation" | "task";
         };
         AgentSettings: {
             /** Format: int32 */
@@ -8658,6 +8786,24 @@ export interface components {
             /** @enum {string} */
             status: "active" | "paused";
             tools: string[];
+        };
+        AgentWork: {
+            actingName: string;
+            /** Format: uuid */
+            agentId: string;
+            agentName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            problem?: string | null;
+            /** Format: int32 */
+            proposalsWaiting: number;
+            result: string;
+            /** Format: uuid */
+            runId: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "ok" | "invalid" | "failed" | "stopped";
         };
         AiCost: {
             /** Format: date */
@@ -8915,6 +9061,12 @@ export interface components {
         AssignRequest: {
             /** Format: uuid */
             id?: string | null;
+        };
+        AssignableAgent: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
         };
         AssistantConversation: {
             /** Format: uuid */
@@ -9628,14 +9780,24 @@ export interface components {
         CreateTask: {
             /** Format: uuid */
             assigneeId?: string | null;
+            /** @enum {string|null} */
+            assigneeType?: "membership" | "agent" | null;
             description?: string | null;
             /** Format: date */
             dueDate?: string | null;
+            /** @enum {string|null} */
+            kind?: "task" | "story" | "bug" | "epic" | null;
             labels?: string[] | null;
+            /** Format: uuid */
+            milestoneId?: string | null;
             /** Format: uuid */
             parentId?: string | null;
             /** Format: int32 */
             priority?: number | null;
+            /** Format: uuid */
+            sprintId?: string | null;
+            /** Format: date */
+            startDate?: string | null;
             status?: string | null;
             title: string;
         };
@@ -12550,6 +12712,13 @@ export interface components {
             description?: string | null;
             name: string;
         };
+        SaveView: {
+            name?: string | null;
+            query?: {
+                [key: string]: unknown;
+            } | null;
+            shared?: boolean | null;
+        };
         SaveWorkflow: {
             moves?: components["schemas"]["StatusMove"][] | null;
             name?: string | null;
@@ -13395,17 +13564,27 @@ export interface components {
         UpdateTask: {
             /** Format: uuid */
             assigneeId?: string | null;
+            /** @enum {string|null} */
+            assigneeType?: "membership" | "agent" | null;
             clearAssignee?: boolean | null;
             clearDueDate?: boolean | null;
             clearMilestone?: boolean | null;
+            clearSprint?: boolean | null;
+            clearStartDate?: boolean | null;
             description?: string | null;
             /** Format: date */
             dueDate?: string | null;
+            /** @enum {string|null} */
+            kind?: "task" | "story" | "bug" | "epic" | null;
             labels?: string[] | null;
             /** Format: uuid */
             milestoneId?: string | null;
             /** Format: int32 */
             priority?: number | null;
+            /** Format: uuid */
+            sprintId?: string | null;
+            /** Format: date */
+            startDate?: string | null;
             status?: string | null;
             title?: string | null;
         };
@@ -13717,8 +13896,19 @@ export interface components {
             body: string;
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            editedAt?: string | null;
             /** Format: uuid */
             id: string;
+        };
+        WorkFollower: {
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+        };
+        WorkFollowers: {
+            following: boolean;
+            people: components["schemas"]["WorkFollower"][];
         };
         WorkGrant: {
             name: string;
@@ -13808,6 +13998,23 @@ export interface components {
             /** @enum {string} */
             view: "inbox" | "reviews" | "drafts";
         };
+        WorkSavedView: {
+            canEdit: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            ownerName: string;
+            /** Format: uuid */
+            projectId: string;
+            query: {
+                [key: string]: unknown;
+            };
+            shared: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         WorkTask: {
             /** @enum {string} */
             access: "viewer" | "commenter" | "editor" | "owner";
@@ -13818,6 +14025,8 @@ export interface components {
             assigneeType?: "membership" | "agent" | null;
             /** Format: int32 */
             blockedByCount: number;
+            /** Format: int32 */
+            commentCount: number;
             /** Format: date-time */
             completedAt?: string | null;
             /** Format: date-time */
@@ -13828,9 +14037,13 @@ export interface components {
             description: string;
             /** Format: date */
             dueDate?: string | null;
+            /** Format: int32 */
+            fileCount: number;
             /** Format: uuid */
             id: string;
             key: string;
+            /** @enum {string} */
+            kind: "task" | "story" | "bug" | "epic";
             labels: string[];
             /** Format: uuid */
             milestoneId?: string | null;
@@ -13847,6 +14060,11 @@ export interface components {
             projectId: string;
             projectKey: string;
             projectName: string;
+            /** Format: uuid */
+            sprintId?: string | null;
+            sprintName?: string | null;
+            /** Format: date */
+            startDate?: string | null;
             status: string;
             /** @enum {string} */
             statusKind: "backlog" | "unstarted" | "started" | "completed" | "canceled";
@@ -19114,6 +19332,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
             };
         };
     };
@@ -26622,7 +26862,7 @@ export interface operations {
             };
         };
     };
-    deleteComment: {
+    deleteComment_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -27645,6 +27885,26 @@ export interface operations {
             };
         };
     };
+    assignableAgents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignableAgent"][];
+                };
+            };
+        };
+    };
     deleteItem: {
         parameters: {
             query?: never;
@@ -27689,6 +27949,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChecklistItem"][];
+                };
+            };
+        };
+    };
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    editComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddComment"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkComment"];
                 };
             };
         };
@@ -28800,6 +29106,15 @@ export interface operations {
                 assigneeId?: string | null;
                 parentId?: string | null;
                 topLevel?: boolean;
+                q?: string | null;
+                statuses?: string[] | null;
+                /** @description Member or agent ids, "me" or "none" */
+                assignees?: string[] | null;
+                priorities?: number[] | null;
+                kinds?: string[] | null;
+                labels?: string[] | null;
+                dueFrom?: string | null;
+                dueTo?: string | null;
             };
             header?: never;
             path: {
@@ -28866,6 +29181,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Timeline"];
+                };
+            };
+        };
+    };
+    savedViews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkSavedView"][];
+                };
+            };
+        };
+    };
+    saveView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveView"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkSavedView"];
                 };
             };
         };
@@ -29220,6 +29583,50 @@ export interface operations {
             };
         };
     };
+    agentWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentWork"][];
+                };
+            };
+        };
+    };
+    askAgentAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentWork"][];
+                };
+            };
+        };
+    };
     checklist: {
         parameters: {
             query?: never;
@@ -29550,6 +29957,72 @@ export interface operations {
             };
         };
     };
+    taskFollowers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkFollowers"];
+                };
+            };
+        };
+    };
+    follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkFollowers"];
+                };
+            };
+        };
+    };
+    unfollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkFollowers"];
+                };
+            };
+        };
+    };
     moveTask: {
         parameters: {
             query?: never;
@@ -29745,6 +30218,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    deleteView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveView"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkSavedView"];
+                };
             };
         };
     };

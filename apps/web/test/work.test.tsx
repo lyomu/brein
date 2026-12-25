@@ -26,6 +26,8 @@ const state = vi.hoisted(() => ({
   checklist: [] as unknown[],
   description: '',
   documents: [] as unknown[],
+  agents: [] as unknown[],
+  views: [] as unknown[],
   statuses: [
     { key: 'backlog', name: 'Backlog', kind: 'backlog' },
     { key: 'todo', name: 'To do', kind: 'unstarted' },
@@ -43,6 +45,12 @@ vi.hoisted(() => {
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
     if (url.endsWith('/members')) return json([]);
+    if (url.endsWith('/followers') || url.endsWith('/followers/me')) return json({ people: [{ membershipId: 'm-1', name: 'Amara Okafor' }], following: method !== 'DELETE' });
+    if (url.includes('/files/on/task/')) return json(method === 'GET' ? [] : { id: 'f-new', name: 'x', contentType: 'image/png', size: 1 }, method === 'GET' ? 200 : 201);
+    if (url.endsWith('/agent-runs')) return json([]);
+    if (url.endsWith('/work/agents')) return json(state.agents);
+    if (/\/projects\/[^/]+\/views$/.test(url)) return json(method === 'GET' ? state.views : { id: 'v-new', name: 'Mine', projectId: 'p-1', query: {}, shared: false, ownerId: 'm-1', ownerName: 'Amara Okafor', canEdit: true, updatedAt: '2026-01-01T00:00:00Z' }, method === 'GET' ? 200 : 201);
+    if (url.endsWith('/backlog')) return json({ sprints: [], backlog: [] });
     if (/parentId=/.test(url)) return json(state.subtasks);
     if (/\/tasks\/by-key\/NOPE-1$/.test(url)) return json({ code: 'not_found', detail: "That task doesn't exist." }, 404);
     if (/\/tasks\/by-key\//.test(url)) return json({ ...(state.tasks[0] as object), description: state.description });
@@ -61,7 +69,7 @@ vi.hoisted(() => {
     if (/\/work\/projects\/[^/]+\/tasks$/.test(url) && method === 'POST') return json({ id: 't-made' }, 201);
     if (url.endsWith('/statuses')) return json(state.statuses);
     if (url.endsWith('/documents') && method === 'GET') return json(state.documents);
-    if (url.includes('/work/projects?archived')) return json([]);
+    if (url.includes('/work/projects?archived')) return json([state.project]);
     if (url.endsWith('/dependencies') && method === 'GET') return json(state.deps);
     if (url.endsWith('/milestones') && method === 'GET') return json(state.milestones);
     if (url.includes('/api/v1/search')) return json({ query: 'x', results: [{ id: 't-9', type: 'task', title: 'Design the logo', subtitle: 'Task · Brand · todo', link: '/work/tasks/BRD-9' }], semantic: false });
@@ -109,6 +117,9 @@ describe('work', () => {
     state.subtasks = [];
     state.checklist = [];
     state.description = '';
+    state.agents = [];
+    state.views = [];
+    window.history.replaceState(null, '', '/');
   });
 
   it('shows a project\'s tasks grouped by status in the list', async () => {
@@ -243,8 +254,8 @@ describe('work', () => {
     expect(await screen.findByRole('link', { name: 'DES-3 Pick a palette' })).toHaveAttribute('href', '/work/tasks/DES-3');
     expect(screen.getByText("A task you can't see")).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Add blocker' }));
-    await userEvent.type(screen.getByLabelText('Add a blocker'), 'logo');
+    await userEvent.click(screen.getByRole('button', { name: 'Link task' }));
+    await userEvent.type(screen.getByLabelText('Find a task that blocks this one'), 'logo');
     await userEvent.click(await screen.findByRole('button', { name: /Design the logo/ }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/tasks/t-1/dependencies'))).toBe(true));
     expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/dependencies'))!.body).toEqual({ blockedByTaskId: 't-9' });
@@ -328,14 +339,16 @@ describe('work', () => {
     state.comments = [{ id: 'c-1', authorId: 'm-2', authorName: 'Kofi Mensah', body: 'Started on it', createdAt: '2026-01-02T00:00:00Z' }];
     const { container } = mount(<TaskPage taskKey="ENG-1" />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Task 1' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Foundation' })).toHaveAttribute('href', '/work/projects/p-1');
+    const toProject = screen.getAllByRole('link', { name: 'Foundation' }); // the breadcrumb and the properties panel
+    expect(toProject.length).toBeGreaterThan(0);
+    for (const l of toProject) expect(l).toHaveAttribute('href', '/work/projects/p-1');
     expect(screen.getByText('hiring plan').tagName).toBe('STRONG');
     expect(screen.getByRole('link', { name: 'see the brief' })).toHaveAttribute('href', 'https://example.com/brief');
     expect(screen.queryByRole('link', { name: 'bad' })).not.toBeInTheDocument(); // only safe addresses become links
     expect(await screen.findByText('Started on it')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Fix login' })).toBeInTheDocument();
     // reading first: nothing is an open text box except the comment
-    expect(screen.getAllByRole('textbox').map((b) => b.getAttribute('aria-label'))).toEqual(['Write a comment']);
+    expect(screen.getAllByRole('textbox').map((b) => b.getAttribute('aria-label'))).toEqual(['Leave a comment']);
     // the project itself is not loaded
     expect(state.calls.some((c) => /\/work\/projects\/p-1$/.test(c.url))).toBe(false);
     expect(await axeViolations(container)).toEqual([]);
@@ -363,18 +376,21 @@ describe('work', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Write copy' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/checklist/c1'))).toBe(true));
     expect(screen.queryByRole('region', { name: 'Subtasks' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Add subtask' }));
-    await userEvent.type(screen.getByLabelText('Add a subtask'), 'Book a room{Enter}');
-    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))?.body).toEqual({ title: 'Book a room', parentId: 't-1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add sub-task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sub-task of ENG-1' });
+    await userEvent.type(within(dialog).getByLabelText('Title'), 'Book a room');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Create task/ }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))?.body).toMatchObject({ title: 'Book a room', parentId: 't-1' }));
   });
 
   it('lets someone who can only view a task read it and nothing else', async () => {
     state.tasks = [task(1, 'todo', 'viewer')];
     mount(<TaskPage taskKey="ENG-1" />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Task 1' })).toBeInTheDocument();
-    expect(screen.queryByLabelText('Write a comment')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Leave a comment')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Add to this task' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Status')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Status: / })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Edit description (E)' })).not.toBeInTheDocument();
   });
 
   it('says so when a task does not exist or is not yours to see', async () => {
@@ -395,4 +411,61 @@ describe('work', () => {
     expect(positionBetween(4, null)).toBe(5);
     expect(positionBetween(2, 4)).toBe(3);
   });
+
+  it('searches a project\'s tasks and keeps the search in the address', async () => {
+    tab(<ProjectTasks />);
+    await screen.findByText('Task 1');
+    await userEvent.type(screen.getByLabelText('Search tasks (/)'), 'Task 2');
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'GET' && /\/projects\/p-1\/tasks\?q=Task\+2$/.test(c.url))).toBe(true));
+    expect(window.location.search).toBe('?q=Task+2');
+  });
+
+  it('groups the list by priority and opens with filters from a shared link', async () => {
+    window.history.replaceState(null, '', '/?assignee=me&group=priority');
+    state.tasks = [{ ...task(1, 'todo'), priority: 3 }, task(2, 'in_progress')];
+    const { container } = tab(<ProjectTasks />);
+    await screen.findByText('Task 1');
+    expect(state.calls.some((c) => c.method === 'GET' && c.url.endsWith('/projects/p-1/tasks?assignees=me'))).toBe(true);
+    expect(screen.getByRole('button', { name: /Group: Priority/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(expect.arrayContaining([expect.stringMatching(/, 1 tasks$/)]));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows tasks on a calendar by due date and lists the undated ones', async () => {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    window.history.replaceState(null, '', '/?view=calendar');
+    state.tasks = [{ ...task(1, 'todo'), dueDate: today }, task(2, 'in_progress')];
+    tab(<ProjectTasks />);
+    expect(await screen.findByRole('region', { name: /^Calendar, / })).toBeInTheDocument();
+    const undated = await screen.findByRole('region', { name: 'No due date, 1' });
+    expect(within(undated).getByText('Task 2')).toBeInTheDocument();
+    expect(screen.getByText('Task 1')).toBeInTheDocument();
+  });
+
+  it('creates several tasks in a row with "Create more" and lists the shortcuts', async () => {
+    tab(<ProjectTasks />);
+    await screen.findByText('Task 1');
+    await userEvent.keyboard('?');
+    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await userEvent.keyboard('c');
+    const dialog = await screen.findByRole('dialog', { name: 'New task' });
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Create more' }));
+    await userEvent.type(within(dialog).getByLabelText('Title'), 'First one');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Create task/ }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))?.body).toMatchObject({ title: 'First one' }));
+    // still open, ready for the next
+    await waitFor(() => expect(within(dialog).getByLabelText('Title')).toHaveValue(''));
+    expect(screen.getByRole('dialog', { name: 'New task' })).toBeInTheDocument();
+  });
+
+  it('follows and stops following a task from its page', async () => {
+    mount(<TaskPage taskKey="ENG-1" />);
+    await userEvent.click(await screen.findByRole('button', { name: /Following/ }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/tasks/t-1/followers/me'))).toBe(true));
+  });
 });
+

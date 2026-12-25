@@ -97,7 +97,7 @@ function AddLine({ label, placeholder, onAdd, onClose }: { label: string; placeh
 
 function Title({ task, editable, onSave }: { task: WorkTask; editable: boolean; onSave: (title: string) => Promise<void> }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const kind = <KindIcon kind={task.kind} size={22} />;
+  const kind = <KindIcon kind={task.kind} size={22} decorative />;
   if (!editable) return <span className="inline-flex items-start gap-2">{kind}{task.title}</span>;
   if (draft === null) {
     return (
@@ -304,7 +304,12 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
   const { people, names, agents } = useWorkPeople();
   const subtasks = useData(`subtasks-${task.id}`, () => listSubtasks(task.projectId, task.id), [] as WorkTask[]);
   const parent = useData(task.parentId ? `task-parent-${task.parentId}` : null, () => getTask(task.parentId!), null as WorkTask | null);
-  const project = useData(`work-project-${task.projectId}`, () => getProject(task.projectId), null as Project | null);
+  // The project's labels are only needed to offer them; they load when the labels picker first opens.
+  const [wantLabels, setWantLabels] = useState(false);
+  useEffect(() => {
+    if (openProperty === 'labels') setWantLabels(true);
+  }, [openProperty]);
+  const project = useData(wantLabels ? `work-project-${task.projectId}` : null, () => getProject(task.projectId), null as Project | null);
   const milestones = useData(`work-milestones-${task.projectId}`, () => listMilestones(task.projectId), []);
   const { statuses } = useProjectStatuses(task.projectId);
   const checklist = useData(`check-${task.id}`, () => getChecklist(task.id), [] as ChecklistItem[]);

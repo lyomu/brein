@@ -94,10 +94,10 @@ describe('creating from anywhere', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'New task' }));
     const dialog = await screen.findByRole('dialog', { name: 'New task' });
-    await userEvent.type(within(dialog).getByLabelText('Task'), 'Call the bank');
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add task' })).toBeEnabled()); // the only project you can edit is chosen for you
+    await userEvent.type(within(dialog).getByLabelText('Title'), 'Call the bank');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /Create task/ })).toBeEnabled()); // the only project you can edit is chosen for you
     expect(await axeViolations(dialog)).toEqual([]);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Create task/ }));
     await waitFor(() => expect(state.calls.find((c) => c.path.endsWith('/projects/p1/tasks'))?.body).toMatchObject({ title: 'Call the bank', assigneeId: 'preview' }));
   });
 

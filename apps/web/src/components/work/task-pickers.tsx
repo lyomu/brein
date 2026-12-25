@@ -175,7 +175,8 @@ export function parseAssignee(v: string): { assigneeId: string; assigneeType: 'm
   return { assigneeId: id, assigneeType: type };
 }
 
-export function KindIcon({ kind, size = 16 }: { kind: TaskKind | undefined; size?: number }) {
+/** A task type's icon; `decorative` where the type is named nearby, such as beside a page's title. */
+export function KindIcon({ kind, size = 16, decorative = false }: { kind: TaskKind | undefined; size?: number; decorative?: boolean }) {
   const k = TASK_KINDS.find((x) => x.key === kind) ?? TASK_KINDS[0]!;
-  return <Icon name={k.icon} size={size} className={k.className} label={k.label} />;
+  return <Icon name={k.icon} size={size} className={k.className} label={decorative ? undefined : k.label} />;
 }

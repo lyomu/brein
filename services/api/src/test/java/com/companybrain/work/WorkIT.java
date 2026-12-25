@@ -236,4 +236,114 @@ class WorkIT extends IntegrationTest {
     share(ws.owner(), p, "none");
     assertThat(kofi.get("/api/v1/work/tasks/by-key/KEY-1").status()).isEqualTo(404);
   }
+
+  private static void grant(Browser owner, String projectId, String memberId, String relation) {
+    var res = owner.put("/api/v1/work/projects/" + projectId + "/sharing", Map.of("workspaceAccess", "none",
+        "grants", List.of(Map.of("subjectType", "membership", "subjectId", membershipOf(owner), "relation", "owner"),
+            Map.of("subjectType", "membership", "subjectId", memberId, "relation", relation))));
+    assertThat(res.status()).isEqualTo(200);
+  }
+
+  private static String notifications(Browser who) {
+    return who.get("/api/v1/notifications").body().path("items").toString();
+  }
+
+  @Test
+  void mentionsNotifyOnlyPeopleWhoCanOpenTheTaskAndMakeThemFollow() {
+    var ws = signUp("work-mention");
+    String p = project(ws.owner(), "FOL");
+    String t = task(ws.owner(), p, "Plan the offsite");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser lea = invite(ws, "lea@" + ws.slug() + ".example.com", "member", null);
+    grant(ws.owner(), p, membershipOf(kofi), "commenter");
+
+    var c = ws.owner().post("/api/v1/work/tasks/" + t + "/comments",
+        Map.of("body", "Can you check this <@" + membershipOf(kofi) + "> and <@" + membershipOf(lea) + ">?"));
+    assertThat(c.status()).isEqualTo(201);
+    assertThat(notifications(kofi)).contains("mentioned you").contains("FOL-1");
+    assertThat(notifications(lea)).doesNotContain("FOL-1");
+
+    var followers = kofi.get("/api/v1/work/tasks/" + t + "/followers");
+    assertThat(followers.status()).isEqualTo(200);
+    assertThat(followers.body().path("following").asBoolean()).isTrue();
+    assertThat(lea.get("/api/v1/work/tasks/" + t + "/followers").status()).isEqualTo(404);
+    assertThat(kofi.delete("/api/v1/work/tasks/" + t + "/followers/me").body().path("following").asBoolean()).isFalse();
+    assertThat(kofi.put("/api/v1/work/tasks/" + t + "/followers/me", Map.of()).body().path("following").asBoolean()).isTrue();
+
+    // only the author edits a comment; a commenter can't delete someone else's
+    String id = c.text("id");
+    assertThat(kofi.patch("/api/v1/work/comments/" + id, Map.of("body", "Changed")).status()).isEqualTo(403);
+    assertThat(kofi.delete("/api/v1/work/comments/" + id).status()).isEqualTo(403);
+    var edited = ws.owner().patch("/api/v1/work/comments/" + id, Map.of("body", "Checked, thanks"));
+    assertThat(edited.status()).isEqualTo(200);
+    assertThat(edited.body().path("editedAt").isNull()).isFalse();
+  }
+
+  @Test
+  void filtersAndSearchNarrowAProjectsTasks() {
+    var ws = signUp("work-filter");
+    String p = project(ws.owner(), "FLT");
+    String me = membershipOf(ws.owner());
+    String tasks = "/api/v1/work/projects/" + p + "/tasks";
+    assertThat(ws.owner().post(tasks, Map.of("title", "Fix the login page", "kind", "bug", "priority", 3, "labels", List.of("auth"),
+        "assigneeId", me, "dueDate", "2027-01-10")).status()).isEqualTo(201);
+    assertThat(ws.owner().post(tasks, Map.of("title", "Write the handbook", "description", "Covers the login rules too")).status()).isEqualTo(201);
+
+    assertThat(ws.owner().get(tasks + "?q=handbook").body()).hasSize(1);
+    assertThat(ws.owner().get(tasks + "?q=login").body()).hasSize(2); // title and description
+    assertThat(ws.owner().get(tasks + "?q=FLT-2").body().get(0).path("title").asString()).isEqualTo("Write the handbook");
+    assertThat(ws.owner().get(tasks + "?assignees=me").body()).hasSize(1);
+    assertThat(ws.owner().get(tasks + "?assignees=none").body().get(0).path("key").asString()).isEqualTo("FLT-2");
+    assertThat(ws.owner().get(tasks + "?kinds=bug&labels=auth&priorities=3").body()).hasSize(1);
+    assertThat(ws.owner().get(tasks + "?dueFrom=2027-01-01&dueTo=2027-01-31").body()).hasSize(1);
+    assertThat(ws.owner().get(tasks + "?q=handbook&assignees=me").body()).isEmpty();
+    assertThat(ws.owner().get(tasks + "?kinds=nonsense").body()).isEmpty();
+    assertThat(ws.owner().get(tasks + "?assignees=bob").status()).isEqualTo(400);
+  }
+
+  @Test
+  void savedViewsArePersonalOrSharedAndOnlyEditorsShare() {
+    var ws = signUp("work-views");
+    String p = project(ws.owner(), "VUE");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    grant(ws.owner(), p, membershipOf(kofi), "commenter");
+    String views = "/api/v1/work/projects/" + p + "/views";
+    var query = Map.of("filter", Map.of("assignees", List.of("me")), "group", "priority", "view", "list");
+
+    assertThat(kofi.post(views, Map.of("name", "Mine", "query", query, "shared", false)).status()).isEqualTo(201);
+    assertThat(kofi.post(views, Map.of("name", "Everyone's", "query", query, "shared", true)).status()).isEqualTo(403);
+    String shared = ws.owner().post(views, Map.of("name", "Team bugs", "query", query, "shared", true)).text("id");
+    assertThat(ws.owner().post(views, Map.of("name", "Owner only", "query", query, "shared", false)).status()).isEqualTo(201);
+
+    var seen = kofi.get(views).body();
+    assertThat(seen.findValuesAsString("name")).containsExactlyInAnyOrder("Mine", "Team bugs");
+    for (var v : seen) if (v.path("name").asString().equals("Team bugs")) assertThat(v.path("canEdit").asBoolean()).isFalse();
+    assertThat(kofi.patch("/api/v1/work/views/" + shared, Map.of("name", "Mine now")).status()).isEqualTo(403);
+    assertThat(kofi.delete("/api/v1/work/views/" + shared).status()).isEqualTo(403);
+    assertThat(ws.owner().patch("/api/v1/work/views/" + shared, Map.of("name", "Team bugs, open")).status()).isEqualTo(200);
+  }
+
+  @Test
+  void filesOnATaskNeedAccessToItsProjectAndOnlyRealPicturesShowInline() {
+    var ws = signUp("work-files");
+    String p = project(ws.owner(), "FIL");
+    String t = task(ws.owner(), p, "Design the poster");
+    Browser lea = invite(ws, "lea@" + ws.slug() + ".example.com", "member", null);
+    share(ws.owner(), p, "none");
+    String on = "/api/v1/files/on/task/" + t;
+
+    byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0};
+    var pic = ws.owner().post(on + "?name=poster.png&contentType=image/png", png);
+    assertThat(pic.status()).isEqualTo(201);
+    var text = ws.owner().post(on + "?name=notes.txt&contentType=text/plain", "hello".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    assertThat(text.status()).isEqualTo(201);
+
+    assertThat(ws.owner().getForBytes("/api/v1/files/" + pic.text("id") + "/picture").status()).isEqualTo(200);
+    assertThat(ws.owner().getForBytes("/api/v1/files/" + text.text("id") + "/picture").status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/work/projects/" + p + "/tasks").body().get(0).path("fileCount").asInt()).isEqualTo(2);
+
+    assertThat(lea.get(on).status()).isIn(403, 404);
+    assertThat(lea.getForBytes("/api/v1/files/" + pic.text("id") + "/picture").status()).isIn(403, 404);
+    assertThat(lea.post(on + "?name=x.txt", "x".getBytes(java.nio.charset.StandardCharsets.UTF_8)).status()).isIn(403, 404);
+  }
 }

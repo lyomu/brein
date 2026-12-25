@@ -89,7 +89,9 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
   const { people, agents } = useWorkPeople();
   const choices = (Array.isArray(projects.data) ? projects.data : []).filter((p) => canEdit(p.access) && !p.archived);
   const [picked, setPicked] = useState<string | null>(null);
-  const projectId = parent ? startIn! : picked ?? (choices.some((p) => p.id === startIn) ? startIn! : choices.length === 1 ? choices[0]!.id : '');
+  // The project it was opened in counts while the list loads; once loaded it must be one you can add to (the server checks too).
+  const startOk = !!startIn && (projects.data === null || choices.some((p) => p.id === startIn));
+  const projectId = parent ? startIn! : picked ?? (startOk ? startIn! : choices.length === 1 ? choices[0]!.id : '');
   const project = choices.find((p) => p.id === projectId);
   const { statuses } = useProjectStatuses(projectId);
   const milestones = useData(projectId ? `work-milestones-${projectId}` : null, () => listMilestones(projectId), [] as Milestone[]);
