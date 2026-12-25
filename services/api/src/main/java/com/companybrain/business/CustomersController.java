@@ -8,7 +8,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,11 +27,16 @@ import org.springframework.web.bind.annotation.RestController;
 class CustomersController {
   private final Crm crm;
   private final CustomerBook book;
+  private final CrmCsv csv;
 
-  CustomersController(Crm crm, CustomerBook book) {
+  CustomersController(Crm crm, CustomerBook book, CrmCsv csv) {
     this.crm = crm;
     this.book = book;
+    this.csv = csv;
   }
+
+  /** save: false reads the file and says what each row would do, changing nothing. */
+  record ImportRequest(@NotBlank String csv, boolean save) {}
 
   record LeadUpdate(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source, @NotNull UUID ownerId) {}
 
@@ -49,6 +56,20 @@ class CustomersController {
   record FollowUpRequest(@NotNull UUID projectId, @NotBlank String title, @Nullable UUID assigneeId, @NotNull LocalDate dueDate) {}
 
   record StepRequest(@NotBlank String title) {}
+
+  /** kind: leads, customers or contacts. */
+  @PostMapping("/import/{kind}")
+  CrmCsv.ImportResult importCsv(@PathVariable String kind, @Valid @RequestBody ImportRequest r) {
+    return csv.importCsv(kind, r.csv(), r.save());
+  }
+
+  /** what: leads, customers, contacts, opportunities, contracts, products or quotes. */
+  @GetMapping("/exports/{what}")
+  ResponseEntity<String> export(@PathVariable String what) {
+    String body = csv.export(what);
+    return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + what + ".csv\"").body(body);
+  }
 
   @GetMapping("/owners")
   List<Crm.Owner> owners() {
