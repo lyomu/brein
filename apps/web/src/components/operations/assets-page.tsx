@@ -27,14 +27,15 @@ import {
 } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
-import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, useTab, words, type MenuAction } from '@/components/records/parts';
+import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, words, type MenuAction } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
-import { money } from '@/lib/money';
+import { moneyIn } from '@/lib/money';
 import { assets, giveSeat, licences, placeAsset, seatHolders, takeSeat, type Asset, type Licence } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { AssetForm, AssignAsset, LicenceForm } from './asset-forms';
+import { useHomeCurrency, useUrlTab } from './ops-parts';
 
 const TABS = ['assets', 'licences'] as const;
 const STATUSES = ['in_use', 'in_stock', 'repair', 'retired'].map((s) => ({ value: s, label: words(s) }));
@@ -52,7 +53,8 @@ type Open = { what: 'asset' | 'assign' | 'licence' | 'seats'; asset?: Asset; lic
 /** Operations → Assets: equipment and who has it, and software licences with their seats. */
 export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
   const manager = can(useMe(), 'org.manage');
-  const [tab, setTab] = useTab(TABS, initial);
+  const [tab, setTab] = useUrlTab(TABS, initial);
+  const home = useHomeCurrency();
   const a = useData('assets', () => assets(), []);
   const l = useData('licences', () => licences(), []);
   const [open, setOpen] = useState<Open | null>(null);
@@ -80,7 +82,7 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
           ]}
         />
       )}
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(t) => setTab(t as (typeof TABS)[number])}>
         <TabsList>
           <TabsTrigger value="assets">Assets</TabsTrigger>
           <TabsTrigger value="licences">Licences</TabsTrigger>
@@ -92,7 +94,11 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
             rows={all}
             rowKey={(x) => x.id}
             search={(x) => `${x.name} ${x.tag} ${x.category} ${x.assignedName ?? ''}`}
-            filters={[{ key: 'status', label: 'Status', options: STATUSES, matches: (x, s) => x.status === s }]}
+            filters={[
+              { key: 'status', label: 'Status', options: STATUSES, matches: (x, s) => x.status === s },
+              { key: 'category', label: 'Category', options: [...new Set(all.map((x) => x.category))].sort().map((c) => ({ value: c, label: words(c) })), matches: (x, c) => x.category === c },
+              { key: 'care', label: 'Maintenance', options: [{ value: 'due', label: 'Due in 30 days' }, { value: 'late', label: 'Overdue' }], matches: (x, c) => !!x.nextMaintenance && (c === 'late' ? x.nextMaintenance < day() : x.nextMaintenance <= day(30)) },
+            ]}
             columns={[
               { key: 'name', header: 'Asset', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/assets/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link><span className="block text-xs text-muted-foreground">{x.tag}</span></> },
               { key: 'category', header: 'Category', sort: (x) => x.category.toLowerCase(), cell: (x) => words(x.category) },
@@ -133,7 +139,7 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
               { key: 'renews', header: 'Renews', sort: (x) => x.renewsOn ?? null, cell: (x) => (x.renewsOn ? <span className={x.renewsOn < day() ? 'font-medium text-destructive' : undefined}>{shortDate(x.renewsOn)}{x.renewsOn < day() && ', passed'}</span> : '–') },
               ...(manager
                 ? [
-                    { key: 'cost', header: 'Cost', align: 'right' as const, sort: (x: Licence) => x.costCents ?? null, cell: (x: Licence) => (x.costCents == null ? '–' : money(x.costCents)) },
+                    { key: 'cost', header: 'Cost', align: 'right' as const, sort: (x: Licence) => x.costCents ?? null, cell: (x: Licence) => (x.costCents == null ? '–' : moneyIn(x.costCents, home)) },
                     {
                       key: 'actions',
                       header: '',

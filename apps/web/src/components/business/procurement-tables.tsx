@@ -7,7 +7,8 @@ import { Badge, Button, DataList, type DataColumn } from '@company-brain/design-
 import { ActionMenu, StatusBadge, useAct, words } from '@/components/records/parts';
 import { setInvoiceStatus, type Invoice, type PurchaseOrder } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
-import { money } from '@/lib/money';
+
+import { TwoAmounts, useHomeCurrency } from '@/components/operations/ops-parts';
 
 import { DecideOrder, DisputeInvoice, InvoiceForm } from './procurement-forms';
 
@@ -18,13 +19,14 @@ export const isLate = (i: Invoice, today = new Date().toLocaleDateString('en-CA'
 
 export function OrdersTable({ orders, reload, showVendor = true, empty }: { orders: PurchaseOrder[]; reload: () => Promise<void>; showVendor?: boolean; empty?: React.ReactNode }) {
   const [deciding, setDeciding] = useState<{ order: PurchaseOrder; approve: boolean } | null>(null);
+  const home = useHomeCurrency();
   const columns: DataColumn<PurchaseOrder>[] = [
     { key: 'number', header: 'Order', sort: (o) => o.number, cell: (o) => <Link href={`/operations/procurement/orders/${o.id}`} className="font-medium text-foreground hover:underline">PO-{o.number}</Link> },
     { key: 'what', header: 'For', className: 'max-w-72', cell: (o) => <span className="line-clamp-2 whitespace-normal">{o.description}</span> },
     ...(showVendor ? [{ key: 'vendor', header: 'Vendor', sort: (o: PurchaseOrder) => o.vendorName.toLowerCase(), cell: (o: PurchaseOrder) => o.vendorName }, { key: 'centre', header: 'Cost centre', sort: (o: PurchaseOrder) => o.costCentreName, cell: (o: PurchaseOrder) => o.costCentreName }] : []),
     { key: 'who', header: 'Asked for by', sort: (o) => o.requesterName, cell: (o) => <><span className="block">{o.requesterName}</span><span className="block text-xs text-muted-foreground">{shortDate(o.requestedOn)}</span></> },
     { key: 'status', header: 'Status', sort: (o) => o.status, cell: (o) => <StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> },
-    { key: 'amount', header: 'Amount', align: 'right', sort: (o) => o.amountCents, cell: (o) => money(o.amountCents) },
+    { key: 'amount', header: 'Amount', align: 'right', sort: (o) => o.homeAmountCents, cell: (o) => <TwoAmounts cents={o.amountCents + o.taxCents} currency={o.currency} homeCents={o.homeAmountCents} home={home} /> },
     {
       key: 'actions',
       header: '',
@@ -75,13 +77,14 @@ export function useInvoiceActions(reload: () => Promise<void>) {
 
 export function InvoicesTable({ invoices, reload, showVendor = true, empty }: { invoices: Invoice[]; reload: () => Promise<void>; showVendor?: boolean; empty?: React.ReactNode }) {
   const { next, menu, dialogs } = useInvoiceActions(reload);
+  const home = useHomeCurrency();
   const columns: DataColumn<Invoice>[] = [
     { key: 'number', header: 'Invoice', sort: (i) => i.number.toLowerCase(), cell: (i) => <Link href={`/operations/procurement/invoices/${i.id}`} className="font-medium text-foreground hover:underline">{i.number}</Link> },
     ...(showVendor ? [{ key: 'vendor', header: 'Vendor', sort: (i: Invoice) => i.vendorName.toLowerCase(), cell: (i: Invoice) => i.vendorName }] : []),
     { key: 'order', header: 'Order', sort: (i) => i.poNumber ?? null, cell: (i) => (i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">PO-{i.poNumber}</Link> : '–') },
     { key: 'status', header: 'Status', sort: (i) => i.status, cell: (i) => <span className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.overOrder && unpaid(i) && <Badge variant="danger">Over the order</Badge>}</span> },
     { key: 'due', header: 'Due', sort: (i) => i.dueOn ?? null, cell: (i) => (i.dueOn ? <span className={isLate(i) ? 'font-medium text-destructive' : undefined}>{shortDate(i.dueOn)}{isLate(i) && ', overdue'}</span> : '–') },
-    { key: 'amount', header: 'Amount', align: 'right', sort: (i) => i.amountCents, cell: (i) => money(i.amountCents) },
+    { key: 'amount', header: 'Amount', align: 'right', sort: (i) => i.homeAmountCents, cell: (i) => <TwoAmounts cents={i.amountCents + i.taxCents} currency={i.currency} homeCents={i.homeAmountCents} home={home} /> },
     {
       key: 'actions',
       header: '',

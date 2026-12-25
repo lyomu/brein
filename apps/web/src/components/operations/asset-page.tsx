@@ -9,13 +9,14 @@ import { ActionMenu, Facts, plural, RecordLayout, StatusBadge, useAct, words } f
 import { RecordFiles } from '@/components/records/record-files';
 import { RecordForm } from '@/components/records/record-form';
 import { shortDate } from '@/lib/dates';
-import { money, toCents } from '@/lib/money';
+import { moneyIn, toCents } from '@/lib/money';
 import { addMaintenance, cancelMaintenance, getAsset, maintenanceDone, placeAsset, type AssetDetail } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { AssetForm, AssignAsset } from './asset-forms';
 import { placeActions } from './assets-page';
+import { useHomeCurrency } from './ops-parts';
 
 type Maintenance = AssetDetail['maintenance'][number];
 type Event = AssetDetail['history'][number];
@@ -33,6 +34,7 @@ const said = (e: Event) =>
 
 /** One asset: who has it, what care it needs, and everywhere it has been. */
 export function AssetPage({ id }: { id: string }) {
+  const home = useHomeCurrency();
   const manager = can(useMe(), 'org.manage');
   const d = useData(`asset-${id}`, () => getAsset(id), null as AssetDetail | null);
   const act = useAct(d.reload);
@@ -69,7 +71,7 @@ export function AssetPage({ id }: { id: string }) {
                   { label: 'With', value: a.assignedName ?? 'Nobody' },
                   { label: 'Category', value: words(a.category) },
                   { label: 'Bought on', value: shortDate(a.purchasedOn) },
-                  { label: 'Cost', value: a.costCents != null && money(a.costCents) },
+                  { label: 'Cost', value: a.costCents != null && moneyIn(a.costCents, home) },
                   { label: 'Warranty', value: a.warrantyUntil && `${a.warrantyUntil < today() ? 'Ended' : 'Until'} ${shortDate(a.warrantyUntil)}` },
                 ]}
               />
@@ -104,7 +106,7 @@ export function AssetPage({ id }: { id: string }) {
         {done.length > 0 && (
           <Section title="Done">
             <List>
-              {done.map((m) => <ListRow key={m.id} leading={<Icon name="check" size={18} className="text-muted-foreground" />} title={m.title} detail={m.note || undefined} meta={<>{m.costCents != null && <span>{money(m.costCents)}</span>}<span>{shortDate(m.doneOn)}</span></>} />)}
+              {done.map((m) => <ListRow key={m.id} leading={<Icon name="check" size={18} className="text-muted-foreground" />} title={m.title} detail={m.note || undefined} meta={<>{m.costCents != null && <span>{moneyIn(m.costCents, home)}</span>}<span>{shortDate(m.doneOn)}</span></>} />)}
             </List>
           </Section>
         )}

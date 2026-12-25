@@ -25,3 +25,6 @@ export function toCents(text: string | undefined): number | null {
 
 /** Whole cents as an amount to edit. */
 export const fromCents = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2));
+
+/** Tax on a net amount at a rate in basis points, rounded half up to the cent as the server does. */
+export const taxOn = (netCents: number, rateBp: number) => Math.round((netCents * rateBp) / 10000);

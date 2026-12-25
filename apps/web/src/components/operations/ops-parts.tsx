@@ -5,7 +5,9 @@ import { Badge, cn, Icon } from '@company-brain/design-system';
 
 import { words } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
-import { APPROVER_LABEL, type ApprovalStep, type DeskRequest } from '@/lib/operations';
+import { moneyIn } from '@/lib/money';
+import { APPROVER_LABEL, financeSettings, type ApprovalStep, type DeskRequest } from '@/lib/operations';
+import { useData } from '@/lib/use-data';
 
 /** "3h", "2d", "25m": a span of time in its largest sensible unit. */
 export function span(ms: number): string {
@@ -110,5 +112,20 @@ export function ApprovalSteps({ steps, compact = false }: { steps: readonly Appr
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The workspace's home currency: what budgets, reports and the ledger are kept in. */
+export function useHomeCurrency() {
+  return useData('finance-settings', () => financeSettings(), null).data?.homeCurrency ?? 'USD';
+}
+
+/** An amount in the currency it was spent in, with the home-currency figure under it when they differ. */
+export function TwoAmounts({ cents, currency, homeCents, home }: { cents: number; currency: string; homeCents: number; home: string }) {
+  return (
+    <>
+      <span className="block tabular-nums text-foreground">{moneyIn(cents, currency)}</span>
+      {currency !== home && <span className="block text-xs tabular-nums text-muted-foreground">{moneyIn(homeCents, home)}</span>}
+    </>
   );
 }

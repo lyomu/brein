@@ -4,17 +4,19 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button, DataList, EmptyState, Icon, Page, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger } from '@company-brain/design-system';
 
-import { ActionMenu, plural, rows, StatusBadge, useAct, useTab } from '@/components/records/parts';
+import { useHomeCurrency, useUrlTab } from '@/components/operations/ops-parts';
+import { ActionMenu, plural, rows, StatusBadge, useAct } from '@/components/records/parts';
 import { costCentres, exportUrl, invoices, orders, setVendorStatus, vendors, type CostCentre, type Vendor } from '@/lib/business';
-import { money } from '@/lib/money';
+import { moneyIn } from '@/lib/money';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { CostCentreForm, InvoiceForm, OrderForm, VendorForm } from './procurement-forms';
 import { InvoicesTable, isLate, OrdersTable } from './procurement-tables';
+import { LedgerExport, ProcurementSettings } from './procurement-settings';
 import { SpendingView } from './spending-view';
 
-const FINANCE_TABS = ['orders', 'invoices', 'vendors', 'centres', 'spending'] as const;
+const FINANCE_TABS = ['orders', 'invoices', 'vendors', 'centres', 'spending', 'settings'] as const;
 const MEMBER_TABS = ['orders', 'vendors', 'centres'] as const;
 const ADD: Record<string, string> = { orders: 'New order', invoices: 'New invoice', vendors: 'New vendor', centres: 'New cost centre' };
 
@@ -22,7 +24,9 @@ const ADD: Record<string, string> = { orders: 'New order', invoices: 'New invoic
 export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
   const me = useMe();
   const finance = can(me, 'finance.manage');
-  const [tab, setTab] = useTab<string>(finance ? FINANCE_TABS : MEMBER_TABS, initial);
+  const [tab, setTab] = useUrlTab<string>(finance ? FINANCE_TABS : MEMBER_TABS, initial);
+  const home = useHomeCurrency();
+  const [ledger, setLedger] = useState(false);
   const po = useData('orders', () => orders(), []);
   const v = useData('vendors', () => vendors(), []);
   const c = useData('cost-centres', () => costCentres(), []);
@@ -43,6 +47,7 @@ export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
       description="What the company buys, from whom, and what it costs."
       actions={
         <>
+          {finance && (tab === 'invoices' || tab === 'spending') && <Button size="sm" variant="outline" onClick={() => setLedger(true)}><Icon name="account_balance" size={16} /> Ledger export</Button>}
           {finance && (tab === 'orders' || tab === 'invoices') && <Button asChild size="sm" variant="outline"><a href={exportUrl(tab)} download><Icon name="download" size={16} /> Export</a></Button>}
           {ADD[tab] && (tab === 'orders' || finance) && <Button size="sm" onClick={() => setForm({})}><Icon name="add" size={16} /> {ADD[tab]}</Button>}
         </>
@@ -52,8 +57,8 @@ export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
         <StatGroup
           stats={[
             { label: 'Waiting for your decision', value: waiting, sub: waiting === 1 ? 'Order' : 'Orders' },
-            { label: 'To pay', value: money(owed.reduce((n, i) => n + i.amountCents, 0)), sub: plural(owed.length, 'invoice') },
-            { label: 'Overdue', value: money(late.reduce((n, i) => n + i.amountCents, 0)), sub: plural(late.length, 'invoice') },
+            { label: 'To pay', value: moneyIn(owed.reduce((n, i) => n + i.homeAmountCents, 0), home), sub: plural(owed.length, 'invoice') },
+            { label: 'Overdue', value: moneyIn(late.reduce((n, i) => n + i.homeAmountCents, 0), home), sub: plural(late.length, 'invoice') },
             { label: 'Active vendors', value: rows(v.data).filter((x) => x.status === 'active').length },
           ]}
         />
@@ -65,6 +70,7 @@ export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
           <TabsTrigger value="vendors">Vendors</TabsTrigger>
           <TabsTrigger value="centres">Cost centres</TabsTrigger>
           {finance && <TabsTrigger value="spending">Spending</TabsTrigger>}
+          {finance && <TabsTrigger value="settings">Settings</TabsTrigger>}
         </TabsList>
         <TabsContent value="orders">
           {po.error && <p role="alert" className="text-sm text-destructive">{po.error}</p>}
@@ -116,7 +122,7 @@ export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
               { key: 'name', header: 'Name', sort: (x) => x.name.toLowerCase(), cell: (x) => x.name },
               { key: 'department', header: 'Department', sort: (x) => x.departmentName ?? null, cell: (x) => x.departmentName ?? '–' },
               { key: 'owner', header: 'Owner', sort: (x) => x.ownerName, cell: (x) => x.ownerName },
-              { key: 'budget', header: 'Yearly budget', align: 'right', sort: (x) => x.yearlyBudgetCents ?? null, cell: (x) => (x.yearlyBudgetCents ? money(x.yearlyBudgetCents) : '–') },
+              { key: 'budget', header: 'Yearly budget', align: 'right', sort: (x) => x.yearlyBudgetCents ?? null, cell: (x) => (x.yearlyBudgetCents ? moneyIn(x.yearlyBudgetCents, home) : '–') },
               { key: 'status', header: 'Status', cell: (x) => <StatusBadge status={x.active ? 'active' : 'closed'} /> },
               { key: 'actions', header: '', align: 'right', cell: (x) => <ActionMenu label={`Actions for ${x.code}`} actions={[{ label: 'Edit', icon: 'edit', hidden: !finance, onSelect: () => setForm({ centre: x }) }]} /> },
             ]}
@@ -124,7 +130,9 @@ export function ProcurementPage({ tab: initial }: { tab?: string } = {}) {
           />
         </TabsContent>
         {finance && <TabsContent value="spending"><SpendingView /></TabsContent>}
+        {finance && <TabsContent value="settings"><ProcurementSettings /></TabsContent>}
       </Tabs>
+      {ledger && <LedgerExport onClose={() => setLedger(false)} />}
       {form && (tab === 'orders' ? <OrderForm onClose={close} onSaved={saved} /> : tab === 'invoices' ? <InvoiceForm onClose={close} onSaved={saved} /> : tab === 'vendors' ? <VendorForm vendor={form.vendor} onClose={close} onSaved={saved} /> : <CostCentreForm centre={form.centre} onClose={close} onSaved={saved} />)}
     </Page>
   );

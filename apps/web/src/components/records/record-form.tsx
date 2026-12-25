@@ -45,11 +45,13 @@ export interface RecordFormProps {
   submitLabel: string;
   /** Saves; a thrown error is shown in the form, which stays open with everything typed. */
   onSubmit: (values: FormValues) => Promise<unknown>;
+  /** Something worked out from what is typed so far, shown under the fields (a total, a conversion). */
+  summary?: (values: FormValues) => React.ReactNode;
   onClose: () => void;
 }
 
 /** Adds or edits one record in a dialog. Every business form is described by its fields, so they all look and behave alike. */
-export function RecordForm({ title, description, fields, initial, submitLabel, onSubmit, onClose }: RecordFormProps) {
+export function RecordForm({ title, description, fields, initial, submitLabel, onSubmit, onClose, summary }: RecordFormProps) {
   const [values, setValues] = useState<FormValues>(() => Object.fromEntries(fields.map((f) => [f.key, initial?.[f.key] ?? ''])));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -108,6 +110,7 @@ export function RecordForm({ title, description, fields, initial, submitLabel, o
                 );
               })}
             </div>
+            {summary?.(values)}
             <FormError message={error} />
           </FormStack>
           <DialogFooter>

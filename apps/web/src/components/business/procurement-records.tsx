@@ -9,7 +9,8 @@ import { ActionMenu, Facts, RecordLayout, rows, StatusBadge, useAct } from '@/co
 import { RecordFiles } from '@/components/records/record-files';
 import { invoices, orders, setOrderStatus, setVendorStatus, vendors } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
-import { money } from '@/lib/money';
+import { useHomeCurrency } from '@/components/operations/ops-parts';
+import { moneyIn, percentFromBp } from '@/lib/money';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
@@ -25,6 +26,7 @@ function Waiting({ what, loaded, error, back }: { what: string; loaded: boolean;
 
 export function OrderPage({ id }: { id: string }) {
   const me = useMe();
+  const home = useHomeCurrency();
   const finance = can(me, 'finance.manage');
   const po = useData('orders', () => orders(), []);
   const inv = useData(finance ? 'invoices' : null, () => invoices(), []);
@@ -56,6 +58,10 @@ export function OrderPage({ id }: { id: string }) {
                   { label: 'Status', value: <StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> },
                   { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${o.vendorId}`} className="hover:underline">{o.vendorName}</Link> },
                   { label: 'Cost centre', value: o.costCentreName },
+                  { label: 'Tax', value: o.taxRateBp ? `${moneyIn(o.taxCents, o.currency)} (${percentFromBp(o.taxRateBp)}%)` : 'None' },
+                  { label: 'Total', value: moneyIn(o.amountCents + o.taxCents, o.currency) },
+                  ...(o.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(o.homeAmountCents, home)} at ${o.fxRate}` }] : []),
+                  ...(o.status === 'submitted' && o.waitingOn ? [{ label: 'Waiting on', value: o.waitingOn === 'owner' ? 'The cost centre owner' : o.waitingOn === 'finance' ? 'Finance' : 'A manager' }] : []),
                   { label: 'Asked for by', value: `${o.requesterName}, ${shortDate(o.requestedOn)}` },
                   ...(o.decidedByName ? [{ label: 'Decided by', value: o.decidedByName }] : []),
                 ]}
@@ -65,7 +71,7 @@ export function OrderPage({ id }: { id: string }) {
           </>
         }
       >
-        <StatGroup className="md:grid-cols-3" stats={[{ label: 'Amount', value: money(o.amountCents) }, { label: 'Invoiced', value: money(o.invoicedCents) }, { label: 'Left', value: money(o.amountCents - o.invoicedCents), sub: o.invoicedCents > o.amountCents ? 'More was invoiced than ordered' : undefined }]} />
+        <StatGroup className="md:grid-cols-3" stats={[{ label: 'Amount before tax', value: moneyIn(o.amountCents, o.currency) }, { label: 'Invoiced before tax', value: moneyIn(o.invoicedCents, o.currency) }, { label: 'Left', value: moneyIn(o.amountCents - o.invoicedCents, o.currency), sub: o.invoicedCents > o.amountCents ? 'More was invoiced than ordered' : undefined }]} />
         <Section title="What it is for"><FormattedText text={o.description} /></Section>
         {o.decisionNote && <Section title={`Note from ${o.decidedByName ?? 'the decision'}`}><FormattedText text={o.decisionNote} /></Section>}
         {finance && (
@@ -82,6 +88,7 @@ export function OrderPage({ id }: { id: string }) {
 
 export function VendorPage({ id }: { id: string }) {
   const finance = can(useMe(), 'finance.manage');
+  const home = useHomeCurrency();
   const v = useData('vendors', () => vendors(), []);
   const po = useData('orders', () => orders(), []);
   const inv = useData(finance ? 'invoices' : null, () => invoices(), []);
@@ -92,7 +99,7 @@ export function VendorPage({ id }: { id: string }) {
   if (!d) return <Waiting what="Vendor" loaded={!!v.data} error={v.error} back={back} />;
   const theirs = rows(po.data).filter((o) => o.vendorId === id);
   const bills = rows(inv.data).filter((i) => i.vendorId === id);
-  const sum = (list: { amountCents: number }[]) => money(list.reduce((n, x) => n + x.amountCents, 0));
+  const sum = (list: { homeAmountCents: number }[]) => moneyIn(list.reduce((n, x) => n + x.homeAmountCents, 0), home);
   return (
     <Page
       title={d.name}
@@ -133,6 +140,7 @@ export function VendorPage({ id }: { id: string }) {
 
 export function InvoicePage({ id }: { id: string }) {
   const inv = useData('invoices', () => invoices(), []);
+  const home = useHomeCurrency();
   const { next, menu, dialogs } = useInvoiceActions(inv.reload);
   const i = rows(inv.data).find((x) => x.id === id);
   const back = crumb('invoices', 'Invoices');
@@ -142,7 +150,7 @@ export function InvoicePage({ id }: { id: string }) {
     <Page
       title={i.number}
       breadcrumb={back}
-      description={`${money(i.amountCents)} from ${i.vendorName}`}
+      description={`${moneyIn(i.amountCents + i.taxCents, i.currency)} from ${i.vendorName}`}
       actions={<>{step && <Button size="sm" onClick={step.run}>{step.label}</Button>}<ActionMenu label="Invoice actions" actions={menu(i)} /></>}
     >
       <RecordLayout aside={<RecordFiles type="invoice" id={i.id} canEdit title="Invoice files" />}>
@@ -152,6 +160,9 @@ export function InvoicePage({ id }: { id: string }) {
               { label: 'Status', value: <span className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.overOrder && <Badge variant="danger">Over the order</Badge>}</span> },
               { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${i.vendorId}`} className="hover:underline">{i.vendorName}</Link> },
               { label: 'Order', value: i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">PO-{i.poNumber}</Link> : 'No order' },
+              { label: 'Before tax', value: moneyIn(i.amountCents, i.currency) },
+              { label: 'Tax', value: i.taxRateBp ? `${moneyIn(i.taxCents, i.currency)} (${percentFromBp(i.taxRateBp)}%)` : 'None' },
+              ...(i.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(i.homeAmountCents, home)} at ${i.fxRate}` }] : []),
               { label: 'Received', value: shortDate(i.receivedOn) },
               { label: 'Due', value: i.dueOn && `${shortDate(i.dueOn)}${isLate(i) ? ', overdue' : ''}` },
               ...(i.paidOn ? [{ label: 'Paid', value: shortDate(i.paidOn) }] : []),
