@@ -85,15 +85,14 @@
       },
       "AcceptRequest" : {
         "properties" : {
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "password" : {
-            "minLength" : 1,
-            "type" : "string"
+          "blocks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Pick"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "password" ],
+        "required" : [ "blocks" ],
         "type" : "object"
       },
       "AcceptResult" : {
@@ -845,6 +844,17 @@
         "required" : [ "detail", "firstSeen", "id", "kind", "lastSeen", "severity", "subjectId", "subjectType", "title" ],
         "type" : "object"
       },
+      "Answer" : {
+        "properties" : {
+          "response" : {
+            "enum" : [ "accepted", "tentative", "declined" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "response" ],
+        "type" : "object"
+      },
       "AnswerSource" : {
         "properties" : {
           "link" : {
@@ -1524,6 +1534,22 @@
         "required" : [ "detail", "kind", "name", "slug", "workspaceId" ],
         "type" : "object"
       },
+      "AutoSync" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "at", "detail", "ok" ],
+        "type" : "object"
+      },
       "Availability" : {
         "properties" : {
           "available" : {
@@ -1857,12 +1883,25 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "key" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
           "startsAt" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
           }
         },
-        "required" : [ "endsAt", "startsAt" ],
+        "required" : [ "endsAt", "key", "startsAt", "taskId", "title" ],
         "type" : "object"
       },
       "Body" : {
@@ -2132,6 +2171,10 @@
           "canEdit" : {
             "type" : "boolean"
           },
+          "changed" : {
+            "description" : "This occurrence was changed on its own",
+            "type" : "boolean"
+          },
           "endsAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -2140,12 +2183,21 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "event", "focus", "out_of_office" ],
+            "type" : "string"
+          },
           "location" : {
             "type" : "string"
           },
           "myResponse" : {
             "enum" : [ "pending", "accepted", "tentative", "declined" ],
             "type" : [ "string", "null" ]
+          },
+          "occursAt" : {
+            "description" : "When the series put this occurrence; send it back to change or remove just this one",
+            "format" : "date-time",
+            "type" : "string"
           },
           "organizerId" : {
             "format" : "uuid",
@@ -2164,11 +2216,17 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "timeZone" : {
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
+          },
+          "videoUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "allDay", "attendeeCount", "calendarId", "calendarKind", "calendarName", "canEdit", "endsAt", "eventId", "location", "organizerId", "organizerName", "recurring", "startsAt", "title" ],
+        "required" : [ "allDay", "attendeeCount", "calendarId", "calendarKind", "calendarName", "canEdit", "changed", "endsAt", "eventId", "kind", "location", "occursAt", "organizerId", "organizerName", "recurring", "startsAt", "timeZone", "title" ],
         "type" : "object"
       },
       "CalendarInfo" : {
@@ -4520,12 +4578,25 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "guests" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Guest"
+            },
+            "type" : "array"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "event", "focus" ],
+            "type" : "string"
+          },
           "location" : {
             "type" : "string"
+          },
+          "myRemindersOff" : {
+            "type" : "boolean"
           },
           "myResponse" : {
             "enum" : [ "pending", "accepted", "tentative", "declined" ],
@@ -4541,6 +4612,13 @@
           "recurrence" : {
             "$ref" : "#/components/schemas/RecurrenceRule"
           },
+          "reminders" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
           "roomId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -4552,11 +4630,17 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "timeZone" : {
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
+          },
+          "videoUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "allDay", "attendees", "calendarId", "calendarKind", "calendarName", "canEdit", "description", "endsAt", "id", "location", "organizerId", "organizerName", "recurrence", "startsAt", "title" ],
+        "required" : [ "allDay", "attendees", "calendarId", "calendarKind", "calendarName", "canEdit", "description", "endsAt", "guests", "id", "kind", "location", "myRemindersOff", "organizerId", "organizerName", "recurrence", "reminders", "startsAt", "timeZone", "title" ],
         "type" : "object"
       },
       "EventInput" : {
@@ -4585,11 +4669,29 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "guests" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GuestInput"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "event", "focus" ],
+            "type" : [ "string", "null" ]
+          },
           "location" : {
             "type" : [ "string", "null" ]
           },
           "recurrence" : {
             "$ref" : "#/components/schemas/RecurrenceRule"
+          },
+          "reminders" : {
+            "description" : "Minutes before the start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
           },
           "roomId" : {
             "format" : "uuid",
@@ -4599,7 +4701,15 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "timeZone" : {
+            "description" : "An IANA time zone such as Africa/Nairobi; the organiser's own by default",
+            "type" : [ "string", "null" ]
+          },
           "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "videoUrl" : {
+            "description" : "An https meeting link; empty removes it",
             "type" : [ "string", "null" ]
           }
         },
@@ -5339,6 +5449,42 @@
         "required" : [ "activePeople", "day", "newWorkspaces", "people" ],
         "type" : "object"
       },
+      "Guest" : {
+        "properties" : {
+          "answeredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "response" : {
+            "enum" : [ "pending", "accepted", "tentative", "declined" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "name", "response" ],
+        "type" : "object"
+      },
+      "GuestInput" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
       "Health" : {
         "properties" : {
           "database" : {
@@ -5823,6 +5969,9 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "lastAutoSync" : {
+            "$ref" : "#/components/schemas/AutoSync"
           },
           "lastError" : {
             "type" : [ "string", "null" ]
@@ -7904,6 +8053,15 @@
         "required" : [ "position", "status" ],
         "type" : "object"
       },
+      "MyReminders" : {
+        "properties" : {
+          "off" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "off" ],
+        "type" : "object"
+      },
       "NewContract" : {
         "properties" : {
           "customerId" : {
@@ -8680,6 +8838,24 @@
           }
         },
         "required" : [ "availableMinutes", "busyMinutes", "capacityMinutes", "estimatedMinutes", "loggedMinutes", "membershipId", "name", "overloaded", "unestimatedTasks" ],
+        "type" : "object"
+      },
+      "Pick" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endsAt", "startsAt", "taskId" ],
         "type" : "object"
       },
       "Pipeline" : {
@@ -9472,6 +9648,54 @@
         },
         "type" : "object"
       },
+      "Proposal" : {
+        "properties" : {
+          "aiUsed" : {
+            "description" : "Whether AI ordered the tasks and wrote the reasons",
+            "type" : "boolean"
+          },
+          "blocks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Block"
+            },
+            "type" : "array"
+          },
+          "unplaced" : {
+            "description" : "Task keys that found no free time",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "aiUsed", "blocks", "unplaced" ],
+        "type" : "object"
+      },
+      "ProposeRequest" : {
+        "properties" : {
+          "dayEndHour" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "dayStartHour" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "to" ],
+        "type" : "object"
+      },
       "ProposedTask" : {
         "properties" : {
           "description" : {
@@ -9523,6 +9747,51 @@
           }
         },
         "required" : [ "calendar", "canConnect", "configured", "connections", "id", "name", "workspaceLevel" ],
+        "type" : "object"
+      },
+      "PublicEvent" : {
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "organizerName" : {
+            "type" : "string"
+          },
+          "recurring" : {
+            "type" : "boolean"
+          },
+          "response" : {
+            "enum" : [ "pending", "accepted", "tentative", "declined" ],
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "videoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "workspaceName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allDay", "endsAt", "guestName", "location", "organizerName", "recurring", "response", "startsAt", "timeZone", "title", "workspaceName" ],
         "type" : "object"
       },
       "PublicTerms" : {
@@ -9973,6 +10242,17 @@
       },
       "RecurrenceRule" : {
         "properties" : {
+          "byDay" : {
+            "description" : "Weekdays of a weekly series: MO, TU, WE, TH, FR, SA, SU",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "freq" : {
             "enum" : [ "none", "daily", "weekly", "monthly", "yearly" ],
             "type" : "string"
@@ -9980,6 +10260,10 @@
           "interval" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "monthMode" : {
+            "enum" : [ "day", "weekday", "last" ],
+            "type" : [ "string", "null" ]
           },
           "until" : {
             "format" : "date",
@@ -10090,10 +10374,14 @@
           "name" : {
             "maxLength" : 120,
             "minLength" : 0,
-            "type" : "string"
+            "type" : [ "string", "null" ]
+          },
+          "timeZone" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "name" ],
         "type" : "object"
       },
       "Repeat" : {
@@ -13915,6 +14203,9 @@
           "recoveryCodesRemaining" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "timeZone" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "email", "id", "kind", "membershipId", "mfaEnabled", "name", "recoveryCodesRemaining" ],
@@ -19825,7 +20116,7 @@
     },
     "/api/v1/business/crm/quotes/{id}/accept" : {
       "post" : {
-        "operationId" : "accept_2",
+        "operationId" : "accept_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -20569,6 +20860,22 @@
             "format" : "uuid",
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "this", "following", "all" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "occursAt",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
         } ],
         "responses" : {
           "204" : {
@@ -20612,12 +20919,65 @@
             "format" : "uuid",
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "this", "following", "all" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "occursAt",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
         } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/v1/calendar/events/{id}/reminders" : {
+      "put" : {
+        "operationId" : "myReminders",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyReminders"
               }
             }
           },
@@ -22061,7 +22421,7 @@
     },
     "/api/v1/inbox" : {
       "get" : {
-        "operationId" : "view_1",
+        "operationId" : "view_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "view",
@@ -22906,7 +23266,7 @@
     },
     "/api/v1/invitations/{token}/accept" : {
       "post" : {
-        "operationId" : "accept_1",
+        "operationId" : "accept_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -27555,7 +27915,7 @@
     },
     "/api/v1/platform/auth/invitations/accept" : {
       "post" : {
-        "operationId" : "accept",
+        "operationId" : "accept_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -30588,6 +30948,66 @@
         "tags" : [ "public-controller" ]
       }
     },
+    "/api/v1/public/events/{token}" : {
+      "get" : {
+        "operationId" : "view_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicEvent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "event-invite-controller" ]
+      },
+      "post" : {
+        "operationId" : "answer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Answer"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicEvent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "event-invite-controller" ]
+      }
+    },
     "/api/v1/public/signup" : {
       "get" : {
         "operationId" : "signup_1",
@@ -33069,6 +33489,65 @@
           }
         },
         "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/focus-plan" : {
+      "post" : {
+        "operationId" : "propose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProposeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Proposal"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "focus-plan-controller" ]
+      }
+    },
+    "/api/v1/work/focus-plan/accept" : {
+      "post" : {
+        "operationId" : "accept",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EventDetail"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "focus-plan-controller" ]
       }
     },
     "/api/v1/work/goals" : {

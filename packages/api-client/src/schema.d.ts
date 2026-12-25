@@ -1757,7 +1757,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["accept_2"];
+        post: operations["accept_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2034,6 +2034,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update_4"];
+        trace?: never;
+    };
+    "/api/v1/calendar/events/{id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["myReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/calendar/events/{id}/response": {
@@ -2651,7 +2667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_1"];
+        get: operations["view_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3085,7 +3101,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["accept_1"];
+        post: operations["accept_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5053,7 +5069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["accept"];
+        post: operations["accept_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6564,6 +6580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/events/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put?: never;
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/signup": {
         parameters: {
             query?: never;
@@ -7634,6 +7666,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["editComment"];
+        trace?: never;
+    };
+    "/api/v1/work/focus-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/focus-plan/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/work/goals": {
@@ -8777,8 +8841,7 @@ export interface components {
             workspaceSlug?: string | null;
         };
         AcceptRequest: {
-            name?: string | null;
-            password: string;
+            blocks: components["schemas"]["Pick"][];
         };
         AcceptResult: {
             mfaRequired: boolean;
@@ -9068,6 +9131,10 @@ export interface components {
             subjectType: string;
             title: string;
         };
+        Answer: {
+            /** @enum {string} */
+            response: "accepted" | "tentative" | "declined";
+        };
         AnswerSource: {
             link: string;
             /** Format: int32 */
@@ -9334,6 +9401,12 @@ export interface components {
             /** Format: uuid */
             workspaceId: string;
         };
+        AutoSync: {
+            /** Format: date-time */
+            at: string;
+            detail: string;
+            ok: boolean;
+        };
         Availability: {
             available: boolean;
             reason?: string | null;
@@ -9454,8 +9527,13 @@ export interface components {
         Block: {
             /** Format: date-time */
             endsAt: string;
+            key: string;
+            reason?: string | null;
             /** Format: date-time */
             startsAt: string;
+            /** Format: uuid */
+            taskId: string;
+            title: string;
         };
         Body: {
             body: string;
@@ -9566,13 +9644,22 @@ export interface components {
             calendarKind: "personal" | "team" | "department" | "organisation";
             calendarName: string;
             canEdit: boolean;
+            /** @description This occurrence was changed on its own */
+            changed: boolean;
             /** Format: date-time */
             endsAt: string;
             /** Format: uuid */
             eventId: string;
+            /** @enum {string} */
+            kind: "event" | "focus" | "out_of_office";
             location: string;
             /** @enum {string|null} */
             myResponse?: "pending" | "accepted" | "tentative" | "declined" | null;
+            /**
+             * Format: date-time
+             * @description When the series put this occurrence; send it back to change or remove just this one
+             */
+            occursAt: string;
             /** Format: uuid */
             organizerId: string;
             organizerName: string;
@@ -9580,7 +9667,9 @@ export interface components {
             roomName?: string | null;
             /** Format: date-time */
             startsAt: string;
+            timeZone: string;
             title: string;
+            videoUrl?: string | null;
         };
         CalendarInfo: {
             canEdit: boolean;
@@ -10425,21 +10514,28 @@ export interface components {
             description: string;
             /** Format: date-time */
             endsAt: string;
+            guests: components["schemas"]["Guest"][];
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "event" | "focus";
             location: string;
+            myRemindersOff: boolean;
             /** @enum {string|null} */
             myResponse?: "pending" | "accepted" | "tentative" | "declined" | null;
             /** Format: uuid */
             organizerId: string;
             organizerName: string;
             recurrence: components["schemas"]["RecurrenceRule"];
+            reminders: number[];
             /** Format: uuid */
             roomId?: string | null;
             roomName?: string | null;
             /** Format: date-time */
             startsAt: string;
+            timeZone: string;
             title: string;
+            videoUrl?: string | null;
         };
         EventInput: {
             allDay?: boolean | null;
@@ -10450,13 +10546,22 @@ export interface components {
             description?: string | null;
             /** Format: date-time */
             endsAt?: string | null;
+            guests?: components["schemas"]["GuestInput"][] | null;
+            /** @enum {string|null} */
+            kind?: "event" | "focus" | null;
             location?: string | null;
             recurrence?: components["schemas"]["RecurrenceRule"];
+            /** @description Minutes before the start: 0, 5, 10, 15, 30, 60, 120, 1440, 2880 or 10080 */
+            reminders?: number[] | null;
             /** Format: uuid */
             roomId?: string | null;
             /** Format: date-time */
             startsAt?: string | null;
+            /** @description An IANA time zone such as Africa/Nairobi; the organiser's own by default */
+            timeZone?: string | null;
             title?: string | null;
+            /** @description An https meeting link; empty removes it */
+            videoUrl?: string | null;
         };
         EventRetry: {
             ids?: string[] | null;
@@ -10724,6 +10829,20 @@ export interface components {
             /** Format: int64 */
             people: number;
         };
+        Guest: {
+            /** Format: date-time */
+            answeredAt?: string | null;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            response: "pending" | "accepted" | "tentative" | "declined";
+        };
+        GuestInput: {
+            email: string;
+            name?: string | null;
+        };
         Health: {
             database: boolean;
             /** Format: int64 */
@@ -10906,6 +11025,7 @@ export interface components {
             hasWebhookSecret: boolean;
             /** Format: uuid */
             id: string;
+            lastAutoSync?: components["schemas"]["AutoSync"];
             lastError?: string | null;
             /** Format: date-time */
             lastSyncAt?: string | null;
@@ -11716,6 +11836,9 @@ export interface components {
             position: number;
             status: string;
         };
+        MyReminders: {
+            off: boolean;
+        };
         NewContract: {
             /** Format: uuid */
             customerId: string;
@@ -12013,6 +12136,14 @@ export interface components {
             overloaded: boolean;
             /** Format: int32 */
             unestimatedTasks: number;
+        };
+        Pick: {
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: uuid */
+            taskId: string;
         };
         Pipeline: {
             /** Format: int64 */
@@ -12318,6 +12449,24 @@ export interface components {
             /** Format: uuid */
             managerId?: string | null;
         };
+        Proposal: {
+            /** @description Whether AI ordered the tasks and wrote the reasons */
+            aiUsed: boolean;
+            blocks: components["schemas"]["Block"][];
+            /** @description Task keys that found no free time */
+            unplaced: string[];
+        };
+        ProposeRequest: {
+            /** Format: int32 */
+            dayEndHour?: number | null;
+            /** Format: int32 */
+            dayStartHour?: number | null;
+            /** Format: date-time */
+            from: string;
+            timeZone?: string | null;
+            /** Format: date-time */
+            to: string;
+        };
         ProposedTask: {
             description: string;
             /**
@@ -12336,6 +12485,23 @@ export interface components {
             id: string;
             name: string;
             workspaceLevel: boolean;
+        };
+        PublicEvent: {
+            allDay: boolean;
+            /** Format: date-time */
+            endsAt: string;
+            guestName: string;
+            location: string;
+            organizerName: string;
+            recurring: boolean;
+            /** @enum {string} */
+            response: "pending" | "accepted" | "tentative" | "declined";
+            /** Format: date-time */
+            startsAt: string;
+            timeZone: string;
+            title: string;
+            videoUrl?: string | null;
+            workspaceName: string;
         };
         PublicTerms: {
             body: string;
@@ -12517,10 +12683,16 @@ export interface components {
             recoveryCodes: string[];
         };
         RecurrenceRule: {
+            /** @description Weekdays of a weekly series: MO, TU, WE, TH, FR, SA, SU */
+            byDay?: string[] | null;
+            /** Format: int32 */
+            count?: number | null;
             /** @enum {string} */
             freq: "none" | "daily" | "weekly" | "monthly" | "yearly";
             /** Format: int32 */
             interval: number;
+            /** @enum {string|null} */
+            monthMode?: "day" | "weekday" | "last" | null;
             /** Format: date */
             until?: string | null;
         };
@@ -12562,7 +12734,8 @@ export interface components {
             reason?: string | null;
         };
         RenameRequest: {
-            name: string;
+            name?: string | null;
+            timeZone?: string | null;
         };
         Repeat: {
             /** @enum {string} */
@@ -13997,6 +14170,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             recoveryCodesRemaining: number;
+            timeZone?: string | null;
         };
         ValueRequest: {
             value?: string | null;
@@ -18134,7 +18308,7 @@ export interface operations {
             };
         };
     };
-    accept_2: {
+    accept_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -18722,7 +18896,10 @@ export interface operations {
     };
     delete_8: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "this" | "following" | "all" | null;
+                occursAt?: string | null;
+            };
             header?: never;
             path: {
                 id: string;
@@ -18742,7 +18919,10 @@ export interface operations {
     };
     update_4: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "this" | "following" | "all" | null;
+                occursAt?: string | null;
+            };
             header?: never;
             path: {
                 id: string;
@@ -18752,6 +18932,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EventInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"];
+                };
+            };
+        };
+    };
+    myReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyReminders"];
             };
         };
         responses: {
@@ -19878,7 +20084,7 @@ export interface operations {
             };
         };
     };
-    view_1: {
+    view_2: {
         parameters: {
             query?: {
                 view?: string;
@@ -20591,7 +20797,7 @@ export interface operations {
             };
         };
     };
-    accept_1: {
+    accept_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -24234,7 +24440,7 @@ export interface operations {
             };
         };
     };
-    accept: {
+    accept_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -26710,6 +26916,54 @@ export interface operations {
             };
         };
     };
+    view_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicEvent"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicEvent"];
+                };
+            };
+        };
+    };
     signup_1: {
         parameters: {
             query?: never;
@@ -28697,6 +28951,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkComment"];
+                };
+            };
+        };
+    };
+    propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Proposal"];
+                };
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventDetail"][];
                 };
             };
         };
