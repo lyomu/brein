@@ -188,7 +188,8 @@ public class Crm {
                    coalesce((select sum(o.amount_cents) from crm_opportunities o where o.customer_id = c.id and o.stage = 'won'), 0),
                    (select count(*) from crm_onboarding_items i where i.customer_id = c.id and i.done),
                    (select count(*) from crm_onboarding_items i where i.customer_id = c.id), c.created_at::date, c.archived_at is not null
-            from crm_customers c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id """ + where).param(param)
+            from crm_customers c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id
+            """ + " " + where).param(param)
         .query((rs, n) -> new Customer(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getInt(7), rs.getLong(8), rs.getLong(9),
             rs.getInt(10), rs.getInt(11), rs.getObject(12, LocalDate.class), rs.getBoolean(13))).list();
   }
