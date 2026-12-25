@@ -129,8 +129,8 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       {current === 'billing' && !me.selfHosted && <BillingTab ws={ws} ask={setAction} then={then} />}
       {current === 'usage' && <Usage id={id} />}
       {current === 'health' && <Health ws={ws} />}
-      {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
       {current === 'health' && <WorkspaceOperations ws={ws} ask={setAction} then={then} />}
+      {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
       {current === 'timeline' && <Timeline id={id} />}
       {current === 'notes' && <Notes id={id} />}
       {current === 'danger' && <Danger ws={ws} ask={setAction} then={then} />}

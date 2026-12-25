@@ -30,10 +30,12 @@ public class PlatformOps {
   private final ServiceChecks services;
   private final JobRuns jobs;
   private final com.companybrain.tenancy.AccessStates access;
+  private final String version;
 
   PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements, ServiceChecks services, JobRuns jobs,
-      com.companybrain.tenancy.AccessStates access) {
+      com.companybrain.tenancy.AccessStates access, @org.springframework.beans.factory.annotation.Value("${cb.version:dev}") String version) {
     this.access = access;
+    this.version = version;
     this.entitlements = entitlements;
     this.services = services;
     this.jobs = jobs;
@@ -112,7 +114,6 @@ public class PlatformOps {
     var runs = jobs.list();
     long stopped = runs.stream().filter(JobRuns.JobRunRow::stopped).count();
     if (stopped > 0) notes.add(stopped + (stopped == 1 ? " background job has" : " background jobs have") + " stopped running.");
-    String version = java.util.Objects.requireNonNullElse(PlatformOps.class.getPackage().getImplementationVersion(), "development");
     return new Health(db.jdbc().sql("select cb_schema_version()").query(String.class).single(), true, rows.size(),
         (int) rows.stream().filter(r -> !"active".equals(r.status())).count(), pending, dead, failing, files, notes, version, checks, runs);
   }
