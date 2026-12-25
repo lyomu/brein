@@ -606,6 +606,36 @@
         "required" : [ "actionLevel", "createdAt", "dailyRunLimit", "delegates", "id", "instructions", "maxSteps", "name", "ownerId", "ownerName", "purpose", "role", "runsToday", "shared", "status", "tools" ],
         "type" : "object"
       },
+      "AiCost" : {
+        "properties" : {
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CostRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totalMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "workspaces" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkspaceCost"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "from", "rows", "to", "totalMicros", "workspaces" ],
+        "type" : "object"
+      },
       "AiPolicyUpdate" : {
         "properties" : {
           "allowedProviders" : {
@@ -1504,6 +1534,14 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "paymentDay" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "paymentStage" : {
+            "enum" : [ "none", "reminders", "read_only", "suspended" ],
+            "type" : "string"
+          },
           "plan" : {
             "type" : "string"
           },
@@ -1526,7 +1564,37 @@
             "type" : "string"
           }
         },
-        "required" : [ "canManage", "configured", "invoices", "monthlyCents", "plan", "plans", "seatsUsed", "status" ],
+        "required" : [ "canManage", "configured", "invoices", "monthlyCents", "paymentStage", "plan", "plans", "seatsUsed", "status" ],
+        "type" : "object"
+      },
+      "BillingSummary" : {
+        "properties" : {
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecentCredit"
+            },
+            "type" : "array"
+          },
+          "late" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LatePayment"
+            },
+            "type" : "array"
+          },
+          "monthlyCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "pastDue" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "credits", "late", "monthlyCents", "pastDue", "subscriptions" ],
         "type" : "object"
       },
       "BizStatusRequest" : {
@@ -2555,6 +2623,44 @@
         "required" : [ "active", "code", "name", "ownerId" ],
         "type" : "object"
       },
+      "CostRow" : {
+        "properties" : {
+          "agentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "agentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "calls" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "costMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "feature" : {
+            "type" : "string"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "month" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "workspaceName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "calls", "costMicros", "feature", "model", "month", "workspaceId", "workspaceName" ],
+        "type" : "object"
+      },
       "CreateBriefing" : {
         "properties" : {
           "period" : {
@@ -3087,6 +3193,18 @@
         "required" : [ "mailed", "ownerInviteLink", "tenant" ],
         "type" : "object"
       },
+      "CreditBody" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "CsrfToken" : {
         "properties" : {
           "headerName" : {
@@ -3252,6 +3370,24 @@
           }
         },
         "required" : [ "groups", "hasDates", "key", "label", "measures" ],
+        "type" : "object"
+      },
+      "Day" : {
+        "properties" : {
+          "completed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "day" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "completed", "created", "day" ],
         "type" : "object"
       },
       "Decide" : {
@@ -3746,6 +3882,41 @@
         "required" : [ "body" ],
         "type" : "object"
       },
+      "EndBody" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "EntitlementsView" : {
+        "properties" : {
+          "features" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FeatureState"
+            },
+            "type" : "array"
+          },
+          "limits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LimitState"
+            },
+            "type" : "array"
+          },
+          "overrides" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OverrideRow"
+            },
+            "type" : "array"
+          },
+          "plan" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "features", "limits", "overrides", "plan" ],
+        "type" : "object"
+      },
       "Entry" : {
         "properties" : {
           "action" : {
@@ -4120,6 +4291,54 @@
         "required" : [ "owners" ],
         "type" : "object"
       },
+      "ExtendBody" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "FeatureOverrideBody" : {
+        "properties" : {
+          "enabled" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "feature" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "FeatureState" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "enabled", "key", "source" ],
+        "type" : "object"
+      },
       "Features" : {
         "properties" : {
           "ai" : {
@@ -4191,6 +4410,25 @@
         "required" : [ "fieldId", "name", "type" ],
         "type" : "object"
       },
+      "Figure" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "value" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "key", "label", "unit", "value" ],
+        "type" : "object"
+      },
       "FileView" : {
         "properties" : {
           "contentType" : {
@@ -4223,19 +4461,71 @@
         "required" : [ "description", "key" ],
         "type" : "object"
       },
-      "FlagsBody" : {
+      "FlagBody" : {
         "properties" : {
-          "flags" : {
-            "additionalProperties" : {
-              "type" : "boolean"
+          "everyone" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "plans" : {
+            "items" : {
+              "type" : "string"
             },
-            "type" : "object"
+            "type" : [ "array", "null" ]
           },
           "reason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
+          },
+          "workspaces" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
-        "required" : [ "flags", "reason" ],
+        "type" : "object"
+      },
+      "FlagRow" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "everyone" : {
+            "type" : "boolean"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "plans" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          },
+          "workspaces" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "description", "everyone", "key", "percent", "plans", "updatedAt", "updatedBy", "workspaces" ],
         "type" : "object"
       },
       "FollowUp" : {
@@ -5096,6 +5386,73 @@
         "required" : [ "title" ],
         "type" : "object"
       },
+      "KillBody" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "target" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "KillSwitch" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "reason", "target" ],
+        "type" : "object"
+      },
+      "LatePayment" : {
+        "properties" : {
+          "day" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "failedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "graceDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "failedAt", "graceDays", "name", "plan", "slug", "stage", "status", "workspaceId" ],
+        "type" : "object"
+      },
       "Lead" : {
         "properties" : {
           "company" : {
@@ -5418,6 +5775,45 @@
           }
         },
         "required" : [ "title" ],
+        "type" : "object"
+      },
+      "LimitOverrideBody" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LimitState" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "limit" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "used" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "kind", "source", "used" ],
         "type" : "object"
       },
       "Line" : {
@@ -6900,62 +7296,70 @@
         "required" : [ "attempts", "createdAt", "id", "status", "subject", "to" ],
         "type" : "object"
       },
-      "Overview" : {
+      "OverrideRow" : {
         "properties" : {
           "active" : {
-            "format" : "int32",
-            "type" : "integer"
+            "type" : "boolean"
           },
-          "activeYesterday" : {
+          "amount" : {
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
-          "aiCostMicrosThisMonth" : {
-            "format" : "int64",
-            "type" : "integer"
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
           },
-          "attention" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Attention"
-            },
-            "type" : "array"
+          "createdBy" : {
+            "type" : "string"
           },
-          "deleting" : {
-            "format" : "int32",
-            "type" : "integer"
+          "enabled" : {
+            "type" : [ "boolean", "null" ]
           },
-          "growth" : {
-            "items" : {
-              "$ref" : "#/components/schemas/GrowthDay"
-            },
-            "type" : "array"
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           },
-          "newLast30Days" : {
-            "format" : "int32",
-            "type" : "integer"
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           },
-          "newPrevious30Days" : {
-            "format" : "int32",
-            "type" : "integer"
+          "feature" : {
+            "type" : [ "string", "null" ]
           },
-          "people" : {
-            "format" : "int64",
-            "type" : "integer"
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
           },
-          "suspended" : {
-            "format" : "int32",
-            "type" : "integer"
+          "kind" : {
+            "type" : "string"
           },
-          "trials" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "workspaces" : {
-            "format" : "int32",
-            "type" : "integer"
+          "reason" : {
+            "type" : "string"
           }
         },
-        "required" : [ "active", "activeYesterday", "aiCostMicrosThisMonth", "attention", "deleting", "growth", "newLast30Days", "newPrevious30Days", "people", "suspended", "trials", "workspaces" ],
+        "required" : [ "active", "createdAt", "createdBy", "id", "kind", "reason" ],
+        "type" : "object"
+      },
+      "Overview" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sections" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Section"
+            },
+            "type" : "array"
+          },
+          "series" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Series"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "asOf", "sections", "series" ],
         "type" : "object"
       },
       "Owner" : {
@@ -6992,6 +7396,30 @@
           }
         },
         "required" : [ "email", "mailed" ],
+        "type" : "object"
+      },
+      "PaymentProgress" : {
+        "properties" : {
+          "accessMode" : {
+            "type" : "string"
+          },
+          "day" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "failedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "graceDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stage" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessMode", "graceDays", "stage" ],
         "type" : "object"
       },
       "PendingSend" : {
@@ -7150,6 +7578,55 @@
         "required" : [ "tasks" ],
         "type" : "object"
       },
+      "PlanBody" : {
+        "properties" : {
+          "aiAllowanceMicros" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "archived" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : [ "object", "null" ]
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "seatLimit" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "seatPriceCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "selfServe" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "storageGb" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "PlanChange" : {
         "properties" : {
           "licenceExpiresAt" : {
@@ -7206,6 +7683,61 @@
         "required" : [ "brief" ],
         "type" : "object"
       },
+      "PlanRow" : {
+        "properties" : {
+          "aiAllowanceMicros" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "seatLimit" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "seatPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "selfServe" : {
+            "type" : "boolean"
+          },
+          "storageGb" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "workspaces" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "archived", "features", "key", "name", "position", "seatPriceCents", "selfServe", "summary", "updatedAt", "workspaces" ],
+        "type" : "object"
+      },
       "PlatformCodeRequest" : {
         "properties" : {
           "code" : {
@@ -7240,6 +7772,64 @@
           }
         },
         "required" : [ "otpauthUri", "secret" ],
+        "type" : "object"
+      },
+      "PlatformOverview" : {
+        "properties" : {
+          "active" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "activeYesterday" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "aiCostMicrosThisMonth" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "attention" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Attention"
+            },
+            "type" : "array"
+          },
+          "deleting" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "growth" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GrowthDay"
+            },
+            "type" : "array"
+          },
+          "newLast30Days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newPrevious30Days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "suspended" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "trials" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "active", "activeYesterday", "aiCostMicrosThisMonth", "attention", "deleting", "growth", "newLast30Days", "newPrevious30Days", "people", "suspended", "trials", "workspaces" ],
         "type" : "object"
       },
       "PlatformSignInStep" : {
@@ -7753,6 +8343,37 @@
           }
         },
         "required" : [ "count", "emoji", "mine", "names" ],
+        "type" : "object"
+      },
+      "RecentCredit" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "workspaceName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "createdAt", "createdBy", "id", "reason", "workspaceId", "workspaceName" ],
         "type" : "object"
       },
       "RecordFile" : {
@@ -8959,6 +9580,24 @@
         "required" : [ "name", "personId" ],
         "type" : "object"
       },
+      "Section" : {
+        "properties" : {
+          "figures" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Figure"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "figures", "key", "title" ],
+        "type" : "object"
+      },
       "Sent" : {
         "properties" : {
           "result" : {
@@ -8966,6 +9605,21 @@
           }
         },
         "required" : [ "result" ],
+        "type" : "object"
+      },
+      "Series" : {
+        "properties" : {
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Day"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "name" ],
         "type" : "object"
       },
       "ServerSettings" : {
@@ -10914,44 +11568,6 @@
         "required" : [ "contentType", "fileName", "id", "sizeBytes" ],
         "type" : "object"
       },
-      "UsageDay" : {
-        "properties" : {
-          "activePeople" : {
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "aiCalls" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "aiCostMicros" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "day" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "errors" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "mailSent" : {
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "people" : {
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "storageBytes" : {
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          }
-        },
-        "required" : [ "aiCalls", "aiCostMicros", "day", "errors" ],
-        "type" : "object"
-      },
       "UserView" : {
         "properties" : {
           "email" : {
@@ -12189,6 +12805,86 @@
         "required" : [ "current", "kind", "name", "slug", "url" ],
         "type" : "object"
       },
+      "WorkspaceBillingView" : {
+        "properties" : {
+          "creditCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkspaceCredit"
+            },
+            "type" : "array"
+          },
+          "invoices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkspaceInvoice"
+            },
+            "type" : "array"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PaymentProgress"
+          },
+          "seatPriceCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "subscription" : {
+            "$ref" : "#/components/schemas/WorkspaceSubscription"
+          }
+        },
+        "required" : [ "creditCents", "credits", "invoices", "payment" ],
+        "type" : "object"
+      },
+      "WorkspaceCost" : {
+        "properties" : {
+          "allowanceMicros" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "costMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "workspaceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "workspaceName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costMicros", "plan", "workspaceId", "workspaceName" ],
+        "type" : "object"
+      },
+      "WorkspaceCredit" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "createdAt", "createdBy", "id", "reason" ],
+        "type" : "object"
+      },
       "WorkspaceDetail" : {
         "properties" : {
           "aiCallsThisMonth" : {
@@ -12291,6 +12987,30 @@
         "required" : [ "aiCallsThisMonth", "aiCostMicrosThisMonth", "createdAt", "flags", "id", "integrationsFailing", "members", "name", "oldAddresses", "outboxDead", "outboxPending", "ownerJoined", "owners", "plan", "slug", "status", "tasks" ],
         "type" : "object"
       },
+      "WorkspaceInvoice" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "createdAt", "description", "id", "status" ],
+        "type" : "object"
+      },
       "WorkspaceNote" : {
         "properties" : {
           "authorName" : {
@@ -12347,6 +13067,29 @@
         "required" : [ "email", "name" ],
         "type" : "object"
       },
+      "WorkspaceSubscription" : {
+        "properties" : {
+          "currentPeriodEnd" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "plan" : {
+            "type" : [ "string", "null" ]
+          },
+          "seatsBilled" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "withProvider" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "status", "withProvider" ],
+        "type" : "object"
+      },
       "WorkspaceSummary" : {
         "properties" : {
           "activePeople" : {
@@ -12398,6 +13141,44 @@
           }
         },
         "required" : [ "aiCostMicros30Days", "createdAt", "id", "name", "onHold", "people", "plan", "slug", "status" ],
+        "type" : "object"
+      },
+      "WorkspaceUsageDay" : {
+        "properties" : {
+          "activePeople" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "aiCalls" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "aiCostMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "day" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "errors" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "mailSent" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "people" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "storageBytes" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "aiCalls", "aiCostMicros", "day", "errors" ],
         "type" : "object"
       }
     }
@@ -19198,7 +19979,7 @@
     },
     "/api/v1/mail/features" : {
       "get" : {
-        "operationId" : "features_2",
+        "operationId" : "features_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -23150,6 +23931,92 @@
         "tags" : [ "staff-account-controller" ]
       }
     },
+    "/api/v1/platform/ai-cost" : {
+      "get" : {
+        "operationId" : "aiCost",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "workspace",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiCost"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/ai-cost.csv" : {
+      "get" : {
+        "operationId" : "aiCostCsv",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "workspace",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
     "/api/v1/platform/approvals" : {
       "get" : {
         "operationId" : "approvals",
@@ -23480,6 +24347,24 @@
         "tags" : [ "staff-auth-controller" ]
       }
     },
+    "/api/v1/platform/billing" : {
+      "get" : {
+        "operationId" : "billing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
     "/api/v1/platform/deletions" : {
       "get" : {
         "operationId" : "deletions",
@@ -23503,7 +24388,7 @@
     },
     "/api/v1/platform/features" : {
       "get" : {
-        "operationId" : "features_1",
+        "operationId" : "features",
         "responses" : {
           "200" : {
             "content" : {
@@ -23522,6 +24407,92 @@
         "tags" : [ "platform-ops-controller" ]
       }
     },
+    "/api/v1/platform/flags" : {
+      "get" : {
+        "operationId" : "flags",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FlagRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/flags/{key}" : {
+      "put" : {
+        "operationId" : "putFlag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlagBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlagRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/flags/{key}/remove" : {
+      "post" : {
+        "operationId" : "removeFlag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
     "/api/v1/platform/health" : {
       "get" : {
         "operationId" : "health",
@@ -23538,6 +24509,74 @@
           }
         },
         "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/kill-switches" : {
+      "get" : {
+        "operationId" : "killSwitches",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/KillSwitch"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      },
+      "post" : {
+        "operationId" : "kill",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KillBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KillSwitch"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/kill-switches/remove" : {
+      "post" : {
+        "operationId" : "unkill",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KillBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
       }
     },
     "/api/v1/platform/licence" : {
@@ -23732,7 +24771,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Overview"
+                  "$ref" : "#/components/schemas/PlatformOverview"
                 }
               }
             },
@@ -23740,6 +24779,89 @@
           }
         },
         "tags" : [ "console-controller" ]
+      }
+    },
+    "/api/v1/platform/plans" : {
+      "get" : {
+        "operationId" : "plans",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      },
+      "post" : {
+        "operationId" : "createPlan",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/plans/{key}" : {
+      "put" : {
+        "operationId" : "updatePlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
       }
     },
     "/api/v1/platform/staff" : {
@@ -24153,36 +25275,6 @@
         "tags" : [ "platform-ops-controller" ]
       }
     },
-    "/api/v1/platform/tenants/{id}/features" : {
-      "put" : {
-        "operationId" : "features",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/FlagsBody"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "platform-ops-controller" ]
-      }
-    },
     "/api/v1/platform/tenants/{id}/hold" : {
       "post" : {
         "operationId" : "hold",
@@ -24474,6 +25566,97 @@
         "tags" : [ "console-controller" ]
       }
     },
+    "/api/v1/platform/workspaces/{id}/billing" : {
+      "get" : {
+        "operationId" : "workspaceBilling",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceBillingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/credits" : {
+      "post" : {
+        "operationId" : "credit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceCredit"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/entitlements" : {
+      "get" : {
+        "operationId" : "entitlements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntitlementsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
     "/api/v1/platform/workspaces/{id}/name" : {
       "put" : {
         "operationId" : "rename_1",
@@ -24576,6 +25759,156 @@
         "tags" : [ "console-controller" ]
       }
     },
+    "/api/v1/platform/workspaces/{id}/overrides/feature" : {
+      "post" : {
+        "operationId" : "overrideFeature",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeatureOverrideBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverrideRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/overrides/feature/{overrideId}/end" : {
+      "post" : {
+        "operationId" : "endFeatureOverride",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "overrideId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/overrides/limit" : {
+      "post" : {
+        "operationId" : "overrideLimit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LimitOverrideBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverrideRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/overrides/limit/{overrideId}/end" : {
+      "post" : {
+        "operationId" : "endLimitOverride",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "overrideId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
+      }
+    },
     "/api/v1/platform/workspaces/{id}/owner-invite" : {
       "post" : {
         "operationId" : "ownerInvite",
@@ -24611,6 +25944,43 @@
           }
         },
         "tags" : [ "console-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/payment/extend" : {
+      "post" : {
+        "operationId" : "extendPayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtendBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentProgress"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commercial-controller" ]
       }
     },
     "/api/v1/platform/workspaces/{id}/timeline" : {
@@ -24687,7 +26057,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/UsageDay"
+                    "$ref" : "#/components/schemas/WorkspaceUsageDay"
                   },
                   "type" : "array"
                 }
