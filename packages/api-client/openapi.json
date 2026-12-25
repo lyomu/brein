@@ -7472,6 +7472,9 @@
             },
             "type" : "array"
           },
+          "support" : {
+            "$ref" : "#/components/schemas/MeSupport"
+          },
           "tenant" : {
             "$ref" : "#/components/schemas/TenantView"
           },
@@ -7489,6 +7492,25 @@
           }
         },
         "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ],
+        "type" : "object"
+      },
+      "MeSupport" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "staffName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "areas", "endsAt", "staffName" ],
         "type" : "object"
       },
       "MeetingDecision" : {
@@ -8554,6 +8576,38 @@
           }
         },
         "required" : [ "body", "cc", "createdAt", "id", "sendAfter", "status", "subject", "to" ],
+        "type" : "object"
+      },
+      "PermissionAnswer" : {
+        "properties" : {
+          "allowed" : {
+            "type" : "boolean"
+          },
+          "level" : {
+            "type" : [ "string", "null" ]
+          },
+          "resourceType" : {
+            "type" : [ "string", "null" ]
+          },
+          "rule" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allowed", "rule" ],
+        "type" : "object"
+      },
+      "PermissionQuestion" : {
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "Person" : {
@@ -11942,6 +11996,147 @@
         "required" : [ "reason", "role" ],
         "type" : "object"
       },
+      "StaffSupportGrant" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "hours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "offered" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "staffId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "requested", "active", "declined", "revoked", "expired" ],
+            "type" : "string"
+          },
+          "usable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "areas", "createdAt", "id", "offered", "reason", "status", "usable" ],
+        "type" : "object"
+      },
+      "StaffSupportOverview" : {
+        "properties" : {
+          "grants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StaffSupportGrant"
+            },
+            "type" : "array"
+          },
+          "sessions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StaffSupportSession"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "grants", "sessions" ],
+        "type" : "object"
+      },
+      "StaffSupportPage" : {
+        "properties" : {
+          "firstAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "times" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "firstAt", "path", "times" ],
+        "type" : "object"
+      },
+      "StaffSupportSession" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "endReason" : {
+            "enum" : [ "left", "revoked", "expired" ],
+            "type" : [ "string", "null" ]
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enteredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "grantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "staffName" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "views" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "areas", "endsAt", "grantId", "id", "staffName", "startedAt", "views" ],
+        "type" : "object"
+      },
       "StageRequest" : {
         "properties" : {
           "reason" : {
@@ -12284,6 +12479,251 @@
           }
         },
         "required" : [ "byCostCentre", "byDepartment", "byMonth", "byVendor", "invoicedCents", "orderedCents", "paidCents", "year" ],
+        "type" : "object"
+      },
+      "SupportAccess" : {
+        "properties" : {
+          "grants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupportGrantView"
+            },
+            "type" : "array"
+          },
+          "maxHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupportSessionView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "grants", "maxHours", "sessions" ],
+        "type" : "object"
+      },
+      "SupportAccessRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportApproval" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "hours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportEnter" : {
+        "properties" : {
+          "token" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportGrantView" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "hours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "offered" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "requested", "active", "declined", "revoked", "expired" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "areas", "createdAt", "id", "offered", "reason", "status" ],
+        "type" : "object"
+      },
+      "SupportOffer" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "hours" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportPageView" : {
+        "properties" : {
+          "firstAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "times" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "firstAt", "path", "times" ],
+        "type" : "object"
+      },
+      "SupportSessionInfo" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "staffName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "areas", "endsAt", "id", "staffName" ],
+        "type" : "object"
+      },
+      "SupportSessionLink" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "areas", "endsAt", "sessionId", "url" ],
+        "type" : "object"
+      },
+      "SupportSessionStart" : {
+        "properties" : {
+          "grantId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportSessionView" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "endReason" : {
+            "enum" : [ "left", "revoked", "expired" ],
+            "type" : [ "string", "null" ]
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enteredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "grantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "staffName" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "views" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "areas", "endsAt", "grantId", "id", "staffName", "startedAt", "views" ],
         "type" : "object"
       },
       "SwitchRequest" : {
@@ -13459,7 +13899,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "member", "guest" ],
+            "enum" : [ "member", "guest", "support" ],
             "type" : "string"
           },
           "membershipId" : {
@@ -15188,7 +15628,7 @@
         "tags" : [ "access-controller" ]
       },
       "post" : {
-        "operationId" : "request",
+        "operationId" : "request_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15547,7 +15987,7 @@
     },
     "/api/v1/access/temporary/{id}" : {
       "delete" : {
-        "operationId" : "revoke_2",
+        "operationId" : "revoke_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15926,7 +16366,7 @@
     },
     "/api/v1/ai/evals" : {
       "get" : {
-        "operationId" : "overview_3",
+        "operationId" : "overview_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -17114,7 +17554,7 @@
     },
     "/api/v1/auth/sso/start" : {
       "get" : {
-        "operationId" : "start_1",
+        "operationId" : "start_2",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -19421,7 +19861,7 @@
     },
     "/api/v1/business/crm/quotes/{id}/decline" : {
       "post" : {
-        "operationId" : "decline",
+        "operationId" : "decline_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -20570,7 +21010,7 @@
     },
     "/api/v1/chat/channels/{id}/leave" : {
       "post" : {
-        "operationId" : "leave_1",
+        "operationId" : "leave_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -21740,7 +22180,7 @@
     },
     "/api/v1/insights/overview" : {
       "get" : {
-        "operationId" : "overview_2",
+        "operationId" : "overview_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -21942,7 +22382,7 @@
     },
     "/api/v1/integrations" : {
       "get" : {
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "content" : {
@@ -22419,7 +22859,7 @@
     },
     "/api/v1/invitations/{id}" : {
       "delete" : {
-        "operationId" : "revoke_1",
+        "operationId" : "revoke_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -25751,7 +26191,7 @@
     },
     "/api/v1/operations/leave" : {
       "get" : {
-        "operationId" : "leave",
+        "operationId" : "leave_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -26188,7 +26628,7 @@
         "tags" : [ "operations-controller" ]
       },
       "post" : {
-        "operationId" : "start",
+        "operationId" : "start_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26469,7 +26909,7 @@
     },
     "/api/v1/operations/requests/{id}" : {
       "get" : {
-        "operationId" : "request_1",
+        "operationId" : "request_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -27007,7 +27447,7 @@
     },
     "/api/v1/platform/approvals/{id}/approve" : {
       "post" : {
-        "operationId" : "approve",
+        "operationId" : "approve_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -28159,7 +28599,7 @@
     },
     "/api/v1/platform/operations" : {
       "get" : {
-        "operationId" : "overview_1",
+        "operationId" : "overview_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -28180,7 +28620,7 @@
     },
     "/api/v1/platform/overview" : {
       "get" : {
-        "operationId" : "overview",
+        "operationId" : "overview_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -28483,7 +28923,7 @@
     },
     "/api/v1/platform/staff" : {
       "get" : {
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "content" : {
@@ -28529,7 +28969,7 @@
     },
     "/api/v1/platform/staff/invitations/{id}" : {
       "delete" : {
-        "operationId" : "revoke",
+        "operationId" : "revoke_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -29111,7 +29551,7 @@
     },
     "/api/v1/platform/workspaces" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "in" : "query",
           "name" : "q",
@@ -29847,6 +30287,172 @@
         "tags" : [ "commercial-controller" ]
       }
     },
+    "/api/v1/platform/workspaces/{id}/support" : {
+      "get" : {
+        "operationId" : "overview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffSupportOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/support/permission-check" : {
+      "post" : {
+        "operationId" : "permissionCheck",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PermissionQuestion"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PermissionAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/support/requests" : {
+      "post" : {
+        "operationId" : "request",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportAccessRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/support/sessions" : {
+      "post" : {
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportSessionStart"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportSessionLink"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/support/sessions/{sessionId}/views" : {
+      "get" : {
+        "operationId" : "views_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffSupportPage"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
     "/api/v1/platform/workspaces/{id}/timeline" : {
       "get" : {
         "operationId" : "timeline_1",
@@ -30395,7 +31001,7 @@
     },
     "/api/v1/studio/drafts" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {
@@ -30554,6 +31160,206 @@
           }
         },
         "tags" : [ "studio-controller" ]
+      }
+    },
+    "/api/v1/support-access" : {
+      "get" : {
+        "operationId" : "list_12",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportAccess"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support-access/offers" : {
+      "post" : {
+        "operationId" : "offer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportOffer"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportGrantView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support-access/sessions/{id}/views" : {
+      "get" : {
+        "operationId" : "views",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupportPageView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support-access/{id}/approve" : {
+      "post" : {
+        "operationId" : "approve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportApproval"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support-access/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support-access/{id}/revoke" : {
+      "post" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support/enter" : {
+      "post" : {
+        "operationId" : "enter",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportEnter"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportSessionInfo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support/leave" : {
+      "post" : {
+        "operationId" : "leave",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support/session" : {
+      "get" : {
+        "operationId" : "session",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportSessionInfo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-controller" ]
       }
     },
     "/api/v1/teams" : {
