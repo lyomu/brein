@@ -31,9 +31,11 @@ class OperationsController {
   private final Lifecycle lifecycle;
   private final Finance finance;
   private final AssetCare care;
+  private final RequestAssist assist;
 
-  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care) {
+  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist) {
     this.desk = desk;
+    this.assist = assist;
     this.lifecycle = lifecycle;
     this.finance = finance;
     this.care = care;
@@ -59,7 +61,9 @@ class OperationsController {
 
   record BudgetUpdate(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @NotNull UUID ownerId) {}
 
-  record Body(@NotBlank String body) {}
+  record Body(@NotBlank String body, @Nullable Boolean internal) {}
+
+  record DraftRequest(@Nullable String instruction) {}
 
   record StartProcess(@NotNull UUID personId, @NotBlank String kind, @Nullable LocalDate startDate) {}
 
@@ -120,9 +124,20 @@ class OperationsController {
     return desk.mine();
   }
 
+  @GetMapping("/features")
+  RequestAssist.OperationsFeatures features() {
+    return assist.features();
+  }
+
   @GetMapping("/requests/queue")
-  List<ServiceDesk.Request> queue() {
-    return desk.queue();
+  List<ServiceDesk.Request> queue(@RequestParam(required = false) @Nullable String view, @RequestParam(required = false) @Nullable String q,
+      @RequestParam(required = false) @Nullable UUID formId, @RequestParam(required = false) @Nullable String priority, @RequestParam(required = false) @Nullable UUID assigneeId) {
+    return desk.queue(view, q, formId, priority, assigneeId);
+  }
+
+  @GetMapping("/requests/queue/counts")
+  ServiceDesk.DeskQueueCounts queueCounts() {
+    return desk.queueCounts();
   }
 
   @GetMapping("/requests/report")
@@ -148,7 +163,17 @@ class OperationsController {
   @PostMapping("/requests/{id}/comments")
   @ResponseStatus(HttpStatus.CREATED)
   List<ServiceDesk.Comment> comment(@PathVariable UUID id, @Valid @RequestBody Body req) {
-    return desk.comment(id, req.body());
+    return desk.comment(id, req.body(), Boolean.TRUE.equals(req.internal()));
+  }
+
+  @GetMapping("/requests/{id}/timeline")
+  List<ServiceDesk.DeskTimelineEntry> timeline(@PathVariable UUID id) {
+    return desk.timeline(id);
+  }
+
+  @PostMapping("/requests/{id}/draft-reply")
+  RequestAssist.DraftReply draftReply(@PathVariable UUID id, @Valid @RequestBody DraftRequest req) {
+    return assist.draftReply(id, req.instruction());
   }
 
   // ---- Lifecycle ----

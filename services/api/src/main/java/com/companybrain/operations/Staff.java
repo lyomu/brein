@@ -37,6 +37,11 @@ class Staff {
     return jdbc.sql("select membership_id from team_members where team_id = ?").param(teamId).query(UUID.class).list();
   }
 
+  /** The teams this person belongs to. */
+  java.util.Set<UUID> teamsOf(UUID person) {
+    return new java.util.HashSet<>(jdbc.sql("select team_id from team_members where membership_id = ?").param(person).query(UUID.class).list());
+  }
+
   boolean activeMember(UUID id) {
     return jdbc.sql("select count(*) from memberships where id = ? and status = 'active'").param(id).query(Integer.class).single() > 0;
   }

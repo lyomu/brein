@@ -104,25 +104,31 @@ public class AssetCare {
   }
 }
 
-/** Files on assets (seen by their holder and managers) and expenses (seen by whoever can see the expense). */
+/**
+ * Files on assets (seen by their holder and managers), expenses (seen by whoever can see the expense) and
+ * service requests (seen and added to by the requester and the people who handle the request).
+ */
 @Component
 class OperationsFiles implements FileSubjects {
   private final Finance finance;
   private final Staff staff;
+  private final ServiceDesk desk;
 
-  OperationsFiles(Finance finance, Staff staff) {
+  OperationsFiles(Finance finance, Staff staff, ServiceDesk desk) {
     this.finance = finance;
     this.staff = staff;
+    this.desk = desk;
   }
 
   @Override
   public Set<String> types() {
-    return Set.of("asset", "expense");
+    return Set.of("asset", "expense", "request");
   }
 
   @Override
   public void requireView(String type, UUID id) {
     if ("asset".equals(type)) finance.asset(id);
+    else if ("request".equals(type)) desk.get(id);
     else finance.visibleExpense(id);
   }
 
@@ -130,6 +136,11 @@ class OperationsFiles implements FileSubjects {
   public void requireEdit(String type, UUID id) {
     UUID me = CurrentUser.require().membershipId();
     requireView(type, id);
+    // Anyone on a request's conversation can attach to it, until it is closed.
+    if ("request".equals(type)) {
+      if ("closed".equals(desk.get(id).status())) throw ApiException.conflict("request_closed", "That request is closed.");
+      return;
+    }
     if (staff.manages(me)) return;
     // A receipt can be added or removed by the person claiming, until someone has decided.
     if ("expense".equals(type)) {

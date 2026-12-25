@@ -70,7 +70,7 @@ public class Insights {
         new Figure("onboarding", "Onboarding or offboarding open", one("select count(*) from lifecycle_processes where status = 'open'"), "people"),
         new Figure("leave", "Leave waiting for a decision", one("select count(*) from leave_requests where status = 'pending'"), "requests"))));
     sections.add(new Section("service", "Requests", List.of(
-        new Figure("reqOpen", "Open requests", one("select count(*) from requests where status in ('open', 'in_progress')"), "requests"),
+        new Figure("reqOpen", "Open requests", one("select count(*) from requests where status in ('open', 'in_progress', 'waiting')"), "requests"),
         new Figure("reqLate", "Past their answer time", one("select count(*) from requests where status in ('open', 'in_progress') and due_at < now()"), "requests"),
         new Figure("reqDone", "Resolved in 30 days", one("select count(*) from requests where resolved_at > now() - interval '30 days'"), "requests"),
         new Figure("reqHours", "Average hours to resolve (30 days)",

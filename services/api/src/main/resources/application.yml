@@ -223,6 +223,9 @@ cb:
   calendar-sync:
     worker-enabled: ${CALENDAR_SYNC_WORKER_ENABLED:true}
     poll-millis: 900000
+  service-desk:
+    worker-enabled: ${SERVICE_DESK_WORKER_ENABLED:true}
+    poll-millis: 300000
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events
