@@ -118,8 +118,14 @@ Leave the switch off for real mail until decision d-06 (the provider's data term
 **Tested** (stand-ins only): Bcc kept out of the headers, HTML plus text, files, Postmark's fields, forwarding clean files only, drafts and who can see them, star/archive/junk/trash/restore/delete on the GreenMail server with no duplicates after sync, AI refused for a non-member before any model call, a draft never queued, search showing mail only to people who can open it, tenant isolation of the new uploads table.
 
 **Not done / honest limits.**
-- Not tried by eye in a browser, and not against a real mail server, SES or Postmark.
-- Sync does not read the Junk folder. If a server cannot copy with a new id, a conversation moved to Junk leaves Brain until it is moved back on the server.
-- A forward quotes the original's text and files; inline pictures in the original are not re-attached.
+- Not tried against a real mail server, SES or Postmark: these need real accounts.
 - Mail search uses words, not meaning; there are no mail embeddings, because mail is not an approved AI source.
+
+## Update: Junk, forwarding with pictures, and a first look in a browser
+
+**Junk is synced.** Sync now reads the Junk folder too, so mail the server's spam filter or another mail app files there shows under Junk, and "Not junk" moves it back on the server. Spam never links itself to CRM customers, never reopens a closed shared conversation and never raises a "new mail" event. Inbox, All mail, the Overview card and search still leave Junk out. A server that cannot copy with a new id no longer loses a conversation moved to Junk: the next sync brings it back from the Junk folder.
+
+**Forwarding keeps the original as it was.** The composer holds only the writer's note; the sender adds a "Forwarded message" header and the original under it, formatted (or as text when it had no formatting or its HTML is over 400,000 characters). Pictures that were inside the original stay inside the forward: they go in a `multipart/related` part with their Content-ID, which Postmark gets as `ContentID`; the original's other clean files are attached. The original's HTML gets a light clean on the way out (scripts, frames, forms, event handlers, script links, `<style>` and `<head>` removed), since the receiving mail programs clean it again. Because the server builds the forwarded part, a forward saved as a draft keeps working.
+
+**A first look in a browser.** The screens were checked in a headless Chrome on the local stack, at desktop and phone width, light and dark: inbox, a conversation, the reply and new-message composers, the shortcuts list and search. Two fixes came out of it: the app's side panel now stays closed on `/mail` (Mail has its own folder list, and the two side by side squeezed the reading pane), with "Mail setup" moved into the folder list; and on a phone the floating Compose button no longer covers an open conversation. A walkthrough by a person ([browser-walkthrough.md](../browser-walkthrough.md), section 8) is still worth doing.
 

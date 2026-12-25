@@ -70,6 +70,8 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] Compose: Bcc'd address gets the mail but is not in the headers; attach and remove a file; close, then find it under Drafts and reopen it.
 - [ ] Send, then Undo in the toast: the message is back in Drafts with its files.
 - [ ] Select several conversations: archive, mark unread, delete; Trash → delete for good.
+- [ ] Move a message into Junk from another mail app (or GreenMail): it shows under Junk only; "Not junk" brings it back to the Inbox.
+- [ ] Forward a formatted message with a picture in it: the copy that arrives looks like the original, picture in place, under your note.
 - [ ] Shortcuts: `?` lists them; `c`, `r`, `e`, `j`/`k` work, and do nothing while typing.
 - [ ] Shared inbox (support): Details panel assigns, sets status, adds a note; kofi sees the "is replying" warning.
 - [ ] `/search` finds a mail subject for amara, not for kofi (who isn't a member of her mailbox).
