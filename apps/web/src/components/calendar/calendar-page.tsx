@@ -1,207 +1,495 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, CheckField, cn, Heading, Icon, Page } from '@company-brain/design-system';
-
-import { client, unwrap } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  addDays,
-  daysOf,
-  dayKey,
+  Button,
+  Checkbox,
+  CheckField,
+  cn,
+  Heading,
+  Icon,
+  Page,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Segmented,
+  toast,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@company-brain/design-system';
+
+import { client, errorMessage, unwrap, type Member } from '@/lib/api';
+import {
+  busyBetween,
+  deleteEvent,
   eventsBetween,
+  getEvent,
   listCalendars,
-  monthGrid,
-  sameDay,
-  startOfMonth,
-  startOfWeek,
-  timeLabel,
+  updateEvent,
   type CalendarEvent,
-  type EventDetail,
+  type Scope,
 } from '@/lib/calendar';
+import { useCalendarPrefs } from '@/lib/calendar-prefs';
+import { browserZone, dayLabel, instantOf, keyAdd, monthKeys, todayKey, validZone, wall, weekStartKey } from '@/lib/calendar-time';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { sampleMembers } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
+import { shortcutBlocked } from '@/lib/task-nav';
 import { useData } from '@/lib/use-data';
-import { isFinished, myTasks, taskHref } from '@/lib/work';
+import { isFinished, myTasks } from '@/lib/work';
 
-import { EventView } from './event-detail';
-import { EventForm, type FormStart } from './event-form';
+import { CalendarSettings, FocusPlanDialog, ShortcutsDialog } from './calendar-dialogs';
+import { AnchoredPopover, ScopeDialog, toneOf, type Anchor, type ScopeAsk } from './calendar-ui';
+import { EventPeek } from './event-peek';
+import { AgendaView, MiniMonth, MonthView } from './month-view';
+import { QuickCreate } from './quick-create';
+import { TimeGrid, type DueTask, type Slot } from './time-grid';
 
-type View = 'month' | 'week';
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export type CalendarView = 'day' | 'week' | 'month' | 'agenda';
+export type CalendarMode = 'all' | 'me' | 'teams';
+const VIEWS: { value: CalendarView; label: string }[] = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'agenda', label: 'Agenda' },
+];
+const TITLES: Record<CalendarMode, string> = { all: 'Calendar', me: 'My calendar', teams: 'Team calendars' };
+const isView = (v: unknown): v is CalendarView => typeof v === 'string' && VIEWS.some((x) => x.value === v);
+const isKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+const shiftMonth = (key: string, n: number) => {
+  const [y, m] = key.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10);
+};
 
-/** Calendar → My calendar: month and week views of your events, invitations and (optionally) task due dates. */
-export function CalendarPage() {
+/**
+ * The calendar, in the manner of Google Calendar and Outlook: a sidebar with a small month and your
+ * calendars, a toolbar with Day / Week / Month / Agenda, and the view itself. "My calendar" shows your
+ * own events and invitations; "Team calendars" the shared ones, with colleagues' busy times laid over.
+ */
+export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMode; initial?: { view?: string; date?: string; event?: string } }) {
   const me = useMe();
-  const params = useSearchParams();
-  const [cursor, setCursor] = useState(() => new Date());
-  const [view, setView] = useState<View>('month');
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [showTasks, setShowTasks] = useState(true);
-  const [open, setOpen] = useState<CalendarEvent | null>(null);
-  const [form, setForm] = useState<FormStart | null>(null);
+  const router = useRouter();
+  const [prefs, setPrefs] = useCalendarPrefs();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const profileZone = (me.user as { timeZone?: string | null }).timeZone;
+  const zone = profileZone && validZone(profileZone) ? profileZone : browserZone();
+  const today = todayKey(zone);
 
-  const days = useMemo(() => (view === 'month' ? monthGrid(cursor) : Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(cursor), i))), [cursor, view]);
-  const from = days[0]!;
-  const to = addDays(days[days.length - 1]!, 1);
+  const [view, setView] = useState<CalendarView>(isView(initial.view) ? initial.view : 'week');
+  const [cursor, setCursor] = useState(() => (isKey(initial.date) ? initial.date : today));
+  const [mini, setMini] = useState(cursor.slice(0, 7));
+  const [peek, setPeek] = useState<{ occurrence: CalendarEvent; anchor: Anchor } | null>(null);
+  const [quick, setQuick] = useState<{ slot: Slot; anchor: Anchor } | null>(null);
+  const [scopeAsk, setScopeAsk] = useState<ScopeAsk | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [focus, setFocus] = useState(false);
+
+  // ---- what is on screen ---------------------------------------------------------------------
+  const weekFirst = weekStartKey(cursor, prefs.weekStart);
+  const gridDays = useMemo(() => {
+    if (view === 'day') return [cursor];
+    const all = Array.from({ length: 7 }, (_, i) => keyAdd(weekFirst, i));
+    return prefs.showWeekends ? all : all.filter((k) => ![0, 6].includes(new Date(`${k}T12:00:00Z`).getUTCDay()));
+  }, [view, cursor, weekFirst, prefs.showWeekends]);
+  const monthDays = useMemo(() => monthKeys(cursor, prefs.weekStart), [cursor, prefs.weekStart]);
+  const [fromKey, toKey] =
+    view === 'month' ? [monthDays[0]!, keyAdd(monthDays[41]!, 1)] : view === 'agenda' ? [cursor, keyAdd(cursor, 30)] : view === 'day' ? [cursor, keyAdd(cursor, 1)] : [weekFirst, keyAdd(weekFirst, 7)];
+  const from = instantOf(fromKey, 0, zone);
+  const to = instantOf(toKey, 0, zone);
 
   const calendars = useData('calendar-list', () => listCalendars(), []);
-  const events = useData(`calendar-events-${dayKey(from)}-${dayKey(to)}`, () => eventsBetween(from, to), []);
-  const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
-  const tasks = useData(showTasks ? 'calendar-tasks' : null, () => myTasks(), []);
+  const events = useData(ready ? `calendar-events-${zone}-${fromKey}-${toKey}` : null, () => eventsBetween(from, to), []);
+  const showTasks = prefs.showTasks && mode !== 'teams';
+  const tasks = useData(ready && showTasks ? 'calendar-tasks' : null, () => myTasks(), []);
+  const members = useData(mode === 'teams' ? 'members' : null, () => unwrap(client.GET('/api/v1/members')), sampleMembers);
+  const overlay = view === 'day' || view === 'week' ? prefs.people : [];
+  const busy = useData(ready && mode === 'teams' && overlay.length > 0 ? `calendar-busy-${overlay.join(',')}-${fromKey}-${toKey}` : null, () => busyBetween(overlay, from.toISOString(), to.toISOString()), []);
   useRealtimeEvent((e) => {
     if (e.type === 'calendar.event_changed') void events.reload();
   });
+  const reload = () => void events.reload();
 
-  const known = new Set((calendars.data ?? []).map((c) => c.id));
-  const visible = (events.data ?? []).filter((e) => !known.has(e.calendarId) || !hidden.has(e.calendarId));
-  const byDay = useMemo(() => {
-    const map = new Map<string, CalendarEvent[]>();
-    for (const e of visible) for (const k of daysOf(e)) map.set(k, [...(map.get(k) ?? []), e]);
-    return map;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events.data, hidden, calendars.data]);
+  const allCalendars = Array.isArray(calendars.data) ? calendars.data : [];
+  const shownCalendars = allCalendars.filter((c) => (mode === 'me' ? c.kind === 'personal' : mode === 'teams' ? c.kind !== 'personal' : true));
+  const known = new Set(allCalendars.map((c) => c.id));
+  const visible = (Array.isArray(events.data) ? events.data : []).filter((e) => {
+    if (mode === 'me' && !(e.calendarKind === 'personal' || e.myResponse)) return false;
+    if (mode === 'teams' && e.calendarKind === 'personal') return false;
+    if (e.kind === 'out_of_office') return prefs.showAway;
+    if (e.kind === 'focus' && !prefs.showFocus) return false;
+    return !(known.has(e.calendarId) && prefs.hidden.includes(e.calendarId));
+  });
   const due = useMemo(() => {
-    const map = new Map<string, NonNullable<typeof tasks.data>>();
+    const map = new Map<string, DueTask[]>();
     if (!showTasks) return map;
-    for (const t of tasks.data ?? []) if (t.dueDate && !isFinished(t.statusKind)) map.set(t.dueDate, [...(map.get(t.dueDate) ?? []), t]);
+    for (const t of Array.isArray(tasks.data) ? tasks.data : []) if (t.dueDate && !isFinished(t.statusKind)) map.set(t.dueDate, [...(map.get(t.dueDate) ?? []), t]);
     return map;
   }, [tasks.data, showTasks]);
 
-  // A notification links here with ?event=…; open it once its occurrence has loaded.
-  const wanted = params.get('event');
+  // ---- the address: ?view=week&date=2026-03-10 (and ?event= from a notification) -------------
   useEffect(() => {
-    if (!wanted || open) return;
-    const hit = (events.data ?? []).find((e) => e.eventId === wanted);
-    if (hit) setOpen(hit);
-  }, [wanted, events.data, open]);
+    if (!ready) return;
+    const params = new URLSearchParams(window.location.search);
+    params.set('view', view);
+    params.set('date', cursor);
+    if (opened.current) params.delete('event');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params}`);
+  }, [ready, view, cursor]);
+  const opened = useRef(false);
+  useEffect(() => {
+    const wanted = initial.event;
+    if (!ready || !wanted || opened.current || !events.data) return;
+    const hit = visible.find((e) => e.eventId === wanted) ?? (Array.isArray(events.data) ? events.data : []).find((e) => e.eventId === wanted);
+    if (hit) {
+      opened.current = true;
+      setPeek({ occurrence: hit, anchor: centre() });
+      return;
+    }
+    opened.current = true;
+    getEvent(wanted)
+      .then((d) => {
+        const key = d.allDay ? d.startsAt.slice(0, 10) : wall(d.startsAt, zone).key;
+        setCursor(key);
+        setPeek({
+          occurrence: { ...d, eventId: d.id, recurring: d.recurrence.freq !== 'none', attendeeCount: d.attendees.length },
+          anchor: centre(),
+        });
+      })
+      .catch(() => toast('That event no longer exists, or you can no longer see it.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, events.data]);
 
-  const label = view === 'month' ? cursor.toLocaleDateString([], { month: 'long', year: 'numeric' }) : `Week of ${startOfWeek(cursor).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`;
-  const step = (dir: number) => setCursor((c) => (view === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, 7 * dir)));
-  const today = new Date();
-  const refresh = () => void events.reload();
-  const edit = (e: EventDetail) => setForm({ event: e });
+  // ---- moving around -------------------------------------------------------------------------
+  const step = (dir: number) =>
+    setCursor((c) => (view === 'month' ? shiftMonth(c, dir) : keyAdd(c, view === 'day' ? dir : 7 * dir)));
+  const go = (key: string, v?: CalendarView) => {
+    setCursor(key);
+    setMini(key.slice(0, 7));
+    if (v) setView(v);
+  };
+  useEffect(() => setMini(cursor.slice(0, 7)), [cursor]);
+
+  const newHref = (slot?: Slot, title = '', calendarId = '') => {
+    const p = new URLSearchParams();
+    if (slot) {
+      p.set('start', slot.startsAt);
+      p.set('end', slot.endsAt);
+      if (slot.allDay) p.set('allDay', '1');
+    } else {
+      const base = cursor === today ? Math.min(23, wall(new Date(), zone).minutes / 60 + 1) | 0 : prefs.dayStart;
+      p.set('start', instantOf(cursor, base * 60, zone).toISOString());
+      p.set('end', instantOf(cursor, base * 60 + 60, zone).toISOString());
+    }
+    if (title) p.set('title', title);
+    if (calendarId) p.set('calendar', calendarId);
+    return `/calendar/events/new?${p}`;
+  };
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (shortcutBlocked(e)) return;
+      const k = e.key.toLowerCase();
+      const views: Record<string, CalendarView> = { d: 'day', w: 'week', m: 'month', a: 'agenda' };
+      if (views[k]) setView(views[k]!);
+      else if (k === 't') go(todayKey(zone));
+      else if (k === 'j' || k === 'n') step(1);
+      else if (k === 'k' || k === 'p') step(-1);
+      else if (k === 'c') router.push(newHref());
+      else if (e.key === '?') setShortcuts(true);
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // ---- changing events -----------------------------------------------------------------------
+  async function run(fn: () => Promise<unknown>, done?: string) {
+    try {
+      await fn();
+      if (done) toast(done);
+    } catch (err) {
+      toast(errorMessage(err));
+    } finally {
+      reload();
+    }
+  }
+  const occursAt = (e: CalendarEvent) => e.occursAt ?? e.startsAt;
+
+  function move(e: CalendarEvent, startsAt: string, endsAt: string) {
+    if (!e.recurring) {
+      void run(() => updateEvent(e.eventId, { startsAt, endsAt }));
+      return;
+    }
+    setScopeAsk({
+      title: 'Change repeating event',
+      action: 'Save',
+      onPick: (scope) =>
+        void run(async () => {
+          if (scope !== 'all') return updateEvent(e.eventId, { startsAt, endsAt }, scope, occursAt(e));
+          // the whole series moves by the same amount from its first date
+          const d = await getEvent(e.eventId);
+          const shift = Date.parse(startsAt) - Date.parse(e.startsAt);
+          const stretch = Date.parse(endsAt) - Date.parse(e.endsAt);
+          return updateEvent(
+            e.eventId,
+            { startsAt: new Date(Date.parse(d.startsAt) + shift).toISOString(), endsAt: new Date(Date.parse(d.endsAt) + stretch).toISOString() },
+            'all',
+          );
+        }),
+    });
+  }
+  function remove(e: CalendarEvent, scope?: Scope) {
+    setPeek(null);
+    void run(() => deleteEvent(e.eventId, scope, scope && scope !== 'all' ? occursAt(e) : undefined), 'Event deleted.');
+  }
+  function edit(e: CalendarEvent, scope?: Scope) {
+    setPeek(null);
+    const p = new URLSearchParams();
+    if (scope && scope !== 'all') {
+      p.set('scope', scope);
+      p.set('occursAt', occursAt(e));
+      p.set('start', e.startsAt);
+      p.set('end', e.endsAt);
+    }
+    router.push(`/calendar/events/${e.eventId}${p.size ? `?${p}` : ''}`);
+  }
+
+  const open = (occurrence: CalendarEvent, anchor: Anchor) => {
+    setQuick(null);
+    setPeek({ occurrence, anchor });
+  };
+  const create = (slot: Slot, anchor: Anchor) => {
+    setPeek(null);
+    setQuick({ slot, anchor });
+  };
+
+  // ---- labels --------------------------------------------------------------------------------
+  const title =
+    view === 'day'
+      ? dayLabel(cursor, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : view === 'month'
+        ? dayLabel(cursor, { month: 'long', year: 'numeric' })
+        : view === 'agenda'
+          ? `${dayLabel(fromKey, { day: 'numeric', month: 'short' })} – ${dayLabel(keyAdd(toKey, -1), { day: 'numeric', month: 'short', year: 'numeric' })}`
+          : rangeLabel(gridDays[0]!, gridDays[gridDays.length - 1]!);
+  const unit = view === 'day' ? 'day' : view === 'month' ? 'month' : view === 'agenda' ? 'period' : 'week';
+  const onScreen = new Set(view === 'month' ? monthDays.filter((k) => k.startsWith(cursor.slice(0, 7))) : view === 'agenda' ? [] : gridDays);
+  const weekdays = monthDays.slice(0, 7).map((k) => dayLabel(k, { weekday: 'short' }));
+  const people = (Array.isArray(members.data) ? (members.data as Member[]) : []).filter(
+    (m) => m.membershipId !== me.user.membershipId && m.status === 'active' && ((m as { kind?: string }).kind ?? 'member') === 'member',
+  );
 
   return (
-    <Page
-      title="Calendar"
-      body="fill"
-      bodyClassName="flex flex-col"
-      actions={
-        <Button size="sm" onClick={() => setForm({ day: sameDay(cursor, today) ? today : cursor })}>
-          <Icon name="add" size={16} /> New event
+    <Page title={TITLES[mode]} body="fill" bodyClassName="flex min-h-0">
+      {/* sidebar */}
+      <aside aria-label="Calendar sidebar" className="hidden w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border px-4 py-4 lg:flex">
+        <Button asChild className="self-start rounded-full px-5 shadow-sm">
+          <Link href={newHref()}>
+            <Icon name="add" size={18} /> Create
+          </Link>
         </Button>
-      }
-    >
-      <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 md:px-6">
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={view === 'month' ? 'Previous month' : 'Previous week'} onClick={() => step(-1)}>
-            <Icon name="chevron_left" size={18} />
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setCursor(new Date())}>
-            Today
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label={view === 'month' ? 'Next month' : 'Next week'} onClick={() => step(1)}>
-            <Icon name="chevron_right" size={18} />
-          </Button>
-        </div>
-        <Heading size="section" aria-live="polite">
-          {label}
-        </Heading>
-        <div role="group" aria-label="View" className="ml-auto flex items-center gap-1">
-          {(['month', 'week'] as const).map((v) => (
-            <Button key={v} size="sm" variant={view === v ? 'primary' : 'secondary'} aria-pressed={view === v} onClick={() => setView(v)}>
-              {v === 'month' ? 'Month' : 'Week'}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div role="group" aria-label="Show on the calendar" className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-3 text-sm md:px-6">
-        {(calendars.data ?? []).map((c) => (
-          <CheckField key={c.id} id={`cal-${c.id}`} label={c.name}><Checkbox
-              id={`cal-${c.id}`}
-              checked={!hidden.has(c.id)}
-              onCheckedChange={(v) => setHidden((h) => { const n = new Set(h); if (v === true) n.delete(c.id); else n.add(c.id); return n; })}
-            /></CheckField>
-        ))}
-        <CheckField id="cal-tasks" label="My task due dates"><Checkbox id="cal-tasks" checked={showTasks} onCheckedChange={(v) => setShowTasks(v === true)} /></CheckField>
-      </div>
-      {(events.error || calendars.error) && (
-        <p role="alert" className="p-3 text-sm text-destructive">
-          {events.error ?? calendars.error}
-        </p>
-      )}
-
-      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6">
-        <div className="grid grid-cols-7 gap-px text-xs text-muted-foreground" aria-hidden="true">
-          {WEEKDAYS.map((d) => (
-            <div key={d} className="px-2 pb-1">
-              {d}
-            </div>
-          ))}
-        </div>
-        <ol aria-label={label} className="grid grid-cols-7 gap-px overflow-hidden rounded-md border border-border bg-border">
-          {days.map((d) => {
-            const k = dayKey(d);
-            const list = byDay.get(k) ?? [];
-            const tdue = due.get(k) ?? [];
-            const limit = view === 'month' ? 3 : 99;
-            const outside = view === 'month' && d.getMonth() !== cursor.getMonth();
-            const full = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+        <MiniMonth month={mini} weekStart={prefs.weekStart} today={today} selected={onScreen} onMonth={setMini} onPick={(k) => go(k)} />
+        <section aria-label={mode === 'teams' ? 'Shared calendars' : 'My calendars'} className="space-y-1.5">
+          <Heading size="card">{mode === 'teams' ? 'Shared calendars' : mode === 'me' ? 'My calendar' : 'Calendars'}</Heading>
+          {shownCalendars.map((c) => {
+            const tone = toneOf(c.id, c.kind, allCalendars);
+            const on = !prefs.hidden.includes(c.id);
             return (
-              <li key={k} className={cn('flex flex-col gap-0.5 bg-card p-1', view === 'month' ? 'min-h-24' : 'min-h-64', outside && 'bg-secondary/40')}>
-                <button
-                  type="button"
-                  aria-label={`${full}, add an event`}
-                  onClick={() => setForm({ day: d })}
-                  className={cn(
-                    'self-start rounded-sm px-1.5 text-xs font-medium hover:bg-secondary',
-                    sameDay(d, today) ? 'bg-primary text-primary-foreground hover:bg-primary' : outside ? 'text-muted-foreground' : 'text-foreground',
-                  )}
-                >
-                  {d.getDate()}
-                </button>
-                <ul className="flex flex-col gap-0.5">
-                  {list.slice(0, limit).map((e) => (
-                    <li key={`${e.eventId}-${e.startsAt}`}>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(e)}
-                        className={cn(
-                          'flex w-full items-center gap-1 truncate rounded-sm border-l-2 bg-secondary px-1 py-0.5 text-left text-xs text-foreground hover:bg-secondary/70',
-                          e.calendarKind === 'personal' ? 'border-primary' : 'border-muted-foreground',
-                          e.myResponse === 'declined' && 'line-through opacity-60',
-                        )}
-                      >
-                        <span className="shrink-0 text-muted-foreground">{timeLabel(e)}</span>
-                        <span className="truncate">{e.title}</span>
-                        {e.recurring && <Icon name="repeat" size={12} className="shrink-0 text-muted-foreground" />}
-                      </button>
-                    </li>
-                  ))}
-                  {list.length > limit && <li className="px-1 text-xs text-muted-foreground">+{list.length - limit} more</li>}
-                  {tdue.slice(0, limit).map((t) => (
-                    <li key={t.id}>
-                      <Link href={taskHref(t.key)} className="flex items-center gap-1 truncate rounded-sm px-1 py-0.5 text-xs text-muted-foreground hover:bg-secondary">
-                        <Icon name="flag" size={12} className="shrink-0" />
-                        <span className="truncate">
-                          {t.key} {t.title}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </li>
+              <label key={c.id} htmlFor={`cal-${c.id}`} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <Checkbox
+                  id={`cal-${c.id}`}
+                  checked={on}
+                  className={cn(on && tone.dot, on && 'border-transparent')}
+                  onCheckedChange={(v) => setPrefs({ hidden: v === true ? prefs.hidden.filter((h) => h !== c.id) : [...prefs.hidden, c.id] })}
+                />
+                <span className="truncate">{c.name}</span>
+              </label>
             );
           })}
-        </ol>
+        </section>
+        <section aria-label="Also show" className="space-y-1.5">
+          <Heading size="card">Also show</Heading>
+          {mode !== 'teams' && (
+            <CheckField id="cal-tasks" label="My task due dates">
+              <Checkbox id="cal-tasks" checked={prefs.showTasks} onCheckedChange={(v) => setPrefs({ showTasks: v === true })} />
+            </CheckField>
+          )}
+          <CheckField id="cal-away" label="Out of office">
+            <Checkbox id="cal-away" checked={prefs.showAway} onCheckedChange={(v) => setPrefs({ showAway: v === true })} />
+          </CheckField>
+          <CheckField id="cal-focus" label="Focus time">
+            <Checkbox id="cal-focus" checked={prefs.showFocus} onCheckedChange={(v) => setPrefs({ showFocus: v === true })} />
+          </CheckField>
+        </section>
+        {mode === 'teams' && (
+          <section aria-label="Colleagues' busy times" className="space-y-1.5">
+            <Heading size="card">Busy times of</Heading>
+            <p className="text-xs text-muted-foreground">Shown as grey bars in the day and week views. Only times, never what the event is.</p>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="secondary" size="sm">
+                  <Icon name="person_add" size={16} /> {prefs.people.length ? `${prefs.people.length} chosen` : 'Choose people'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent aria-label="Choose people" className="max-h-80 w-64 overflow-y-auto p-2">
+                {people.length === 0 && <p className="p-2 text-xs text-muted-foreground">No one else here yet.</p>}
+                {people.map((m) => (
+                  <CheckField key={m.membershipId} id={`busy-${m.membershipId}`} label={m.name}>
+                    <Checkbox
+                      id={`busy-${m.membershipId}`}
+                      checked={prefs.people.includes(m.membershipId)}
+                      onCheckedChange={(v) =>
+                        setPrefs({ people: v === true ? [...prefs.people, m.membershipId].slice(0, 20) : prefs.people.filter((p) => p !== m.membershipId) })
+                      }
+                    />
+                  </CheckField>
+                ))}
+              </PopoverContent>
+            </Popover>
+          </section>
+        )}
+        {mode !== 'teams' && (
+          <Button variant="secondary" size="sm" className="self-start" onClick={() => setFocus(true)}>
+            <Icon name="center_focus_strong" size={16} /> Plan focus time
+          </Button>
+        )}
+      </aside>
+
+      {/* toolbar and view */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 md:px-6">
+          <Button variant="secondary" size="sm" onClick={() => go(today)}>
+            Today
+          </Button>
+          <div className="flex items-center">
+            <Button variant="ghost" size="icon-sm" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
+              <Icon name="chevron_left" size={20} />
+            </Button>
+            <Button variant="ghost" size="icon-sm" aria-label={`Next ${unit}`} onClick={() => step(1)}>
+              <Icon name="chevron_right" size={20} />
+            </Button>
+          </div>
+          <Heading size="section" aria-live="polite" className="mr-auto">
+            {title}
+          </Heading>
+          <Button asChild size="sm" className="lg:hidden">
+            <Link href={newHref()} aria-label="Create">
+              <Icon name="add" size={16} />
+            </Link>
+          </Button>
+          <Segmented label="View" value={view} options={VIEWS} onChange={setView} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Calendar settings" onClick={() => setSettings(true)}>
+                <Icon name="settings" size={18} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Settings</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>
+                <Icon name="keyboard" size={18} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Shortcuts (?)</TooltipContent>
+          </Tooltip>
+        </div>
+        {(events.error || calendars.error) && (
+          <p role="alert" className="px-6 py-2 text-sm text-destructive">
+            {events.error ?? calendars.error}
+          </p>
+        )}
+        {!ready ? (
+          <div className="flex-1" />
+        ) : view === 'month' ? (
+          <MonthView
+            days={monthDays}
+            month={cursor.slice(0, 7)}
+            zone={zone}
+            events={visible}
+            calendars={allCalendars}
+            due={due}
+            today={today}
+            weekdays={weekdays}
+            onOpen={open}
+            onCreate={create}
+            onMove={move}
+            onPickDay={(k) => go(k, 'day')}
+          />
+        ) : view === 'agenda' ? (
+          <AgendaView from={cursor} zone={zone} events={visible} calendars={allCalendars} due={due} today={today} onOpen={open} />
+        ) : (
+          <TimeGrid
+            days={gridDays}
+            zone={zone}
+            secondZone={prefs.secondZone && validZone(prefs.secondZone) && prefs.secondZone !== zone ? prefs.secondZone : undefined}
+            events={visible}
+            calendars={allCalendars}
+            due={due}
+            busy={Array.isArray(busy.data) ? busy.data : []}
+            dayStart={prefs.dayStart}
+            dayEnd={prefs.dayEnd}
+            today={today}
+            onOpen={open}
+            onCreate={create}
+            onMove={move}
+            onPickDay={(k) => go(k, 'day')}
+          />
+        )}
       </div>
 
-      <EventView occurrence={open} onClose={() => setOpen(null)} onEdit={edit} onChanged={refresh} />
-      <EventForm start={form} calendars={calendars.data ?? []} members={members.data ?? []} meId={me.user.membershipId} onClose={() => setForm(null)} onSaved={refresh} />
+      <AnchoredPopover anchor={peek?.anchor ?? null} onClose={() => setPeek(null)} label={peek?.occurrence.title ?? 'Event'}>
+        {peek && (
+          <EventPeek
+            occurrence={peek.occurrence}
+            zone={zone}
+            calendars={allCalendars}
+            meId={me.user.membershipId}
+            onClose={() => setPeek(null)}
+            onChanged={reload}
+            onEdit={edit}
+            onDelete={remove}
+            ask={(a) => {
+              setPeek(null);
+              setScopeAsk(a);
+            }}
+          />
+        )}
+      </AnchoredPopover>
+      <AnchoredPopover anchor={quick?.anchor ?? null} onClose={() => setQuick(null)} label="New event">
+        {quick && (
+          <QuickCreate
+            slot={quick.slot}
+            zone={zone}
+            calendars={allCalendars}
+            onClose={() => setQuick(null)}
+            onSaved={reload}
+            onMore={(slot, t, c) => router.push(newHref(slot, t, c))}
+          />
+        )}
+      </AnchoredPopover>
+      <ScopeDialog ask={scopeAsk} onClose={() => setScopeAsk(null)} />
+      <CalendarSettings open={settings} prefs={prefs} onPrefs={setPrefs} zone={zone} onClose={() => setSettings(false)} />
+      <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
+      <FocusPlanDialog open={focus} zone={zone} prefs={prefs} onClose={() => setFocus(false)} onAdded={reload} />
     </Page>
   );
+}
+
+function centre(): Anchor {
+  const w = typeof window === 'undefined' ? 800 : window.innerWidth;
+  return { left: w / 2 - 176, top: 120, width: 0, height: 0 };
+}
+
+function rangeLabel(first: string, last: string) {
+  if (first.slice(0, 7) === last.slice(0, 7)) return dayLabel(first, { month: 'long', year: 'numeric' });
+  if (first.slice(0, 4) === last.slice(0, 4)) return `${dayLabel(first, { month: 'short' })} – ${dayLabel(last, { month: 'short', year: 'numeric' })}`;
+  return `${dayLabel(first, { month: 'short', year: 'numeric' })} – ${dayLabel(last, { month: 'short', year: 'numeric' })}`;
 }

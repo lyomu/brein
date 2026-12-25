@@ -8841,7 +8841,8 @@ export interface components {
             workspaceSlug?: string | null;
         };
         AcceptRequest: {
-            blocks: components["schemas"]["Pick"][];
+            name?: string | null;
+            password: string;
         };
         AcceptResult: {
             mfaRequired: boolean;
@@ -9130,10 +9131,6 @@ export interface components {
             subjectId: string;
             subjectType: string;
             title: string;
-        };
-        Answer: {
-            /** @enum {string} */
-            response: "accepted" | "tentative" | "declined";
         };
         AnswerSource: {
             link: string;
@@ -9527,13 +9524,8 @@ export interface components {
         Block: {
             /** Format: date-time */
             endsAt: string;
-            key: string;
-            reason?: string | null;
             /** Format: date-time */
             startsAt: string;
-            /** Format: uuid */
-            taskId: string;
-            title: string;
         };
         Body: {
             body: string;
@@ -10701,6 +10693,46 @@ export interface components {
             updatedBy: string;
             workspaces: string[];
         };
+        FocusAcceptRequest: {
+            blocks: components["schemas"]["FocusPick"][];
+        };
+        FocusBlock: {
+            /** Format: date-time */
+            endsAt: string;
+            key: string;
+            reason?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: uuid */
+            taskId: string;
+            title: string;
+        };
+        FocusPick: {
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: uuid */
+            taskId: string;
+        };
+        FocusProposal: {
+            /** @description Whether AI ordered the tasks and wrote the reasons */
+            aiUsed: boolean;
+            blocks: components["schemas"]["FocusBlock"][];
+            /** @description Task keys that found no free time */
+            unplaced: string[];
+        };
+        FocusProposeRequest: {
+            /** Format: int32 */
+            dayEndHour?: number | null;
+            /** Format: int32 */
+            dayStartHour?: number | null;
+            /** Format: date-time */
+            from: string;
+            timeZone?: string | null;
+            /** Format: date-time */
+            to: string;
+        };
         FollowUp: {
             assigneeName?: string | null;
             done: boolean;
@@ -10838,6 +10870,10 @@ export interface components {
             name: string;
             /** @enum {string} */
             response: "pending" | "accepted" | "tentative" | "declined";
+        };
+        GuestAnswer: {
+            /** @enum {string} */
+            response: "accepted" | "tentative" | "declined";
         };
         GuestInput: {
             email: string;
@@ -11836,7 +11872,7 @@ export interface components {
             position: number;
             status: string;
         };
-        MyReminders: {
+        MyEventReminders: {
             off: boolean;
         };
         NewContract: {
@@ -12136,14 +12172,6 @@ export interface components {
             overloaded: boolean;
             /** Format: int32 */
             unestimatedTasks: number;
-        };
-        Pick: {
-            /** Format: date-time */
-            endsAt: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: uuid */
-            taskId: string;
         };
         Pipeline: {
             /** Format: int64 */
@@ -12448,24 +12476,6 @@ export interface components {
             locationId?: string | null;
             /** Format: uuid */
             managerId?: string | null;
-        };
-        Proposal: {
-            /** @description Whether AI ordered the tasks and wrote the reasons */
-            aiUsed: boolean;
-            blocks: components["schemas"]["Block"][];
-            /** @description Task keys that found no free time */
-            unplaced: string[];
-        };
-        ProposeRequest: {
-            /** Format: int32 */
-            dayEndHour?: number | null;
-            /** Format: int32 */
-            dayStartHour?: number | null;
-            /** Format: date-time */
-            from: string;
-            timeZone?: string | null;
-            /** Format: date-time */
-            to: string;
         };
         ProposedTask: {
             description: string;
@@ -18957,7 +18967,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MyReminders"];
+                "application/json": components["schemas"]["MyEventReminders"];
             };
         };
         responses: {
@@ -26949,7 +26959,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Answer"];
+                "application/json": components["schemas"]["GuestAnswer"];
             };
         };
         responses: {
@@ -28964,7 +28974,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProposeRequest"];
+                "application/json": components["schemas"]["FocusProposeRequest"];
             };
         };
         responses: {
@@ -28974,7 +28984,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Proposal"];
+                    "*/*": components["schemas"]["FocusProposal"];
                 };
             };
         };
@@ -28988,7 +28998,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AcceptRequest"];
+                "application/json": components["schemas"]["FocusAcceptRequest"];
             };
         };
         responses: {

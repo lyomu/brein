@@ -3,14 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button, DataList, Dropdown, EmptyState, FormRow, Icon, Page, toast } from '@company-brain/design-system';
+import { Button, DataList, Dropdown, EmptyState, FormRow, Icon, Page } from '@company-brain/design-system';
 
-import { EventForm, type FormStart } from '@/components/calendar/event-form';
-import { rows, usePeople } from '@/components/records/parts';
-import { errorMessage } from '@/lib/api';
-import { addDays, listCalendars } from '@/lib/calendar';
-import { listMeetings, makeMeeting } from '@/lib/planning';
-import { useMe } from '@/lib/session';
+import { rows } from '@/components/records/parts';
+import { addDays } from '@/lib/calendar';
+import { listMeetings } from '@/lib/planning';
 import { useData } from '@/lib/use-data';
 
 const RANGES: Record<string, { label: string; from: number; to: number }> = {
@@ -21,27 +18,14 @@ const RANGES: Record<string, { label: string; from: number; to: number }> = {
 
 /** Calendar → Meetings: events with an agenda, notes and actions, coming up or past. */
 export function MeetingsPage() {
-  const me = useMe();
   const router = useRouter();
   const [range, setRange] = useState('next');
   const { from, to } = RANGES[range]!;
   const m = useData(`meetings-${range}`, () => listMeetings(addDays(new Date(), from), addDays(new Date(), to + 1)), []);
-  const calendars = useData('calendars', () => listCalendars(), []);
-  const { all } = usePeople();
-  const [form, setForm] = useState<FormStart | null>(null);
   const past = to === 0;
-  const start = () => setForm({ day: new Date() });
+  const start = () => router.push('/calendar/events/new?meeting=1');
   const now = Date.now();
   const list = rows(m.data).filter((x) => (past ? Date.parse(x.startsAt) < now : true)).sort((a, b) => (past ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt)));
-
-  async function saved(eventId: string) {
-    try {
-      await makeMeeting(eventId);
-      router.push(`/calendar/meetings/${eventId}`);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }
 
   return (
     <Page title="Meetings" description="Agendas, notes, decisions and what people agreed to do." actions={<Button size="sm" onClick={start}><Icon name="add" size={16} /> New meeting</Button>}>
@@ -59,7 +43,6 @@ export function MeetingsPage() {
         ]}
         empty={m.data && <EmptyState icon="groups" title={past ? 'No meetings in this time' : 'No meetings coming up'} description="Plan one here, or open an event in your calendar and choose “Make this a meeting”." cta={{ label: 'New meeting', onClick: start }} />}
       />
-      <EventForm start={form} calendars={rows(calendars.data)} members={all} meId={me.user.membershipId} onClose={() => setForm(null)} onSaved={(id) => void saved(id)} />
     </Page>
   );
 }

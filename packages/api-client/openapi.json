@@ -85,14 +85,15 @@
       },
       "AcceptRequest" : {
         "properties" : {
-          "blocks" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Pick"
-            },
-            "type" : "array"
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "password" : {
+            "minLength" : 1,
+            "type" : "string"
           }
         },
-        "required" : [ "blocks" ],
+        "required" : [ "password" ],
         "type" : "object"
       },
       "AcceptResult" : {
@@ -842,17 +843,6 @@
           }
         },
         "required" : [ "detail", "firstSeen", "id", "kind", "lastSeen", "severity", "subjectId", "subjectType", "title" ],
-        "type" : "object"
-      },
-      "Answer" : {
-        "properties" : {
-          "response" : {
-            "enum" : [ "accepted", "tentative", "declined" ],
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "response" ],
         "type" : "object"
       },
       "AnswerSource" : {
@@ -1883,25 +1873,12 @@
             "format" : "date-time",
             "type" : "string"
           },
-          "key" : {
-            "type" : "string"
-          },
-          "reason" : {
-            "type" : [ "string", "null" ]
-          },
           "startsAt" : {
             "format" : "date-time",
             "type" : "string"
-          },
-          "taskId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
           }
         },
-        "required" : [ "endsAt", "key", "startsAt", "taskId", "title" ],
+        "required" : [ "endsAt", "startsAt" ],
         "type" : "object"
       },
       "Body" : {
@@ -5101,6 +5078,111 @@
         "required" : [ "description", "everyone", "key", "percent", "plans", "updatedAt", "updatedBy", "workspaces" ],
         "type" : "object"
       },
+      "FocusAcceptRequest" : {
+        "properties" : {
+          "blocks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FocusPick"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "blocks" ],
+        "type" : "object"
+      },
+      "FocusBlock" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "endsAt", "key", "startsAt", "taskId", "title" ],
+        "type" : "object"
+      },
+      "FocusPick" : {
+        "properties" : {
+          "endsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "taskId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endsAt", "startsAt", "taskId" ],
+        "type" : "object"
+      },
+      "FocusProposal" : {
+        "properties" : {
+          "aiUsed" : {
+            "description" : "Whether AI ordered the tasks and wrote the reasons",
+            "type" : "boolean"
+          },
+          "blocks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FocusBlock"
+            },
+            "type" : "array"
+          },
+          "unplaced" : {
+            "description" : "Task keys that found no free time",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "aiUsed", "blocks", "unplaced" ],
+        "type" : "object"
+      },
+      "FocusProposeRequest" : {
+        "properties" : {
+          "dayEndHour" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "dayStartHour" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "to" ],
+        "type" : "object"
+      },
       "FollowUp" : {
         "properties" : {
           "assigneeName" : {
@@ -5471,6 +5553,17 @@
           }
         },
         "required" : [ "email", "id", "name", "response" ],
+        "type" : "object"
+      },
+      "GuestAnswer" : {
+        "properties" : {
+          "response" : {
+            "enum" : [ "accepted", "tentative", "declined" ],
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "response" ],
         "type" : "object"
       },
       "GuestInput" : {
@@ -8053,7 +8146,7 @@
         "required" : [ "position", "status" ],
         "type" : "object"
       },
-      "MyReminders" : {
+      "MyEventReminders" : {
         "properties" : {
           "off" : {
             "type" : "boolean"
@@ -8838,24 +8931,6 @@
           }
         },
         "required" : [ "availableMinutes", "busyMinutes", "capacityMinutes", "estimatedMinutes", "loggedMinutes", "membershipId", "name", "overloaded", "unestimatedTasks" ],
-        "type" : "object"
-      },
-      "Pick" : {
-        "properties" : {
-          "endsAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "startsAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "taskId" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        },
-        "required" : [ "endsAt", "startsAt", "taskId" ],
         "type" : "object"
       },
       "Pipeline" : {
@@ -9646,54 +9721,6 @@
             "type" : [ "string", "null" ]
           }
         },
-        "type" : "object"
-      },
-      "Proposal" : {
-        "properties" : {
-          "aiUsed" : {
-            "description" : "Whether AI ordered the tasks and wrote the reasons",
-            "type" : "boolean"
-          },
-          "blocks" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Block"
-            },
-            "type" : "array"
-          },
-          "unplaced" : {
-            "description" : "Task keys that found no free time",
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "aiUsed", "blocks", "unplaced" ],
-        "type" : "object"
-      },
-      "ProposeRequest" : {
-        "properties" : {
-          "dayEndHour" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "dayStartHour" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "from" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "timeZone" : {
-            "type" : [ "string", "null" ]
-          },
-          "to" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "from", "to" ],
         "type" : "object"
       },
       "ProposedTask" : {
@@ -20977,7 +21004,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/MyReminders"
+                "$ref" : "#/components/schemas/MyEventReminders"
               }
             }
           },
@@ -30987,7 +31014,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Answer"
+                "$ref" : "#/components/schemas/GuestAnswer"
               }
             }
           },
@@ -33498,7 +33525,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ProposeRequest"
+                "$ref" : "#/components/schemas/FocusProposeRequest"
               }
             }
           },
@@ -33509,7 +33536,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Proposal"
+                  "$ref" : "#/components/schemas/FocusProposal"
                 }
               }
             },
@@ -33526,7 +33553,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/AcceptRequest"
+                "$ref" : "#/components/schemas/FocusAcceptRequest"
               }
             }
           },

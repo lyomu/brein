@@ -104,11 +104,11 @@ class CalendarController {
     events.delete(id, scope, occursAt);
   }
 
-  record MyReminders(boolean off) {}
+  record MyEventReminders(boolean off) {}
 
   /** Switches the event's reminders off (or back on) for the caller only. */
   @PutMapping("/events/{id}/reminders")
-  Events.EventDetail myReminders(@PathVariable UUID id, @RequestBody MyReminders req) {
+  Events.EventDetail myReminders(@PathVariable UUID id, @RequestBody MyEventReminders req) {
     return events.setMyReminders(id, req.off());
   }
 

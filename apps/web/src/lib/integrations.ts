@@ -5,7 +5,7 @@ import { asList, makeCall, preview } from './api-call';
 
 const call = makeCall('/api/v1');
 
-export interface Connection { id: string; provider: string; account: string; scopes: string; status: 'connected' | 'degraded' | 'error'; failures: number; lastSyncAt: string | null; lastWebhookAt: string | null; lastError: string | null; connectedByName: string; mine: boolean; hasWebhookSecret: boolean }
+export interface Connection { id: string; provider: string; account: string; scopes: string; status: 'connected' | 'degraded' | 'error'; failures: number; lastSyncAt: string | null; lastWebhookAt: string | null; lastError: string | null; connectedByName: string; mine: boolean; hasWebhookSecret: boolean; lastAutoSync?: { at: string; ok: boolean; detail: string } | null }
 export interface Provider { id: string; name: string; configured: boolean; workspaceLevel: boolean; calendar: boolean; canConnect: boolean; connections: Connection[] }
 export interface LogEntry { id: string; kind: string; ok: boolean; detail: string; at: string }
 export interface Consent { membershipId: string; name: string; status: 'granted' | 'declined' | 'pending' }

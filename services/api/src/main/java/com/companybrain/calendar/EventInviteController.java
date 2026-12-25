@@ -24,7 +24,7 @@ class EventInviteController {
     this.guests = guests;
   }
 
-  record Answer(@NotBlank @Schema(allowableValues = {"accepted", "tentative", "declined"}) String response) {}
+  record GuestAnswer(@NotBlank @Schema(allowableValues = {"accepted", "tentative", "declined"}) String response) {}
 
   @GetMapping("/{token}")
   EventGuests.PublicEvent view(@PathVariable String token) {
@@ -32,7 +32,7 @@ class EventInviteController {
   }
 
   @PostMapping("/{token}")
-  EventGuests.PublicEvent answer(@PathVariable String token, @Valid @RequestBody Answer req) {
+  EventGuests.PublicEvent answer(@PathVariable String token, @Valid @RequestBody GuestAnswer req) {
     return guests.respond(token, req.response());
   }
 }

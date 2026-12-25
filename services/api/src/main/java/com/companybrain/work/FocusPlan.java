@@ -46,12 +46,12 @@ public class FocusPlan {
   static final int MAX_BLOCK_MINUTES = 120;
   static final int MIN_BLOCK_MINUTES = 30;
 
-  public record Block(UUID taskId, String key, String title, Instant startsAt, Instant endsAt, @Nullable String reason) {}
+  public record FocusBlock(UUID taskId, String key, String title, Instant startsAt, Instant endsAt, @Nullable String reason) {}
 
-  public record Proposal(List<Block> blocks, @Schema(description = "Task keys that found no free time") List<String> unplaced,
+  public record FocusProposal(List<FocusBlock> blocks, @Schema(description = "Task keys that found no free time") List<String> unplaced,
       @Schema(description = "Whether AI ordered the tasks and wrote the reasons") boolean aiUsed) {}
 
-  public record Pick(UUID taskId, Instant startsAt, Instant endsAt) {}
+  public record FocusPick(UUID taskId, Instant startsAt, Instant endsAt) {}
 
   private record Open(UUID id, UUID projectId, String key, String title, @Nullable LocalDate due, int priority, int minutes) {}
 
@@ -71,7 +71,7 @@ public class FocusPlan {
     this.gateway = gateway;
   }
 
-  public Proposal propose(Instant from, Instant to, @Nullable String timeZone, int dayStartHour, int dayEndHour) {
+  public FocusProposal propose(Instant from, Instant to, @Nullable String timeZone, int dayStartHour, int dayEndHour) {
     var me = CurrentUser.require().membershipId();
     Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
     if (from.isBefore(now)) from = now;
@@ -97,7 +97,7 @@ public class FocusPlan {
     }
 
     var free = freeSlots(me, from, to, zone, dayStartHour, dayEndHour);
-    var blocks = new ArrayList<Block>();
+    var blocks = new ArrayList<FocusBlock>();
     var unplaced = new ArrayList<String>();
     for (var t : tasks) {
       if (blocks.size() >= MAX_BLOCKS) {
@@ -110,17 +110,17 @@ public class FocusPlan {
         unplaced.add(t.key());
         continue;
       }
-      blocks.add(new Block(t.id(), t.key(), t.title(), slot[0], slot[1], reasons.get(t.key())));
+      blocks.add(new FocusBlock(t.id(), t.key(), t.title(), slot[0], slot[1], reasons.get(t.key())));
     }
-    blocks.sort(Comparator.comparing(Block::startsAt));
-    return new Proposal(blocks, unplaced, aiUsed);
+    blocks.sort(Comparator.comparing(FocusBlock::startsAt));
+    return new FocusProposal(blocks, unplaced, aiUsed);
   }
 
   /** Creates the blocks the person kept, as focus events on their own calendar. Nothing is created before this. */
   @org.springframework.transaction.annotation.Transactional
-  public List<Events.EventDetail> accept(List<Pick> picks) {
+  public List<Events.EventDetail> accept(List<FocusPick> picks) {
     var me = CurrentUser.require().membershipId();
-    if (picks.isEmpty()) throw ApiException.badRequest("nothing_picked", "Pick at least one block.");
+    if (picks.isEmpty()) throw ApiException.badRequest("nothing_picked", "FocusPick at least one block.");
     if (picks.size() > MAX_BLOCKS) throw ApiException.badRequest("too_many_blocks", "Add at most " + MAX_BLOCKS + " blocks at a time.");
     var made = new ArrayList<Events.EventDetail>();
     for (var p : picks) {

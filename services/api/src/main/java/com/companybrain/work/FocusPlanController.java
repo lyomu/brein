@@ -22,20 +22,20 @@ class FocusPlanController {
   }
 
   /** Working hours default to 09:00–17:00 in the person's time zone. */
-  record ProposeRequest(@NotNull Instant from, @NotNull Instant to, @Nullable String timeZone, @Nullable Integer dayStartHour, @Nullable Integer dayEndHour) {}
+  record FocusProposeRequest(@NotNull Instant from, @NotNull Instant to, @Nullable String timeZone, @Nullable Integer dayStartHour, @Nullable Integer dayEndHour) {}
 
-  record AcceptRequest(@NotNull List<FocusPlan.Pick> blocks) {}
+  record FocusAcceptRequest(@NotNull List<FocusPlan.FocusPick> blocks) {}
 
   /** Proposes focus blocks for the caller's open tasks. Nothing is written. */
   @PostMapping
-  FocusPlan.Proposal propose(@RequestBody ProposeRequest req) {
+  FocusPlan.FocusProposal propose(@RequestBody FocusProposeRequest req) {
     return plans.propose(req.from(), req.to(), req.timeZone(), req.dayStartHour() == null ? 9 : req.dayStartHour(),
         req.dayEndHour() == null ? 17 : req.dayEndHour());
   }
 
   @PostMapping("/accept")
   @ResponseStatus(HttpStatus.CREATED)
-  List<Events.EventDetail> accept(@RequestBody AcceptRequest req) {
+  List<Events.EventDetail> accept(@RequestBody FocusAcceptRequest req) {
     return plans.accept(req.blocks() == null ? List.of() : req.blocks());
   }
 }

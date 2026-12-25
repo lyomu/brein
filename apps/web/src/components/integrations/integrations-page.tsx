@@ -97,6 +97,15 @@ function ConnectionRow({ provider: p, conn: c, busy, run }: { provider: Provider
         </div>
         <Badge variant={c.status === 'connected' ? 'success' : c.status === 'degraded' ? 'warning' : 'danger'}>{STATUS[c.status]}</Badge>
       </div>
+      {p.calendar && (
+        <p className="text-xs text-muted-foreground">
+          {c.lastAutoSync
+            ? `Syncs on its own every 15 minutes. Last automatic sync ${when(c.lastAutoSync.at)}: ${c.lastAutoSync.ok ? c.lastAutoSync.detail : `failed (${c.lastAutoSync.detail})`}.`
+            : c.status === 'error'
+              ? 'Automatic sync has stopped after repeated failures. Use Sync now, or connect again.'
+              : 'Syncs on its own every 15 minutes.'}
+        </p>
+      )}
       {c.lastError && <p role="status" className="text-destructive">{c.lastError}{c.failures > 1 ? ` (${c.failures} failures in a row)` : ''}</p>}
       <div className="flex flex-wrap gap-1">
         {c.mine && p.id !== 'teams' && <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => syncNow(c.id), 'Synced.')}>Sync now</Button>}
