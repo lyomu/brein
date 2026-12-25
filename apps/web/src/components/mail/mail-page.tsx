@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Button, Dropdown, EmptyState, Field, Heading, Input, Label, Page, Textarea, toast } from '@company-brain/design-system';
+import { Button, Dropdown, EmptyState, Field, Heading, Icon, Input, Label, Page, Textarea, toast } from '@company-brain/design-system';
 
 import { StatusBadge } from '@/components/records/parts';
 import { MessageBody } from '@/components/mail/message-body';
@@ -172,8 +172,9 @@ export function MailPage() {
         <Button size="sm" variant="secondary" onClick={() => box && void run(syncMailbox(box.id), () => { void threads.reload(); void outbox.reload(); })}>Check for mail</Button>
       </>}
     >
-      <div className="grid h-full min-h-0 lg:grid-cols-[22rem_1fr]">
-        <div className="flex min-h-0 flex-col border-r border-border">
+      {/* On narrow screens the list and the open conversation take turns; side by side from lg up. */}
+      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className={`min-h-0 min-w-0 flex-col border-border lg:flex lg:border-r ${open ? 'hidden' : 'flex'}`}>
           <div className="flex flex-wrap gap-1 border-b border-border p-2" role="tablist" aria-label="Folders">
             {FOLDERS.map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={folder === f.id} onClick={() => setFolder(f.id)} className={`shrink-0 rounded-md px-2.5 py-1.5 text-sm ${folder === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{f.label}</button>
@@ -215,7 +216,8 @@ export function MailPage() {
             {!outgoing && rows.length === 0 && <li className="p-4 text-xs text-muted-foreground">No conversations here.</li>}
           </ul>
         </div>
-        <div className="relative min-h-0 overflow-y-auto p-6">
+        <div className={`relative min-h-0 min-w-0 overflow-y-auto p-4 lg:block lg:p-6 ${open ? 'block' : 'hidden'}`}>
+          {open && <Button size="sm" variant="ghost" className="mb-3 lg:hidden" onClick={() => setOpen(null)}><Icon name="arrow_back" size={16} /> All conversations</Button>}
           {!d && <p className="text-xs text-muted-foreground">Choose a conversation to read it.</p>}
           {d && (
             <section aria-label={d.thread.subject} className="space-y-4">
