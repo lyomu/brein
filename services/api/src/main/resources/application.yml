@@ -156,6 +156,15 @@ cb:
     # Shared with the chat service; signs its short-lived socket tokens.
     token-secret: ${CHAT_TOKEN_SECRET:dev-only-chat-token-secret-change-me-0123}
     token-ttl-seconds: 60
+    # Link previews: the server reads the start of a posted link's page (public https only) for its
+    # title, description and picture. The two allow- switches exist for tests only; leave them off.
+    previews:
+      enabled: ${CHAT_LINK_PREVIEWS:true}
+      max-page-bytes: 524288
+      max-image-bytes: 5242880
+      timeout-millis: 5000
+      allow-private-hosts: false
+      allow-plain-http: false
   storage:
     endpoint: ${STORAGE_ENDPOINT:}
     bucket: ${STORAGE_BUCKET:company-brain}

@@ -32,10 +32,12 @@ import org.springframework.web.bind.annotation.RestController;
 class ChatController {
   private final Chat chat;
   private final ChatTokens tokens;
+  private final ChatPreviews previews;
 
-  ChatController(Chat chat, ChatTokens tokens) {
+  ChatController(Chat chat, ChatTokens tokens, ChatPreviews previews) {
     this.chat = chat;
     this.tokens = tokens;
+    this.previews = previews;
   }
 
   record CreateChannel(@NotBlank @Size(max = 80) String name, @Nullable @Size(max = 300) String topic, @Nullable Boolean isPrivate,
@@ -54,6 +56,8 @@ class ChatController {
   record EditMessage(@NotBlank @Size(max = 4000) String body) {}
 
   record React(@NotBlank String emoji, boolean on) {}
+
+  record Toggle(boolean on) {}
 
   record RoomToken(String token, String topic, int expiresInSeconds) {}
 
@@ -112,8 +116,51 @@ class ChatController {
   }
 
   @GetMapping("/channels/{id}/messages")
-  List<Chat.MessageView> messages(@PathVariable UUID id, @RequestParam(required = false) Instant before, @RequestParam(defaultValue = "50") int limit) {
-    return chat.messages(id, before, limit);
+  List<Chat.MessageView> messages(@PathVariable UUID id, @RequestParam(required = false) Instant before,
+      @RequestParam(required = false) Instant after, @RequestParam(required = false) UUID around, @RequestParam(defaultValue = "50") int limit) {
+    return chat.messages(id, before, after, around, limit);
+  }
+
+  @GetMapping("/channels/{id}/pins")
+  List<Chat.MessageView> pins(@PathVariable UUID id) {
+    return chat.pins(id);
+  }
+
+  @GetMapping("/channels/{id}/shared")
+  Chat.Shared shared(@PathVariable UUID id) {
+    return chat.shared(id);
+  }
+
+  @GetMapping("/messages/{id}")
+  Chat.MessageView message(@PathVariable UUID id) {
+    return chat.messageView(id);
+  }
+
+  @PutMapping("/messages/{id}/pin")
+  Chat.MessageView pin(@PathVariable UUID id, @RequestBody Toggle r) {
+    return chat.pin(id, r.on());
+  }
+
+  @PutMapping("/messages/{id}/saved")
+  Chat.MessageView save(@PathVariable UUID id, @RequestBody Toggle r) {
+    return chat.save(id, r.on());
+  }
+
+  @GetMapping("/saved")
+  List<Chat.SavedItem> saved() {
+    return chat.saved();
+  }
+
+  /** A link preview's picture, fetched through Brain so the reader's browser never contacts the linked site. */
+  @GetMapping("/previews/{id}/image")
+  ResponseEntity<byte[]> previewImage(@PathVariable UUID id) {
+    var img = previews.image(chat.previewImage(id));
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_TYPE, img.contentType())
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", "default-src 'none'; sandbox")
+        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePrivate())
+        .body(img.bytes());
   }
 
   @PostMapping("/channels/{id}/messages")
