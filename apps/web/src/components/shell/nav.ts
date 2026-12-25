@@ -115,8 +115,8 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Directory', href: '/people/directory', icon: 'badge' },
     { label: 'Org chart', href: '/people/org-chart', icon: 'account_tree' },
     { label: 'Teams', href: '/people/teams', icon: 'groups' },
-    // Leave lives with the rest of people operations; the tab is chosen from the address.
-    { label: 'Leave', href: '/operations/people?tab=leave', icon: 'beach_access' },
+    // Leave lives with the rest of people operations.
+    { label: 'Leave', href: '/operations/people/leave', icon: 'beach_access' },
   ] }],
   knowledge: [{ links: [
     { label: 'Wiki', href: '/knowledge/wiki', icon: 'menu_book' },
@@ -142,6 +142,8 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Announcements', href: '/communication/announcements', icon: 'campaign' },
   ] }],
   operations: [{ links: [
+    { label: 'Overview', href: '/operations', icon: 'space_dashboard' },
+    { label: 'Approvals', href: '/operations/approvals', icon: 'approval' },
     { label: 'Requests', href: '/operations/requests', icon: 'support_agent' },
     { label: 'Workflows', href: '/operations/workflows', icon: 'account_tree' },
     { label: 'People ops', href: '/operations/people', icon: 'badge' },

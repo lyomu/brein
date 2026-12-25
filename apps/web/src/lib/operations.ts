@@ -27,6 +27,23 @@ export type Licence = Schema<'Licence'>;
 export type SeatHolder = Schema<'SeatHolder'>;
 export type Budget = Schema<'Budget'>;
 export type Expense = Schema<'Expense'>;
+export type DeskTimelineEntry = Schema<'DeskTimelineEntry'>;
+export type DeskQueueCounts = Schema<'DeskQueueCounts'>;
+export type OperationsFeatures = Schema<'OperationsFeatures'>;
+export type TeamLeaveEntry = Schema<'TeamLeaveEntry'>;
+export type TeamBalance = Schema<'TeamBalance'>;
+export type ReviewQuestion = Schema<'ReviewQuestion'>;
+export type TalkingPoint = Schema<'TalkingPoint'>;
+export type ExpenseDetail = Schema<'ExpenseDetail'>;
+export type BudgetDetail = Schema<'BudgetDetail'>;
+export type FinanceSettings = Schema<'FinanceSettings'>;
+export type FxRate = Schema<'FxRate'>;
+export type FxRateOverride = Schema<'FxRateOverride'>;
+export type ApprovalTier = Schema<'ApprovalTier'>;
+export type ApprovalStep = Schema<'ApprovalStep'>;
+export type ApprovalItem = Schema<'ApprovalItem'>;
+export type OperationsHome = Schema<'OperationsHome'>;
+export type QueueView = 'all' | 'mine' | 'unassigned' | 'open' | 'overdue' | 'done';
 type Body = Record<string, unknown>;
 
 const list = <T>(path: string, api = ops) => preview<T[]>([], async () => asList<T>(await api('GET', path)));
@@ -44,6 +61,19 @@ export const saveForm = (id: string | null, b: Body) => (id ? ops<Form>('PUT', `
 export const submitForm = (id: string, data: Record<string, string>, priority?: string) => ops<DeskRequest>('POST', `/forms/${id}/submit`, { data, priority });
 export const myRequests = () => list<DeskRequest>('/requests/mine');
 export const queue = () => list<DeskRequest>('/requests/queue');
+export interface QueueFilter { view?: QueueView; q?: string; formId?: string; priority?: string; assigneeId?: string }
+export function queueQuery(f: QueueFilter) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+export const filteredQueue = (f: QueueFilter) => list<DeskRequest>(`/requests/queue${queueQuery(f)}`);
+export const queueCounts = () => preview<DeskQueueCounts | null>(null, () => ops<DeskQueueCounts>('GET', '/requests/queue/counts'));
+export const requestTimeline = (id: string) => list<DeskTimelineEntry>(`/requests/${id}/timeline`);
+export const addRequestReply = (id: string, body: string, internal: boolean) => ops('POST', `/requests/${id}/comments`, { body, internal });
+export const draftRequestReply = (id: string, instruction?: string) => ops<{ text: string }>('POST', `/requests/${id}/draft-reply`, { instruction: instruction || null });
+export const operationsFeatures = () => preview<OperationsFeatures>({ ai: false }, () => ops<OperationsFeatures>('GET', '/features'));
 export const getRequest = (id: string) => preview<DeskRequest | null>(null, () => ops<DeskRequest>('GET', `/requests/${id}`));
 export const updateRequest = (id: string, b: { status?: string; assigneeId?: string; priority?: string; unassign?: boolean }) => ops<DeskRequest>('PATCH', `/requests/${id}`, b);
 export const requestComments = (id: string) => list<RequestComment>(`/requests/${id}/comments`);
@@ -60,17 +90,25 @@ export const leaveTypes = () => list<LeaveType>('/leave/types');
 export const saveLeaveType = (id: string | null, b: Body) => (id ? ops('PUT', `/leave/types/${id}`, b) : ops('POST', '/leave/types', b));
 export const balances = () => list<Balance>('/leave/balances');
 export const leaveRequests = () => list<Leave>('/leave');
+export const whosOut = (from: string, to: string) => list<TeamLeaveEntry>(`/leave/calendar?from=${from}&to=${to}`);
+export const teamBalances = (year?: number) => list<TeamBalance>(`/leave/balances/team${year ? `?year=${year}` : ''}`);
 export const requestLeave = (b: Body) => ops<Leave>('POST', '/leave', b);
 export const decideLeave = (id: string, approve: boolean, note?: string) => ops<Leave>('POST', `/leave/${id}/decision`, { approve, note });
 export const cancelLeave = (id: string) => ops<Leave>('POST', `/leave/${id}/cancel`, {});
 export const reviews = () => list<Review>('/reviews');
-export const submitReview = (id: string, b: { rating: number; notes: string }) => ops('POST', `/reviews/${id}`, b);
+export const submitReview = (id: string, b: { rating?: number | null; notes?: string; answers?: Record<string, string> }) => ops('POST', `/reviews/${id}`, b);
+export const saveReviewDraft = (id: string, b: { rating?: number | null; notes?: string; answers?: Record<string, string> }) => ops<Review>('PATCH', `/reviews/${id}`, b);
 export const cycles = () => list<Cycle>('/reviews/cycles');
 export const startCycle = (b: Body) => ops('POST', '/reviews/cycles', b);
 export const closeCycle = (id: string) => ops('POST', `/reviews/cycles/${id}/close`, {});
 export const oneOnOnes = () => list<OneOnOne>('/one-on-ones');
 export const scheduleOneOnOne = (b: Body) => ops('POST', '/one-on-ones', b);
-export const updateOneOnOne = (id: string, b: { agenda?: string; notes?: string }) => ops('PATCH', `/one-on-ones/${id}`, b);
+export const updateOneOnOne = (id: string, b: { agenda?: string; notes?: string }) => ops<OneOnOne>('PATCH', `/one-on-ones/${id}`, b);
+export const getOneOnOne = (id: string) => preview<OneOnOne | null>(null, () => ops<OneOnOne>('GET', `/one-on-ones/${id}`));
+export const addPoint = (id: string, body: string) => ops<OneOnOne>('POST', `/one-on-ones/${id}/points`, { body });
+export const updatePoint = (id: string, pointId: string, b: { done?: boolean; body?: string }) => ops<OneOnOne>('PATCH', `/one-on-ones/${id}/points/${pointId}`, b);
+export const deletePoint = (id: string, pointId: string) => ops<OneOnOne>('DELETE', `/one-on-ones/${id}/points/${pointId}`);
+export const savePrivateNote = (id: string, body: string) => ops<OneOnOne>('PUT', `/one-on-ones/${id}/private-note`, { body });
 
 // ---- Assets and licences
 export const assets = () => list<Asset>('/assets');
@@ -95,3 +133,22 @@ export const requestExpense = (b: Body) => ops<Expense>('POST', '/expenses', b);
 export const decideExpense = (id: string, approve: boolean, note?: string) => ops<Expense>('POST', `/expenses/${id}/decision`, { approve, note });
 export const payExpense = (id: string) => ops<Expense>('POST', `/expenses/${id}/paid`, {});
 export const EXPENSES_CSV = '/api/v1/operations/expenses/export';
+export const getExpense = (id: string) => preview<ExpenseDetail | null>(null, () => ops<ExpenseDetail>('GET', `/expenses/${id}`));
+export const getBudget = (id: string) => preview<BudgetDetail | null>(null, () => ops<BudgetDetail>('GET', `/budgets/${id}`));
+
+// ---- Currencies, rates and approval limits
+export const financeSettings = () => preview<FinanceSettings | null>(null, () => ops<FinanceSettings>('GET', '/finance/settings'));
+export const setHomeCurrency = (currency: string) => ops<FinanceSettings>('PUT', '/finance/settings', { currency });
+export const fxRates = () => list<FxRate>('/finance/rates');
+export const rateOverrides = () => list<FxRateOverride>('/finance/rate-overrides');
+export const addRateOverride = (b: { currency: string; rateToHome: number; fromDate?: string | null }) => ops<FxRateOverride[]>('POST', '/finance/rate-overrides', b);
+export const deleteRateOverride = (id: string) => ops<FxRateOverride[]>('DELETE', `/finance/rate-overrides/${id}`);
+export const approvalTiers = (kind: 'order' | 'expense') => list<ApprovalTier>(`/finance/approval-tiers/${kind}`);
+export const saveApprovalTiers = (kind: 'order' | 'expense', tiers: ApprovalTier[]) => ops<ApprovalTier[]>('PUT', `/finance/approval-tiers/${kind}`, { tiers });
+
+// ---- Landing and approvals
+export const operationsHome = () => preview<OperationsHome | null>(null, () => ops<OperationsHome>('GET', '/home'));
+export const approvalsInbox = () => list<ApprovalItem>('/approvals');
+
+/** Who an approval step waits for, in words. */
+export const APPROVER_LABEL: Record<string, string> = { owner: 'Owner', finance: 'Finance', manager: 'Manager' };

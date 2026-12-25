@@ -1,43 +1,64 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Badge, Button, DataList, Dropdown, EmptyState, FormRow, Heading, Icon, Page, Section, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast, type DataColumn } from '@company-brain/design-system';
+import { useEffect, useState } from 'react';
+import { Badge, Button, cn, DataList, Dropdown, EmptyState, FormRow, Heading, Icon, Input, Page, Section, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast, type DataColumn } from '@company-brain/design-system';
 
-import { ActionMenu, plural, rows, StatusBadge, useAct, useTab, words } from '@/components/records/parts';
+import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, words } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
-import { listForms, myRequests, queue, requestReport, updateRequest, type DeskRequest, type Form, type RequestReport } from '@/lib/operations';
+import { filteredQueue, listForms, myRequests, queueCounts, requestReport, updateRequest, type DeskQueueCounts, type DeskRequest, type Form, type QueueFilter, type QueueView, type RequestReport } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
+import { SlaChip, useUrlTab, writeQuery } from './ops-parts';
 import { CATEGORIES, FillForm, FormBuilder, hours, PRIORITIES } from './request-forms';
 
-const isOpen = (r: DeskRequest) => r.status === 'open' || r.status === 'in_progress';
-const STATUS_FILTER = { key: 'status', label: 'Status', options: ['open', 'in_progress', 'resolved', 'closed'].map((s) => ({ value: s, label: words(s) })), matches: (r: DeskRequest, s: string) => r.status === s };
+const isOpen = (r: DeskRequest) => r.status === 'open' || r.status === 'in_progress' || r.status === 'waiting';
+const STATUS_FILTER = { key: 'status', label: 'Status', options: ['open', 'in_progress', 'waiting', 'resolved', 'closed'].map((s) => ({ value: s, label: s === 'waiting' ? 'Waiting for reply' : words(s) })), matches: (r: DeskRequest, s: string) => r.status === s };
 const RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export function Priority({ value }: { value: string }) {
   return value === 'urgent' || value === 'high' ? <StatusBadge status={value} /> : <span className="text-muted-foreground">{words(value)}</span>;
 }
 
-const title: DataColumn<DeskRequest> = { key: 'title', header: 'Request', className: 'max-w-80', sort: (r) => r.title.toLowerCase(), cell: (r) => <><Link href={`/operations/requests/${r.id}`} className="block truncate font-medium text-foreground hover:underline">{r.title}</Link><span className="block text-xs text-muted-foreground">Sent {shortDate(r.createdAt)}</span></> };
+/** A request's status, with "waiting" said the way each side reads it. */
+export function RequestStatus({ status, requester = false }: { status: string; requester?: boolean }) {
+  if (status === 'waiting') return <StatusBadge status="waiting" label={requester ? 'Waiting for you' : 'Waiting for reply'} />;
+  return <StatusBadge status={status} />;
+}
+
+const title: DataColumn<DeskRequest> = { key: 'title', header: 'Request', className: 'max-w-80', sort: (r) => r.title.toLowerCase(), cell: (r) => <><Link href={`/operations/requests/${r.id}`} className="block truncate font-medium text-foreground hover:underline">{r.title}</Link><span className="block truncate text-xs text-muted-foreground">{r.formName} · sent {shortDate(r.createdAt)}</span></> };
 const priority: DataColumn<DeskRequest> = { key: 'priority', header: 'Priority', sort: (r) => RANK[r.priority] ?? 9, cell: (r) => <Priority value={r.priority} /> };
-const status: DataColumn<DeskRequest> = { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> };
-const due: DataColumn<DeskRequest> = { key: 'due', header: 'Answer due', sort: (r) => (isOpen(r) ? (r.dueAt ?? null) : null), cell: (r) => (isOpen(r) && r.dueAt ? <span className={r.overdue ? 'font-medium text-destructive' : undefined}>{shortDate(r.dueAt)}{r.overdue && ', overdue'}</span> : '–') };
+const sla: DataColumn<DeskRequest> = { key: 'sla', header: 'Time to resolve', sort: (r) => (isOpen(r) ? (r.dueAt ?? null) : null), cell: (r) => <SlaChip r={r} /> };
 const assignee: DataColumn<DeskRequest> = { key: 'assignee', header: 'With', sort: (r) => r.assigneeName ?? null, cell: (r) => r.assigneeName ?? <span className="text-muted-foreground">Nobody yet</span> };
 
-/** Operations → Requests: ask for something, follow it, and (for those who answer) work the queue. */
-export function RequestsPage({ tab: initial }: { tab?: string } = {}) {
+const TABS = ['new', 'mine', 'queue', 'forms', 'report'] as const;
+const VIEWS: { id: QueueView; label: string; icon: string; count?: keyof DeskQueueCounts }[] = [
+  { id: 'mine', label: 'Assigned to me', icon: 'person', count: 'mine' },
+  { id: 'unassigned', label: 'Not picked up', icon: 'person_off', count: 'unassigned' },
+  { id: 'open', label: 'All open', icon: 'inbox', count: 'open' },
+  { id: 'overdue', label: 'Past deadline', icon: 'alarm', count: 'overdue' },
+  { id: 'done', label: 'Resolved', icon: 'task_alt', count: 'done' },
+  { id: 'all', label: 'Everything', icon: 'list' },
+];
+
+export interface RequestsQuery { tab?: string; view?: string; q?: string; formId?: string; priority?: string; assigneeId?: string }
+
+/**
+ * Operations → Requests. People pick a form and follow what they asked for; those who answer work the
+ * queue: views down the side (with counts), filters kept in the address, and each request's deadline as a
+ * chip that turns amber near the end, red when it passes and grey while the requester owes a reply.
+ */
+export function RequestsPage({ query = {} }: { query?: RequestsQuery } = {}) {
   const me = useMe();
   const manager = can(me, 'org.manage');
   const forms = useData('forms', () => listForms(), []);
   const mine = useData('my-requests', () => myRequests(), []);
-  const q = useData('queue', () => queue(), []);
-  const work = rows(q.data);
-  const handles = manager || work.length > 0;
-  const [tab, setTab] = useTab<string>(TABS, initial);
+  const counts = useData('queue-counts', () => queueCounts(), null as DeskQueueCounts | null);
+  const c = counts.data;
+  const handles = manager || (c != null && c.open + c.done > 0);
+  const [tab, setTab] = useUrlTab<string>(TABS, query.tab);
   const [open, setOpen] = useState<{ what: 'fill' | 'build'; form?: Form } | null>(null);
-  const act = useAct(q.reload, mine.reload);
   const published = rows(forms.data).filter((f) => f.published);
   const close = () => setOpen(null);
   // A link to a tab this person doesn't have shows the first one.
@@ -53,7 +74,7 @@ export function RequestsPage({ tab: initial }: { tab?: string } = {}) {
         <TabsList className="overflow-x-auto">
           <TabsTrigger value="new">New request</TabsTrigger>
           <TabsTrigger value="mine">My requests</TabsTrigger>
-          {handles && <TabsTrigger value="queue">Queue</TabsTrigger>}
+          {handles && <TabsTrigger value="queue">Queue{c && c.mine + c.unassigned > 0 ? ` (${c.mine + c.unassigned})` : ''}</TabsTrigger>}
           {manager && <TabsTrigger value="forms">Forms</TabsTrigger>}
           {manager && <TabsTrigger value="report">Report</TabsTrigger>}
         </TabsList>
@@ -75,44 +96,17 @@ export function RequestsPage({ tab: initial }: { tab?: string } = {}) {
         </TabsContent>
         <TabsContent value="mine">
           {mine.error && <p role="alert" className="text-sm text-destructive">{mine.error}</p>}
-          <DataList label="My requests" rows={rows(mine.data)} rowKey={(r) => r.id} search={(r) => `${r.title} ${r.formName}`} filters={[STATUS_FILTER]} columns={[title, status, priority, assignee, due]} empty={mine.data && <EmptyState icon="outbox" title="You haven't sent any requests" description="What you ask for, and where it stands, shows up here." cta={{ label: 'Make a request', onClick: () => setTab('new') }} />} />
+          <DataList
+            label="My requests"
+            rows={rows(mine.data)}
+            rowKey={(r) => r.id}
+            search={(r) => `${r.title} ${r.formName}`}
+            filters={[STATUS_FILTER]}
+            columns={[title, { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <RequestStatus status={r.status} requester /> }, assignee, sla]}
+            empty={mine.data && <EmptyState icon="outbox" title="You haven't sent any requests" description="What you ask for, and where it stands, shows up here." cta={{ label: 'Make a request', onClick: () => setTab('new') }} />}
+          />
         </TabsContent>
-        {handles && (
-          <TabsContent value="queue">
-            {q.error && <p role="alert" className="text-sm text-destructive">{q.error}</p>}
-            <DataList
-              label="Queue"
-              rows={work}
-              rowKey={(r) => r.id}
-              search={(r) => `${r.title} ${r.formName} ${r.requesterName} ${r.assigneeName ?? ''}`}
-              filters={[
-                { ...STATUS_FILTER, options: [{ value: 'unfinished', label: 'Not finished' }, ...STATUS_FILTER.options], matches: (r, s) => (s === 'unfinished' ? isOpen(r) : r.status === s) },
-                { key: 'priority', label: 'Priority', options: PRIORITIES, matches: (r, p) => r.priority === p },
-                { key: 'who', label: 'With', options: [{ value: 'me', label: 'Me' }, { value: 'nobody', label: 'Nobody yet' }], matches: (r, w) => (w === 'me' ? r.assigneeId === me.user.membershipId : !r.assigneeId) },
-              ]}
-              columns={[
-                title,
-                { key: 'from', header: 'From', sort: (r) => r.requesterName, cell: (r) => r.requesterName },
-                priority,
-                status,
-                assignee,
-                due,
-                {
-                  key: 'actions',
-                  header: '',
-                  align: 'right',
-                  cell: (r) => isOpen(r) && (
-                    <div className="flex justify-end gap-2">
-                      {r.status === 'open' && <Button size="sm" variant="outline" aria-label={`Start ${r.title}`} onClick={() => void act(() => updateRequest(r.id, { status: 'in_progress', assigneeId: r.assigneeId ?? me.user.membershipId }))}>Start</Button>}
-                      {r.status === 'in_progress' && <Button size="sm" variant="outline" aria-label={`Resolve ${r.title}`} onClick={() => void act(() => updateRequest(r.id, { status: 'resolved' }))}>Resolve</Button>}
-                    </div>
-                  ),
-                },
-              ]}
-              empty={q.data && <EmptyState icon="inbox" title="The queue is empty" description="Requests people send show up here." />}
-            />
-          </TabsContent>
-        )}
+        {handles && <TabsContent value="queue"><Queue query={query} counts={c} onChange={() => void counts.reload()} /></TabsContent>}
         {manager && (
           <TabsContent value="forms">
             <DataList
@@ -134,13 +128,105 @@ export function RequestsPage({ tab: initial }: { tab?: string } = {}) {
         )}
         {manager && <TabsContent value="report"><Report /></TabsContent>}
       </Tabs>
-      {open?.what === 'fill' && open.form && <FillForm form={open.form} onClose={close} onSent={() => { toast('Request sent.'); setTab('mine'); void mine.reload(); void q.reload(); }} />}
+      {open?.what === 'fill' && open.form && <FillForm form={open.form} onClose={close} onSent={() => { toast('Request sent.'); setTab('mine'); void mine.reload(); void counts.reload(); }} />}
       {open?.what === 'build' && <FormBuilder form={open.form} onClose={close} onSaved={() => void forms.reload()} />}
     </Page>
   );
 }
 
-const TABS = ['new', 'mine', 'queue', 'forms', 'report'] as const;
+/** The handler's queue: a view, then form, priority and assignee filters and a search, all in the address. */
+function Queue({ query, counts, onChange }: { query: RequestsQuery; counts: DeskQueueCounts | null; onChange: () => void }) {
+  const me = useMe();
+  const people = usePeople();
+  const forms = useData('forms', () => listForms(), []);
+  const [f, setF] = useState<QueueFilter>(() => ({
+    view: (VIEWS.find((v) => v.id === query.view)?.id ?? 'mine'),
+    q: query.q ?? '',
+    formId: query.formId ?? '',
+    priority: query.priority ?? '',
+    assigneeId: query.assigneeId ?? '',
+  }));
+  const [typed, setTyped] = useState(f.q ?? '');
+  // Search runs a moment after typing stops, so each key doesn't send a request.
+  useEffect(() => {
+    const t = setTimeout(() => setF((x) => (x.q === typed ? x : { ...x, q: typed })), 300);
+    return () => clearTimeout(t);
+  }, [typed]);
+  useEffect(() => writeQuery({ view: f.view, q: f.q, formId: f.formId, priority: f.priority, assigneeId: f.assigneeId }), [f]);
+
+  const key = `queue-${f.view}-${f.q}-${f.formId}-${f.priority}-${f.assigneeId}`;
+  const list = useData(key, () => filteredQueue(f), []);
+  const act = useAct(list.reload, async () => onChange());
+  const set = (patch: Partial<QueueFilter>) => setF((x) => ({ ...x, ...patch }));
+  const filtered = Boolean(f.q || f.formId || f.priority || f.assigneeId);
+  const view = VIEWS.find((v) => v.id === f.view) ?? VIEWS[0]!;
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <nav aria-label="Queue views">
+        <ul className="flex gap-1 overflow-x-auto md:flex-col">
+          {VIEWS.map((v) => {
+            const n = v.count && counts ? counts[v.count] : null;
+            const on = v.id === f.view;
+            return (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  aria-current={on ? 'page' : undefined}
+                  onClick={() => set({ view: v.id })}
+                  className={cn('flex w-full items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring', on ? 'bg-secondary font-medium text-foreground' : 'text-body hover:bg-secondary/60 hover:text-foreground')}
+                >
+                  <Icon name={v.icon} size={18} className={v.id === 'overdue' && n ? 'text-destructive' : 'text-muted-foreground'} />
+                  <span className="flex-1">{v.label}</span>
+                  {n != null && n > 0 && <span className={cn('tabular-nums text-xs', v.id === 'overdue' ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{n}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="search" aria-label="Search requests" placeholder="Search title, form or person" className="w-full sm:w-64" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Dropdown aria-label="Form" className="w-44" value={f.formId ?? ''} onChange={(v) => set({ formId: v })} options={[{ value: '', label: 'Any form' }, ...rows(forms.data).map((x) => ({ value: x.id, label: x.name }))]} />
+          <Dropdown aria-label="Priority" className="w-36" value={f.priority ?? ''} onChange={(v) => set({ priority: v })} options={[{ value: '', label: 'Any priority' }, ...PRIORITIES]} />
+          {f.view !== 'mine' && f.view !== 'unassigned' && <Dropdown aria-label="Assignee" className="w-44" value={f.assigneeId ?? ''} onChange={(v) => set({ assigneeId: v })} options={[{ value: '', label: 'Anyone' }, ...people.options]} />}
+          {filtered && <Button size="sm" variant="ghost" onClick={() => { setTyped(''); set({ q: '', formId: '', priority: '', assigneeId: '' }); }}>Clear filters</Button>}
+        </div>
+        {list.error && <p role="alert" className="text-sm text-destructive">{list.error}</p>}
+        <DataList
+          label={view.label}
+          rows={rows(list.data)}
+          rowKey={(r) => r.id}
+          initialSort={f.view === 'done' ? undefined : { key: 'sla' }}
+          columns={[
+            title,
+            { key: 'from', header: 'From', sort: (r) => r.requesterName, cell: (r) => r.requesterName },
+            priority,
+            { key: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <RequestStatus status={r.status} /> },
+            assignee,
+            sla,
+            {
+              key: 'actions',
+              header: '',
+              align: 'right',
+              cell: (r) => isOpen(r) && (
+                <div className="flex justify-end gap-2">
+                  {!r.assigneeId && <Button size="sm" variant="outline" aria-label={`Take ${r.title}`} onClick={() => void act(() => updateRequest(r.id, { status: r.status === 'open' ? 'in_progress' : r.status, assigneeId: me.user.membershipId }), 'Assigned to you.')}>Take</Button>}
+                  {r.assigneeId && r.status === 'open' && <Button size="sm" variant="outline" aria-label={`Start ${r.title}`} onClick={() => void act(() => updateRequest(r.id, { status: 'in_progress' }))}>Start</Button>}
+                  {r.status !== 'open' && <Button size="sm" variant="outline" aria-label={`Resolve ${r.title}`} onClick={() => void act(() => updateRequest(r.id, { status: 'resolved' }), 'Resolved.')}>Resolve</Button>}
+                </div>
+              ),
+            },
+          ]}
+          empty={list.data && (filtered
+            ? <EmptyState icon="filter_alt_off" title="Nothing matches" description="Try another view, or clear the filters." />
+            : <EmptyState icon="inbox" title={f.view === 'mine' ? 'Nothing is assigned to you' : f.view === 'overdue' ? 'Nothing is past its deadline' : 'The queue is empty'} description={f.view === 'mine' ? 'Take a request from "Not picked up" to start on it.' : 'Requests people send show up here.'} />)}
+        />
+      </div>
+    </div>
+  );
+}
 
 function Report() {
   const [days, setDays] = useState(30);

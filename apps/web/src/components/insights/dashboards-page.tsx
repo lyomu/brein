@@ -10,7 +10,7 @@ import { useData } from '@/lib/use-data';
 const SOURCE: Record<string, string> = {
   open: '/work/projects', overdue: '/insights/risks', projects: '/work/projects',
   goals: '/work/goals', krs: '/work/goals', decisions: '/knowledge/decisions',
-  members: '/people/directory', onboarding: '/operations/people?tab=onboarding', leave: '/operations/people?tab=leave',
+  members: '/people/directory', onboarding: '/operations/people/onboarding', leave: '/operations/people/leave',
   reqOpen: '/operations/requests?tab=queue', reqLate: '/operations/requests?tab=queue', reqDone: '/operations/requests?tab=report', reqHours: '/operations/requests?tab=report',
   budget: '/operations/finance?tab=budgets', spent: '/operations/finance?tab=expenses', pending: '/operations/finance?tab=expenses', assets: '/operations/assets',
   connected: '/admin/integrations', attention: '/admin/integrations', channels: '/communication/channels',

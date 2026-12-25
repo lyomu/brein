@@ -45,6 +45,8 @@ export const updateInvoice = (id: string, b: Body) => biz('PUT', `/invoices/${id
 export const setInvoiceStatus = (id: string, status: string, note?: string) => biz('PATCH', `/invoices/${id}`, { status, note });
 export const spending = (year: number) => preview<Spending | null>(null, () => biz<Spending>('GET', `/spending?year=${year}`));
 export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => `/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`;
+/** Invoices received and expenses paid between two days, as one CSV for accounting tools. */
+export const ledgerUrl = (from: string, to: string) => `/api/v1/business/exports/ledger?from=${from}&to=${to}`;
 
 // ---- Customers
 export const crmOwners = () => list<Schema<'Owner'>>('/crm/owners');
