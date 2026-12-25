@@ -8,6 +8,8 @@ import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
 
+import { filterQuery, taskHref, type SavedView } from '@/lib/work';
+
 /** The colours people can give text and highlights: names map to the `--wiki-*` design tokens. */
 export const WIKI_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'] as const;
 export type WikiColour = (typeof WIKI_COLOURS)[number];
@@ -108,10 +110,49 @@ export const PageLink = Node.create({
   },
 });
 
+/** What a task block shows: a saved view, or a few filters; and at most how many rows. */
+export type TaskViewAttrs = {
+  projectId: string;
+  projectName: string;
+  view: 'list' | 'board';
+  viewId: string;
+  viewName: string;
+  /** "me" (whoever is reading), "none", or empty for anyone. */
+  assignee: string;
+  label: string;
+  limit: number;
+};
+
+const ASSIGNEES = ['', 'me', 'none'];
+export const clampLimit = (n: unknown) => {
+  const v = Math.round(Number(n));
+  return Number.isFinite(v) && v > 0 ? Math.min(v, 100) : 25;
+};
+
+/** The project-page address that shows the same tasks, so the block's heading opens them there. */
+export function taskViewHref(a: Pick<TaskViewAttrs, 'projectId' | 'viewId' | 'assignee' | 'label'>) {
+  const q = new URLSearchParams();
+  if (a.viewId) q.set('saved', a.viewId);
+  else {
+    if (a.assignee) q.set('assignee', a.assignee);
+    if (a.label) q.set('label', a.label);
+  }
+  const qs = q.toString();
+  return `/work/projects/${encodeURIComponent(a.projectId)}${qs ? `?${qs}` : ''}`;
+}
+
+export function taskViewTitle(a: Pick<TaskViewAttrs, 'projectName' | 'viewName' | 'viewId' | 'assignee' | 'label'>) {
+  const base = `Tasks in ${a.projectName || 'a project'}`;
+  if (a.viewId) return `${base} · ${a.viewName || 'saved view'}`;
+  const bits = [a.assignee === 'me' ? 'assigned to you' : a.assignee === 'none' ? 'unassigned' : '', a.label ? `labelled ${a.label}` : ''].filter(Boolean);
+  return bits.length ? `${base} · ${bits.join(', ')}` : base;
+}
+
 /**
  * A live view of a project's tasks inside a page: a list, or a board with a column per stage. It
- * stores only which project and which view; the tasks are fetched when the page is shown, as whoever is
- * looking, so someone without access to the project sees a note instead of its tasks.
+ * stores only which project, which saved view or filters, and how many rows; the tasks are fetched
+ * when the page is shown, as whoever is looking, so someone without access to the project sees a note
+ * instead of its tasks, and "assigned to me" means the reader.
  */
 export const TaskView = Node.create({
   name: 'taskView',
@@ -123,22 +164,37 @@ export const TaskView = Node.create({
       projectId: { default: '', parseHTML: (el) => el.getAttribute('data-project-id') ?? '' },
       projectName: { default: '', parseHTML: (el) => el.getAttribute('data-project-name') ?? '' },
       view: { default: 'list', parseHTML: (el) => (el.getAttribute('data-view') === 'board' ? 'board' : 'list') },
+      viewId: { default: '', parseHTML: (el) => el.getAttribute('data-view-id') ?? '' },
+      viewName: { default: '', parseHTML: (el) => el.getAttribute('data-view-name') ?? '' },
+      assignee: { default: '', parseHTML: (el) => (ASSIGNEES.includes(el.getAttribute('data-assignee') ?? '') ? el.getAttribute('data-assignee') : '') },
+      label: { default: '', parseHTML: (el) => (el.getAttribute('data-label') ?? '').slice(0, 64) },
+      limit: { default: 25, parseHTML: (el) => clampLimit(el.getAttribute('data-limit')) },
     };
   },
   parseHTML() {
     return [{ tag: 'div[data-type="task-view"]' }];
   },
   renderHTML({ node }) {
-    const { projectId, projectName, view } = node.attrs as { projectId: string; projectName: string; view: string };
+    const a = node.attrs as TaskViewAttrs;
     return [
       'div',
-      { 'data-type': 'task-view', 'data-project-id': projectId, 'data-project-name': projectName, 'data-view': view },
-      ['a', { href: `/work/projects/${projectId}` }, `Tasks in ${projectName || 'a project'}`],
+      {
+        'data-type': 'task-view',
+        'data-project-id': a.projectId,
+        'data-project-name': a.projectName,
+        'data-view': a.view,
+        'data-view-id': a.viewId,
+        'data-view-name': a.viewName,
+        'data-assignee': a.assignee,
+        'data-label': a.label,
+        'data-limit': String(clampLimit(a.limit)),
+      },
+      ['a', { href: taskViewHref(a) }, taskViewTitle(a)],
     ];
   },
   renderMarkdown(node) {
-    const { projectId, projectName } = node.attrs as { projectId: string; projectName: string };
-    return `[Tasks in ${projectName || 'a project'}](/work/projects/${projectId})`;
+    const a = node.attrs as TaskViewAttrs;
+    return `[${taskViewTitle(a)}](${taskViewHref(a)})`;
   },
   addNodeView() {
     return ({ node }) => {
@@ -146,24 +202,29 @@ export const TaskView = Node.create({
       dom.setAttribute('data-type', 'task-view');
       dom.contentEditable = 'false';
       let current = node;
+      let shown = 0;
       const render = () => {
-        const { projectId, projectName, view } = current.attrs as { projectId: string; projectName: string; view: string };
-        dom.setAttribute('data-project-id', projectId);
-        dom.setAttribute('data-view', view);
+        const a = current.attrs as TaskViewAttrs;
+        const limit = clampLimit(a.limit);
+        const ticket = ++shown;
+        dom.setAttribute('data-project-id', a.projectId);
+        dom.setAttribute('data-view', a.view);
         dom.replaceChildren();
         const head = document.createElement('div');
         head.className = 'task-view-head';
         const link = document.createElement('a');
-        link.href = `/work/projects/${projectId}`;
-        link.textContent = `Tasks in ${projectName || 'a project'}`;
+        link.href = taskViewHref(a);
+        link.textContent = taskViewTitle(a);
         head.append(link);
         const body = document.createElement('div');
         body.className = 'task-view-body';
         body.textContent = 'Loading tasks…';
         dom.append(head, body);
-        void taskViewData(projectId).then((tasks) => {
-          if (!dom.isConnected && !dom.parentNode) return;
-          body.replaceChildren(tasks ? (view === 'board' ? taskBoard(tasks) : taskList(tasks)) : note('You don’t have access to this project, or it no longer exists.'));
+        void taskViewData(a).then((r) => {
+          if (ticket !== shown) return;
+          if (r === 'no-view') body.replaceChildren(note('This saved view was deleted, or you can’t see it.'));
+          else if (!r) body.replaceChildren(note('You don’t have access to this project, or it no longer exists.'));
+          else body.replaceChildren(a.view === 'board' ? taskBoard(r, Math.min(limit, 10)) : taskList(r, limit));
         });
       };
       render();
@@ -172,7 +233,8 @@ export const TaskView = Node.create({
         ignoreMutation: () => true,
         update: (updated) => {
           if (updated.type !== current.type) return false;
-          const changed = updated.attrs.projectId !== current.attrs.projectId || updated.attrs.view !== current.attrs.view;
+          const keys = ['projectId', 'view', 'viewId', 'assignee', 'label', 'limit'] as const;
+          const changed = keys.some((k) => updated.attrs[k] !== current.attrs[k]);
           current = updated;
           if (changed) render();
           return true;
@@ -184,11 +246,27 @@ export const TaskView = Node.create({
 
 type TaskRow = { id: string; key: string; title: string; statusKind: string; statusName: string; assigneeName: string | null; dueDate: string | null };
 
-async function taskViewData(projectId: string): Promise<TaskRow[] | null> {
+async function getJson(url: string): Promise<unknown> {
+  const r = await fetch(url, { credentials: 'same-origin' });
+  return r.ok ? r.json() : null;
+}
+
+/** The tasks a block shows, as the reader; null when the project can't be opened. */
+export async function taskViewData(a: Pick<TaskViewAttrs, 'projectId' | 'viewId' | 'assignee' | 'label'>): Promise<TaskRow[] | null | 'no-view'> {
+  const base = `/api/v1/work/projects/${encodeURIComponent(a.projectId)}`;
   try {
-    const r = await fetch(`/api/v1/work/projects/${encodeURIComponent(projectId)}/tasks`, { credentials: 'same-origin' });
-    if (!r.ok) return null;
-    const rows = (await r.json()) as unknown;
+    let query: URLSearchParams;
+    if (a.viewId) {
+      const views = await getJson(`${base}/views`);
+      if (!Array.isArray(views)) return null;
+      const v = (views as SavedView[]).find((x) => x.id === a.viewId);
+      if (!v) return 'no-view';
+      query = filterQuery(v.query?.filter ?? {});
+    } else {
+      query = filterQuery({ assignees: a.assignee ? [a.assignee] : [], labels: a.label ? [a.label] : [] });
+    }
+    const qs = query.toString();
+    const rows = await getJson(`${base}/tasks${qs ? `?${qs}` : ''}`);
     return Array.isArray(rows) ? (rows as TaskRow[]) : null;
   } catch {
     return null;
@@ -208,8 +286,9 @@ function taskLine(t: TaskRow) {
   const key = document.createElement('span');
   key.className = 'task-view-key';
   key.textContent = t.key;
-  const title = document.createElement('span');
+  const title = document.createElement('a');
   title.className = 'task-view-title';
+  title.href = taskHref(t.key);
   title.textContent = t.title;
   row.append(key, title);
   const meta = [t.assigneeName, t.dueDate].filter(Boolean).join(' · ');
@@ -222,20 +301,19 @@ function taskLine(t: TaskRow) {
   return row;
 }
 
-const MAX_ROWS = 25;
 
-function taskList(tasks: TaskRow[]) {
+function taskList(tasks: TaskRow[], limit = 25) {
   const open = tasks.filter((t) => t.statusKind !== 'completed' && t.statusKind !== 'canceled');
-  if (open.length === 0) return note(tasks.length === 0 ? 'No tasks yet.' : 'Everything here is done.');
+  if (open.length === 0) return note(tasks.length === 0 ? 'No tasks here.' : 'Everything here is done.');
   const box = document.createElement('div');
-  for (const t of open.slice(0, MAX_ROWS)) box.append(taskLine(t));
-  if (open.length > MAX_ROWS) box.append(note(`and ${open.length - MAX_ROWS} more`));
+  for (const t of open.slice(0, limit)) box.append(taskLine(t));
+  if (open.length > limit) box.append(note(`and ${open.length - limit} more`));
   return box;
 }
 
 const STAGES: [string, string[]][] = [['To do', ['backlog', 'unstarted']], ['In progress', ['started']], ['Done', ['completed']]];
 
-function taskBoard(tasks: TaskRow[]) {
+function taskBoard(tasks: TaskRow[], perColumn = 10) {
   const board = document.createElement('div');
   board.className = 'task-view-board';
   for (const [name, kinds] of STAGES) {
@@ -246,8 +324,8 @@ function taskBoard(tasks: TaskRow[]) {
     h.className = 'task-view-col-head';
     h.textContent = `${name} (${mine.length})`;
     col.append(h);
-    for (const t of mine.slice(0, 10)) col.append(taskLine(t));
-    if (mine.length > 10) col.append(note(`and ${mine.length - 10} more`));
+    for (const t of mine.slice(0, perColumn)) col.append(taskLine(t));
+    if (mine.length > perColumn) col.append(note(`and ${mine.length - perColumn} more`));
     board.append(col);
   }
   return board;

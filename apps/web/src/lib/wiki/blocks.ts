@@ -114,13 +114,29 @@ export function insertColumns(editor: Editor, count: 2 | 3 | 4, range?: Range) {
   chain.insertContent({ type: 'columns', content: Array.from({ length: count }, () => column) }).run();
 }
 
-/** Inserts a link to another page on its own line. */
-export function insertTaskView(editor: Editor, project: { id: string; name: string }, view: 'list' | 'board', range?: Range) {
+/** Inserts a live view of a project's tasks, optionally narrowed to a saved view or a few filters. */
+export function insertTaskView(
+  editor: Editor,
+  project: { id: string; name: string; viewId?: string; viewName?: string; assignee?: string; label?: string; limit?: number },
+  view: 'list' | 'board',
+  range?: Range,
+) {
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);
-  chain.insertContent([{ type: 'taskView', attrs: { projectId: project.id, projectName: project.name, view } }, { type: 'paragraph' }]).run();
+  const attrs = {
+    projectId: project.id,
+    projectName: project.name,
+    view,
+    viewId: project.viewId ?? '',
+    viewName: project.viewName ?? '',
+    assignee: project.assignee ?? '',
+    label: project.label ?? '',
+    limit: project.limit ?? 25,
+  };
+  chain.insertContent([{ type: 'taskView', attrs }, { type: 'paragraph' }]).run();
 }
 
+/** Inserts a link to another page on its own line. */
 export function insertPageLink(editor: Editor, page: { id: string; title: string }, range?: Range) {
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);

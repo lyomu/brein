@@ -193,9 +193,27 @@ export interface TaskFilter {
   labels?: string[];
   dueFrom?: string;
   dueTo?: string;
+  /** A due-date window that moves with the calendar, so a saved view stays right. */
+  due?: DueWindow;
+}
+export type DueWindow = 'overdue' | 'today' | 'week' | 'month';
+export const DUE_WINDOWS: { key: DueWindow; label: string }[] = [
+  { key: 'overdue', label: 'Overdue' },
+  { key: 'today', label: 'Due today' },
+  { key: 'week', label: 'Due in the next 7 days' },
+  { key: 'month', label: 'Due in the next 30 days' },
+];
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The dates a due window covers, counted from today. */
+export function dueRange(w: DueWindow, today = new Date()): { dueFrom?: string; dueTo?: string } {
+  const day = (n: number) => isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n));
+  if (w === 'overdue') return { dueTo: day(-1) };
+  if (w === 'today') return { dueFrom: day(0), dueTo: day(0) };
+  return { dueFrom: day(0), dueTo: day(w === 'week' ? 7 : 30) };
 }
 export const filterQuery = (f: TaskFilter = {}) => {
   const q = new URLSearchParams();
+  if (f.due) f = { ...f, ...dueRange(f.due) };
   if (f.q?.trim()) q.set('q', f.q.trim());
   for (const [name, values] of [['statuses', f.statuses], ['assignees', f.assignees], ['priorities', f.priorities], ['kinds', f.kinds], ['labels', f.labels]] as const) {
     for (const v of values ?? []) q.append(name, String(v));

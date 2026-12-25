@@ -6,6 +6,7 @@ import { Extension, type Editor, type Range } from '@tiptap/core';
 import { Suggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 import { Icon, cn } from '@company-brain/design-system';
 
+import type { PickedProject } from './project-picker';
 import { ALL_BLOCKS, BLOCKS, TOGGLE_HEADINGS, applyBlock, insertColumns, insertPageLink, insertTaskView } from '@/lib/wiki/blocks';
 import type { MathEditor } from '@/lib/wiki/extensions';
 
@@ -16,7 +17,7 @@ export type EditorActions = {
   /** Asks the person to choose a page; null when they cancel. */
   pickPage: () => Promise<{ id: string; title: string } | null>;
   /** Asks the person to choose a project; null when they cancel. */
-  pickProject: () => Promise<{ id: string; name: string } | null>;
+  pickProject: () => Promise<PickedProject | null>;
   /** Opens the equation editor. */
   editMath: MathEditor;
   /** Opens comments on the current selection. */

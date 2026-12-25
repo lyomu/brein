@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { Button, cn, EmptyState, Icon, List, Page } from '@company-brain/design-system';
 
 import { useCreate } from '@/components/shell/create';
 import { useRealtimeEvent } from '@/lib/realtime';
+import { rememberTaskList } from '@/lib/task-nav';
 import { useData } from '@/lib/use-data';
 import { dueLabel, isOverdue, KIND_INFO, myTasks, priorityOf, taskHref } from '@/lib/work';
 
@@ -16,6 +18,9 @@ export function MyTasks() {
     if (e.type === 'work.task_changed') void reload();
   });
   const tasks = data ?? [];
+  useEffect(() => {
+    if (data) rememberTaskList({ href: '/work/my-tasks', label: 'My tasks', keys: data.map((t) => t.key) });
+  }, [data]);
 
   return (
     <Page
