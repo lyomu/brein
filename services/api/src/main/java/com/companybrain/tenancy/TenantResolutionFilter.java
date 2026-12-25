@@ -66,8 +66,10 @@ class TenantResolutionFilter extends OncePerRequestFilter {
         return;
       }
       if (tenant.readOnly() && ReadOnlyMode.refuses(request.getMethod(), request.getRequestURI())) {
-        problem(response, 403, "workspace_read_only",
-            "This workspace is read-only because a payment is late. You can still read, export and pay. An owner can settle it in Billing.");
+        // Same wording as the read-only notice (ProductBanners): a trial never pays, so on the trial plan it has ended.
+        problem(response, 403, "workspace_read_only", "trial".equals(tenant.plan())
+            ? "This workspace's trial has ended, so it is read-only. You can still read and export. An owner can choose a plan in Billing."
+            : "This workspace is read-only because a payment is late. You can still read, export and pay. An owner can settle it in Billing.");
         return;
       }
       TenantContext.set(tenant.id());

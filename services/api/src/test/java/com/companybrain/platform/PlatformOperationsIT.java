@@ -96,7 +96,7 @@ class PlatformOperationsIT extends IntegrationTest {
     assertThat(p.post("/api/v1/platform/workspaces/" + ida + "/pauses", Map.of("kind", "ai", "reason", WHY)).text("code")).isEqualTo("already_paused");
     assertThat(a.owner().get("/api/v1/audit").body().toString()).contains("platform.ai_paused").doesNotContain(WHY);
 
-    assertThat(p.post("/api/v1/platform/pauses/" + paused.text("id") + "/end", Map.of("reason", WHY)).status()).isEqualTo(200);
+    assertThat(p.post("/api/v1/platform/pauses/" + paused.text("id") + "/end", Map.of("reason", WHY)).status()).isEqualTo(204);
     assertThat(aiCode(a)).isNotEqualTo("ai_paused");
 
     // A pause made elsewhere (another instance, straight into the database) reaches this one within ten seconds.
@@ -193,7 +193,7 @@ class PlatformOperationsIT extends IntegrationTest {
 
     var everyone = p.post("/api/v1/platform/banners", Map.of("message", "Everyone sees this", "tone", "warning", "reason", WHY));
     assertThat(b.owner().get("/api/v1/banners").body().toString()).contains("Everyone sees this");
-    assertThat(p.post("/api/v1/platform/banners/" + everyone.text("id") + "/end", Map.of("reason", WHY)).status()).isEqualTo(200);
+    assertThat(p.post("/api/v1/platform/banners/" + everyone.text("id") + "/end", Map.of("reason", WHY)).status()).isEqualTo(204);
     assertThat(b.owner().get("/api/v1/banners").body().toString()).doesNotContain("Everyone sees this");
     p.post("/api/v1/platform/banners/" + made.text("id") + "/end", Map.of("reason", WHY));
 
@@ -281,10 +281,13 @@ class PlatformOperationsIT extends IntegrationTest {
     access.applyTrials();
     assertThat(one("select access_mode from tenants where id = ?::uuid", id)).isEqualTo("read_only");
     assertThat(ws.owner().get("/api/v1/banners").body().toString()).contains("trial has ended");
+    var refused = ws.owner().post("/api/v1/work/projects", Map.of("name", "After the trial"));
+    assertThat(refused.body().path("code").asString()).isEqualTo("workspace_read_only");
+    assertThat(refused.body().path("detail").asString()).contains("trial has ended").doesNotContain("payment");
     verify(mailer, timeout(2000)).send(eq(ws.email()), contains("trial"), anyString());
 
     assertThat(p.put("/api/v1/platform/workspaces/" + id + "/trial", Map.of("endsAt", java.time.OffsetDateTime.now().plusDays(7).toString(), "reason", WHY)).status())
-        .isEqualTo(200);
+        .isEqualTo(204);
     assertThat(one("select access_mode from tenants where id = ?::uuid", id)).isEqualTo("full");
   }
 

@@ -3,6 +3,7 @@ package com.companybrain.platform;
 import com.companybrain.shared.Nullable;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Platform console, stage 4: failed events, health, pauses, incidents, banners, abuse reports and platform settings (ADR 0041). */
@@ -84,6 +86,7 @@ class PlatformOperationsController {
     return pauses.start(id, body);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PostMapping("/pauses/{id}/end")
   @StaffOnly(StaffPermission.WORKSPACE_MANAGE)
   void endPause(@PathVariable UUID id, @RequestBody(required = false) @Nullable PauseControl.PauseEnd body) {
@@ -136,6 +139,7 @@ class PlatformOperationsController {
     return banners.create(body);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PostMapping("/banners/{id}/end")
   @StaffOnly(StaffPermission.WORKSPACE_MANAGE)
   void endBanner(@PathVariable UUID id, @RequestBody(required = false) @Nullable Banners.BannerEnd body) {
@@ -188,6 +192,7 @@ class PlatformOperationsController {
     return settings.publish(body);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/workspaces/{id}/trial")
   @StaffOnly(StaffPermission.BILLING_MANAGE)
   void changeTrial(@PathVariable UUID id, @RequestBody(required = false) @Nullable PlatformSettings.TrialChange body) {
