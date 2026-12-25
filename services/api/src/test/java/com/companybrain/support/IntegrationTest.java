@@ -30,6 +30,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.reports.worker-enabled=false",
     "cb.reminders.worker-enabled=false",
     "cb.service-desk.worker-enabled=false",
+    "cb.fx.worker-enabled=false",
     "cb.transcripts.worker-enabled=false",
     "spring.mail.host=127.0.0.1",
     "spring.mail.port=1",

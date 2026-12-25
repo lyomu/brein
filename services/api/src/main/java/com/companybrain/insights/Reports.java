@@ -57,7 +57,7 @@ public class Reports {
 
   private static final Map<String, String> MEASURE_SQL = Map.of("count", "count(*)::numeric", "sum_cents", "coalesce(sum({amount}), 0)::numeric",
       "avg_hours", "coalesce(round(avg(extract(epoch from r.resolved_at - r.created_at) / 3600)::numeric, 1), 0)");
-  private static final Map<String, String> AMOUNT = Map.of("expenses", "e.amount_cents", "purchase_orders", "p.amount_cents", "opportunities", "o.amount_cents");
+  private static final Map<String, String> AMOUNT = Map.of("expenses", "e.home_amount_cents", "purchase_orders", "p.home_amount_cents", "opportunities", "o.amount_cents");
 
   private final JdbcClient jdbc;
   private final PermissionService permissions;

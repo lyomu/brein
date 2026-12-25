@@ -34,9 +34,16 @@ class OperationsController {
   private final AssetCare care;
   private final RequestAssist assist;
   private final TeamLeave teamLeave;
+  private final FxRates fx;
+  private final ApprovalChain chain;
+  private final OperationsOverview overview;
 
-  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist, TeamLeave teamLeave) {
+  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist, TeamLeave teamLeave, FxRates fx, ApprovalChain chain,
+      OperationsOverview overview) {
     this.desk = desk;
+    this.fx = fx;
+    this.chain = chain;
+    this.overview = overview;
     this.assist = assist;
     this.teamLeave = teamLeave;
     this.lifecycle = lifecycle;
@@ -66,7 +73,7 @@ class OperationsController {
 
   record Body(@NotBlank String body, @Nullable Boolean internal) {}
 
-  record DraftRequest(@Nullable String instruction) {}
+  record ReplyDraftRequest(@Nullable String instruction) {}
 
   record StartProcess(@NotNull UUID personId, @NotBlank String kind, @Nullable LocalDate startDate) {}
 
@@ -104,7 +111,13 @@ class OperationsController {
 
   record BudgetRequest(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @Nullable UUID ownerId) {}
 
-  record ExpenseRequest(@Nullable UUID budgetId, long amountCents, @NotBlank String category, @Nullable String description) {}
+  record ExpenseRequest(@Nullable UUID budgetId, long amountCents, @NotBlank String category, @Nullable String description, @Nullable String currency, @Nullable Long taxCents) {}
+
+  record HomeCurrencyRequest(@NotBlank String currency) {}
+
+  record RateOverrideRequest(@NotBlank String currency, @NotNull java.math.BigDecimal rateToHome, @Nullable LocalDate fromDate) {}
+
+  record TiersRequest(@NotNull List<ApprovalChain.ApprovalTier> tiers) {}
 
   // ---- Service desk ----
 
@@ -183,7 +196,7 @@ class OperationsController {
   }
 
   @PostMapping("/requests/{id}/draft-reply")
-  RequestAssist.DraftReply draftReply(@PathVariable UUID id, @Valid @RequestBody DraftRequest req) {
+  RequestAssist.DraftReply draftReply(@PathVariable UUID id, @Valid @RequestBody ReplyDraftRequest req) {
     return assist.draftReply(id, req.instruction());
   }
 
@@ -445,7 +458,73 @@ class OperationsController {
   @PostMapping("/expenses")
   @ResponseStatus(HttpStatus.CREATED)
   Finance.Expense requestExpense(@Valid @RequestBody ExpenseRequest req) {
-    return finance.requestExpense(req.budgetId(), req.amountCents(), req.category(), req.description());
+    return finance.requestExpense(req.budgetId(), req.amountCents(), req.category(), req.description(), req.currency(), req.taxCents());
+  }
+
+  @GetMapping("/expenses/{id}")
+  Finance.ExpenseDetail expense(@PathVariable UUID id) {
+    return finance.expenseDetail(id);
+  }
+
+  @GetMapping("/budgets/{id}")
+  Finance.BudgetDetail budget(@PathVariable UUID id) {
+    return finance.budgetDetail(id);
+  }
+
+  // ---- Currencies, rates and approval limits ----
+
+  @GetMapping("/finance/settings")
+  FxRates.FinanceSettings financeSettings() {
+    return fx.settings();
+  }
+
+  @PutMapping("/finance/settings")
+  FxRates.FinanceSettings setHomeCurrency(@Valid @RequestBody HomeCurrencyRequest req) {
+    return fx.setHomeCurrency(req.currency());
+  }
+
+  @GetMapping("/finance/rates")
+  List<FxRates.FxRate> rates() {
+    return fx.rates();
+  }
+
+  @GetMapping("/finance/rate-overrides")
+  List<FxRates.FxRateOverride> rateOverrides() {
+    return fx.overrides();
+  }
+
+  @PostMapping("/finance/rate-overrides")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<FxRates.FxRateOverride> addRateOverride(@Valid @RequestBody RateOverrideRequest req) {
+    return fx.addOverride(req.currency(), req.rateToHome(), req.fromDate());
+  }
+
+  @DeleteMapping("/finance/rate-overrides/{id}")
+  List<FxRates.FxRateOverride> deleteRateOverride(@PathVariable UUID id) {
+    return fx.deleteOverride(id);
+  }
+
+  /** kind: order or expense. */
+  @GetMapping("/finance/approval-tiers/{kind}")
+  List<ApprovalChain.ApprovalTier> tiers(@PathVariable String kind) {
+    return chain.tiers(kind);
+  }
+
+  @PutMapping("/finance/approval-tiers/{kind}")
+  List<ApprovalChain.ApprovalTier> saveTiers(@PathVariable String kind, @Valid @RequestBody TiersRequest req) {
+    return chain.saveTiers(kind, req.tiers());
+  }
+
+  // ---- Landing and approvals ----
+
+  @GetMapping("/home")
+  OperationsOverview.OperationsHome home() {
+    return overview.home();
+  }
+
+  @GetMapping("/approvals")
+  List<OperationsOverview.ApprovalItem> approvals() {
+    return overview.approvals();
   }
 
   @PostMapping("/expenses/{id}/decision")

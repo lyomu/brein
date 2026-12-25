@@ -8,7 +8,10 @@ import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,10 +19,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Assets, licences, budgets and expense requests (ADR 0023). Money is whole cents in one currency per
- * workspace. Managers keep assets, licences and budgets; people see their own assets and licences. An
- * expense is decided by its budget's owner or a manager, never by the person who asked, and a request
- * that would overspend its budget needs a manager.
+ * Assets, licences, budgets and expense requests (ADR 0023). Money is whole cents. An expense may be in
+ * any currency; it is converted to the home currency when asked for ({@link FxRates}), and budgets are
+ * counted in home amounts. Managers keep assets, licences and budgets; people see their own assets and
+ * licences. An expense goes through its approval chain ({@link ApprovalChain}): by default its budget's
+ * owner or a manager decides, never the person who asked, and a request that would overspend its budget
+ * needs a manager.
  */
 @Service
 @Transactional
@@ -28,9 +33,13 @@ public class Finance {
   private final Staff staff;
   private final Notifications notifications;
   private final AuditLog audit;
+  private final FxRates fx;
+  private final ApprovalChain chain;
 
-  Finance(JdbcClient jdbc, Staff staff, Notifications notifications, AuditLog audit) {
+  Finance(JdbcClient jdbc, Staff staff, Notifications notifications, AuditLog audit, FxRates fx, ApprovalChain chain) {
     this.audit = audit;
+    this.fx = fx;
+    this.chain = chain;
     this.jdbc = jdbc;
     this.staff = staff;
     this.notifications = notifications;
@@ -44,11 +53,29 @@ public class Finance {
 
   public record SeatHolder(UUID personId, String name) {}
 
+  /** Amounts are in the home currency. */
   public record Budget(UUID id, String name, @Nullable UUID departmentId, int year, long amountCents, UUID ownerId, String ownerName, long spentCents, long pendingCents, long remainingCents) {}
 
+  /**
+   * amountCents is what was spent, tax included, in currency; taxCents is the tax within it.
+   * homeAmountCents is amountCents in the home currency at fxRate. waitingOn names who the next approval waits for.
+   */
   public record Expense(UUID id, UUID requesterId, String requesterName, @Nullable UUID budgetId, @Nullable String budgetName, long amountCents, String category, String description,
       @Schema(allowableValues = {"pending", "approved", "rejected", "paid"}) String status, boolean overBudget, boolean canDecide, String decisionNote,
-      LocalDate requestedOn, @Nullable String decidedByName) {}
+      LocalDate requestedOn, @Nullable String decidedByName, String currency, BigDecimal fxRate, long taxCents, long homeAmountCents,
+      @Schema(allowableValues = {"owner", "finance", "manager"}) @Nullable String waitingOn, @Nullable Instant paidAt, Instant requestedAt) {}
+
+  public record ExpenseDetail(Expense expense, List<ApprovalChain.ApprovalStep> steps, @Nullable UUID budgetOwnerId) {}
+
+  public record BudgetMonth(int month, long spentCents, long pendingCents) {}
+
+  public record BudgetCategory(String category, long spentCents, int count) {}
+
+  public record BudgetDetail(Budget budget, List<BudgetMonth> byMonth, List<BudgetCategory> byCategory, List<Expense> expenses) {}
+
+  /** One paid expense for the accounting export; amounts in its own currency except homeAmountCents. */
+  public record LedgerExpense(LocalDate paidOn, UUID id, String requesterName, @Nullable String budgetName, String category, String description, long amountCents, long taxCents,
+      String currency, BigDecimal fxRate, long homeAmountCents) {}
 
   private UUID me() {
     return CurrentUser.require().membershipId();
@@ -206,16 +233,21 @@ public class Finance {
 
   // ---- Budgets and expenses ----------------------------------------------------------------
 
+  private static final String BUDGETS = """
+      select b.id, b.name, b.department_id, b.year, b.amount_cents, b.owner_id, u.name,
+             coalesce((select sum(e.home_amount_cents) from expense_requests e where e.budget_id = b.id and e.status in ('approved', 'paid')), 0),
+             coalesce((select sum(e.home_amount_cents) from expense_requests e where e.budget_id = b.id and e.status = 'pending'), 0)
+      from budgets b join memberships m on m.id = b.owner_id join users u on u.id = m.user_id\s""";
+
+  private static Budget budgetRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+    return new Budget(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getInt(4), rs.getLong(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getLong(8), rs.getLong(9), rs.getLong(5) - rs.getLong(8));
+  }
+
   /** Budgets are visible to members (so people can pick one to charge); only managers change them. */
   @Transactional(readOnly = true)
   public List<Budget> budgets() {
     if (!staff.isMember(me())) return List.of();
-    return jdbc.sql("""
-            select b.id, b.name, b.department_id, b.year, b.amount_cents, b.owner_id, u.name,
-                   coalesce((select sum(e.amount_cents) from expense_requests e where e.budget_id = b.id and e.status in ('approved', 'paid')), 0),
-                   coalesce((select sum(e.amount_cents) from expense_requests e where e.budget_id = b.id and e.status = 'pending'), 0)
-            from budgets b join memberships m on m.id = b.owner_id join users u on u.id = m.user_id order by b.year desc, lower(b.name)""")
-        .query((rs, n) -> new Budget(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getInt(4), rs.getLong(5), rs.getObject(6, UUID.class), rs.getString(7), rs.getLong(8), rs.getLong(9), rs.getLong(5) - rs.getLong(8))).list();
+    return jdbc.sql(BUDGETS + "order by b.year desc, lower(b.name)").query((rs, n) -> budgetRow(rs)).list();
   }
 
   public List<Budget> addBudget(String name, @Nullable UUID departmentId, int year, long amountCents, @Nullable UUID ownerId) {
@@ -241,7 +273,28 @@ public class Finance {
   }
 
   private Budget budget(UUID id) {
-    return budgets().stream().filter(b -> b.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That budget doesn't exist."));
+    return jdbc.sql(BUDGETS + "where b.id = ?").param(id).query((rs, n) -> budgetRow(rs)).optional().orElseThrow(() -> ApiException.notFound("That budget doesn't exist."));
+  }
+
+  /** A budget with its spending by month and by category and its expenses, for its owner and the organisation's managers. */
+  @Transactional(readOnly = true)
+  public BudgetDetail budgetDetail(UUID id) {
+    UUID me = me();
+    var b = budget(id);
+    if (!b.ownerId().equals(me) && !staff.manages(me) && !staff.financeManages(me)) throw ApiException.notFound("That budget doesn't exist.");
+    var months = jdbc.sql("""
+            select g.month, coalesce(sum(e.home_amount_cents) filter (where e.status in ('approved', 'paid')), 0)::bigint,
+                   coalesce(sum(e.home_amount_cents) filter (where e.status = 'pending'), 0)::bigint
+            from generate_series(1, 12) as g (month)
+            left join expense_requests e on e.budget_id = ? and extract(month from e.created_at) = g.month and extract(year from e.created_at) = ?
+            group by g.month order by g.month""").params(id, b.year())
+        .query((rs, n) -> new BudgetMonth(rs.getInt(1), rs.getLong(2), rs.getLong(3))).list();
+    var categories = jdbc.sql("""
+            select category, sum(home_amount_cents)::bigint, count(*)::int from expense_requests where budget_id = ? and status in ('approved', 'paid')
+            group by category order by 2 desc, 1""").param(id)
+        .query((rs, n) -> new BudgetCategory(rs.getString(1), rs.getLong(2), rs.getInt(3))).list();
+    var expenses = jdbc.sql("select id from expense_requests where budget_id = ? order by created_at desc limit 200").param(id).query(UUID.class).list().stream().map(this::expense).toList();
+    return new BudgetDetail(b, months, categories, expenses);
   }
 
   /** Tells the owner once when 80% is spent and once when it is all spent. */
@@ -250,49 +303,75 @@ public class Finance {
     int level = b.spentCents() == 0 ? 0 : b.spentCents() >= b.amountCents() ? 100 : b.spentCents() * 100 >= b.amountCents() * 80 ? 80 : 0;
     if (level == 0 || jdbc.sql("update budgets set alerted_percent = ? where id = ? and alerted_percent < ?").params(level, budgetId, level).update() == 0) return;
     String title = b.spentCents() > b.amountCents() ? b.name() + " is overspent" : level == 100 ? b.name() + " is fully spent" : b.name() + " is " + b.spentCents() * 100 / b.amountCents() + "% spent";
-    notifications.notify(b.ownerId(), NotificationType.BUDGET_ALERT, title, money(b.spentCents()) + " of " + money(b.amountCents()) + " for " + b.year(), "/operations/finance", null);
+    notifications.notify(b.ownerId(), NotificationType.BUDGET_ALERT, title, money(b.spentCents()) + " of " + money(b.amountCents()) + " for " + b.year(), "/operations/finance/budgets/" + budgetId, null);
   }
 
   /** Every expense as CSV, for the organisation's managers. */
   public String exportExpenses() {
     requireManager();
     audit.record("expenses.exported", "export", "expenses", java.util.Map.of());
-    return com.companybrain.shared.Csv.of("Requested on,Requested by,Category,Description,Budget,Amount,Status,Decided by,Note\r\n", expenses(Integer.MAX_VALUE).stream()
-        .map(e -> com.companybrain.shared.Csv.line(e.requestedOn(), e.requesterName(), e.category(), e.description(), e.budgetName(), com.companybrain.shared.Csv.money(e.amountCents()), e.status(), e.decidedByName(), e.decisionNote())).toList());
+    String home = fx.homeCurrency();
+    return com.companybrain.shared.Csv.of("Requested on,Requested by,Category,Description,Budget,Amount,Currency,Tax,Rate,Amount (" + home + "),Status,Decided by,Note\r\n", expenses(Integer.MAX_VALUE).stream()
+        .map(e -> com.companybrain.shared.Csv.line(e.requestedOn(), e.requesterName(), e.category(), e.description(), e.budgetName(), com.companybrain.shared.Csv.money(e.amountCents()), e.currency(),
+            com.companybrain.shared.Csv.money(e.taxCents()), e.fxRate().stripTrailingZeros().toPlainString(), com.companybrain.shared.Csv.money(e.homeAmountCents()), e.status(), e.decidedByName(), e.decisionNote())).toList());
   }
 
-  public Expense requestExpense(@Nullable UUID budgetId, long amountCents, String category, @Nullable String description) {
+  public Expense requestExpense(@Nullable UUID budgetId, long amountCents, String category, @Nullable String description, @Nullable String currency, @Nullable Long taxCents) {
     UUID me = me();
     if (!staff.isMember(me)) throw ApiException.forbidden("Expense requests are for members of the workspace.");
     if (amountCents < 1 || category == null || category.isBlank() || category.strip().length() > 40) throw ApiException.badRequest("bad_expense", "Give an amount above zero and a category.");
-    Budget budget = null;
-    if (budgetId != null) budget = budgets().stream().filter(b -> b.id().equals(budgetId)).findFirst().orElseThrow(() -> ApiException.notFound("That budget doesn't exist."));
+    long tax = taxCents == null ? 0 : taxCents;
+    if (tax < 0 || tax > amountCents) throw ApiException.badRequest("bad_tax", "The tax is part of the amount, so it can't be more than it.");
+    Budget budget = budgetId == null ? null : budget(budgetId);
+    var converted = fx.convert(currency, amountCents, LocalDate.now());
+    boolean over = budget != null && budget.remainingCents() < converted.homeCents();
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into expense_requests (id, tenant_id, requester_id, budget_id, amount_cents, category, description) values (?, ?, ?, ?, ?, ?, ?)")
-        .params(id, TenantContext.require(), me, budgetId, amountCents, category.strip(), description == null ? "" : description.strip()).update();
-    if (budget != null) notifications.notify(budget.ownerId(), NotificationType.PEOPLE_DECISION, staff.name(me) + " asked to spend " + money(amountCents) + " on " + category.strip(), null, "/operations/finance", me);
+    jdbc.sql("insert into expense_requests (id, tenant_id, requester_id, budget_id, amount_cents, category, description, currency, fx_rate, tax_cents, home_amount_cents) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(id, TenantContext.require(), me, budgetId, amountCents, category.strip(), description == null ? "" : description.strip(), converted.currency(), converted.rate(), tax, converted.homeCents()).update();
+    chain.start(ApprovalChain.EXPENSE, id, converted.homeCents(), budget != null, over);
+    tellNext(id, budget == null ? null : budget.ownerId(), staff.name(me) + " asked to spend " + money(amountCents) + " " + converted.currency() + " on " + category.strip());
     return expense(id);
+  }
+
+  /** Tells whoever the next approval waits for. */
+  private void tellNext(UUID expenseId, @Nullable UUID owner, String title) {
+    String next = ApprovalChain.waitingOn(chain.steps(ApprovalChain.EXPENSE, expenseId));
+    if (next == null) return;
+    var who = chain.peopleFor(next, owner).stream().filter(x -> !x.equals(me())).toList();
+    notifications.notify(who, NotificationType.PEOPLE_DECISION, title, null, "/operations/finance/expenses/" + expenseId, me());
   }
 
   private static String money(long cents) {
     return String.format("%d.%02d", cents / 100, cents % 100);
   }
 
+  private static final String EXPENSE = """
+      select e.id, e.requester_id, u.name, e.budget_id, b.name, e.amount_cents, e.category, e.description, e.status, e.decision_note, b.owner_id,
+             (b.id is not null and b.amount_cents - (select coalesce(sum(x.home_amount_cents), 0) from expense_requests x where x.budget_id = b.id and x.status in ('approved', 'paid')) < e.home_amount_cents),
+             e.created_at, du.name, e.currency, e.fx_rate, e.tax_cents, e.home_amount_cents, e.paid_at
+      from expense_requests e join memberships m on m.id = e.requester_id join users u on u.id = m.user_id left join budgets b on b.id = e.budget_id
+        left join memberships dm on dm.id = e.decided_by left join users du on du.id = dm.user_id where e.id = ?""";
+
   private Expense expense(UUID id) {
     UUID me = me();
     boolean manager = staff.manages(me);
-    return jdbc.sql("""
-            select e.id, e.requester_id, u.name, e.budget_id, b.name, e.amount_cents, e.category, e.description, e.status, e.decision_note, b.owner_id,
-                   (b.id is not null and b.amount_cents - (select coalesce(sum(x.amount_cents), 0) from expense_requests x where x.budget_id = b.id and x.status in ('approved', 'paid')) < e.amount_cents),
-                   e.created_at::date, du.name
-            from expense_requests e join memberships m on m.id = e.requester_id join users u on u.id = m.user_id left join budgets b on b.id = e.budget_id
-              left join memberships dm on dm.id = e.decided_by left join users du on du.id = dm.user_id where e.id = ?""").param(id)
+    return jdbc.sql(EXPENSE).param(id)
         .query((rs, n) -> {
+          UUID expenseId = rs.getObject(1, UUID.class);
           UUID requester = rs.getObject(2, UUID.class);
           UUID owner = rs.getObject(11, UUID.class);
           boolean over = rs.getBoolean(12);
-          boolean canDecide = "pending".equals(rs.getString(9)) && !requester.equals(me) && (manager || (me.equals(owner) && !over));
-          return new Expense(rs.getObject(1, UUID.class), requester, rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getLong(6), rs.getString(7), rs.getString(8), rs.getString(9), over, canDecide, rs.getString(10), rs.getObject(13, LocalDate.class), rs.getString(14));
+          String status = rs.getString(9);
+          var steps = "pending".equals(status) ? chain.steps(ApprovalChain.EXPENSE, expenseId) : List.<ApprovalChain.ApprovalStep>of();
+          String next = ApprovalChain.waitingOn(steps);
+          // An owner who isn't a manager can't approve spending past their budget: a manager has to.
+          boolean blockedOwner = over && "owner".equals(next) && !manager;
+          boolean canDecide = "pending".equals(status) && !blockedOwner && chain.canDecide(ApprovalChain.EXPENSE, steps, requester, owner);
+          var created = rs.getObject(13, OffsetDateTime.class);
+          var paid = rs.getObject(19, OffsetDateTime.class);
+          return new Expense(expenseId, requester, rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getLong(6), rs.getString(7), rs.getString(8), status, over, canDecide,
+              rs.getString(10), created.toLocalDate(), rs.getString(14), rs.getString(15), rs.getBigDecimal(16), rs.getLong(17), rs.getLong(18), next,
+              paid == null ? null : paid.toInstant(), created.toInstant());
         }).optional().orElseThrow(() -> ApiException.notFound("That expense doesn't exist."));
   }
 
@@ -301,20 +380,33 @@ public class Finance {
     return expenses(200);
   }
 
+  /** Expenses the person asked for, owns the budget of, may decide as finance, or all of them for a manager. */
   private List<Expense> expenses(int limit) {
     UUID me = me();
-    boolean manager = staff.manages(me);
-    return jdbc.sql("select e.id from expense_requests e left join budgets b on b.id = e.budget_id where e.requester_id = ? or ? or b.owner_id = ? order by e.created_at desc limit ?").params(me, manager, me, limit)
+    return jdbc.sql("""
+            select e.id from expense_requests e left join budgets b on b.id = e.budget_id
+            where e.requester_id = :me or :manager or b.owner_id = :me
+               or (:finance and exists (select 1 from approval_steps s where s.subject_type = 'expense' and s.subject_id = e.id and s.approver = 'finance'))
+            order by e.created_at desc limit :lim""")
+        .param("me", me).param("manager", staff.manages(me)).param("finance", staff.financeManages(me)).param("lim", limit)
         .query(UUID.class).list().stream().map(this::expense).toList();
   }
 
-  /** One expense, for the person who asked, its budget's owner or a manager. */
+  /** One expense, for the person who asked, its budget's owner, a manager, or finance when a step is theirs. */
   @Transactional(readOnly = true)
   public Expense visibleExpense(UUID id) {
     UUID me = me();
     var e = expense(id);
     if (e.requesterId().equals(me) || staff.manages(me) || (e.budgetId() != null && budget(e.budgetId()).ownerId().equals(me))) return e;
+    if (staff.financeManages(me) && chain.steps(ApprovalChain.EXPENSE, id).stream().anyMatch(s -> "finance".equals(s.approver()))) return e;
     throw ApiException.notFound("That expense doesn't exist.");
+  }
+
+  /** One expense with its approval steps. */
+  @Transactional(readOnly = true)
+  public ExpenseDetail expenseDetail(UUID id) {
+    var e = visibleExpense(id);
+    return new ExpenseDetail(e, chain.steps(ApprovalChain.EXPENSE, id), e.budgetId() == null ? null : budget(e.budgetId()).ownerId());
   }
 
   public Expense decideExpense(UUID id, boolean approve, @Nullable String note) {
@@ -322,16 +414,25 @@ public class Finance {
     var e = expense(id);
     if (e.requesterId().equals(me)) throw ApiException.forbidden("You can't decide your own expense.");
     if (!"pending".equals(e.status())) throw ApiException.conflict("already_decided", "This was already decided.");
+    UUID owner = e.budgetId() == null ? null : budget(e.budgetId()).ownerId();
     if (!e.canDecide()) {
-      if (e.overBudget() && budgets().stream().anyMatch(b -> b.id().equals(e.budgetId()) && b.ownerId().equals(me))) {
-        throw ApiException.forbidden("This would overspend the budget, so a manager has to decide it.");
-      }
-      throw ApiException.notFound("That expense doesn't exist.");
+      if (e.overBudget() && me.equals(owner) && "owner".equals(e.waitingOn())) throw ApiException.forbidden("This would overspend the budget, so a manager has to decide it.");
+      boolean sees = staff.manages(me) || me.equals(owner) || staff.financeManages(me);
+      if (!sees) throw ApiException.notFound("That expense doesn't exist.");
     }
-    jdbc.sql("update expense_requests set status = ?, decided_by = ?, decided_at = now(), decision_note = ? where id = ?").params(approve ? "approved" : "rejected", me, note == null ? "" : note.strip(), id).update();
-    audit.record(approve ? "expense.approved" : "expense.declined", "expense", id, java.util.Map.of("amountCents", e.amountCents(), "category", e.category()));
-    notifications.notify(e.requesterId(), NotificationType.PEOPLE_DECISION, "Your expense was " + (approve ? "approved" : "declined") + ": " + e.category() + " " + money(e.amountCents()), note, "/operations/finance", me);
-    if (approve && e.budgetId() != null) alertOwner(e.budgetId());
+    var outcome = chain.decide(ApprovalChain.EXPENSE, id, e.requesterId(), owner, approve, note);
+    String why = note == null ? "" : note.strip();
+    if (outcome == ApprovalChain.Outcome.PENDING) {
+      audit.record("expense.step_approved", "expense", id, java.util.Map.of("amountCents", e.amountCents(), "category", e.category()));
+      tellNext(id, owner, e.requesterName() + " asked to spend " + money(e.amountCents()) + " " + e.currency() + " on " + e.category() + " (next approval)");
+      return expense(id);
+    }
+    boolean approved = outcome == ApprovalChain.Outcome.APPROVED;
+    jdbc.sql("update expense_requests set status = ?, decided_by = ?, decided_at = now(), decision_note = ? where id = ?").params(approved ? "approved" : "rejected", me, why, id).update();
+    audit.record(approved ? "expense.approved" : "expense.declined", "expense", id, java.util.Map.of("amountCents", e.amountCents(), "category", e.category()));
+    notifications.notify(e.requesterId(), NotificationType.PEOPLE_DECISION, "Your expense was " + (approved ? "approved" : "declined") + ": " + e.category() + " " + money(e.amountCents()) + " " + e.currency(),
+        note, "/operations/finance/expenses/" + id, me);
+    if (approved && e.budgetId() != null) alertOwner(e.budgetId());
     return expense(id);
   }
 
@@ -339,8 +440,21 @@ public class Finance {
     requireManager();
     var e = expense(id);
     if (!"approved".equals(e.status())) throw ApiException.conflict("not_approved", "Only approved expenses can be marked paid.");
-    jdbc.sql("update expense_requests set status = 'paid' where id = ?").param(id).update();
+    jdbc.sql("update expense_requests set status = 'paid', paid_at = now() where id = ?").param(id).update();
     audit.record("expense.paid", "expense", id, java.util.Map.of("amountCents", e.amountCents()));
     return expense(id);
+  }
+
+  /** Paid expenses between two days, for the accounting export. Finance or the organisation's managers only. */
+  @Transactional(readOnly = true)
+  public List<LedgerExpense> paidForLedger(LocalDate from, LocalDate to) {
+    UUID me = me();
+    if (!staff.financeManages(me) && !staff.manages(me)) throw ApiException.forbidden("Only finance can export the ledger.");
+    return jdbc.sql("""
+            select coalesce(e.paid_at, e.decided_at, e.created_at)::date, e.id, u.name, b.name, e.category, e.description, e.amount_cents, e.tax_cents, e.currency, e.fx_rate, e.home_amount_cents
+            from expense_requests e join memberships m on m.id = e.requester_id join users u on u.id = m.user_id left join budgets b on b.id = e.budget_id
+            where e.status = 'paid' and coalesce(e.paid_at, e.decided_at, e.created_at)::date between ? and ? order by 1, e.created_at""").params(from, to)
+        .query((rs, n) -> new LedgerExpense(rs.getObject(1, LocalDate.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+            rs.getLong(7), rs.getLong(8), rs.getString(9), rs.getBigDecimal(10), rs.getLong(11))).list();
   }
 }

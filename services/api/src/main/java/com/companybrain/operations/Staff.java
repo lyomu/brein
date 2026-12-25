@@ -23,6 +23,11 @@ class Staff {
     return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE);
   }
 
+  /** Whether this person keeps the money: finance.manage. */
+  boolean financeManages(UUID me) {
+    return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.FINANCE_MANAGE);
+  }
+
   boolean isMember(UUID me) {
     return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.MEMBERS_VIEW);
   }

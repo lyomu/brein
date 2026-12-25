@@ -78,8 +78,8 @@ public class Insights {
                 .query(Long.class).single(), "hours"))));
     sections.add(new Section("finance", "Money", List.of(
         new Figure("budget", "Budgets this year", one("select coalesce(sum(amount_cents), 0) from budgets where year = extract(year from current_date)"), "cents"),
-        new Figure("spent", "Approved or paid expenses this year", one("select coalesce(sum(amount_cents), 0) from expense_requests where status in ('approved', 'paid') and extract(year from created_at) = extract(year from current_date)"), "cents"),
-        new Figure("pending", "Expenses waiting for a decision", one("select coalesce(sum(amount_cents), 0) from expense_requests where status = 'pending'"), "cents"),
+        new Figure("spent", "Approved or paid expenses this year", one("select coalesce(sum(home_amount_cents), 0) from expense_requests where status in ('approved', 'paid') and extract(year from created_at) = extract(year from current_date)"), "cents"),
+        new Figure("pending", "Expenses waiting for a decision", one("select coalesce(sum(home_amount_cents), 0) from expense_requests where status = 'pending'"), "cents"),
         new Figure("assets", "Assets in use", one("select count(*) from assets where status = 'in_use'"), "assets"))));
     var counts = integrations.counts();
     sections.add(new Section("connections", "Connections and chat", List.of(

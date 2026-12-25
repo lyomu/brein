@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,8 +29,10 @@ class BusinessController {
   private final Procurement procurement;
   private final Crm crm;
   private final Spending spending;
+  private final Ledger ledger;
 
-  BusinessController(Procurement procurement, Crm crm, Spending spending) {
+  BusinessController(Procurement procurement, Crm crm, Spending spending, Ledger ledger) {
+    this.ledger = ledger;
     this.procurement = procurement;
     this.crm = crm;
     this.spending = spending;
@@ -39,7 +42,7 @@ class BusinessController {
 
   record CostCentreUpdate(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, boolean active, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
 
-  record InvoiceUpdate(@Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String note) {}
+  record InvoiceUpdate(@Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String note, @Nullable String currency, @Nullable Integer taxRateBp) {}
 
   record InvoiceStatusRequest(@NotBlank String status, @Nullable String note) {}
 
@@ -47,11 +50,11 @@ class BusinessController {
 
   record BizStatusRequest(@NotBlank String status) {}
 
-  record OrderRequest(@NotNull UUID vendorId, @NotNull UUID costCentreId, @NotBlank String description, long amountCents) {}
+  record OrderRequest(@NotNull UUID vendorId, @NotNull UUID costCentreId, @NotBlank String description, long amountCents, @Nullable String currency, @Nullable Integer taxRateBp) {}
 
   record DecisionRequest(boolean approve, @Nullable String note) {}
 
-  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn) {}
+  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String currency, @Nullable Integer taxRateBp) {}
 
   record LeadRequest(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source) {}
 
@@ -115,7 +118,7 @@ class BusinessController {
   @PostMapping("/orders")
   @ResponseStatus(HttpStatus.CREATED)
   Procurement.PurchaseOrder requestOrder(@Valid @RequestBody OrderRequest r) {
-    return procurement.requestOrder(r.vendorId(), r.costCentreId(), r.description(), r.amountCents());
+    return procurement.requestOrder(r.vendorId(), r.costCentreId(), r.description(), r.amountCents(), r.currency(), r.taxRateBp());
   }
 
   @PostMapping("/orders/{id}/decision")
@@ -136,12 +139,12 @@ class BusinessController {
   @PostMapping("/invoices")
   @ResponseStatus(HttpStatus.CREATED)
   List<Procurement.Invoice> addInvoice(@Valid @RequestBody InvoiceRequest r) {
-    return procurement.addInvoice(r.vendorId(), r.poId(), r.number(), r.amountCents(), r.dueOn());
+    return procurement.addInvoice(r.vendorId(), r.poId(), r.number(), r.amountCents(), r.dueOn(), r.currency(), r.taxRateBp());
   }
 
   @PutMapping("/invoices/{id}")
   List<Procurement.Invoice> updateInvoice(@PathVariable UUID id, @Valid @RequestBody InvoiceUpdate r) {
-    return procurement.updateInvoice(id, r.poId(), r.number(), r.amountCents(), r.dueOn(), r.note());
+    return procurement.updateInvoice(id, r.poId(), r.number(), r.amountCents(), r.dueOn(), r.note(), r.currency(), r.taxRateBp());
   }
 
   @PatchMapping("/invoices/{id}")
@@ -152,6 +155,13 @@ class BusinessController {
   @GetMapping("/spending")
   Spending.Summary spending(@RequestParam(required = false) @Nullable Integer year) {
     return spending.summary(year);
+  }
+
+  /** Invoices received and expenses paid between two days, as one CSV in a layout accounting tools import. Finance only. */
+  @GetMapping("/exports/ledger")
+  ResponseEntity<String> ledger(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=utf-8")
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ledger-" + from + "-to-" + to + ".csv\"").body(ledger.csv(from, to));
   }
 
   /** what: orders, invoices or spending. */

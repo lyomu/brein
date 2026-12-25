@@ -226,6 +226,11 @@ cb:
   service-desk:
     worker-enabled: ${SERVICE_DESK_WORKER_ENABLED:true}
     poll-millis: 300000
+  fx:
+    # Daily euro reference rates from the European Central Bank, for currencies in Operations and procurement.
+    worker-enabled: ${FX_WORKER_ENABLED:true}
+    poll-millis: 21600000
+    ecb-url: ${FX_ECB_URL:https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml}
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events

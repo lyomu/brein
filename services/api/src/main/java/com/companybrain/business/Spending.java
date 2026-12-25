@@ -15,8 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Where the money goes in one year (ADR 0040), for finance. "Ordered" is purchase orders that were
- * approved; "invoiced" is every invoice received; "paid" is the part already paid. An invoice belongs to
- * the cost centre of its order, so one without an order is counted under "No cost centre".
+ * approved; "invoiced" is every invoice received; "paid" is the part already paid. All in the home
+ * currency, tax included. An invoice belongs to the cost centre of its order, so one without an order is
+ * counted under "No cost centre".
  */
 @Service
 @Transactional
@@ -42,10 +43,10 @@ public class Spending {
   /** Orders and invoices of one year as rows of (cost centre, vendor, ordered, invoiced, paid). */
   private static final String ROWS = """
       with money as (
-        select p.cost_centre_id as centre, p.vendor_id as vendor, p.amount_cents as ordered, 0::bigint as invoiced, 0::bigint as paid
+        select p.cost_centre_id as centre, p.vendor_id as vendor, p.home_amount_cents as ordered, 0::bigint as invoiced, 0::bigint as paid
         from purchase_orders p where p.status in ('approved', 'received', 'closed') and extract(year from p.created_at) = :year
         union all
-        select p.cost_centre_id, i.vendor_id, 0, i.amount_cents, case when i.status = 'paid' then i.amount_cents else 0 end
+        select p.cost_centre_id, i.vendor_id, 0, i.home_amount_cents, case when i.status = 'paid' then i.home_amount_cents else 0 end
         from invoices i left join purchase_orders p on p.id = i.po_id where extract(year from i.created_at) = :year)
       """;
 
@@ -73,7 +74,7 @@ public class Spending {
         select v.id, v.name, null::bigint, sum(m.ordered)::bigint, sum(m.invoiced)::bigint, sum(m.paid)::bigint
         from money m join vendors v on v.id = m.vendor group by v.id, v.name order by sum(m.invoiced) desc, lower(v.name)""");
     var months = jdbc.sql("""
-            select g.month, coalesce(sum(i.amount_cents), 0)::bigint, coalesce(sum(i.amount_cents) filter (where i.status = 'paid'), 0)::bigint
+            select g.month, coalesce(sum(i.home_amount_cents), 0)::bigint, coalesce(sum(i.home_amount_cents) filter (where i.status = 'paid'), 0)::bigint
             from generate_series(1, 12) as g (month) left join invoices i on extract(month from i.created_at) = g.month and extract(year from i.created_at) = :year
             group by g.month order by g.month""").param("year", y).query((rs, n) -> new Month(rs.getInt(1), rs.getLong(2), rs.getLong(3))).list();
     return new Summary(y, centres.stream().mapToLong(Line::orderedCents).sum(), centres.stream().mapToLong(Line::invoicedCents).sum(), centres.stream().mapToLong(Line::paidCents).sum(),
@@ -84,10 +85,12 @@ public class Spending {
   public String export(String what, @Nullable Integer year) {
     access.require(access.me(), Permissions.FINANCE_MANAGE);
     String csv = switch (what) {
-      case "orders" -> Csv.of("Number,Vendor,Cost centre,Description,Amount,Status,Requested by,Requested on,Invoiced\r\n", procurement.orders().stream()
-          .map(o -> Csv.line("PO-" + o.number(), o.vendorName(), o.costCentreName(), o.description(), Csv.money(o.amountCents()), o.status(), o.requesterName(), o.requestedOn(), Csv.money(o.invoicedCents()))).toList());
-      case "invoices" -> Csv.of("Number,Vendor,Order,Amount,Status,Received on,Due on,Paid on,Note\r\n", procurement.invoices().stream()
-          .map(i -> Csv.line(i.number(), i.vendorName(), i.poNumber() == null ? "" : "PO-" + i.poNumber(), Csv.money(i.amountCents()), i.status(), i.receivedOn(), i.dueOn(), i.paidOn(), i.note())).toList());
+      case "orders" -> Csv.of("Number,Vendor,Cost centre,Description,Net,Tax,Currency,Home amount,Status,Requested by,Requested on,Invoiced\r\n", procurement.orders().stream()
+          .map(o -> Csv.line("PO-" + o.number(), o.vendorName(), o.costCentreName(), o.description(), Csv.money(o.amountCents()), Csv.money(o.taxCents()), o.currency(), Csv.money(o.homeAmountCents()),
+              o.status(), o.requesterName(), o.requestedOn(), Csv.money(o.invoicedCents()))).toList());
+      case "invoices" -> Csv.of("Number,Vendor,Order,Net,Tax,Currency,Home amount,Status,Received on,Due on,Paid on,Note\r\n", procurement.invoices().stream()
+          .map(i -> Csv.line(i.number(), i.vendorName(), i.poNumber() == null ? "" : "PO-" + i.poNumber(), Csv.money(i.amountCents()), Csv.money(i.taxCents()), i.currency(), Csv.money(i.homeAmountCents()),
+              i.status(), i.receivedOn(), i.dueOn(), i.paidOn(), i.note())).toList());
       case "spending" -> Csv.of("Cost centre,Budget,Ordered,Invoiced,Paid\r\n", summary(year).byCostCentre().stream()
           .map(l -> Csv.line(l.name(), l.budgetCents() == null ? null : Csv.money(l.budgetCents()), Csv.money(l.orderedCents()), Csv.money(l.invoicedCents()), Csv.money(l.paidCents()))).toList());
       default -> throw ApiException.notFound("There is no export of that kind.");

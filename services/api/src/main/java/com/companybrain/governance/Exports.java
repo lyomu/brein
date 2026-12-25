@@ -38,8 +38,9 @@ public class Exports {
     for (String t : new String[] {"organisations", "departments", "teams", "team_members", "locations", "employee_profiles", "roles", "role_permissions",
         "role_assignments", "projects", "milestones", "tasks", "task_comments", "task_events", "task_dependencies", "task_checklist_items", "time_entries",
         "workflows", "workflow_statuses", "project_documents", "sprints", "releases", "goals", "key_results", "key_result_links", "meetings",
-        "meeting_agenda_items", "meeting_actions", "decisions", "decision_tasks", "forms", "requests", "request_comments", "assets", "licences",
-        "licence_assignments", "budgets", "expense_requests", "automation_rules", "agents", "audit_log", "chat_channels"}) {
+        "meeting_agenda_items", "meeting_actions", "decisions", "decision_tasks", "forms", "requests", "request_comments", "request_events", "assets", "licences",
+        "licence_assignments", "budgets", "expense_requests", "approval_tiers", "approval_steps", "fx_rate_overrides", "automation_rules", "agents", "audit_log",
+        "chat_channels"}) {
       WORKSPACE_TABLES.put(t, "true");
     }
     WORKSPACE_TABLES.put("chat_channels", "kind = 'channel' and not is_private");
