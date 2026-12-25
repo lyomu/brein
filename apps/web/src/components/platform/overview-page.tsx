@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { EmptyState, List, ListRow, Page, Section, StatGroup } from '@company-brain/design-system';
 
+import { shortDate } from '@/lib/dates';
 import { money, platform } from '@/lib/platform';
 
 import { LoadState } from './load-state';
@@ -31,10 +32,10 @@ export function OverviewPage() {
     );
   }
   const { overview: o, health } = data;
-  const first = o.growth[0];
+  // Only days that have saved figures count; before history began a day reads as zero.
+  const first = o.growth.find((d) => d.people > 0);
   const last = o.growth.at(-1);
-  const gained = first && last ? last.people - first.people : 0;
-  const growth = o.newLast30Days - o.newPrevious30Days;
+  const gained = first && last && first !== last ? last.people - first.people : 0;
 
   return (
     <Page title="Overview" description="Every workspace at a glance. Figures are counts only, saved every hour.">
@@ -42,8 +43,8 @@ export function OverviewPage() {
       <StatGroup
         stats={[
           { label: 'Workspaces', value: o.workspaces, sub: `${o.active} active · ${o.suspended} suspended · ${o.deleting} to be deleted` },
-          { label: 'People', value: o.people, sub: `${o.activeYesterday} active yesterday${gained ? ` · ${gained > 0 ? '+' : ''}${gained} in 30 days` : ''}` },
-          { label: 'New workspaces, 30 days', value: o.newLast30Days, sub: `${growth >= 0 ? '+' : ''}${growth} on the 30 days before · ${o.trials} on trial` },
+          { label: 'People', value: o.people, sub: `${o.activeYesterday} active yesterday${gained ? ` · ${gained > 0 ? '+' : ''}${gained} since ${shortDate(first!.day)}` : ''}` },
+          { label: 'New workspaces, 30 days', value: o.newLast30Days, sub: `${o.newPrevious30Days} in the 30 days before · ${o.trials} on trial` },
           { label: 'AI spend this month', value: money(o.aiCostMicrosThisMonth) },
         ]}
       />

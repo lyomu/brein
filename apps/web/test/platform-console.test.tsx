@@ -256,7 +256,7 @@ describe('overview, users and messages', () => {
     const { container } = as(owner, <OverviewPage />);
     expect(await screen.findByRole('link', { name: 'Demo Co' })).toHaveAttribute('href', '/workspaces/w1');
     expect(screen.getByText('Owner never joined')).toBeInTheDocument();
-    expect(screen.getByText(/\+10 in 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/\+10 since/)).toBeInTheDocument();
     expect(screen.getByText('$2.50')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });

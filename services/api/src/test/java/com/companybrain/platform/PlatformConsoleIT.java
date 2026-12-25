@@ -156,6 +156,7 @@ class PlatformConsoleIT extends IntegrationTest {
     assertThat(staff(StaffRole.READ_ONLY).post(P + "/workspaces/" + id + "/notes", Map.of("body", "x")).status()).isEqualTo(403);
     assertThat(support.delete(P + "/workspaces/" + id + "/notes/" + note).status()).isEqualTo(204);
     assertThat(count("select count(*) from platform.audit where workspace_id = '" + id + "' and action like 'workspace.note_%'")).isEqualTo(2);
+    assertThat(support.get(P + "/workspaces/" + id + "/timeline").body().size()).isEqualTo(1);
   }
 
   @Test

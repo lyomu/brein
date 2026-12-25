@@ -134,7 +134,7 @@ class Workspaces {
     return db.jdbc().sql("""
             select * from (
               select a.id, a.occurred_at as at, 'action' as kind, a.actor_name, a.action, a.reason, null as body, a.actor_id as author, a.before::text, a.after::text
-              from platform.audit a where a.workspace_id = :w
+              from platform.audit a where a.workspace_id = :w and a.action <> 'workspace.note_added'
               union all
               select n.id, n.created_at, 'note', n.author_name, null, null, n.body, n.author_id, null, null
               from platform.workspace_notes n where n.workspace_id = :w
