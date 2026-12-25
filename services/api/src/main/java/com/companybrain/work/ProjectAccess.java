@@ -44,10 +44,12 @@ class ProjectAccess {
 
   /** The person's level on the project, or empty when they can't see it (or it doesn't exist). */
   Optional<Level> of(UUID projectId, UUID membershipId) {
-    record Row(String workspace, boolean archived) {}
-    var project = jdbc.sql("select workspace_access, archived_at is not null from projects where id = ?")
-        .param(projectId).query((rs, n) -> new Row(rs.getString(1), rs.getBoolean(2))).optional();
+    record Row(String workspace, boolean archived, boolean draft, UUID creator) {}
+    var project = jdbc.sql("select workspace_access, archived_at is not null, draft, created_by from projects where id = ?")
+        .param(projectId).query((rs, n) -> new Row(rs.getString(1), rs.getBoolean(2), rs.getBoolean(3), rs.getObject(4, UUID.class))).optional();
     if (project.isEmpty()) return Optional.empty();
+    // A draft is its creator's alone until it is published (ADR 0016 update, December 2026).
+    if (project.get().draft()) return project.get().creator().equals(membershipId) ? Optional.of(new Level(OWNER, false)) : Optional.empty();
     var held = new ArrayList<String>(jdbc.sql("""
             select g.relation from resource_grants g
             where g.resource_type = 'project' and g.resource_id = :project
@@ -66,10 +68,14 @@ class ProjectAccess {
 
   Explained explain(UUID id, UUID membershipId) {
     record Row(String workspace, boolean archived, boolean draft, UUID creator) {}
-    var found = jdbc.sql("select workspace_access, archived_at is not null from projects where id = ?")
-        .param(id).query((r, n) -> new Row(r.getString(1), r.getBoolean(2), false, null)).optional();
+    var found = jdbc.sql("select workspace_access, archived_at is not null, draft, created_by from projects where id = ?")
+        .param(id).query((r, n) -> new Row(r.getString(1), r.getBoolean(2), r.getBoolean(3), r.getObject(4, UUID.class))).optional();
     if (found.isEmpty()) return new Explained(false, null, "There's no project at that link.");
     var rs = found.get();
+    if (rs.draft()) {
+      return rs.creator().equals(membershipId) ? new Explained(true, OWNER, "It's their draft.")
+          : new Explained(false, null, "It's a draft, and only the person writing it sees it.");
+    }
     record Held(String relation, String why) {}
     var held = new ArrayList<Held>();
     jdbc.sql("""
@@ -114,11 +120,11 @@ class ProjectAccess {
   /** SQL condition (on alias p) that the person can see the project; binds :me and :member. */
   static String visibleTo() {
     return """
-        ((p.workspace_access <> 'none' and :member)
+        ((not p.draft or p.created_by = :me) and ((p.workspace_access <> 'none' and :member)
           or exists (select 1 from resource_grants g
                      where g.resource_type = 'project' and g.resource_id = p.id
                        and ((g.subject_type = 'membership' and g.subject_id = :me)
                          or (g.subject_type = 'team' and g.subject_id in
-                             (select team_id from team_members where membership_id = :me)))))""";
+                             (select team_id from team_members where membership_id = :me))))))""";
   }
 }

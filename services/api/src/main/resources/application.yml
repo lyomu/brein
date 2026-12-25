@@ -231,6 +231,9 @@ cb:
     worker-enabled: ${FX_WORKER_ENABLED:true}
     poll-millis: 21600000
     ecb-url: ${FX_ECB_URL:https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml}
+  work:
+    # "Create with Agent" for new projects. Off until decision d-06 (Anthropic's data terms) is settled.
+    project-agent-enabled: ${WORK_PROJECT_AGENT_ENABLED:false}
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events

@@ -59,7 +59,7 @@ public class Insights {
         new Figure("overdue", "Overdue", one("select count(*) from tasks where completed_at is null and due_date < current_date"), "tasks"),
         new Figure("done30", "Completed in 30 days", one("select count(*) from tasks where completed_at > now() - interval '30 days'"), "tasks"),
         new Figure("bugs", "Open bugs", one("select count(*) from tasks where kind = 'bug' and completed_at is null"), "bugs"),
-        new Figure("projects", "Active projects", one("select count(*) from projects where status = 'active'"), "projects"),
+        new Figure("projects", "Active projects", one("select count(*) from projects where status = 'active' and not draft"), "projects"),
         new Figure("sprints", "Sprints running", one("select count(*) from sprints where status = 'active'"), "sprints"))));
     sections.add(new Section("goals", "Goals", List.of(
         new Figure("goals", "Goals in play", one("select count(*) from goals where archived_at is null"), "goals"),

@@ -27,8 +27,10 @@ public class Plan {
   private final ProjectAccess access;
   private final Tasks tasks;
   private final Outbox outbox;
+  private final com.companybrain.audit.AuditLog audit;
 
-  Plan(JdbcClient jdbc, ProjectAccess access, Tasks tasks, Outbox outbox) {
+  Plan(JdbcClient jdbc, ProjectAccess access, Tasks tasks, Outbox outbox, com.companybrain.audit.AuditLog audit) {
+    this.audit = audit;
     this.jdbc = jdbc;
     this.access = access;
     this.tasks = tasks;
@@ -179,6 +181,7 @@ public class Plan {
             values (?, ?, ?, ?, ?, ?, (select coalesce(max(position), 0) + 1 from milestones where project_id = ?), ?)""")
         .params(id, TenantContext.require(), projectId, title, description == null ? "" : description.strip(), dueDate, projectId,
             me.membershipId()).update();
+    audit.record("work.milestone_added", "project", projectId, Map.of("milestoneId", id.toString(), "name", title));
     outbox.publish("work.project_changed", Map.of("projectId", projectId));
     return milestone(id);
   }
@@ -201,8 +204,13 @@ public class Plan {
     else if (dueDate != null) jdbc.sql("update milestones set due_date = ? where id = ?").params(dueDate, id).update();
     if (status != null) {
       if (!status.equals("open") && !status.equals("reached")) throw ApiException.badRequest("bad_status", "A milestone is open or reached.");
+      boolean wasReached = "reached".equals(jdbc.sql("select status from milestones where id = ?").param(id).query(String.class).single());
       jdbc.sql("update milestones set status = ?, reached_at = case when ? = 'reached' then coalesce(reached_at, now()) end where id = ?")
           .params(status, status, id).update();
+      if (!wasReached && "reached".equals(status)) {
+        String title = jdbc.sql("select name from milestones where id = ?").param(id).query(String.class).single();
+        audit.record("work.milestone_reached", "project", projectId, Map.of("milestoneId", id.toString(), "name", title));
+      }
     }
     jdbc.sql("update milestones set updated_at = now() where id = ?").param(id).update();
     outbox.publish("work.project_changed", Map.of("projectId", projectId));
@@ -214,7 +222,9 @@ public class Plan {
     var me = CurrentUser.require();
     UUID projectId = milestoneProject(id);
     access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
+    String title = jdbc.sql("select name from milestones where id = ?").param(id).query(String.class).single();
     jdbc.sql("delete from milestones where id = ?").param(id).update();
+    audit.record("work.milestone_removed", "project", projectId, Map.of("name", title));
     outbox.publish("work.project_changed", Map.of("projectId", projectId));
     outbox.publish("work.task_changed", Map.of("projectId", projectId));
   }

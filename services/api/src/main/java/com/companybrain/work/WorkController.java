@@ -32,8 +32,13 @@ class WorkController {
   private final ProjectDocuments documents;
   private final TaskFollowers followers;
   private final TaskViews views;
+  private final ProjectActivity activity;
+  private final ProjectAgent agent;
 
-  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents, TaskFollowers followers, TaskViews views) {
+  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents, TaskFollowers followers, TaskViews views,
+      ProjectActivity activity, ProjectAgent agent) {
+    this.activity = activity;
+    this.agent = agent;
     this.followers = followers;
     this.views = views;
     this.documents = documents;
@@ -44,14 +49,21 @@ class WorkController {
   }
 
   record CreateProject(
-      @NotBlank @Size(min = 2, max = 6) String key,
-      @NotBlank @Size(max = 120) String name,
+      @Nullable @Size(max = 6) String key,
+      @Nullable @Size(max = 120) String name,
       @Nullable @Size(max = 5000) String description,
       @Nullable UUID departmentId,
       @Nullable @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
       @Nullable LocalDate startDate,
       @Nullable LocalDate targetDate,
-      @Nullable List<String> labels) {}
+      @Nullable List<String> labels,
+      @Nullable @Schema(minimum = "0", maximum = "4") Integer priority,
+      @Nullable @Size(max = 40) String icon,
+      @Nullable @Size(max = 20) String color,
+      @Nullable @Size(max = 255) String summary,
+      @Nullable Boolean draft,
+      @Nullable @Size(max = 100) List<UUID> memberIds,
+      @Nullable @Size(max = 10) List<UUID> goalIds) {}
 
   record UpdateProject(
       @Nullable @Size(max = 120) String name,
@@ -62,7 +74,21 @@ class WorkController {
       @Nullable LocalDate startDate,
       @Nullable LocalDate targetDate,
       @Nullable UUID ownerId,
-      @Nullable List<String> labels) {}
+      @Nullable List<String> labels,
+      @Nullable @Size(max = 6) String key,
+      @Nullable @Schema(minimum = "0", maximum = "4") Integer priority,
+      @Nullable @Size(max = 40) String icon,
+      @Nullable @Size(max = 20) String color,
+      @Nullable @Size(max = 255) String summary,
+      @Nullable Boolean draft,
+      @Nullable @Size(max = 100) List<UUID> memberIds,
+      @Nullable @Size(max = 10) List<UUID> goalIds,
+      @Nullable Boolean clearStartDate,
+      @Nullable Boolean clearTargetDate) {}
+
+  record ProjectCommentRequest(@NotBlank @Size(max = 10000) String body) {}
+
+  record ProjectAgentRequest(@Valid @Size(min = 1, max = 20) List<ProjectAgent.ProjectAgentTurn> turns) {}
 
   record ShareProject(
       @NotBlank @Schema(allowableValues = {"none", "viewer", "commenter", "editor"}) String workspaceAccess,
@@ -139,7 +165,47 @@ class WorkController {
   Projects.WorkProject createProject(@Valid @RequestBody CreateProject req,
       @Nullable @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
     return projects.create(req.key(), req.name(), req.description(), req.departmentId(), req.workspaceAccess(),
-        req.startDate(), req.targetDate(), req.labels(), idempotencyKey);
+        req.startDate(), req.targetDate(), req.labels(),
+        new Projects.ProjectExtras(req.priority(), req.icon(), req.color(), req.summary(), Boolean.TRUE.equals(req.draft()),
+            req.memberIds(), req.goalIds()),
+        idempotencyKey);
+  }
+
+  @GetMapping("/projects/drafts")
+  List<Projects.WorkProject> projectDrafts() {
+    return projects.drafts();
+  }
+
+  @GetMapping("/features")
+  ProjectAgent.WorkFeatures features() {
+    return agent.features();
+  }
+
+  @PostMapping("/projects/agent")
+  ProjectAgent.ProjectAgentReply projectAgent(@Valid @RequestBody ProjectAgentRequest req) {
+    return agent.next(req.turns());
+  }
+
+  @GetMapping("/projects/{id}/progress")
+  ProjectActivity.ProjectProgress projectProgress(@PathVariable UUID id) {
+    return activity.progress(id);
+  }
+
+  @GetMapping("/projects/{id}/activity")
+  List<ProjectActivity.ProjectActivityEntry> projectActivity(@PathVariable UUID id, @RequestParam(defaultValue = "100") int limit) {
+    return activity.activity(id, limit);
+  }
+
+  @PostMapping("/projects/{id}/comments")
+  @ResponseStatus(HttpStatus.CREATED)
+  ProjectActivity.ProjectActivityEntry commentOnProject(@PathVariable UUID id, @Valid @RequestBody ProjectCommentRequest req) {
+    return activity.comment(id, req.body());
+  }
+
+  @DeleteMapping("/projects/{id}/comments/{commentId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteProjectComment(@PathVariable UUID id, @PathVariable UUID commentId) {
+    activity.deleteComment(id, commentId);
   }
 
   @GetMapping("/projects/{id}")
@@ -150,7 +216,9 @@ class WorkController {
   @PatchMapping("/projects/{id}")
   Projects.WorkProject updateProject(@PathVariable UUID id, @Valid @RequestBody UpdateProject req) {
     return projects.update(id, req.name(), req.description(), req.status(), req.departmentId(), Boolean.TRUE.equals(req.clearDepartment()),
-        req.startDate(), req.targetDate(), req.ownerId(), req.labels());
+        req.startDate(), req.targetDate(), req.ownerId(), req.labels(),
+        new Projects.ProjectChanges(req.key(), req.priority(), req.icon(), req.color(), req.summary(), req.draft(), req.memberIds(),
+            req.goalIds(), Boolean.TRUE.equals(req.clearStartDate()), Boolean.TRUE.equals(req.clearTargetDate())));
   }
 
   @PostMapping("/projects/{id}/archive")

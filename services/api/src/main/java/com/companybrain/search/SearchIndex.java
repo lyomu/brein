@@ -147,7 +147,7 @@ public class SearchIndex {
     record Row(Doc doc, boolean open) {}
     var row = jdbc.sql("""
             select p.key, p.name, p.description, p.workspace_access from projects p
-            where p.id = ? and p.archived_at is null""")
+            where p.id = ? and p.archived_at is null and not p.draft""")
         .param(projectId)
         .query((rs, n) -> new Row(new Doc(PROJECT, projectId, rs.getString(2), "Project · " + rs.getString(1), rs.getString(3),
             "/work/projects/" + projectId), !"none".equals(rs.getString(4))))
@@ -164,7 +164,7 @@ public class SearchIndex {
             select p.key, t.number, t.title, t.description, p.name, coalesce(ws.name, t.status), p.workspace_access
             from tasks t join projects p on p.id = t.project_id
             left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
-            where t.id = ? and p.archived_at is null""")
+            where t.id = ? and p.archived_at is null and not p.draft""")
         .param(taskId)
         .query((rs, n) -> new Row(new Doc(TASK, taskId, rs.getString(1) + "-" + rs.getInt(2) + " " + rs.getString(3),
             "Task · " + rs.getString(5) + " · " + rs.getString(6), rs.getString(4),

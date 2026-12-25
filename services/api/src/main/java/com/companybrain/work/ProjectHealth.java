@@ -26,8 +26,10 @@ public class ProjectHealth {
   private final ProjectAccess access;
   private final AuditLog audit;
   private final Notifications notifications;
+  private final tools.jackson.databind.json.JsonMapper json;
 
-  ProjectHealth(JdbcClient jdbc, ProjectAccess access, AuditLog audit, Notifications notifications) {
+  ProjectHealth(JdbcClient jdbc, ProjectAccess access, AuditLog audit, Notifications notifications, tools.jackson.databind.json.JsonMapper json) {
+    this.json = json;
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
@@ -39,7 +41,19 @@ public class ProjectHealth {
       @Nullable String ownerName, Instant updatedAt) {}
 
   public record StatusReport(UUID id, UUID projectId, @Schema(allowableValues = {"on_track", "at_risk", "off_track"}) String health,
-      String summary, UUID authorId, String authorName, Instant createdAt) {}
+      String summary, UUID authorId, String authorName, Instant createdAt, List<MilestoneSnapshot> milestoneProgress) {}
+
+  /** Where a milestone stood when an update was posted, so the next view can show progress since then. */
+  public record MilestoneSnapshot(UUID id, String name, int percent) {}
+
+  private List<MilestoneSnapshot> snapshots(@Nullable String text) {
+    if (text == null || text.isBlank()) return List.of();
+    try {
+      return List.of(json.readValue(text, MilestoneSnapshot[].class));
+    } catch (RuntimeException e) {
+      return List.of();
+    }
+  }
 
   private static final String RISK = """
       select r.id, r.project_id, r.title, r.description, r.likelihood, r.impact, r.status, r.mitigation, r.owner_id, u.name, r.updated_at
@@ -115,11 +129,11 @@ public class ProjectHealth {
   public List<StatusReport> reports(UUID projectId) {
     access.require(projectId, CurrentUser.require().membershipId(), ProjectAccess.VIEWER, true);
     return jdbc.sql("""
-         select s.id, s.project_id, s.health, s.summary, s.created_by, u.name, s.created_at
+         select s.id, s.project_id, s.health, s.summary, s.created_by, u.name, s.created_at, s.milestone_progress::text
          from project_status_reports s join memberships m on m.id = s.created_by join users u on u.id = m.user_id
          where s.project_id = :p order by s.created_at desc limit 50""")
         .param("p", projectId).query((rs, n) -> new StatusReport(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-            rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getTimestamp(7).toInstant())).list();
+            rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getTimestamp(7).toInstant(), snapshots(rs.getString(8)))).list();
   }
 
   public StatusReport report(UUID projectId, String health, String summary) {
@@ -130,7 +144,15 @@ public class ProjectHealth {
     String text = summary == null ? "" : summary.strip();
     if (text.isEmpty() || text.length() > 5000) throw ApiException.badRequest("invalid_summary", "Write a summary of up to 5000 characters.");
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into project_status_reports (id, tenant_id, project_id, health, summary, created_by) values (:id, cb_current_tenant(), :p, :h, :s, :me)")
+    jdbc.sql("""
+            insert into project_status_reports (id, tenant_id, project_id, health, summary, created_by, milestone_progress)
+            values (:id, cb_current_tenant(), :p, :h, :s, :me, coalesce((
+              select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'percent',
+                       case when x.n = 0 then 0 else round(100.0 * x.d / x.n)::int end) order by m.position)
+              from milestones m
+              cross join lateral (select count(*) n, count(*) filter (where t.status_kind = 'completed') d
+                                  from tasks t where t.milestone_id = m.id and t.status_kind <> 'canceled') x
+              where m.project_id = :p), '[]'::jsonb))""")
         .param("id", id).param("p", projectId).param("h", health).param("s", text).param("me", me.membershipId()).update();
     audit.record("status_report.created", "project", projectId, Map.of("health", health));
     if (!"on_track".equals(health)) {
