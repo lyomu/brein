@@ -54,10 +54,15 @@ public class Integrations {
   private final AuditLog audit;
   private final UrlGuard urls;
   private final CalendarSync calendarSync;
+  private final com.companybrain.shared.ActingAs actingAs;
+  private final com.companybrain.notifications.Notifications notifications;
   private final Map<String, Adapter> adapters = new LinkedHashMap<>();
 
   Integrations(JdbcClient jdbc, PlatformTransactionManager tm, IntegrationProperties props, CbProperties cb, SecretBox box, PermissionService permissions,
-      AuditLog audit, UrlGuard urls, CalendarSync calendarSync) {
+      AuditLog audit, UrlGuard urls, CalendarSync calendarSync, com.companybrain.shared.ActingAs actingAs,
+      com.companybrain.notifications.Notifications notifications) {
+    this.actingAs = actingAs;
+    this.notifications = notifications;
     this.jdbc = jdbc;
     this.tx = new TransactionTemplate(tm);
     this.fresh = new TransactionTemplate(tm);
@@ -76,7 +81,10 @@ public class Integrations {
 
   public record IntegrationView(UUID id, String provider, String account, String scopes,
       @Schema(allowableValues = {"connected", "degraded", "error"}) String status, int failures, @Nullable Instant lastSyncAt, @Nullable Instant lastWebhookAt,
-      @Nullable String lastError, String connectedByName, boolean mine, boolean hasWebhookSecret) {}
+      @Nullable String lastError, String connectedByName, boolean mine, boolean hasWebhookSecret, @Nullable AutoSync lastAutoSync) {}
+
+  /** The last sync the background worker ran on its own (every 15 minutes, for calendars). */
+  public record AutoSync(Instant at, boolean ok, String detail) {}
 
   public record ProviderView(String id, String name, boolean configured, boolean workspaceLevel, boolean calendar, boolean canConnect, List<IntegrationView> connections) {}
 
@@ -132,11 +140,14 @@ public class Integrations {
       var rows = jdbc.sql("""
 
               select i.id, i.provider, i.account_label, i.scopes, i.status, i.failures, i.last_sync_at, i.last_webhook_at, i.last_error, u.name,
-                     i.connected_by, i.signing_secret is not null
+                     i.connected_by, i.signing_secret is not null, al.at, al.ok, al.detail
               from integrations i join memberships m on m.id = i.connected_by join users u on u.id = m.user_id
+              left join lateral (select l.at, l.ok, l.detail from integration_log l where l.integration_id = i.id and l.kind = 'auto-sync'
+                                 order by l.at desc limit 1) al on true
               order by i.created_at""")
           .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6),
-              instant(rs, 7), instant(rs, 8), rs.getString(9), rs.getString(10), rs.getObject(11, UUID.class), rs.getBoolean(12)})
+              instant(rs, 7), instant(rs, 8), rs.getString(9), rs.getString(10), rs.getObject(11, UUID.class), rs.getBoolean(12),
+              rs.getObject(13) == null ? null : new AutoSync(instant(rs, 13), rs.getBoolean(14), rs.getString(15))})
           .list();
       var out = new ArrayList<ProviderView>();
       for (var a : adapters.values()) {
@@ -147,7 +158,7 @@ public class Integrations {
           boolean mine = r[10].equals(me);
           if (!(mine || manages || a.workspaceLevel())) continue;
           conns.add(new IntegrationView((UUID) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4], (int) r[5], (Instant) r[6], (Instant) r[7],
-              (String) r[8], (String) r[9], mine, (boolean) r[11]));
+              (String) r[8], (String) r[9], mine, (boolean) r[11], (AutoSync) r[12]));
         }
         out.add(new ProviderView(a.id(), a.label(), cfg.configured(), a.workspaceLevel(), a.calendarScope() != null, cfg.configured() && (!a.workspaceLevel() || manages), conns));
       }
@@ -317,7 +328,7 @@ public class Integrations {
   private void health(UUID id, String kind, boolean ok, String detail) {
     fresh.executeWithoutResult(s -> {
       note(id, kind, ok, detail);
-      if (kind.equals("sync")) {
+      if (kind.equals("sync") || kind.equals("auto-sync")) {
         if (ok) {
           jdbc.sql("update integrations set failures = 0, status = 'connected', last_error = null, last_sync_at = now() where id = ?").param(id).update();
         } else {
@@ -340,10 +351,42 @@ public class Integrations {
     var c = conn(id);
     if (!c.by().equals(me)) throw ApiException.notFound("Connection not found.");
     var a = adapter(c.provider());
-    var cfg = props.of(c.provider());
     if (a.calendarScope() != null && !c.scopes().contains(a.calendarScope())) {
       throw ApiException.conflict("missing_scope", "This connection was made without calendar access. Disconnect and connect again, and allow it.");
     }
+    return new SyncResult(view(id), runSync(c, me, "sync"));
+  }
+
+  /**
+   * The background pass (every 15 minutes): syncs every calendar connection that has calendar access and
+   * hasn't stopped, each as the person who connected it. Three failures in a row stop a connection
+   * (status error) and tell its owner; connecting again or "Sync now" starts it again.
+   */
+  public int autoSync() {
+    var rows = inTx(() -> jdbc.sql("select id, provider, connected_by, scopes from integrations where status <> 'error' order by created_at")
+        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4)}).list());
+    int ran = 0;
+    for (var r : rows) {
+      var a = adapters.get((String) r[1]);
+      if (a == null || a.calendarScope() == null || !props.of(a.id()).configured() || !((String) r[3]).contains(a.calendarScope())) continue;
+      UUID id = (UUID) r[0];
+      UUID by = (UUID) r[2];
+      var result = actingAs.run(by, () -> runSync(conn(id), by, "auto-sync"));
+      if (result == null) continue; // the person left; the connection waits for an admin to remove it
+      ran++;
+      boolean stopped = inTx(() -> jdbc.sql("select status = 'error' from integrations where id = ?").param(id).query(Boolean.class).single());
+      if (stopped) {
+        notifications.notify(by, com.companybrain.notifications.NotificationType.INTEGRATION_FAILED,
+            "Automatic sync stopped for your " + a.label() + " connection", result, "/admin/integrations", null);
+      }
+    }
+    return ran;
+  }
+
+  private String runSync(Conn c, UUID me, String kind) {
+    UUID id = c.id();
+    var a = adapter(c.provider());
+    var cfg = props.of(c.provider());
     String summary;
     try {
       String token = a.workspaceLevel() ? null : freshToken(c);
@@ -354,12 +397,12 @@ public class Integrations {
       } else {
         summary = a.check(cfg, c.access());
       }
-      health(id, "sync", true, summary);
+      health(id, kind, true, summary);
     } catch (Http.Failure f) {
       summary = f.getMessage();
-      health(id, "sync", false, summary);
+      health(id, kind, false, summary);
     }
-    return new SyncResult(view(id), summary);
+    return summary;
   }
 
   // ---- webhooks in --------------------------------------------------------------------------

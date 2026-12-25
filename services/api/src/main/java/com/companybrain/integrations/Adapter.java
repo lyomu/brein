@@ -6,8 +6,22 @@ import java.util.List;
 
 /** What differs between providers. Everything else (sign-in, tokens, health) is shared. */
 interface Adapter {
-  /** An event on the other side. */
-  record ExtEvent(String id, String title, Instant start, Instant end, String etag) {}
+  /**
+   * An event on the other side. A series carries its rule and removed dates; a changed or cancelled date
+   * of a series carries {@code seriesId} and the date it replaces; {@code flattenedFrom} names a series
+   * whose rule Company Brain can't express, whose dates therefore come one by one.
+   */
+  record ExtEvent(String id, String title, Instant start, Instant end, String etag, boolean allDay, String timeZone,
+      @Nullable com.companybrain.calendar.Events.RecurrenceRule rule, List<Instant> removed, @Nullable String seriesId,
+      @Nullable Instant originalStart, boolean cancelled, @Nullable String flattenedFrom) {
+    ExtEvent(String id, String title, Instant start, Instant end, String etag) {
+      this(id, title, start, end, etag, false, "UTC", null, List.of(), null, null, false, null);
+    }
+  }
+
+  /** An event to write on the other side: a single event or a whole series with its removed dates. */
+  record OutEvent(String title, Instant start, Instant end, boolean allDay, String timeZone,
+      @Nullable com.companybrain.calendar.Events.RecurrenceRule rule, List<Instant> removed) {}
 
   /** Id and etag of an event we wrote. */
   record Written(String id, String etag) {}
@@ -32,11 +46,11 @@ interface Adapter {
     throw new UnsupportedOperationException();
   }
 
-  default Written insertEvent(IntegrationProperties.ProviderConfig c, String token, String title, Instant start, Instant end) {
+  default Written insertEvent(IntegrationProperties.ProviderConfig c, String token, OutEvent e) {
     throw new UnsupportedOperationException();
   }
 
-  default Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, String title, Instant start, Instant end) {
+  default Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, OutEvent e) {
     throw new UnsupportedOperationException();
   }
 

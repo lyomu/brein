@@ -540,6 +540,22 @@ public class Events {
     delete(id, null, null);
   }
 
+  /** Whether {@code occursAt} is one of the series' own dates (before any change to it), for sync. */
+  @Transactional(readOnly = true)
+  public boolean hasOccurrence(UUID id, Instant occursAt) {
+    var r = jdbc.sql(SELECT + " where e.id = ?").param(id).query((rs, n) -> row(rs)).optional().orElse(null);
+    if (r == null || !r.series().rule().repeats()) return false;
+    var s = r.series();
+    return Recurrence.occursAt(s.first(), s.length(), s.expandZone(), s.rule(), occursAt);
+  }
+
+  /** The occurrences removed from a series, oldest first, for sync. */
+  @Transactional(readOnly = true)
+  public List<Instant> removedOccurrences(UUID id) {
+    return jdbc.sql("select occurs_at from event_exclusions where event_id = ? order by occurs_at").param(id)
+        .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list();
+  }
+
   /** Removes one occurrence of a repeating event. */
   public void skip(UUID id, Instant occursAt) {
     var r = load(id);

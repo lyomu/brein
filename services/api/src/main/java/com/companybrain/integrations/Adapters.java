@@ -27,29 +27,20 @@ final class Adapters {
     }
 
     public List<ExtEvent> listEvents(IntegrationProperties.ProviderConfig c, String token, Instant from, Instant to) {
-      var res = Http.get(c.apiBase() + "/calendar/v3/calendars/primary/events?singleEvents=true&timeMin=" + Http.enc(from.toString()) + "&timeMax=" + Http.enc(to.toString()), token, Map.of());
-      var out = new ArrayList<ExtEvent>();
-      for (JsonNode e : res.path("items")) {
-        if ("cancelled".equals(e.path("status").asString(""))) continue;
-        // All-day events carry a date, not a dateTime. They are not synced yet.
-        if (!e.path("start").has("dateTime") || !e.path("end").has("dateTime")) continue;
-        out.add(new ExtEvent(e.path("id").asString(), e.path("summary").asString("(no title)"), OffsetDateTime.parse(e.path("start").path("dateTime").asString()).toInstant(),
-            OffsetDateTime.parse(e.path("end").path("dateTime").asString()).toInstant(), e.path("etag").asString("")));
-      }
-      return out;
+      // singleEvents=false: a series comes once with its rule, changed and cancelled dates separately
+      String window = "timeMin=" + Http.enc(from.toString()) + "&timeMax=" + Http.enc(to.toString());
+      var res = Http.get(c.apiBase() + "/calendar/v3/calendars/primary/events?singleEvents=false&maxResults=2500&" + window, token, Map.of());
+      return CalendarWire.googleList(res.path("items"),
+          id -> Http.get(c.apiBase() + "/calendar/v3/calendars/primary/events/" + Http.enc(id) + "/instances?maxResults=500&" + window, token, Map.of()));
     }
 
-    private Map<String, Object> body(String title, Instant s, Instant e) {
-      return Map.of("summary", title, "start", Map.of("dateTime", s.toString()), "end", Map.of("dateTime", e.toString()));
-    }
-
-    public Written insertEvent(IntegrationProperties.ProviderConfig c, String token, String title, Instant s, Instant e) {
-      var r = Http.postJson(c.apiBase() + "/calendar/v3/calendars/primary/events", token, body(title, s, e));
+    public Written insertEvent(IntegrationProperties.ProviderConfig c, String token, OutEvent e) {
+      var r = Http.postJson(c.apiBase() + "/calendar/v3/calendars/primary/events", token, CalendarWire.googleBody(e));
       return new Written(r.path("id").asString(), r.path("etag").asString(""));
     }
 
-    public Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, String title, Instant s, Instant e) {
-      var r = Http.patchJson(c.apiBase() + "/calendar/v3/calendars/primary/events/" + Http.enc(id), token, body(title, s, e));
+    public Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, OutEvent e) {
+      var r = Http.patchJson(c.apiBase() + "/calendar/v3/calendars/primary/events/" + Http.enc(id), token, CalendarWire.googleBody(e));
       return new Written(id, r.path("etag").asString(""));
     }
 
@@ -70,33 +61,19 @@ final class Adapters {
       return me.path("userPrincipalName").asString(me.path("displayName").asString("Microsoft account"));
     }
 
-    private static Instant utc(JsonNode t) {
-      return LocalDateTime.parse(t.path("dateTime").asString().replaceAll("\\.\\d+$", "")).toInstant(ZoneOffset.UTC);
-    }
-
     public List<ExtEvent> listEvents(IntegrationProperties.ProviderConfig c, String token, Instant from, Instant to) {
-      var res = Http.get(c.apiBase() + "/v1.0/me/calendarView?startDateTime=" + Http.enc(from.toString()) + "&endDateTime=" + Http.enc(to.toString()), token,
-          Map.of("Prefer", "outlook.timezone=\"UTC\""));
-      var out = new ArrayList<ExtEvent>();
-      for (JsonNode e : res.path("value")) {
-        if (e.path("isAllDay").asBoolean(false) || e.path("isCancelled").asBoolean(false)) continue;
-        out.add(new ExtEvent(e.path("id").asString(), e.path("subject").asString("(no title)"), utc(e.path("start")), utc(e.path("end")), e.path("changeKey").asString("")));
-      }
-      return out;
+      var utc = Map.of("Prefer", "outlook.timezone=\"UTC\"");
+      var res = Http.get(c.apiBase() + "/v1.0/me/calendarView?$top=1000&startDateTime=" + Http.enc(from.toString()) + "&endDateTime=" + Http.enc(to.toString()), token, utc);
+      return CalendarWire.graphList(res, id -> Http.get(c.apiBase() + "/v1.0/me/events/" + Http.enc(id), token, utc));
     }
 
-    private Map<String, Object> body(String title, Instant s, Instant e) {
-      return Map.of("subject", title, "start", Map.of("dateTime", s.toString().replace("Z", ""), "timeZone", "UTC"),
-          "end", Map.of("dateTime", e.toString().replace("Z", ""), "timeZone", "UTC"));
-    }
-
-    public Written insertEvent(IntegrationProperties.ProviderConfig c, String token, String title, Instant s, Instant e) {
-      var r = Http.postJson(c.apiBase() + "/v1.0/me/events", token, body(title, s, e));
+    public Written insertEvent(IntegrationProperties.ProviderConfig c, String token, OutEvent e) {
+      var r = Http.postJson(c.apiBase() + "/v1.0/me/events", token, CalendarWire.graphBody(e));
       return new Written(r.path("id").asString(), r.path("changeKey").asString(""));
     }
 
-    public Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, String title, Instant s, Instant e) {
-      var r = Http.patchJson(c.apiBase() + "/v1.0/me/events/" + Http.enc(id), token, body(title, s, e));
+    public Written updateEvent(IntegrationProperties.ProviderConfig c, String token, String id, OutEvent e) {
+      var r = Http.patchJson(c.apiBase() + "/v1.0/me/events/" + Http.enc(id), token, CalendarWire.graphBody(e));
       return new Written(id, r.path("changeKey").asString(""));
     }
 

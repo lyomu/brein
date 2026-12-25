@@ -22,6 +22,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.events.publisher-enabled=false",
     "cb.agents.worker-enabled=false",
     "cb.event-reminders.worker-enabled=false",
+    "cb.calendar-sync.worker-enabled=false",
     "cb.automation.worker-enabled=false",
     "cb.knowledge.worker-enabled=false",
     "cb.alerts.worker-enabled=false",

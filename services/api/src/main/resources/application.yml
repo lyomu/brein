@@ -220,6 +220,9 @@ cb:
   event-reminders:
     worker-enabled: ${EVENT_REMINDERS_WORKER_ENABLED:true}
     poll-millis: 60000
+  calendar-sync:
+    worker-enabled: ${CALENDAR_SYNC_WORKER_ENABLED:true}
+    poll-millis: 900000
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events
