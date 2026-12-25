@@ -22,6 +22,11 @@ spring:
       url: ${REDIS_URL:redis://localhost:6379}
   session:
     timeout: 12h
+  servlet:
+    multipart:
+      # Files attached to mail (25 MB a message); each endpoint checks its own limit too.
+      max-file-size: 25MB
+      max-request-size: 26MB
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}

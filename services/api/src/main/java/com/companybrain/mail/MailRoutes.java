@@ -35,7 +35,8 @@ public final class MailRoutes {
     }
   }
 
-  record Outgoing(MimeMessage message, byte[] raw, String from, List<String> to, List<String> cc, String subject, String text, @Nullable String inReplyTo) {}
+  record Outgoing(MimeMessage message, byte[] raw, String from, List<String> to, List<String> cc, List<String> bcc, String subject, String text,
+      @Nullable String html, List<MailUploads.FileBytes> files, @Nullable String inReplyTo) {}
 
   interface Route {
     String name();
@@ -93,10 +94,9 @@ public final class MailRoutes {
 
     @Override
     public String send(Outgoing out) throws SendException {
-      var dest = new java.util.ArrayList<String>(out.to());
-      dest.addAll(out.cc());
+      // the raw message has no Bcc header; SES delivers to everyone named in Destination
       byte[] body = json.writeValueAsString(Map.of("Content", Map.of("Raw", Map.of("Data", Base64.getEncoder().encodeToString(out.raw()))),
-          "Destination", Map.of("ToAddresses", out.to(), "CcAddresses", out.cc()))).getBytes(StandardCharsets.UTF_8);
+          "Destination", Map.of("ToAddresses", out.to(), "CcAddresses", out.cc(), "BccAddresses", out.bcc()))).getBytes(StandardCharsets.UTF_8);
       var uri = URI.create(endpoint + "/v2/email/outbound-emails");
       String amzDate = ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'"));
       String host = uri.getPort() > 0 ? uri.getHost() + ":" + uri.getPort() : uri.getHost();
@@ -146,8 +146,12 @@ public final class MailRoutes {
       payload.put("From", out.from());
       payload.put("To", String.join(",", out.to()));
       if (!out.cc().isEmpty()) payload.put("Cc", String.join(",", out.cc()));
+      if (!out.bcc().isEmpty()) payload.put("Bcc", String.join(",", out.bcc()));
       payload.put("Subject", out.subject());
       payload.put("TextBody", out.text());
+      if (out.html() != null) payload.put("HtmlBody", out.html());
+      if (!out.files().isEmpty()) payload.put("Attachments", out.files().stream().map(f -> Map.of("Name", f.fileName(), "ContentType", f.contentType(),
+          "Content", Base64.getEncoder().encodeToString(f.bytes()))).toList());
       payload.put("MessageStream", "outbound");
       if (out.inReplyTo() != null) payload.put("Headers", List.of(Map.of("Name", "In-Reply-To", "Value", out.inReplyTo()), Map.of("Name", "References", "Value", out.inReplyTo())));
       var req = HttpRequest.newBuilder(URI.create(endpoint + "/email")).timeout(Duration.ofSeconds(20)).header("content-type", "application/json")

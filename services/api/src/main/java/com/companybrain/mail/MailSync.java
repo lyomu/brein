@@ -160,6 +160,12 @@ public class MailSync {
             long uid = uf.getUID(msg);
             if (uid <= cur.highest()) continue;
             if (taken++ >= BATCH) break;
+            // a message Brain moved here itself already has its row (see moveOnHost)
+            if (Boolean.TRUE.equals(tx.execute(st -> jdbc.sql("select exists (select 1 from mail_messages where folder_id = :f and uid = :u)")
+                .param("f", cur.id()).param("u", uid).query(Boolean.class).single()))) {
+              tx.executeWithoutResult(st -> jdbc.sql("update mail_folders set highest_uid = greatest(highest_uid, :u) where id = :f").param("u", uid).param("f", cur.id()).update());
+              continue;
+            }
             Instant when = msg.getReceivedDate() != null ? msg.getReceivedDate().toInstant() : (msg.getSentDate() != null ? msg.getSentDate().toInstant() : Instant.now());
             if (first && (backfillDays == 0 || when.isBefore(cutoff))) {
               tx.executeWithoutResult(st -> jdbc.sql("update mail_folders set highest_uid = greatest(highest_uid, :u) where id = :f").param("u", uid).param("f", cur.id()).update());
@@ -376,20 +382,170 @@ public class MailSync {
         : "update mail_messages set flags = array_remove(flags, :f) where id = :id").param("f", flag).param("id", messageId).update());
   }
 
-  /** Moves a message to the Trash folder if there is one, otherwise deletes it, on the mail host and in Brain. */
+  /** Moves a message to Trash; a message already in Trash is deleted for good. On the mail host and in Brain. */
   public void delete(UUID messageId) {
-    var w = locate(messageId);
-    onHost(w, (folder, m, imap) -> {
-      Folder trash = null;
-      for (Folder f : imap.getDefaultFolder().list("*")) if ("trash".equals(roleOf(f)) && !f.getFullName().equals(w.folder())) trash = f;
-      if (trash != null) folder.copyMessages(new Message[] {m}, trash);
-      m.setFlag(Flags.Flag.DELETED, true);
-      folder.expunge();
+    UUID me = CurrentUser.require().membershipId();
+    var locs = tx.execute(st -> located("m.id = :id", messageId));
+    if (locs.isEmpty() || !mailboxes.canOpen(locs.get(0).mailboxId(), me)) throw ApiException.notFound("That message doesn't exist.");
+    apply(locs.get(0).mailboxId(), locs, "trash".equals(locs.get(0).role()) ? "delete" : "trash");
+  }
+
+  public static final java.util.Set<String> THREAD_ACTIONS = java.util.Set.of("read", "unread", "star", "unstar", "archive", "trash", "inbox", "junk", "delete");
+
+  private record Loc(UUID id, UUID mailboxId, UUID threadId, UUID folderId, String folder, String role, long uid, String direction, List<String> flags,
+      OffsetDateTime sentAt) {}
+
+  private List<Loc> located(String where, Object param) {
+    return jdbc.sql("""
+        select m.id, m.mailbox_id, m.thread_id, f.id, f.name, f.role, m.uid, m.direction, m.flags, m.sent_at
+        from mail_messages m join mail_folders f on f.id = m.folder_id where m.uid is not null and\s""" + where + " order by m.sent_at")
+        .param(param instanceof List ? "ids" : "id", param)
+        .query((rs, n) -> new Loc(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class), rs.getString(5),
+            rs.getString(6), rs.getLong(7), rs.getString(8), List.of((String[]) rs.getArray(9).getArray()), rs.getObject(10, OffsetDateTime.class))).list();
+  }
+
+  /**
+   * One action on whole conversations, the way Gmail and Outlook do it: read and archive cover every
+   * message, unread and star the newest one. Only conversations in mailboxes the person can open are
+   * touched; asking only for others' is "not found". Returns how many messages changed.
+   */
+  public int threadAction(List<UUID> threadIds, String action) {
+    if (!THREAD_ACTIONS.contains(action)) throw ApiException.badRequest("invalid_action", "That isn't something you can do to a conversation.");
+    if (threadIds == null || threadIds.isEmpty() || threadIds.size() > 100) throw ApiException.badRequest("invalid_threads", "Choose between 1 and 100 conversations.");
+    UUID me = CurrentUser.require().membershipId();
+    if (!CurrentUser.require().isTenantUser()) throw ApiException.forbidden("Mail is for workspace members.");
+    var all = tx.execute(st -> {
+      var rows = located("m.thread_id in (:ids)", threadIds.stream().distinct().toList());
+      var open = new java.util.HashMap<UUID, Boolean>();
+      return rows.stream().filter(l -> open.computeIfAbsent(l.mailboxId(), b -> mailboxes.canOpen(b, me))).toList();
     });
+    if (all.isEmpty()) {
+      boolean any = Boolean.TRUE.equals(tx.execute(st -> jdbc.sql("select exists (select 1 from mail_threads where id in (:ids))").param("ids", threadIds).query(Boolean.class).single()));
+      boolean mine = any && Boolean.TRUE.equals(tx.execute(st -> jdbc.sql("select mailbox_id from mail_threads where id in (:ids)").param("ids", threadIds).query(UUID.class).list()
+          .stream().anyMatch(b -> mailboxes.canOpen(b, me))));
+      if (!mine) throw ApiException.notFound("That conversation doesn't exist.");
+      return 0;
+    }
+    var byThread = new java.util.LinkedHashMap<UUID, List<Loc>>();
+    for (var l : all) byThread.computeIfAbsent(l.threadId(), k -> new ArrayList<>()).add(l);
+    var targets = new ArrayList<Loc>();
+    for (var msgs : byThread.values()) {
+      Loc newest = msgs.get(msgs.size() - 1);
+      Loc newestIn = msgs.stream().filter(l -> "in".equals(l.direction())).reduce((a, b) -> b).orElse(newest);
+      switch (action) {
+        case "read" -> msgs.stream().filter(l -> !l.flags().contains("seen")).forEach(targets::add);
+        case "unread" -> { if (newestIn.flags().contains("seen")) targets.add(newestIn); }
+        case "star" -> { if (msgs.stream().noneMatch(l -> l.flags().contains("flagged"))) targets.add(newest); }
+        case "unstar" -> msgs.stream().filter(l -> l.flags().contains("flagged")).forEach(targets::add);
+        case "archive", "junk" -> msgs.stream().filter(l -> "inbox".equals(l.role())).forEach(targets::add);
+        case "trash" -> msgs.stream().filter(l -> !"trash".equals(l.role())).forEach(targets::add);
+        case "inbox" -> msgs.stream().filter(l -> List.of("archive", "junk", "trash").contains(l.role())).forEach(targets::add);
+        case "delete" -> msgs.stream().filter(l -> "trash".equals(l.role())).forEach(targets::add);
+        default -> { }
+      }
+    }
+    var byBox = new java.util.LinkedHashMap<UUID, List<Loc>>();
+    for (var l : targets) byBox.computeIfAbsent(l.mailboxId(), k -> new ArrayList<>()).add(l);
+    for (var e : byBox.entrySet()) apply(e.getKey(), e.getValue(), action);
+    return targets.size();
+  }
+
+  /** Where a message goes back to when it leaves Archive, Junk or Trash: received mail to the inbox, sent mail to Sent. */
+  private static String destination(String action, Loc l) {
+    return switch (action) {
+      case "archive" -> "archive";
+      case "junk" -> "junk";
+      case "trash" -> "trash";
+      case "inbox" -> "in".equals(l.direction()) ? "inbox" : "sent";
+      default -> null;
+    };
+  }
+
+  private static final Map<String, String> DEFAULT_NAMES = Map.of("archive", "Archive", "junk", "Junk", "trash", "Trash", "sent", "Sent", "inbox", "INBOX");
+
+  private record Moved(Loc loc, @Nullable String folder, @Nullable String role, long uid) {}
+
+  /** Changes several messages of one mailbox over one connection, then mirrors the result in Brain. */
+  private void apply(UUID mailboxId, List<Loc> locs, String action) {
+    if (locs.isEmpty()) return;
+    var s = tx.execute(st -> mailboxes.settings(mailboxId));
+    var moved = new ArrayList<Moved>();
+    Session session = Session.getInstance(MailConnector.Jakarta.props("imap", s.imapTls()));
+    try (Store imap = session.getStore("tls".equals(s.imapTls()) ? "imaps" : "imap")) {
+      imap.connect(s.imapHost(), s.imapPort(), s.username(), s.password());
+      var byRole = new java.util.HashMap<String, Folder>();
+      for (Folder f : imap.getDefaultFolder().list("*")) byRole.putIfAbsent(roleOf(f), f);
+      var bySource = new java.util.LinkedHashMap<String, List<Loc>>();
+      for (var l : locs) bySource.computeIfAbsent(l.folder(), k -> new ArrayList<>()).add(l);
+      for (var e : bySource.entrySet()) {
+        Folder src = imap.getFolder(e.getKey());
+        src.open(Folder.READ_WRITE);
+        try {
+          for (var l : e.getValue()) {
+            Message m = ((UIDFolder) src).getMessageByUID(l.uid());
+            if (m == null) {
+              moved.add(new Moved(l, null, null, -1));
+              continue;
+            }
+            switch (action) {
+              case "read", "unread" -> m.setFlag(Flags.Flag.SEEN, "read".equals(action));
+              case "star", "unstar" -> m.setFlag(Flags.Flag.FLAGGED, "star".equals(action));
+              case "delete" -> {
+                m.setFlag(Flags.Flag.DELETED, true);
+                moved.add(new Moved(l, null, null, -1));
+              }
+              default -> {
+                String role = destination(action, l);
+                Folder dest = byRole.get(role);
+                if (dest == null) {
+                  dest = imap.getFolder(DEFAULT_NAMES.get(role));
+                  if (!dest.exists()) dest.create(Folder.HOLDS_MESSAGES);
+                  byRole.put(role, dest);
+                }
+                long newUid = -1;
+                if (src instanceof org.eclipse.angus.mail.imap.IMAPFolder imf) {
+                  var r = imf.copyUIDMessages(new Message[] {m}, dest);
+                  if (r != null && r.length > 0 && r[0] != null) newUid = r[0].uid;
+                } else {
+                  src.copyMessages(new Message[] {m}, dest);
+                }
+                m.setFlag(Flags.Flag.DELETED, true);
+                moved.add(new Moved(l, dest.getFullName(), role, newUid));
+              }
+            }
+          }
+        } finally {
+          if (src.isOpen()) src.close(true);
+        }
+      }
+    } catch (ApiException e) {
+      throw e;
+    } catch (Exception e) {
+      throw ApiException.conflict("mail_host_error", "The mail host did not accept the change: " + e.getMessage());
+    }
     tx.executeWithoutResult(st -> {
-      jdbc.sql("delete from mail_messages where id = :id").param("id", messageId).update();
-      tidyThreads(w.mailboxId());
-      audit.record("mail.message_deleted", "mailbox", w.mailboxId(), Map.of());
+      switch (action) {
+        case "read", "unread", "star", "unstar" -> {
+          String flag = action.contains("read") ? "seen" : "flagged";
+          boolean on = "read".equals(action) || "star".equals(action);
+          for (var l : locs) jdbc.sql(on
+              ? "update mail_messages set flags = (select array_agg(distinct x) from unnest(flags || cast(:f as text)) x) where id = :id"
+              : "update mail_messages set flags = array_remove(flags, :f) where id = :id").param("f", flag).param("id", l.id()).update();
+        }
+        default -> {
+          for (var mv : moved) {
+            if (mv.folder() == null || mv.uid() < 0) {
+              // gone, or moved without a known new UID: the next sync brings the copy in from its new folder
+              jdbc.sql("delete from mail_messages where id = :id").param("id", mv.loc().id()).update();
+              continue;
+            }
+            var dest = ensureFolder(mailboxId, mv.folder(), mv.role());
+            jdbc.sql("update mail_messages set folder_id = :f, uid = :u where id = :id").param("f", dest.id()).param("u", mv.uid()).param("id", mv.loc().id()).update();
+          }
+          tidyThreads(mailboxId);
+          audit.record("mail.messages_moved", "mailbox", mailboxId, Map.of("action", action, "messages", moved.size()));
+        }
+      }
     });
   }
 

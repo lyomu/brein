@@ -17,8 +17,10 @@ class MailSyncWorker {
   private final MailOutbox outbox;
   private final MailAttachments attachments;
   private final TenantDirectory tenants;
+  private final MailUploads uploads;
 
-  MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants) {
+  MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants, MailUploads uploads) {
+    this.uploads = uploads;
     this.attachments = attachments;
     this.sync = sync;
     this.outbox = outbox;
@@ -33,6 +35,7 @@ class MailSyncWorker {
         TenantContext.callAs(tenant.id(), () -> {
           sync.syncDue();
           sync.purgeDisconnected();
+          uploads.purgeUnsent();
           attachments.scanPending();
           return null;
         });

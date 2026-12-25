@@ -47,6 +47,8 @@ public class MailOutbox {
   private final List<MailRoutes.Route> routes;
   private final TransactionTemplate tx;
   private final int undoSeconds;
+  private final MailUploads uploads;
+  private final MailAttachments attachments;
 
   /** Sending providers in the order they are tried; a provider not named in the setting goes last. */
   static List<MailRoutes.Route> ordered(List<MailRoutes.Route> routes, String setting) {
@@ -56,7 +58,9 @@ public class MailOutbox {
 
   MailOutbox(JdbcClient jdbc, Mailboxes mailboxes, MailDomains domains, MailVault vault, AuditLog audit, List<MailRoutes.Route> routes,
       PlatformTransactionManager txManager, @Value("${cb.mail.undo-seconds:8}") int undoSeconds,
-      @Value("${cb.mail.route-order:postmark,ses}") String routeOrder) {
+      @Value("${cb.mail.route-order:postmark,ses}") String routeOrder, MailUploads uploads, MailAttachments attachments) {
+    this.uploads = uploads;
+    this.attachments = attachments;
     this.jdbc = jdbc;
     this.mailboxes = mailboxes;
     this.domains = domains;
@@ -84,52 +88,94 @@ public class MailOutbox {
     return in.stream().map(a -> a == null ? "" : a.strip().toLowerCase(Locale.ROOT)).filter(a -> !a.isEmpty()).distinct().toList();
   }
 
-  /** Puts a message on the queue. Addresses on the suppression list are dropped and reported. */
-  public Queued queue(UUID mailboxId, List<String> toIn, @Nullable List<String> ccIn, String subject, String body, @Nullable UUID replyToMessage,
-      @Nullable String idempotencyKey) {
+  /** A message from the composer. Only `to` and `subject` are required; the rest may be empty. */
+  public record Compose(@Nullable List<String> to, @Nullable List<String> cc, @Nullable List<String> bcc, @Nullable String subject, @Nullable String body,
+      @Nullable String bodyHtml, @Nullable UUID replyToMessageId, @Nullable UUID forwardOf, @Nullable List<UUID> uploadIds, @Nullable UUID draftId,
+      @Nullable String idempotencyKey) {}
+
+  private static final String ADDRESS = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+
+  /** Plain text from the composer's formatted text, for the text part and for search. */
+  static String textOf(String html) {
+    String t = html.replaceAll("(?i)<br\\s*/?>", "\n").replaceAll("(?i)</(p|div|li|h[1-6]|blockquote|tr)>", "\n").replaceAll("(?i)<li[^>]*>", "- ")
+        .replaceAll("<[^>]+>", "");
+    t = t.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&");
+    return t.replaceAll("\n{3,}", "\n\n").strip();
+  }
+
+  /**
+   * Puts a message on the queue. Addresses on the suppression list are dropped and reported. Files
+   * must be the sender's own uploads to this mailbox; a forward carries the original's clean
+   * attachments only. Sending removes the matching draft.
+   */
+  public Queued queue(UUID mailboxId, Compose c) {
     return tx.execute(st -> {
       UUID me = me();
       if (!mailboxes.canOpen(mailboxId, me)) throw ApiException.notFound("That mailbox doesn't exist.");
-      var to = clean(toIn);
-      var cc = clean(ccIn);
-      for (String a : new ArrayList<>(to)) if (!a.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw ApiException.badRequest("invalid_recipient", a + " is not an email address.");
-      for (String a : cc) if (!a.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw ApiException.badRequest("invalid_recipient", a + " is not an email address.");
+      var to = clean(c.to());
+      var cc = clean(c.cc());
+      var bcc = clean(c.bcc());
+      for (var list : List.of(to, cc, bcc))
+        for (String a : list) if (!a.matches(ADDRESS)) throw ApiException.badRequest("invalid_recipient", a + " is not an email address.");
       if (to.isEmpty()) throw ApiException.badRequest("no_recipient", "Add at least one recipient.");
-      if (to.size() + cc.size() > 50) throw ApiException.badRequest("too_many_recipients", "A message can go to up to 50 people.");
-      if (subject == null || subject.isBlank() || subject.length() > 300) throw ApiException.badRequest("invalid_subject", "Give the message a subject of up to 300 characters.");
-      if (body == null || body.isBlank() || body.length() > 200_000) throw ApiException.badRequest("invalid_body", "Write a message of up to 200,000 characters.");
+      if (to.size() + cc.size() + bcc.size() > 50) throw ApiException.badRequest("too_many_recipients", "A message can go to up to 50 people.");
+      String subject = c.subject() == null ? "" : c.subject().strip();
+      if (subject.isEmpty() || subject.length() > 300) throw ApiException.badRequest("invalid_subject", "Give the message a subject of up to 300 characters.");
+      String html = c.bodyHtml() == null || c.bodyHtml().isBlank() ? null : c.bodyHtml();
+      if (html != null && html.length() > 500_000) throw ApiException.badRequest("invalid_body", "This message is too long to send.");
+      String body = c.body() == null || c.body().isBlank() ? (html == null ? "" : textOf(html)) : c.body();
+      if (body.length() > 200_000) throw ApiException.badRequest("invalid_body", "Write a message of up to 200,000 characters.");
+      var files = c.uploadIds() == null ? List.<UUID>of() : c.uploadIds().stream().distinct().toList();
+      long bytes = uploads.checkForQueue(mailboxId, me, files);
+      if (c.forwardOf() != null) {
+        UUID box = jdbc.sql("select mailbox_id from mail_messages where id = :id").param("id", c.forwardOf()).query(UUID.class).optional()
+            .orElseThrow(() -> ApiException.notFound("The message you are forwarding doesn't exist."));
+        if (!mailboxId.equals(box)) throw ApiException.badRequest("wrong_mailbox", "That message belongs to another mailbox.");
+        long[] fw = attachments.forwardableSize(c.forwardOf());
+        if (files.size() + fw[0] > MailUploads.MAX_FILES) throw ApiException.badRequest("too_many_files", "A message can carry up to " + MailUploads.MAX_FILES + " files.");
+        bytes += fw[1];
+      }
+      if (bytes > MailUploads.MAX_MESSAGE_BYTES) throw ApiException.badRequest("files_too_large", "Files can add up to 25 MB a message.");
+      if (body.isBlank() && files.isEmpty() && c.forwardOf() == null) throw ApiException.badRequest("invalid_body", "Write a message, or attach a file.");
       var suppressed = new ArrayList<String>();
       var allowed = new ArrayList<String>();
       var allowedCc = new ArrayList<String>();
+      var allowedBcc = new ArrayList<String>();
       var suppressedSet = new java.util.HashSet<>(jdbc.sql("select address from mail_suppressions").query(String.class).list());
       for (String a : to) (suppressedSet.contains(a) ? suppressed : allowed).add(a);
       for (String a : cc) (suppressedSet.contains(a) ? suppressed : allowedCc).add(a);
+      for (String a : bcc) (suppressedSet.contains(a) ? suppressed : allowedBcc).add(a);
       if (allowed.isEmpty()) throw ApiException.conflict("all_suppressed", "Every recipient has bounced or complained before, so Brain won't send to them: " + String.join(", ", suppressed));
       String inReplyTo = null;
       UUID threadId = null;
-      if (replyToMessage != null) {
-        var row = jdbc.sql("select message_id, thread_id, mailbox_id from mail_messages where id = :id").param("id", replyToMessage)
+      if (c.replyToMessageId() != null) {
+        var row = jdbc.sql("select message_id, thread_id, mailbox_id from mail_messages where id = :id").param("id", c.replyToMessageId())
             .query((rs, n) -> new Object[] {rs.getString(1), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class)}).optional()
             .orElseThrow(() -> ApiException.notFound("The message you are replying to doesn't exist."));
         if (!mailboxId.equals(row[2])) throw ApiException.badRequest("wrong_mailbox", "That message belongs to another mailbox.");
         inReplyTo = (String) row[0];
         threadId = (UUID) row[1];
       }
-      String key = idempotencyKey == null || idempotencyKey.isBlank() ? UUID.randomUUID().toString() : idempotencyKey.strip();
+      String key = c.idempotencyKey() == null || c.idempotencyKey().isBlank() ? UUID.randomUUID().toString() : c.idempotencyKey().strip();
       var existing = jdbc.sql("select id, status, send_after from mail_outbound where mailbox_id = :b and idempotency_key = :k").param("b", mailboxId).param("k", key)
           .query((rs, n) -> new Queued(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, OffsetDateTime.class), List.of())).optional();
       if (existing.isPresent()) return existing.get();
       UUID id = UUID.randomUUID();
       jdbc.sql("""
-          insert into mail_outbound (id, tenant_id, mailbox_id, thread_id, to_addrs, cc_addrs, subject, body_text, in_reply_to, idempotency_key, send_after, created_by)
-          values (:id, cb_current_tenant(), :b, :t, cast(:to as text[]), cast(:cc as text[]), :s, :body, :irt, :k, now() + make_interval(secs => :undo), :me)""")
+          insert into mail_outbound (id, tenant_id, mailbox_id, thread_id, to_addrs, cc_addrs, bcc_addrs, subject, body_text, body_html, in_reply_to, forward_of,
+                                     idempotency_key, send_after, created_by)
+          values (:id, cb_current_tenant(), :b, :t, cast(:to as text[]), cast(:cc as text[]), cast(:bcc as text[]), :s, :body, :html, :irt, :fw, :k,
+                  now() + make_interval(secs => :undo), :me)""")
           .param("id", id).param("b", mailboxId).param("t", threadId).param("to", allowed.toArray(new String[0])).param("cc", allowedCc.toArray(new String[0]))
-          .param("s", subject.strip()).param("body", body).param("irt", inReplyTo).param("k", key).param("undo", undoSeconds).param("me", me).update();
+          .param("bcc", allowedBcc.toArray(new String[0])).param("s", subject).param("body", body).param("html", html).param("irt", inReplyTo)
+          .param("fw", c.forwardOf()).param("k", key).param("undo", undoSeconds).param("me", me).update();
+      uploads.attachToOutbound(files, id);
       if (threadId != null) jdbc.sql("delete from mail_reply_drafts where thread_id = :t and author_id = :me").param("t", threadId).param("me", me).update();
-      audit.record("mail.queued", "mailbox", mailboxId, Map.of("outboundId", id.toString(), "recipients", allowed.size() + allowedCc.size()));
-      var q = jdbc.sql("select status, send_after from mail_outbound where id = :id").param("id", id)
+      if (c.draftId() != null) jdbc.sql("delete from mail_reply_drafts where id = :d and author_id = :me").param("d", c.draftId()).param("me", me).update();
+      audit.record("mail.queued", "mailbox", mailboxId, Map.of("outboundId", id.toString(), "recipients", allowed.size() + allowedCc.size() + allowedBcc.size(),
+          "files", files.size()));
+      return jdbc.sql("select status, send_after from mail_outbound where id = :id").param("id", id)
           .query((rs, n) -> new Queued(id, rs.getString(1), rs.getObject(2, OffsetDateTime.class), suppressed)).single();
-      return q;
     });
   }
 
@@ -156,8 +202,9 @@ public class MailOutbox {
 
   // ---- The sender -----------------------------------------------------------------------------
 
-  private record Job(UUID id, UUID mailboxId, List<String> to, List<String> cc, String subject, String body, @Nullable String inReplyTo, int attempts,
-      String address, String displayName, String signature, String sendVia, @Nullable String smtpHost) {}
+  private record Job(UUID id, UUID mailboxId, List<String> to, List<String> cc, List<String> bcc, String subject, String body, @Nullable String html,
+      @Nullable String inReplyTo, @Nullable UUID forwardOf, int attempts, String address, String displayName, String signature, String sendVia,
+      @Nullable String smtpHost) {}
 
   /** Sends what is due in the current workspace. Returns how many it handled. */
   public int processDue() {
@@ -167,14 +214,14 @@ public class MailOutbox {
       Job job = tx.execute(st -> jdbc.sql("""
           update mail_outbound o set status = 'sending', attempts = attempts + 1
           where o.id = (select id from mail_outbound where status = 'queued' and send_after <= now() order by send_after limit 1 for update skip locked)
-          returning o.id, o.mailbox_id, o.to_addrs, o.cc_addrs, o.subject, o.body_text, o.in_reply_to, o.attempts""")
+          returning o.id, o.mailbox_id, o.to_addrs, o.cc_addrs, o.subject, o.body_text, o.in_reply_to, o.attempts, o.bcc_addrs, o.body_html, o.forward_of""")
           .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getArray(3).getArray(), rs.getArray(4).getArray(), rs.getString(5),
-              rs.getString(6), rs.getString(7), rs.getInt(8)}).optional()
+              rs.getString(6), rs.getString(7), rs.getInt(8), rs.getArray(9).getArray(), rs.getString(10), rs.getObject(11, UUID.class)}).optional()
           .map(r -> {
             var box = jdbc.sql("select address, display_name, signature, send_via, smtp_host from mailboxes where id = :id").param("id", r[1])
                 .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)}).single();
-            return new Job((UUID) r[0], (UUID) r[1], List.of((String[]) r[2]), List.of((String[]) r[3]), (String) r[4], (String) r[5], (String) r[6], (Integer) r[7], box[0], box[1],
-                box[2], box[3], box[4]);
+            return new Job((UUID) r[0], (UUID) r[1], List.of((String[]) r[2]), List.of((String[]) r[3]), List.of((String[]) r[8]), (String) r[4], (String) r[5],
+                (String) r[9], (String) r[6], (UUID) r[10], (Integer) r[7], box[0], box[1], box[2], box[3], box[4]);
           }).orElse(null));
       if (job == null) break;
       deliver(job);
@@ -202,8 +249,12 @@ public class MailOutbox {
       for (String a : j.to()) m.addRecipient(Message.RecipientType.TO, new InternetAddress(a));
       for (String a : j.cc()) m.addRecipient(Message.RecipientType.CC, new InternetAddress(a));
       m.setSubject(j.subject(), "UTF-8");
+      // Bcc is never written into the message itself: each route gets it as a recipient only.
       String text = j.signature().isBlank() ? j.body() : j.body() + "\n\n-- \n" + j.signature();
-      m.setText(text, "UTF-8");
+      String html = j.html() == null ? null : htmlDocument(j.html(), j.signature());
+      var files = new ArrayList<>(uploads.filesOf(j.id()));
+      if (j.forwardOf() != null) files.addAll(attachments.forwardableFiles(j.forwardOf()));
+      build(m, text, html, files);
       m.setSentDate(new Date());
       m.setHeader("Message-ID", "<" + j.id() + "@" + domain + ">");
       if (j.inReplyTo() != null) {
@@ -211,7 +262,7 @@ public class MailOutbox {
         m.setHeader("References", j.inReplyTo());
       }
       m.saveChanges();
-      var out = new MailRoutes.Outgoing(m, MailRoutes.rawOf(m), j.address(), j.to(), j.cc(), j.subject(), text, j.inReplyTo());
+      var out = new MailRoutes.Outgoing(m, MailRoutes.rawOf(m), j.address(), j.to(), j.cc(), j.bcc(), j.subject(), text, html, files, j.inReplyTo());
       var order = new ArrayList<String>();
       if ("brain".equals(j.sendVia()) && verified) for (var r : routes) if (r.configured()) order.add(r.name());
       if (j.smtpHost() != null && !j.smtpHost().isBlank()) order.add("own_smtp");
@@ -242,6 +293,53 @@ public class MailOutbox {
     }
   }
 
+  private static String escape(String s) {
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+  }
+
+  /** The formatted part: the composer's HTML in a plain document, with the signature as text. */
+  static String htmlDocument(String body, String signature) {
+    String sig = signature.isBlank() ? "" : "<br><br>-- <br>" + escape(signature).replace("\n", "<br>");
+    return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5\">"
+        + body + sig + "</body></html>";
+  }
+
+  /** Text only; or text and HTML as alternatives; with files, both inside a mixed part. */
+  static void build(MimeMessage m, String text, @Nullable String html, List<MailUploads.FileBytes> files) throws jakarta.mail.MessagingException {
+    if (html == null && files.isEmpty()) {
+      m.setText(text, "UTF-8");
+      return;
+    }
+    var textPart = new jakarta.mail.internet.MimeBodyPart();
+    textPart.setText(text, "UTF-8");
+    jakarta.mail.internet.MimeBodyPart body = textPart;
+    if (html != null) {
+      var htmlPart = new jakarta.mail.internet.MimeBodyPart();
+      htmlPart.setText(html, "UTF-8", "html");
+      var alt = new jakarta.mail.internet.MimeMultipart("alternative", textPart, htmlPart);
+      if (files.isEmpty()) {
+        m.setContent(alt);
+        return;
+      }
+      body = new jakarta.mail.internet.MimeBodyPart();
+      body.setContent(alt);
+    }
+    var mixed = new jakarta.mail.internet.MimeMultipart("mixed");
+    mixed.addBodyPart(body);
+    for (var f : files) {
+      var part = new jakarta.mail.internet.MimeBodyPart();
+      part.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(f.bytes(), f.contentType())));
+      try {
+        part.setFileName(jakarta.mail.internet.MimeUtility.encodeText(f.fileName(), "UTF-8", null));
+      } catch (java.io.UnsupportedEncodingException e) {
+        part.setFileName(f.fileName());
+      }
+      part.setDisposition(jakarta.mail.Part.ATTACHMENT);
+      mixed.addBodyPart(part);
+    }
+    m.setContent(mixed);
+  }
+
   private String sendOwn(Job j, MimeMessage m) throws MailRoutes.SendException {
     var s = tx.execute(st -> mailboxes.settings(j.mailboxId()));
     try {
@@ -249,7 +347,11 @@ public class MailOutbox {
       var transport = session.getTransport("tls".equals(s.smtpTls()) ? "smtps" : "smtp");
       transport.connect(s.smtpHost(), s.smtpPort() == null ? 587 : s.smtpPort(), s.username(), s.password());
       try {
-        transport.sendMessage(m, m.getAllRecipients());
+        var all = new ArrayList<InternetAddress>();
+        for (String a : j.to()) all.add(new InternetAddress(a));
+        for (String a : j.cc()) all.add(new InternetAddress(a));
+        for (String a : j.bcc()) all.add(new InternetAddress(a));
+        transport.sendMessage(m, all.toArray(new InternetAddress[0]));
       } finally {
         transport.close();
       }

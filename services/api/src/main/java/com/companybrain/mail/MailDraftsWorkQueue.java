@@ -49,8 +49,9 @@ class MailDraftsWorkQueue implements WorkQueueSource {
     all.addAll(jdbc.sql("select d.id, d.subject, b.address, b.id, d.thread_id, d.updated_at " + AUTHORED + " order by d.updated_at desc limit :lim")
         .param("me", me).param("lim", limit)
         .query((rs, n) -> new WorkItem(WorkItem.DRAFT, "mail_reply_draft", rs.getObject(1, UUID.class),
-            rs.getString(2).isBlank() ? "(no subject)" : rs.getString(2), "Reply draft in " + rs.getString(3),
-            "/mail?mailbox=" + rs.getObject(4, UUID.class) + "&thread=" + rs.getObject(5, UUID.class), rs.getObject(6, OffsetDateTime.class).toInstant(), null))
+            rs.getString(2).isBlank() ? "(no subject)" : rs.getString(2), (rs.getObject(5) == null ? "Draft in " : "Reply draft in ") + rs.getString(3),
+            "/mail?mailbox=" + rs.getObject(4, UUID.class) + (rs.getObject(5) == null ? "&draft=" + rs.getObject(1, UUID.class) : "&thread=" + rs.getObject(5, UUID.class)),
+            rs.getObject(6, OffsetDateTime.class).toInstant(), null))
         .list());
     all.sort(Comparator.comparing(WorkItem::at).reversed());
     return all.size() > limit ? all.subList(0, limit) : all;

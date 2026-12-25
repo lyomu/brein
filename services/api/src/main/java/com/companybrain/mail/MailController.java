@@ -31,9 +31,13 @@ class MailController {
   private final MailHealth health;
   private final MailImageProxy imageProxy;
   private final MailReplyDrafts replyDrafts;
+  private final MailUploads uploads;
+  private final MailAssist assist;
 
   MailController(MailDomains domains, Mailboxes mailboxes, MailInbox inbox, MailSync sync, MailOutbox outbox, MailThreads threads, MailAttachments attachments,
-      MailHealth health, MailImageProxy imageProxy, MailReplyDrafts replyDrafts) {
+      MailHealth health, MailImageProxy imageProxy, MailReplyDrafts replyDrafts, MailUploads uploads, MailAssist assist) {
+    this.uploads = uploads;
+    this.assist = assist;
     this.replyDrafts = replyDrafts;
     this.imageProxy = imageProxy;
     this.attachments = attachments;
@@ -60,9 +64,16 @@ class MailController {
 
   record SetFlag(@NotBlank String flag, boolean on) {}
 
-  record SendMail(List<String> to, List<String> cc, @NotBlank String subject, @NotBlank String body, UUID replyToMessageId, String idempotencyKey) {}
+  record ThreadAction(List<UUID> threadIds, @NotBlank String action) {}
 
-  record SaveDraft(List<String> to, String subject, String body, UUID replyToMessageId) {}
+  record ActionResult(int changed) {}
+
+  record SetSignature(String signature) {}
+
+  record DraftAsk(String instruction) {}
+
+  record NewDraft(UUID mailboxId, List<String> to, List<String> cc, List<String> bcc, String subject, String body, String bodyHtml, UUID forwardOf,
+      List<UUID> uploadIds) {}
 
   record AddDomain(@NotBlank String domain) {}
 
@@ -160,8 +171,86 @@ class MailController {
 
   @GetMapping("/mailboxes/{id}/threads")
   List<MailInbox.ThreadRow> threads(@PathVariable UUID id, @RequestParam(required = false) String folder, @RequestParam(required = false) String q,
-      @RequestParam(required = false) String status, @RequestParam(defaultValue = "50") int limit, @RequestParam(required = false) OffsetDateTime before) {
-    return inbox.threads(id, folder, q, status, limit, before);
+      @RequestParam(required = false) String status, @RequestParam(defaultValue = "50") int limit, @RequestParam(required = false) OffsetDateTime before,
+      @RequestParam(defaultValue = "false") boolean unread, @RequestParam(defaultValue = "false") boolean attachments) {
+    return inbox.threads(id, folder, q, status, limit, before, unread, attachments);
+  }
+
+  /** Unread conversations per folder, starred ones, the person's drafts and messages still going out. */
+  @GetMapping("/mailboxes/{id}/counts")
+  java.util.Map<String, Integer> counts(@PathVariable UUID id) {
+    return inbox.counts(id);
+  }
+
+  @PutMapping("/mailboxes/{id}/signature")
+  Mailboxes.MailboxView signature(@PathVariable UUID id, @RequestBody SetSignature req) {
+    return mailboxes.setSignature(id, req.signature());
+  }
+
+  /** Read, unread, star, unstar, archive, trash, inbox, junk or delete (from Trash, for good), on whole conversations. */
+  @PostMapping("/threads/actions")
+  ActionResult threadAction(@RequestBody ThreadAction req) {
+    return new ActionResult(sync.threadAction(req.threadIds(), req.action()));
+  }
+
+  /** Address suggestions while writing. */
+  @GetMapping("/contacts")
+  List<MailInbox.Contact> contacts(@RequestParam(required = false) String q) {
+    return inbox.contacts(q);
+  }
+
+  @GetMapping("/features")
+  MailAssist.Features features() {
+    return assist.features();
+  }
+
+  @PostMapping("/threads/{id}/ai/summary")
+  MailAssist.Suggestion summary(@PathVariable UUID id) {
+    return assist.summarise(id);
+  }
+
+  /** A reply drafted for the person to edit. Never sent by itself. */
+  @PostMapping("/threads/{id}/ai/draft")
+  MailAssist.Suggestion aiDraft(@PathVariable UUID id, @RequestBody(required = false) DraftAsk req) {
+    return assist.draftReply(id, req == null ? null : req.instruction());
+  }
+
+  /** A file attached while writing. Sent with the message it is attached to. */
+  @PostMapping(path = "/mailboxes/{id}/uploads", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+  @ResponseStatus(HttpStatus.CREATED)
+  MailUploads.Upload upload(@PathVariable UUID id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+    return uploads.upload(id, file.getOriginalFilename(), file.getContentType(), file.getBytes());
+  }
+
+  @DeleteMapping("/uploads/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeUpload(@PathVariable UUID id) {
+    uploads.remove(id);
+  }
+
+  /** The person's own drafts in a mailbox: new messages and replies. */
+  @GetMapping("/mailboxes/{id}/drafts")
+  List<MailReplyDrafts.Draft> drafts(@PathVariable UUID id) {
+    return replyDrafts.list(id);
+  }
+
+  @GetMapping("/drafts/{id}")
+  MailReplyDrafts.Draft draft(@PathVariable UUID id) {
+    return replyDrafts.get(id);
+  }
+
+  /** Saves a new-message draft under an id the composer chose (autosave repeats safely). */
+  @PutMapping("/drafts/{id}")
+  MailReplyDrafts.Draft saveNewDraft(@PathVariable UUID id, @RequestBody NewDraft req) {
+    if (req.mailboxId() == null) throw com.companybrain.shared.ApiException.badRequest("no_mailbox", "Choose a mailbox.");
+    return replyDrafts.saveNew(id, req.mailboxId(), new MailReplyDrafts.Content(req.to(), req.cc(), req.bcc(), req.subject(), req.body(), req.bodyHtml(), null,
+        req.forwardOf(), req.uploadIds()));
+  }
+
+  @DeleteMapping("/drafts/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void discardNewDraft(@PathVariable UUID id) {
+    replyDrafts.discardById(id);
   }
 
   @GetMapping("/threads/{id}")
@@ -183,17 +272,17 @@ class MailController {
 
   @PostMapping("/mailboxes/{id}/send")
   @ResponseStatus(HttpStatus.ACCEPTED)
-  MailOutbox.Queued send(@PathVariable UUID id, @RequestBody SendMail req) {
-    return outbox.queue(id, req.to(), req.cc(), req.subject(), req.body(), req.replyToMessageId(), req.idempotencyKey());
+  MailOutbox.Queued send(@PathVariable UUID id, @RequestBody MailOutbox.Compose req) {
+    return outbox.queue(id, req);
   }
 
   @PutMapping("/threads/{id}/draft")
-  MailReplyDrafts.ReplyDraft saveDraft(@PathVariable UUID id, @RequestBody SaveDraft req) {
-    return replyDrafts.save(id, req.replyToMessageId(), req.to(), req.subject(), req.body());
+  MailReplyDrafts.Draft saveDraft(@PathVariable UUID id, @RequestBody MailReplyDrafts.Content req) {
+    return replyDrafts.save(id, req);
   }
 
   @GetMapping("/threads/{id}/draft")
-  MailReplyDrafts.ReplyDraft myDraft(@PathVariable UUID id) {
+  MailReplyDrafts.Draft myDraft(@PathVariable UUID id) {
     return replyDrafts.mine(id);
   }
 

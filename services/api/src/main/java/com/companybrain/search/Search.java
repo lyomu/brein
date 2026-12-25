@@ -39,7 +39,7 @@ public class Search {
 
   public record SearchResult(
       UUID id,
-      @Schema(allowableValues = {"person", "team", "department", "location", "page", "project", "task"}) String type,
+      @Schema(allowableValues = {"person", "team", "department", "location", "page", "project", "task", "mail"}) String type,
       String title,
       @Nullable String subtitle,
       String link) {}
@@ -55,9 +55,11 @@ public class Search {
   private final PermissionService permissions;
   private final ObjectProvider<TextEmbedder> embedder;
   private final TransactionTemplate readOnly;
+  private final List<LiveSearchSource> live;
 
   Search(JdbcClient jdbc, PermissionService permissions, ObjectProvider<TextEmbedder> embedder,
-      PlatformTransactionManager tx) {
+      PlatformTransactionManager tx, List<LiveSearchSource> live) {
+    this.live = live;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.embedder = embedder;
@@ -67,7 +69,21 @@ public class Search {
 
   public SearchResults search(List<Principal> viewers, String query, @Nullable Collection<String> types, int limit) {
     var found = find(viewers, query, types, limit, false, 0);
-    return new SearchResults(found.query(), found.results(), found.semantic());
+    // Live sources answer a single person only (never an agent acting with them), after the index.
+    if (viewers.size() != 1 || viewers.get(0).type() != Principal.Type.MEMBERSHIP || query == null || query.isBlank()) {
+      return new SearchResults(found.query(), found.results(), found.semantic());
+    }
+    var results = new java.util.ArrayList<>(found.results());
+    int max = Math.max(1, Math.min(limit, MAX_LIMIT));
+    for (var source : live) {
+      if (types != null && !types.isEmpty() && !types.contains(source.type())) continue;
+      try {
+        results.addAll(source.find(viewers.get(0).id(), query.strip(), Math.min(10, max)));
+      } catch (RuntimeException e) {
+        log.warn("A live search source failed: {}", e.toString());
+      }
+    }
+    return new SearchResults(found.query(), results, found.semantic());
   }
 
   /**

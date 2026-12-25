@@ -112,4 +112,20 @@ public class MailAttachments {
     tx.executeWithoutResult(s -> audit.record("mail.attachment_downloaded", "mail_attachment", attachmentId, Map.of("file", row[0])));
     return new Download((String) row[0], bytes);
   }
+
+  /** Count and total size of a message's attachments that may be forwarded: clean and stored. Runs in the caller's transaction. */
+  long[] forwardableSize(UUID messageId) {
+    return jdbc.sql("select count(*), coalesce(sum(size_bytes), 0) from mail_attachments where message_id = :m and scan_status = 'clean' and storage_key is not null")
+        .param("m", messageId).query((rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+  }
+
+  /** The clean, stored attachments of a message, for the sender when it forwards it. Anything not scanned clean is left out. */
+  java.util.List<MailUploads.FileBytes> forwardableFiles(UUID messageId) {
+    var rows = tx.execute(s -> jdbc.sql("""
+        select file_name, content_type, storage_key from mail_attachments where message_id = :m and scan_status = 'clean' and storage_key is not null order by file_name""")
+        .param("m", messageId).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}).list());
+    var out = new java.util.ArrayList<MailUploads.FileBytes>();
+    for (var r : rows) out.add(new MailUploads.FileBytes(r[0], r[1], store.get(r[2])));
+    return out;
+  }
 }

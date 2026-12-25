@@ -52,7 +52,7 @@ public class Mailboxes {
       String displayName, String imapHost, int imapPort, String imapTls, @Nullable String smtpHost, @Nullable Integer smtpPort, String smtpTls,
       String username, @Schema(allowableValues = {"brain", "own_smtp"}) String sendVia,
       @Schema(allowableValues = {"new", "ok", "needs_attention"}) String health, String healthDetail, @Nullable OffsetDateTime lastSync,
-      int backfillDays, int memberCount, boolean canManage) {}
+      int backfillDays, int memberCount, boolean canManage, String signature) {}
 
   public record Connect(String address, String kind, @Nullable String displayName, ServerSettings server, @Nullable String username, String password,
       @Nullable String sendVia, @Nullable Integer backfillDays, @Nullable List<UUID> members) {}
@@ -102,14 +102,14 @@ public class Mailboxes {
   private static final String SELECT = """
       select b.id, b.address, b.kind, b.owner_id, b.display_name, b.imap_host, b.imap_port, b.imap_tls, b.smtp_host, b.smtp_port, b.smtp_tls,
              b.username, b.send_via, b.health, b.health_detail, b.last_sync, b.backfill_days,
-             (select count(*) from mailbox_members m where m.mailbox_id = b.id)
+             (select count(*) from mailbox_members m where m.mailbox_id = b.id), b.signature
       from mailboxes b""";
 
   private MailboxView row(java.sql.ResultSet rs, boolean manager, UUID me) throws java.sql.SQLException {
     UUID owner = rs.getObject(4, UUID.class);
     return new MailboxView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), owner, rs.getString(5), rs.getString(6), rs.getInt(7),
         rs.getString(8), rs.getString(9), rs.getObject(10, Integer.class), rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14),
-        rs.getString(15), rs.getObject(16, OffsetDateTime.class), rs.getInt(17), rs.getInt(18), manager || me.equals(owner));
+        rs.getString(15), rs.getObject(16, OffsetDateTime.class), rs.getInt(17), rs.getInt(18), manager || me.equals(owner), rs.getString(19));
   }
 
   /** The mailboxes the person may open: their own, shared ones they belong to, and (for managers) every shared one. */
@@ -127,6 +127,17 @@ public class Mailboxes {
   @Transactional(readOnly = true)
   public MailboxView get(UUID id) {
     return mine().stream().filter(b -> b.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That mailbox doesn't exist."));
+  }
+
+  /** Sets the signature added under messages sent from the mailbox: by its owner, or for a shared inbox by a manager. */
+  @Transactional
+  public MailboxView setSignature(UUID id, @Nullable String signature) {
+    var box = get(id);
+    if (!box.canManage()) throw ApiException.forbidden("Only the mailbox's owner, or a manager for a shared inbox, can change its signature.");
+    String sig = signature == null ? "" : signature.strip();
+    if (sig.length() > 2000) throw ApiException.badRequest("invalid_signature", "Keep the signature under 2,000 characters.");
+    jdbc.sql("update mailboxes set signature = :s where id = :id").param("s", sig).param("id", id).update();
+    return get(id);
   }
 
   /** Whether the person may read and work this mailbox. Other mail code calls this before touching any message. */
