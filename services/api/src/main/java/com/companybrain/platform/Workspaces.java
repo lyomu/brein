@@ -50,14 +50,14 @@ class Workspaces {
   record TimelineEntry(UUID id, OffsetDateTime at, String kind, String actorName, @Nullable String action, @Nullable String reason, @Nullable String body,
       boolean mine, @Nullable String before, @Nullable String after) {}
 
-  record UsageDay(LocalDate day, @Nullable Long people, @Nullable Long activePeople, @Nullable Long storageBytes, @Nullable Long mailSent, long aiCalls,
+  record WorkspaceUsageDay(LocalDate day, @Nullable Long people, @Nullable Long activePeople, @Nullable Long storageBytes, @Nullable Long mailSent, long aiCalls,
       long aiCostMicros, long errors) {}
 
   record GrowthDay(LocalDate day, long people, long activePeople, long newWorkspaces) {}
 
   record Attention(UUID workspaceId, String slug, String name, String kind, String detail) {}
 
-  record Overview(int workspaces, int active, int suspended, int deleting, int trials, long people, long activeYesterday, int newLast30Days,
+  record PlatformOverview(int workspaces, int active, int suspended, int deleting, int trials, long people, long activeYesterday, int newLast30Days,
       int newPrevious30Days, long aiCostMicrosThisMonth, List<GrowthDay> growth, List<Attention> attention) {}
 
   /** Status as people think of it: a workspace waiting to be deleted is "deleting", whatever it was before. */
@@ -149,17 +149,17 @@ class Workspaces {
         }).list();
   }
 
-  List<UsageDay> usage(UUID id, int days) {
+  List<WorkspaceUsageDay> usage(UUID id, int days) {
     ops.require(id);
     int d = Math.min(Math.max(days, 1), 366);
     return db.jdbc().sql("""
             select day, people, active_people, storage_bytes, mail_sent, ai_calls, ai_cost_micros, errors from platform.usage_daily
             where workspace_id = ? and day > (now() at time zone 'UTC')::date - ? order by day""").params(id, d)
-        .query((rs, n) -> new UsageDay(rs.getObject(1, LocalDate.class), (Long) rs.getObject(2), (Long) rs.getObject(3), (Long) rs.getObject(4),
+        .query((rs, n) -> new WorkspaceUsageDay(rs.getObject(1, LocalDate.class), (Long) rs.getObject(2), (Long) rs.getObject(3), (Long) rs.getObject(4),
             (Long) rs.getObject(5), rs.getLong(6), rs.getLong(7), rs.getLong(8))).list();
   }
 
-  Overview overview() {
+  PlatformOverview overview() {
     record Base(int workspaces, int active, int suspended, int deleting, int trials, int new30, int prev30) {}
     var base = db.jdbc().sql("""
             select count(*), count(*) filter (where status = 'active' and deletion_requested_at is null),
@@ -180,7 +180,7 @@ class Workspaces {
               on u.day = d::date
             order by 1""")
         .query((rs, n) -> new GrowthDay(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3), rs.getLong(4))).list();
-    return new Overview(base.workspaces(), base.active(), base.suspended(), base.deleting(), base.trials(), people, activeYesterday, base.new30(),
+    return new PlatformOverview(base.workspaces(), base.active(), base.suspended(), base.deleting(), base.trials(), people, activeYesterday, base.new30(),
         base.prev30(), aiMonth, growth, attention());
   }
 

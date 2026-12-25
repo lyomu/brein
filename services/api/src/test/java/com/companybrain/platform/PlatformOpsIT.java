@@ -48,14 +48,15 @@ class PlatformOpsIT extends IntegrationTest {
     assertThat(ws.owner().post("/api/v1/invitations", Map.of("email", "guest@" + ws.slug() + ".example.com", "kind", "guest")).status()).isEqualTo(201);
     assertThat(p.put("/api/v1/platform/tenants/" + id + "/plan", Map.of("plan", "BAD PLAN", "reason", "Agreed with the customer")).status()).isEqualTo(400);
 
-    // a feature switched off is refused for that workspace and its change is audited inside it
-    assertThat(p.put("/api/v1/platform/tenants/" + id + "/features", Map.of("flags", Map.of("studio", false), "reason", "Agreed with the customer")).status()).isEqualTo(204);
-    var off = ws.owner().post("/api/v1/studio/generate", Map.of("kind", "email", "prompt", "hello"));
-    assertThat(off.status()).isEqualTo(409);
-    assertThat(off.body().path("code").asString()).isEqualTo("feature_off");
-    assertThat(p.put("/api/v1/platform/tenants/" + id + "/features", Map.of("flags", Map.of("nonsense", false), "reason", "Agreed with the customer")).status()).isEqualTo(400);
-    assertThat(p.put("/api/v1/platform/tenants/" + id + "/features", Map.of("flags", Map.of(), "reason", "Agreed with the customer")).status()).isEqualTo(204);
+    // a feature switched off for this workspace is refused, and its change is audited inside it (stage 3: an override)
+    var off = p.post("/api/v1/platform/workspaces/" + id + "/overrides/feature", Map.of("feature", "studio", "enabled", false, "reason", "Agreed with the customer"));
+    assertThat(off.status()).isEqualTo(201);
+    var refusedStudio = ws.owner().post("/api/v1/studio/generate", Map.of("kind", "email", "prompt", "hello"));
+    assertThat(refusedStudio.status()).isEqualTo(409);
+    assertThat(refusedStudio.body().path("code").asString()).isEqualTo("feature_off");
+    assertThat(p.post("/api/v1/platform/workspaces/" + id + "/overrides/feature", Map.of("feature", "nonsense", "enabled", false, "reason", "Agreed with the customer")).status()).isEqualTo(400);
+    assertThat(p.post("/api/v1/platform/workspaces/" + id + "/overrides/feature/" + off.text("id") + "/end", Map.of("reason", "Agreed with the customer")).status()).isEqualTo(204);
     assertThat(ws.owner().post("/api/v1/studio/generate", Map.of("kind", "email", "prompt", "hello")).body().path("code").asString()).isNotEqualTo("feature_off");
-    assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("platform.plan_changed").contains("platform.features_changed");
+    assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("platform.plan_changed").contains("platform.override_added");
   }
 }

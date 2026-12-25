@@ -46,7 +46,7 @@ class ConsoleController {
 
   @GetMapping("/overview")
   @StaffOnly(StaffPermission.VIEW)
-  Workspaces.Overview overview() {
+  Workspaces.PlatformOverview overview() {
     return workspaces.overview();
   }
 
@@ -74,7 +74,7 @@ class ConsoleController {
 
   @GetMapping("/workspaces/{id}/usage")
   @StaffOnly(StaffPermission.VIEW)
-  List<Workspaces.UsageDay> usage(@PathVariable UUID id, @RequestParam(defaultValue = "30") int days) {
+  List<Workspaces.WorkspaceUsageDay> usage(@PathVariable UUID id, @RequestParam(defaultValue = "30") int days) {
     return workspaces.usage(id, days);
   }
 

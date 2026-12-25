@@ -36,8 +36,6 @@ class PlatformOpsController {
     this.audit = audit;
   }
 
-  record FlagsBody(Map<String, Boolean> flags, String reason) {}
-
   record DeleteBody(String confirm, String reason) {}
 
   @GetMapping("/operations")
@@ -83,13 +81,6 @@ class PlatformOpsController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void plan(@PathVariable UUID id, @RequestBody PlatformOps.PlanChange body) {
     ops.setPlan(id, body);
-  }
-
-  @PutMapping("/tenants/{id}/features")
-  @StaffOnly(StaffPermission.FLAGS_MANAGE)
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void features(@PathVariable UUID id, @RequestBody FlagsBody body) {
-    ops.setFlags(id, body.flags() == null ? Map.of() : body.flags(), body.reason());
   }
 
   /** Locks everyone out now; the workspace can be deleted for good after 30 days. */

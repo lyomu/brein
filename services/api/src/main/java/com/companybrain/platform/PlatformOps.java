@@ -2,6 +2,7 @@ package com.companybrain.platform;
 
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.Nullable;
+import com.companybrain.tenancy.Entitlements;
 import com.companybrain.tenancy.FeatureFlags;
 import com.companybrain.tenancy.Licence;
 import com.companybrain.tenancy.TenantProvisioning;
@@ -14,8 +15,8 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * What the platform team can do to a workspace beyond creating it: suspend it, set plan, seats and licence date, and switch
- * features. Figures are counts only; no workspace content is ever read here. Deletion is in {@link Deletion}.
+ * What the platform team can do to a workspace beyond creating it: suspend it, and set its plan, seats and licence date.
+ * Features and limits per workspace are in {@link WorkspaceCommercial}. Figures are counts only; no workspace content is ever read here. Deletion is in {@link Deletion}.
  */
 @Service
 public class PlatformOps {
@@ -25,8 +26,10 @@ public class PlatformOps {
   private final StaffAudit audit;
   private final TenantProvisioning provisioning;
   private final Licence licence;
+  private final Entitlements entitlements;
 
-  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence) {
+  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements) {
+    this.entitlements = entitlements;
     this.db = db;
     this.audit = audit;
     this.provisioning = provisioning;
@@ -75,8 +78,9 @@ public class PlatformOps {
             left join platform.legal_holds h on h.workspace_id = t.id and h.lifted_at is null
             order by t.created_at""")
         .query((rs, n) -> {
+          UUID tid = rs.getObject(1, UUID.class);
           var flags = new LinkedHashMap<String, Boolean>();
-          JSON.readTree(rs.getString(8)).properties().forEach(e -> flags.put(e.getKey(), e.getValue().asBoolean(true)));
+          for (var f : FeatureFlags.ALL) flags.put(f.key(), entitlements.decide(tid, f.key()).enabled());
           OffsetDateTime requested = rs.getObject(9, OffsetDateTime.class);
           return new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), (Integer) rs.getObject(6),
               rs.getObject(7, OffsetDateTime.class), flags, requested, requested == null ? null : requested.plusDays(Deletion.GRACE_DAYS), rs.getLong(10), rs.getLong(11),
@@ -121,37 +125,25 @@ public class PlatformOps {
   public void setPlan(UUID id, PlanChange c) {
     String reason = StaffAudit.reason(c.reason());
     String plan = c.plan() == null ? "" : c.plan().strip();
-    if (!plan.matches("[a-z0-9-]{1,30}")) throw ApiException.badRequest("bad_plan", "A plan is a short lowercase name, such as trial, growth or enterprise.");
+    var chosen = entitlements.plan(plan).orElseThrow(() -> ApiException.badRequest("bad_plan", "Choose a plan from the catalogue."));
     if (c.seatLimit() != null && (c.seatLimit() < 1 || c.seatLimit() > 1_000_000)) throw ApiException.badRequest("bad_seats", "Seats are 1 or more.");
     db.inTx(() -> {
       var t = require(id);
-      db.jdbc().sql("update tenants set plan = ?, seat_limit = ?, licence_expires_at = ? where id = ?").params(plan, c.seatLimit(), c.licenceExpiresAt(), id).update();
+      if (chosen.archived() && !plan.equals(t.plan())) throw ApiException.conflict("plan_archived", "That plan is archived. Choose another one.");
+      // Moving onto a plan takes its price today; staying on it keeps the price the workspace already pays.
+      db.jdbc().sql("""
+              update tenants set seat_price_cents = case when plan = ? and seat_price_cents is not null then seat_price_cents else ? end,
+                plan = ?, seat_limit = ?, licence_expires_at = ? where id = ?""")
+          .params(plan, chosen.seatPriceCents(), plan, c.seatLimit(), c.licenceExpiresAt(), id).update();
       var after = planDetails(plan, c.seatLimit(), c.licenceExpiresAt());
       audit.record("workspace.plan_changed", t.forAudit(), null, reason, planDetails(t.plan(), t.seatLimit(), t.licenceExpiresAt()), after);
       audit.tellWorkspace(id, "platform.plan_changed", after);
     });
+    entitlements.forget();
   }
 
   private static Map<String, Object> planDetails(String plan, @Nullable Integer seats, @Nullable OffsetDateTime expires) {
     return Map.of("plan", plan, "seatLimit", String.valueOf(seats), "licenceExpiresAt", String.valueOf(expires));
   }
 
-  public void setFlags(UUID id, Map<String, Boolean> flags, String rawReason) {
-    String reason = StaffAudit.reason(rawReason);
-    var known = FeatureFlags.ALL.stream().map(FeatureFlags.Flag::key).toList();
-    var clean = new LinkedHashMap<String, Boolean>();
-    for (var e : flags.entrySet()) {
-      if (!known.contains(e.getKey())) throw ApiException.badRequest("unknown_flag", "Unknown feature: " + e.getKey());
-      if (Boolean.FALSE.equals(e.getValue())) clean.put(e.getKey(), false); // only the switched-off ones are stored; everything else is on
-    }
-    db.inTx(() -> {
-      var t = require(id);
-      db.jdbc().sql("update tenants set feature_flags = cast(? as jsonb) where id = ?").params(JSON.writeValueAsString(clean), id).update();
-      var before = new java.util.ArrayList<String>();
-      JSON.readTree(t.flags()).properties().forEach(e -> { if (!e.getValue().asBoolean(true)) before.add(e.getKey()); });
-      var after = Map.of("off", String.join(",", clean.keySet()));
-      audit.record("workspace.features_changed", t.forAudit(), null, reason, Map.of("off", String.join(",", before)), after);
-      audit.tellWorkspace(id, "platform.features_changed", after);
-    });
-  }
 }
