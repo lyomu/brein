@@ -36,7 +36,7 @@ import {
 } from '@/lib/calendar';
 import type { CalendarPrefs } from '@/lib/calendar-prefs';
 import { allZones, browserZone, dayLabel, hourLabel, timeIn, wall } from '@/lib/calendar-time';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 
 // ---- Custom repeat -----------------------------------------------------------------------------
 
@@ -313,7 +313,7 @@ export function CalendarSettings({
   zone: string;
   onClose: () => void;
 }) {
-  const session = useSession();
+  const session = useOptionalSession(); // absent in the gallery and component tests
   const [mine, setMine] = useState(zone);
   const [busy, setBusy] = useState(false);
   const zones = allZones();
@@ -325,7 +325,7 @@ export function CalendarSettings({
     setBusy(true);
     try {
       await saveTimeZone(v === browserZone() ? '' : v);
-      await session.refresh();
+      await session?.refresh();
       toast('Time zone saved.');
     } catch (e) {
       toast(errorMessage(e));
