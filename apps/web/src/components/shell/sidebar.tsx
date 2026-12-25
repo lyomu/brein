@@ -22,9 +22,9 @@ export function Sidebar({
   onOpenCommand: () => void;
 }) {
   const pathname = usePathname() ?? '/';
-  // Mail brings its own folder list, so the panel stays closed there unless asked for, without
-  // changing the choice saved for the rest of the app.
-  const ownNav = pathname === '/mail' || pathname.startsWith('/mail/');
+  // Mail and chat bring their own list of folders and conversations, so the panel stays closed there
+  // unless asked for, without changing the choice saved for the rest of the app.
+  const ownNav = pathname === '/mail' || pathname.startsWith('/mail/') || pathname.startsWith('/communication');
   const [openHere, setOpenHere] = useState(false);
   const open = ownNav ? openHere : !collapsed;
   return (

@@ -138,6 +138,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Channels', href: '/communication/channels', icon: 'tag' },
     { label: 'Direct messages', href: '/communication/dms', icon: 'chat' },
     { label: 'Threads', href: '/communication/threads', icon: 'forum' },
+    { label: 'Saved', href: '/communication/saved', icon: 'bookmark' },
     { label: 'Announcements', href: '/communication/announcements', icon: 'campaign' },
   ] }],
   operations: [{ links: [
