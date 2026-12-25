@@ -1,4 +1,5 @@
-import { parseProjectsQuery, ProjectsPage } from '@/components/work/projects-page';
+import { ProjectsPage } from '@/components/work/projects-page';
+import { parseProjectsQuery } from '@/lib/projects-query';
 
 export const metadata = { title: 'Projects' };
 

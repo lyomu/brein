@@ -239,7 +239,7 @@ export function ProjectChips({
           triggerClassName={CHIP}
         >
           <Icon name="label" size={16} className="text-muted-foreground" />
-          <span className={value.labels.length ? '' : 'text-muted-foreground'}>{value.labels.length ? `${value.labels.length} tags` : 'Tags'}</span>
+          <span className={value.labels.length ? '' : 'text-muted-foreground'}>{value.labels.length ? `${value.labels.length} ${value.labels.length === 1 ? "tag" : "tags"}` : "Tags"}</span>
         </Picker>
       )}
       {showLabels && value.labels.length > 0 && (
@@ -281,7 +281,7 @@ export function Sparkline({ points, label }: { points: NonNullable<Project['prog
           setHover(Math.max(0, Math.min(points.length - 1, Math.round(((e.clientX - r.left) / r.width) * (points.length - 1)))));
         }}
       >
-        <path d={line('scope')} fill="none" stroke="var(--color-border)" strokeWidth={2} strokeLinecap="round" />
+        <path d={line('scope')} fill="none" stroke="var(--color-faint-foreground)" strokeWidth={2} strokeLinecap="round" />
         <path d={line('completed')} fill="none" stroke="var(--color-primary)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
         {hover !== null && <circle cx={x(hover)} cy={y(points[hover]!.completed)} r={3} fill="var(--color-primary)" stroke="var(--color-card)" strokeWidth={2} />}
       </svg>

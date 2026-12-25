@@ -256,7 +256,7 @@ export function NewProjectDialog({ onClose, draftId }: { onClose: () => void; dr
                 maxLength={120}
                 value={name}
                 onChange={(e) => touch(setName)(e.target.value)}
-                className="w-full rounded bg-transparent text-xl font-semibold text-foreground outline-none placeholder:text-faint-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full rounded bg-transparent text-title font-semibold text-foreground outline-none placeholder:text-faint-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
               <input
                 aria-label="Summary"

@@ -440,10 +440,10 @@ export function ProjectOverview() {
               maxLength={120}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== project.name && void patch({ name: e.target.value.trim() })}
               onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              className="w-full rounded bg-transparent text-2xl font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full rounded bg-transparent text-h1 font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           ) : (
-            <h2 className="text-2xl font-semibold text-foreground">{project.name}</h2>
+            <h2 className="text-h1 font-semibold text-foreground">{project.name}</h2>
           )}
           {owner ? (
             <input
