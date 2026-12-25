@@ -61,6 +61,11 @@ export function useSession() {
   return ctx;
 }
 
+/** The session, or null outside a SessionProvider (the gallery, component tests). */
+export function useOptionalSession() {
+  return useContext(SessionContext);
+}
+
 /**
  * The signed-in person, or the preview sample when rendered outside a session (component
  * tests, the gallery). Shell components use this so they render anywhere.
