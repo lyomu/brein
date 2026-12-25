@@ -45,7 +45,7 @@ const MOVES: ThreadActionName[] = ['archive', 'trash', 'junk', 'inbox', 'delete'
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || !el.tagName) return false;
-  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || Boolean(el.closest('[role="dialog"], [role="menu"], [role="listbox"]'));
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || Boolean(el.closest('[contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]'));
 }
 
 /** Mail: folders, the conversation list and the open conversation, with writing in a window or inline. */

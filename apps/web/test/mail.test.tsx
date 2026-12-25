@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { TooltipProvider } from '@company-brain/design-system';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { MailAdminPage } from '@/components/admin/mail-admin-page';
@@ -6,26 +7,36 @@ import { MailPage } from '@/components/mail/mail-page';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
-const state = vi.hoisted(() => ({ calls: [] as string[], search: '' }));
+const state = vi.hoisted(() => ({ calls: [] as string[], bodies: [] as { call: string; body: unknown }[], search: '' }));
 vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm1', name: 'Amara Okafor' } }), can: () => true }));
 vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined, usePresence: () => null }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(state.search) }));
 vi.hoisted(() => {
+  const row = { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: 'Where is my order?', fromName: 'Pat Doe', starred: false, hasAttachments: true };
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     const method = (input instanceof Request ? input.method : init?.method) ?? 'GET';
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push(`${method} ${url}`);
+    if (typeof init?.body === 'string') state.bodies.push({ call: `${method} ${url}`, body: JSON.parse(init.body) });
     if (url.includes('/mail/attachments/a9') || url.includes('/mail/messages/x9/image')) return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'content-type': 'application/octet-stream' } });
-    if (url.includes('/mail/mailboxes') && url.includes('/threads')) return json([{ id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: 'Where is my order?' }]);
+    if (url.includes('/mail/mailboxes') && url.includes('/threads')) return json([row]);
+    if (url.endsWith('/mailboxes/b1/counts')) return json({ inbox: 1, drafts: 1, outgoing: 1 });
+    if (url.endsWith('/mailboxes/b1/drafts')) return json([{ id: 'dr1', mailboxId: 'b1', threadId: null, replyToMessageId: null, forwardOf: null, to: ['lee@partner.test'], cc: [], bcc: [], subject: 'Agenda for Thursday', body: 'Three items', bodyHtml: null, uploads: [], updatedAt: '2031-03-03T09:00:00Z' }]);
     if (url.endsWith('/mailboxes/b1/members') && method === 'GET') return json([{ membershipId: 'm1', name: 'Amara Okafor' }]);
     if (url.endsWith('/mailboxes/b1/outbox')) return json([{ id: 'o1', to: ['pat@customer.test'], subject: 'Re: Order question', status: 'queued', route: 'smtp', attempts: 0, lastError: null, createdAt: '2031-03-03T10:00:00Z' }]);
+    if (url.endsWith('/mailboxes/b1/send')) return json({ id: 'o2', status: 'queued', dropped: [] }, 202);
     if (url.endsWith('/api/v1/members')) return json([{ membershipId: 'm1', name: 'Amara Okafor', kind: 'member', status: 'active' }, { membershipId: 'm2', name: 'Tomas Herrera', kind: 'member', status: 'active' }]);
-    if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true }]);
+    if (url.includes('/mail/mailboxes')) return json([{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', ownerId: null, displayName: 'Support', imapHost: 'imap.test', health: 'ok', healthDetail: '', lastSync: null, memberCount: 2, canManage: true, signature: '' }]);
+    if (url.includes('/mail/features')) return json({ ai: false });
+    if (url.includes('/mail/contacts')) return json([]);
+    if (url.includes('/mail/threads/actions')) return json({ changed: 1 });
     if (url.includes('/mail/threads/t1/presence')) return json([{ membershipId: 'm2', name: 'Tomas Herrera', mode: 'replying' }]);
     if (url.includes('/mail/threads/t1/notes') || url.includes('/mail/threads/t1/links')) return json([]);
-    if (url.includes('/mail/threads/t1')) return json({ thread: { id: 't1', mailboxId: 'b1', subject: 'Order question', participants: ['pat@customer.test'], lastMessageAt: '2031-03-03T10:00:00Z', messageCount: 1, status: 'open', assigneeId: null, unread: true, snippet: '' }, messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: [], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [{ id: 'a1', fileName: 'notes.txt', contentType: 'text/plain', sizeBytes: 5, scanStatus: 'clean', contentId: null }, { id: 'a2', fileName: 'bad.exe', contentType: 'application/octet-stream', sizeBytes: 5, scanStatus: 'infected', contentId: null }] }] });
+    if (url.includes('/mail/threads/t1/draft')) return method === 'GET' ? json({ detail: 'none' }, 404) : json({});
+    if (url.includes('/mail/drafts/')) return json({});
+    if (url.includes('/mail/threads/t1')) return json({ thread: row, outgoing: [], messages: [{ id: 'x1', fromAddr: 'pat@customer.test', fromName: 'Pat Doe', to: ['support@demo.example.com'], cc: ['ops@customer.test'], subject: 'Order question', sentAt: '2031-03-03T10:00:00Z', body: 'Where is my order?', hasHtml: false, html: null, flags: [], direction: 'in', attachments: [{ id: 'a1', fileName: 'notes.txt', contentType: 'text/plain', sizeBytes: 5, scanStatus: 'clean', contentId: null }, { id: 'a2', fileName: 'bad.exe', contentType: 'application/octet-stream', sizeBytes: 5, scanStatus: 'infected', contentId: null }] }] });
     if (url.includes('/mail/domains')) return json([{ id: 'd1', domain: 'demo.example.com', status: 'pending', lastChecked: null, records: [{ type: 'TXT', host: '_brain.demo.example.com', value: 'brain-verify=abc', required: true, purpose: 'Proves you own the domain', status: 'missing', found: null }] }]);
     if (url.includes('/mail/health')) return json({ mailboxes: [{ id: 'b1', address: 'support@demo.example.com', kind: 'shared', health: 'ok', healthDetail: '', lastSync: null, lagSeconds: 30, behind: false, live: true, queued: 1, failedLastDay: 0, sentLastDay: 4, attachmentsWaiting: 2, attachmentsBlocked: 1 }], suppressedAddresses: 3, bouncesLastWeek: 1, oldestQueuedSeconds: 120, domainsBroken: 0, scannerConfigured: false, fileStoreEnabled: true, liveUpdatesEnabled: true, brainDomainIsPlaceholder: true });
     if (url.includes('/mail/webhook-urls')) return json({ postmark: 'https://x.test/postmark', ses: 'https://x.test/ses' });
@@ -34,41 +45,108 @@ vi.hoisted(() => {
   }) as typeof fetch;
 });
 
+const mount = () => render(<TooltipProvider><MailPage /></TooltipProvider>);
+const sent = () => state.bodies.filter((b) => b.call.startsWith('POST') && b.call.endsWith('/mailboxes/b1/send')).map((b) => b.body as Record<string, unknown>);
+async function openThread() {
+  await userEvent.click(await screen.findByRole('button', { name: /Pat Doe: Order question\./ }));
+  return screen.findByText('Where is my order?', { selector: 'pre' });
+}
+
 describe('Mail', () => {
-  it('lists conversations, opens one, warns about a colleague replying, with no accessibility problems', async () => {
-    const { container } = render(<MailPage />);
-    await userEvent.click(await screen.findByText('Order question'));
-    expect(await screen.findByText('Where is my order?', { selector: 'pre' })).toBeInTheDocument();
+  beforeEach(() => {
+    state.calls.length = 0;
+    state.bodies.length = 0;
+  });
+
+  it('shows folders and conversations, opens one, warns about a colleague replying, with no accessibility problems', async () => {
+    const { container } = mount();
+    expect(await screen.findByRole('button', { name: /^Inbox/ })).toHaveAttribute('aria-current', 'page');
+    // the rail's Compose button, and a floating one that only phones show
+    expect(await screen.findAllByRole('button', { name: 'Compose' })).toHaveLength(2);
+    await openThread();
     expect(await screen.findByText(/Tomas Herrera is replying/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'notes.txt' })).toHaveAttribute('href', '/api/v1/mail/attachments/a1');
+    expect(screen.getByRole('link', { name: /Download notes.txt/ })).toHaveAttribute('href', '/api/v1/mail/attachments/a1');
     expect(screen.queryByRole('link', { name: /bad.exe/ })).toBeNull();
-    expect(screen.getByText(/bad.exe · blocked, a virus was found/)).toBeInTheDocument();
+    expect(screen.getByText('Blocked: a virus was found')).toBeInTheDocument();
+    // opening an unread conversation marks it read
+    await waitFor(() => expect(state.bodies.some((b) => b.call.endsWith('/threads/actions') && (b.body as { action: string }).action === 'read')).toBe(true));
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('opens the mailbox and folder named in a link from Work → Drafts', async () => {
+  it('opens the mailbox and folder named in a link from Work → Drafts, and lists the drafts', async () => {
     state.search = 'mailbox=b1&folder=drafts';
-    render(<MailPage />);
-    expect(await screen.findByText('Order question')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Drafts' })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(state.calls.some((c) => c.includes('/mailboxes/b1/threads') && c.includes('folder=drafts'))).toBe(true));
+    mount();
+    expect(await screen.findByText('Agenda for Thursday')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Drafts/ })).toHaveAttribute('aria-current', 'page');
     state.search = '';
   });
 
   it('shows what is waiting to go out and can stop it', async () => {
-    render(<MailPage />);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Outgoing' }));
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: /^Outgoing/ }));
     expect(await screen.findByText('Waiting to send')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: "Don't send Re: Order question" }));
     await waitFor(() => expect(state.calls.some((c) => c.startsWith('DELETE') && c.endsWith('/mail/outbound/o1'))).toBe(true));
   });
 
-  it('sends a reply', async () => {
-    render(<MailPage />);
-    await userEvent.click(await screen.findByText('Order question'));
-    await userEvent.type(await screen.findByLabelText('Reply'), 'On its way');
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(state.calls.some((c) => c.startsWith('POST') && c.includes('/mailboxes/b1/send'))).toBe(true));
+  it('sends a formatted reply to the sender', async () => {
+    mount();
+    await openThread();
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    const region = await screen.findByRole('region', { name: 'Reply' });
+    expect(within(region).getByRole('button', { name: 'Remove pat@customer.test' })).toBeInTheDocument();
+    // jsdom can't place a click inside the editor (no elementFromPoint), so focus it and type
+    const editor = within(region).getByRole('textbox', { name: 'Message' });
+    editor.focus();
+    await userEvent.type(editor, 'On its way', { skipClick: true });
+    await userEvent.click(within(region).getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ to: ['pat@customer.test'], cc: [], replyToMessageId: 'x1' });
+    expect(String(sent()[0]!.body)).toContain('On its way');
+    expect(String(sent()[0]!.bodyHtml)).toContain('On its way');
+  });
+
+  it('replies to everyone: the sender in To and the others in Cc, never yourself', async () => {
+    mount();
+    await openThread();
+    await userEvent.click(screen.getByRole('button', { name: 'Reply all' }));
+    const region = await screen.findByRole('region', { name: 'Reply all' });
+    expect(within(within(region).getByRole('list', { name: 'To recipients' })).getByText('pat@customer.test')).toBeInTheDocument();
+    expect(within(within(region).getByRole('list', { name: 'Cc recipients' })).getByText('ops@customer.test')).toBeInTheDocument();
+    expect(within(region).queryByText('support@demo.example.com')).toBeNull();
+  });
+
+  it('forwards a message to a new address, with its files', async () => {
+    mount();
+    await openThread();
+    await userEvent.click(screen.getByRole('button', { name: 'Forward' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Forward' });
+    expect(within(dialog).getByRole('textbox', { name: 'Subject' })).toHaveValue('Fwd: Order question');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'To' }), 'lee@partner.test{Enter}');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toMatchObject({ to: ['lee@partner.test'], forwardOf: 'x1', subject: 'Fwd: Order question' });
+  });
+
+  it('writes a new message in a window that checks it before sending, with no accessibility problems', async () => {
+    mount();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Compose' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'New message' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Add at least one recipient.');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'To' }), 'not-an-address{Enter}');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('not-an-address is not an email address.');
+    expect(sent()).toHaveLength(0);
+    expect(await axeViolations(dialog)).toEqual([]);
+  });
+
+  it('archives the selected conversations together', async () => {
+    mount();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Order question' }));
+    const bar = screen.getByRole('toolbar', { name: '1 selected' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(state.bodies.some((b) => b.call.endsWith('/threads/actions') && JSON.stringify(b.body) === JSON.stringify({ threadIds: ['t1'], action: 'archive' }))).toBe(true));
   });
 });
 
