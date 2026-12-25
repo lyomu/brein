@@ -213,8 +213,11 @@ public class Events {
 
   // ---- Reading -----------------------------------------------------------------------------
 
-  /** Every occurrence between from and to on calendars the person can see, or that they are invited to, plus who is away. */
-  @Transactional(readOnly = true)
+  /**
+   * Every occurrence between from and to on calendars the person can see, or that they are invited to, plus who is away.
+   * Not read-only: someone whose approved leave falls in range gets their personal calendar made, to show it on.
+   */
+  @Transactional
   public List<CalendarEvent> between(Instant from, Instant to) {
     var me = CurrentUser.require();
     if (!to.isAfter(from) || Duration.between(from, to).toDays() > MAX_RANGE_DAYS) {
@@ -275,7 +278,8 @@ public class Events {
       Instant start = s.from().atStartOfDay(ZoneOffset.UTC).toInstant();
       Instant end = s.to().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
       if (!start.isBefore(to) || !end.isAfter(from)) continue;
-      if (s.membershipId().equals(me) && personal != null) {
+      if (s.membershipId().equals(me)) {
+        if (personal == null) personal = calendars.ensurePersonal(me, myName);
         out.add(awayBlock(s, personal, "My calendar", "personal", "Out of office", start, end, me, myName));
       }
       for (var t : teamCalendars) {

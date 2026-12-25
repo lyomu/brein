@@ -354,7 +354,8 @@ public class Integrations {
     if (a.calendarScope() != null && !c.scopes().contains(a.calendarScope())) {
       throw ApiException.conflict("missing_scope", "This connection was made without calendar access. Disconnect and connect again, and allow it.");
     }
-    return new SyncResult(view(id), runSync(c, me, "sync"));
+    String summary = runSync(c, me, "sync"); // before the view, so it shows the status after this sync
+    return new SyncResult(view(id), summary);
   }
 
   /**

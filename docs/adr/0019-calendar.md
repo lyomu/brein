@@ -21,7 +21,7 @@
 - Overlap checks (availability, rooms) expand series in code, so they stay simple but are linear in the number of events in range. Fine at this scale.
 
 ## Update (2026-12-25): the calendar rebuilt in the style of Google Calendar and Outlook
-The "Not built here" list above is now mostly built. What changed (V61, V62):
+The "Not built here" list above is now mostly built. What changed (V61, V62, V63):
 - **Time zones.** Each event keeps the zone it was made in, and repeats expand in that zone, so 09:00 stays 09:00 across clock changes. Existing events are in UTC with no new rules, so they behave as before. People can save their own zone on their profile (empty means the browser's zone); the calendar can show a second zone beside the hours.
 - **Richer repeats.** Days of the week ("every Mon and Wed"), monthly on the day or on the nth or last weekday ("last Friday"), and an end after N times. The 500-occurrence cap stays.
 - **Editing one occurrence.** Changing, moving or deleting a repeating event asks: this event (an override row, or an exclusion for a delete), this and following (the old series ends and a new one starts, carrying attendees and guests), or all events.

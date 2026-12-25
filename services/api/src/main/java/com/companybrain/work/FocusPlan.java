@@ -61,9 +61,13 @@ public class FocusPlan {
   private final Events events;
   private final AiGateway gateway;
   private final JsonMapper json;
+  private final org.springframework.transaction.support.TransactionTemplate read;
 
-  FocusPlan(JdbcClient jdbc, ProjectAccess access, Availability availability, Events events, AiGateway gateway, JsonMapper json) {
+  FocusPlan(JdbcClient jdbc, ProjectAccess access, Availability availability, Events events, AiGateway gateway, JsonMapper json,
+      org.springframework.transaction.PlatformTransactionManager tm) {
     this.json = json;
+    this.read = new org.springframework.transaction.support.TransactionTemplate(tm);
+    this.read.setReadOnly(true);
     this.jdbc = jdbc;
     this.access = access;
     this.availability = availability;
@@ -78,9 +82,10 @@ public class FocusPlan {
     if (!to.isAfter(from)) throw ApiException.badRequest("bad_range", "Plan a range that ends after it starts.");
     if (Duration.between(from, to).toDays() > MAX_DAYS) throw ApiException.badRequest("bad_range", "Plan at most " + MAX_DAYS + " days at a time.");
     if (dayStartHour < 0 || dayEndHour > 24 || dayEndHour - dayStartHour < 1) throw ApiException.badRequest("bad_hours", "Working hours must span at least an hour.");
-    ZoneId zone = zone(timeZone, me);
-
-    var tasks = openTasks(me, from, to);
+    // Reads run in transactions so row-level security knows the workspace; the AI call stays outside them.
+    ZoneId zone = read.execute(s -> zone(timeZone, me));
+    Instant start = from;
+    var tasks = read.execute(s -> openTasks(me, start, to));
     boolean aiUsed = false;
     Map<String, String> reasons = Map.of();
     if (!tasks.isEmpty()) {
@@ -96,7 +101,7 @@ public class FocusPlan {
       }
     }
 
-    var free = freeSlots(me, from, to, zone, dayStartHour, dayEndHour);
+    var free = read.execute(s -> freeSlots(me, start, to, zone, dayStartHour, dayEndHour));
     var blocks = new ArrayList<FocusBlock>();
     var unplaced = new ArrayList<String>();
     for (var t : tasks) {

@@ -26,6 +26,12 @@ final class StandIn {
   final List<String> teamsPosts = new CopyOnWriteArrayList<>();
   /** The outside calendar: id → {summary, start, end, etag}. */
   final Map<String, String[]> calendar = new LinkedHashMap<>();
+  /** Outside events written as Google JSON (repeating, all-day, changed dates): id → the item without id and etag. */
+  final Map<String, String> rawItems = new LinkedHashMap<>();
+  /** A series' dates, as returned by its instances call: series id → a JSON array of items. */
+  final Map<String, String> instances = new LinkedHashMap<>();
+  /** The last body sent for each outside id (new or changed). */
+  final Map<String, String> bodies = new LinkedHashMap<>();
   volatile boolean failCalendar;
   private int seq = 0;
 
@@ -65,6 +71,7 @@ final class StandIn {
 
   private String items() {
     var out = new ArrayList<String>();
+    rawItems.forEach((id, json) -> out.add("{\"id\":\"" + id + "\",\"etag\":\"etag-raw-" + id + "-" + json.hashCode() + "\"," + json.substring(json.indexOf('{') + 1)));
     calendar.forEach((id, e) -> out.add("{\"id\":\"" + id + "\",\"summary\":\"" + e[0] + "\",\"etag\":\"" + e[3] + "\",\"status\":\"confirmed\",\"start\":{\"dateTime\":\"" + e[1]
         + "\"},\"end\":{\"dateTime\":\"" + e[2] + "\"}}"));
     return "{\"items\":[" + String.join(",", out) + "]}";
@@ -112,19 +119,28 @@ final class StandIn {
         return;
       }
       String id = path.length() > "/google/calendar/v3/calendars/primary/events/".length() ? path.substring("/google/calendar/v3/calendars/primary/events/".length()) : null;
+      if (id != null && id.endsWith("/instances")) {
+        send(x, 200, "{\"items\":" + instances.getOrDefault(id.substring(0, id.length() - "/instances".length()), "[]") + "}");
+        return;
+      }
       JsonNode j = body.isBlank() ? null : JSON.readTree(body);
       switch (method) {
         case "GET" -> send(x, 200, items());
         case "POST" -> {
-          String nid = put(null, j.path("summary").asString(), j.path("start").path("dateTime").asString(), j.path("end").path("dateTime").asString());
+          String nid = put(null, j.path("summary").asString(), j.path("start").path("dateTime").asString(j.path("start").path("date").asString("")),
+              j.path("end").path("dateTime").asString(j.path("end").path("date").asString("")));
+          bodies.put(nid, body);
           send(x, 200, "{\"id\":\"" + nid + "\",\"etag\":\"" + calendar.get(nid)[3] + "\"}");
         }
         case "PATCH" -> {
-          put(id, j.path("summary").asString(), j.path("start").path("dateTime").asString(), j.path("end").path("dateTime").asString());
+          put(id, j.path("summary").asString(), j.path("start").path("dateTime").asString(j.path("start").path("date").asString("")),
+              j.path("end").path("dateTime").asString(j.path("end").path("date").asString("")));
+          bodies.put(id, body);
           send(x, 200, "{\"id\":\"" + id + "\",\"etag\":\"" + calendar.get(id)[3] + "\"}");
         }
         case "DELETE" -> {
           calendar.remove(id);
+          rawItems.remove(id);
           send(x, 204, "");
         }
         default -> send(x, 405, "{}");

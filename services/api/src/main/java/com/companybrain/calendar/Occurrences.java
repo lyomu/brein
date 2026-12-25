@@ -31,11 +31,11 @@ class Occurrences {
   static final String COLUMNS = "e.id, e.starts_at, e.ends_at, e.all_day, e.time_zone, e.recur_freq, e.recur_interval, e.recur_until, "
       + "e.recur_count, e.recur_by_day, e.recur_month_mode";
 
-  /** A query condition (for {@code e}) that keeps only series that may have an occurrence after {@code :from} and start before {@code :to}. */
-  static final String MAY_OVERLAP = """
+  /** A query condition (for {@code e}), padded with spaces because text blocks drop trailing ones, that keeps only series that may have an occurrence after {@code :from} and start before {@code :to}. */
+  static final String MAY_OVERLAP = " " + """
       e.starts_at < :to
       and (case when e.recur_freq = 'none' then e.ends_at > :from
-                else (e.recur_until is null or e.recur_until >= cast(:from as date) - 1) end)""";
+                else (e.recur_until is null or e.recur_until >= cast(:from as date) - 1) end)""" + " ";
 
   record Series(UUID id, Instant first, Instant end, boolean allDay, ZoneId zone, Recurrence.Rule rule) {
     Duration length() {

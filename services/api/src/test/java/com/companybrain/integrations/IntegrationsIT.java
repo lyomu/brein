@@ -2,8 +2,10 @@ package com.companybrain.integrations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.companybrain.shared.TenantContext;
 import com.companybrain.support.Browser;
 import com.companybrain.support.IntegrationTest;
+import com.companybrain.tenancy.TenantDirectory;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,6 +21,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -27,6 +30,8 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = "cb.automation.allow-private-webhooks=true")
 class IntegrationsIT extends IntegrationTest {
   private static final StandIn OUTSIDE;
+  @Autowired TenantDirectory tenantDirectory;
+  @Autowired Integrations integrations;
 
   static {
     try {
@@ -56,6 +61,9 @@ class IntegrationsIT extends IntegrationTest {
   @BeforeEach
   void reset() {
     OUTSIDE.calendar.clear();
+    OUTSIDE.rawItems.clear();
+    OUTSIDE.instances.clear();
+    OUTSIDE.bodies.clear();
     OUTSIDE.requests.clear();
     OUTSIDE.tokenGrants.clear();
     OUTSIDE.slackPosts.clear();
@@ -285,5 +293,49 @@ class IntegrationsIT extends IntegrationTest {
     assertThat(rule.status()).isEqualTo(201);
     me.post("/api/v1/work/projects/" + p + "/tasks", Map.of("title", "Ship the thing"));
     assertThat(OUTSIDE.slackPosts.stream().anyMatch(s -> s.contains("New task: Ship the thing") && s.contains("C9"))).isTrue();
+  }
+
+  @Test
+  void theWorkerSyncsOnItsOwnAndRepeatingAndAllDayEventsGoBothWays() {
+    var ws = signUp("int-series");
+    Browser me = ws.owner();
+    var tenant = tenantDirectory.findBySlug(ws.slug()).orElseThrow().id();
+    connect(me, "google", "good-code");
+    java.time.LocalDate monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusWeeks(2).with(java.time.DayOfWeek.MONDAY);
+    String at9 = monday + "T09:00:00Z";
+    String at10 = monday + "T10:00:00Z";
+    OUTSIDE.rawItems.put("g-weekly", "{\"summary\":\"Weekly sync\",\"status\":\"confirmed\",\"start\":{\"dateTime\":\"" + at9
+        + "\",\"timeZone\":\"UTC\"},\"end\":{\"dateTime\":\"" + at10 + "\",\"timeZone\":\"UTC\"},\"recurrence\":[\"RRULE:FREQ=WEEKLY;COUNT=3\"]}");
+    OUTSIDE.rawItems.put("g-offsite", "{\"summary\":\"Offsite\",\"status\":\"confirmed\",\"start\":{\"date\":\"" + monday.plusDays(1)
+        + "\"},\"end\":{\"date\":\"" + monday.plusDays(2) + "\"}}");
+    OUTSIDE.rawItems.put("g-odd", "{\"summary\":\"Odd rule\",\"status\":\"confirmed\",\"start\":{\"dateTime\":\"" + monday + "T14:00:00Z\"},"
+        + "\"end\":{\"dateTime\":\"" + monday + "T15:00:00Z\"},\"recurrence\":[\"RRULE:FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=2\"]}");
+    OUTSIDE.instances.put("g-odd", "[{\"id\":\"g-odd_1\",\"etag\":\"e1\",\"summary\":\"Odd rule\",\"status\":\"confirmed\",\"start\":{\"dateTime\":\""
+        + monday + "T14:00:00Z\"},\"end\":{\"dateTime\":\"" + monday + "T15:00:00Z\"}}]");
+    var daily = new java.util.HashMap<String, Object>(Map.of("title", "Local stand-up", "startsAt", monday.plusDays(3) + "T08:00:00Z",
+        "endsAt", monday.plusDays(3) + "T08:15:00Z"));
+    daily.put("recurrence", Map.of("freq", "daily", "interval", 1, "count", 2));
+    assertThat(me.post("/api/v1/calendar/events", daily).status()).isEqualTo(201);
+    assertThat(me.post("/api/v1/calendar/events", Map.of("title", "Holiday", "startsAt", monday.plusDays(4) + "T00:00:00Z",
+        "endsAt", monday.plusDays(5) + "T00:00:00Z", "allDay", true)).status()).isEqualTo(201);
+
+    assertThat(TenantContext.callAs(tenant, integrations::autoSync)).isEqualTo(1);
+
+    var feed = me.get("/api/v1/calendar/events?from=" + monday + "T00:00:00Z&to=" + monday.plusWeeks(4) + "T00:00:00Z").body();
+    var weekly = new java.util.ArrayList<String>();
+    feed.forEach(e -> {
+      if (e.path("title").asString().equals("Weekly sync")) weekly.add(e.path("startsAt").asString());
+    });
+    assertThat(weekly).hasSize(3);
+    assertThat(feed.toString()).contains("Odd rule");
+    boolean offsiteAllDay = false;
+    for (var e : feed) if (e.path("title").asString().equals("Offsite")) offsiteAllDay = e.path("allDay").asBoolean();
+    assertThat(offsiteAllDay).isTrue();
+
+    String sent = String.join("\n", OUTSIDE.bodies.values());
+    assertThat(sent).contains("RRULE:FREQ=DAILY").contains("COUNT=2").contains("\"date\":\"" + monday.plusDays(4) + "\"");
+
+    var google = me.get("/api/v1/integrations").body().toString();
+    assertThat(google).contains("lastAutoSync").contains("dates came in one by one");
   }
 }

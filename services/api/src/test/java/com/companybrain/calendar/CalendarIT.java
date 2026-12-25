@@ -2,17 +2,25 @@ package com.companybrain.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.companybrain.shared.TenantContext;
+import com.companybrain.shared.Tokens;
 import com.companybrain.support.Browser;
 import com.companybrain.support.IntegrationTest;
+import com.companybrain.tenancy.TenantDirectory;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Calendars, events, invitations and recurrence. */
 class CalendarIT extends IntegrationTest {
   private static final String FROM = "2026-03-01T00:00:00Z";
   private static final String TO = "2026-04-01T00:00:00Z";
+
+  @Autowired TenantDirectory tenants;
+  @Autowired EventReminders reminders;
 
   private static String membershipOf(Browser who) {
     return who.get("/api/v1/auth/me").body().path("user").path("membershipId").asString();
@@ -214,5 +222,154 @@ class CalendarIT extends IntegrationTest {
     // Taking the room away frees it.
     assertThat(ws.owner().patch("/api/v1/calendar/events/" + id, Map.of("clearRoom", true)).status()).isEqualTo(200);
     assertThat(ws.owner().post("/api/v1/calendar/events", third).status()).isEqualTo(201);
+  }
+
+  private static java.util.List<String> titles(tools.jackson.databind.JsonNode list) {
+    var out = new java.util.ArrayList<String>();
+    list.forEach(e -> out.add(e.path("startsAt").asString().substring(5, 10) + " " + e.path("title").asString()));
+    return out;
+  }
+
+  @Test
+  void oneOccurrenceTheFollowingOnesOrAllCanBeChanged() {
+    var ws = signUp("cal-scope");
+    var body = event("Stand-up", "2026-03-02T09:00:00Z", "2026-03-02T09:15:00Z");
+    body.put("recurrence", Map.of("freq", "weekly", "interval", 1));
+    String id = ws.owner().post("/api/v1/calendar/events", body).text("id");
+
+    var one = ws.owner().patch("/api/v1/calendar/events/" + id + "?scope=this&occursAt=2026-03-09T09:00:00Z",
+        Map.of("title", "Demo day", "startsAt", "2026-03-09T13:00:00Z", "endsAt", "2026-03-09T14:00:00Z"));
+    assertThat(one.status()).isEqualTo(200);
+    var list = feed(ws.owner());
+    assertThat(titles(list)).containsExactly("03-02 Stand-up", "03-09 Demo day", "03-16 Stand-up", "03-23 Stand-up", "03-30 Stand-up");
+    assertThat(list.get(1).path("changed").asBoolean()).isTrue();
+    assertThat(list.get(1).path("occursAt").asString()).startsWith("2026-03-09T09:00");
+
+    var later = ws.owner().patch("/api/v1/calendar/events/" + id + "?scope=following&occursAt=2026-03-23T09:00:00Z", Map.of("title", "Sync"));
+    assertThat(later.status()).isEqualTo(200);
+    list = feed(ws.owner());
+    assertThat(titles(list)).containsExactly("03-02 Stand-up", "03-09 Demo day", "03-16 Stand-up", "03-23 Sync", "03-30 Sync");
+    String next = list.get(3).path("eventId").asString();
+    assertThat(next).isNotEqualTo(id);
+
+    assertThat(ws.owner().delete("/api/v1/calendar/events/" + next + "?scope=this&occursAt=2026-03-30T09:00:00Z").status()).isEqualTo(204);
+    assertThat(titles(feed(ws.owner()))).containsExactly("03-02 Stand-up", "03-09 Demo day", "03-16 Stand-up", "03-23 Sync");
+    assertThat(ws.owner().delete("/api/v1/calendar/events/" + id + "?scope=all").status()).isEqualTo(204);
+    assertThat(titles(feed(ws.owner()))).containsExactly("03-23 Sync");
+    assertThat(ws.owner().patch("/api/v1/calendar/events/" + next + "?scope=sideways", Map.of("title", "x")).status()).isEqualTo(400);
+  }
+
+  @Test
+  void aWeeklySeriesOnChosenDaysEndsAfterItsCountAndKeepsItsZone() {
+    var ws = signUp("cal-rules");
+    var body = event("Gym", "2026-03-02T17:00:00Z", "2026-03-02T18:00:00Z");
+    body.put("timeZone", "Europe/London");
+    body.put("recurrence", Map.of("freq", "weekly", "interval", 1, "count", 6, "byDay", List.of("MO", "TH")));
+    var made = ws.owner().post("/api/v1/calendar/events", body);
+    assertThat(made.status()).isEqualTo(201);
+    // Mon 2, Thu 5, Mon 9, Thu 12, Mon 16, Thu 19; London stays on UTC until the 29th.
+    assertThat(titles(feed(ws.owner()))).containsExactly("03-02 Gym", "03-05 Gym", "03-09 Gym", "03-12 Gym", "03-16 Gym", "03-19 Gym");
+    var detail = ws.owner().get("/api/v1/calendar/events/" + made.text("id")).body();
+    assertThat(detail.path("timeZone").asString()).isEqualTo("Europe/London");
+    assertThat(detail.path("recurrence").path("byDay").toString()).contains("MO", "TH");
+
+    var bad = event("Bad", "2026-03-02T17:00:00Z", "2026-03-02T18:00:00Z");
+    bad.put("timeZone", "Mars/Base");
+    assertThat(ws.owner().post("/api/v1/calendar/events", bad).status()).isEqualTo(400);
+    var plainLink = event("Call", "2026-03-02T17:00:00Z", "2026-03-02T18:00:00Z");
+    plainLink.put("videoUrl", "http://meet.example.com/abc");
+    assertThat(ws.owner().post("/api/v1/calendar/events", plainLink).status()).isEqualTo(400);
+  }
+
+  @Test
+  void remindersGoOutOnceAndNotToPeopleWhoDeclined() {
+    var ws = signUp("cal-remind");
+    var tenant = tenants.findBySlug(ws.slug()).orElseThrow().id();
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    var body = event("Board meeting", "2026-03-10T09:00:00Z", "2026-03-10T10:00:00Z");
+    body.put("attendeeIds", List.of(membershipOf(kofi)));
+    body.put("reminders", List.of(10));
+    String id = ws.owner().post("/api/v1/calendar/events", body).text("id");
+    kofi.put("/api/v1/calendar/events/" + id + "/response", Map.of("response", "declined"));
+
+    Instant now = Instant.parse("2026-03-10T08:51:00Z");
+    assertThat(TenantContext.callAs(tenant, () -> reminders.run(Instant.parse("2026-03-10T08:40:00Z")))).isZero(); // not yet due
+    assertThat(TenantContext.callAs(tenant, () -> reminders.run(now))).isEqualTo(1); // the organiser only
+    assertThat(TenantContext.callAs(tenant, () -> reminders.run(now.plusSeconds(60)))).isZero(); // never twice
+    assertThat(ws.owner().get("/api/v1/notifications").body().toString()).contains("Board meeting starts in 10 minutes");
+    assertThat(kofi.get("/api/v1/notifications").body().toString()).doesNotContain("starts in 10 minutes");
+  }
+
+  @Test
+  void anOutsideGuestAnswersByLinkAndSeesOnlyTheBasics() throws Exception {
+    var ws = signUp("cal-guest");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String email = "guest-" + ws.slug() + "@outside.example.com";
+    var body = event("Supplier review", "2027-06-01T09:00:00Z", "2027-06-01T10:00:00Z");
+    body.put("description", "Confidential pricing notes");
+    body.put("attendeeIds", List.of(membershipOf(kofi)));
+    body.put("guests", List.of(Map.of("email", email, "name", "Sam Guest")));
+    String id = ws.owner().post("/api/v1/calendar/events", body).text("id");
+    var guests = ws.owner().get("/api/v1/calendar/events/" + id).body().path("guests");
+    assertThat(guests).hasSize(1);
+    assertThat(guests.get(0).path("response").asString()).isEqualTo("pending");
+
+    String token = "test-guest-token-" + ws.slug() + "-abcdefghijklmnop";
+    setGuestToken(email, token);
+    Browser outsider = browser(ws.host());
+    var page = outsider.get("/api/v1/public/events/" + token);
+    assertThat(page.status()).isEqualTo(200);
+    assertThat(page.body().path("title").asString()).isEqualTo("Supplier review");
+    assertThat(page.body().toString()).doesNotContain("Confidential").doesNotContain("kofi");
+    assertThat(outsider.post("/api/v1/public/events/" + token, Map.of("response", "accepted")).status()).isEqualTo(200);
+    assertThat(ws.owner().get("/api/v1/calendar/events/" + id).body().path("guests").get(0).path("response").asString()).isEqualTo("accepted");
+    assertThat(outsider.get("/api/v1/public/events/not-a-real-token-at-all-xyz").status()).isEqualTo(404);
+
+    String pastEmail = "past-" + ws.slug() + "@outside.example.com";
+    var past = event("Old review", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z");
+    past.put("guests", List.of(Map.of("email", pastEmail)));
+    assertThat(ws.owner().post("/api/v1/calendar/events", past).status()).isEqualTo(201);
+    String pastToken = "test-past-token-" + ws.slug() + "-abcdefghijklmnop";
+    setGuestToken(pastEmail, pastToken);
+    assertThat(outsider.get("/api/v1/public/events/" + pastToken).status()).isEqualTo(410);
+  }
+
+  private void setGuestToken(String email, String token) throws Exception {
+    try (var c = ownerConnection(); var st = c.prepareStatement("update event_guests set token_hash = ? where email = ?")) {
+      st.setString(1, Tokens.sha256(token));
+      st.setString(2, email);
+      assertThat(st.executeUpdate()).isEqualTo(1);
+    }
+  }
+
+  @Test
+  void approvedLeaveShowsAsOutOfOfficeAndCountsAsBusy() {
+    var ws = signUp("cal-leave");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String ops = "/api/v1/operations";
+    ws.owner().post(ops + "/leave/types", Map.of("name", "Annual", "daysPerYear", 20));
+    String type = ws.owner().get(ops + "/leave/types").body().get(0).path("id").asString();
+    var req = kofi.post(ops + "/leave", Map.of("typeId", type, "from", "2027-03-01", "to", "2027-03-02", "reason", "Family wedding"));
+    assertThat(req.status()).isEqualTo(201);
+    String range = "?from=2027-03-01T00:00:00Z&to=2027-03-08T00:00:00Z";
+    assertThat(kofi.get("/api/v1/calendar/events" + range).body().toString()).doesNotContain("out_of_office"); // not until approved
+    ws.owner().post(ops + "/leave/" + req.text("id") + "/decision", Map.of("approve", true));
+
+    var mine = kofi.get("/api/v1/calendar/events" + range).body();
+    assertThat(mine.toString()).contains("out_of_office").doesNotContain("Family wedding").doesNotContain("Annual");
+    var busy = ws.owner().post("/api/v1/calendar/availability", Map.of("membershipIds", List.of(membershipOf(kofi)),
+        "from", "2027-03-01T00:00:00Z", "to", "2027-03-03T00:00:00Z")).body().get(0).path("busy");
+    assertThat(busy).isNotEmpty();
+    assertThat(busy.get(0).path("startsAt").asString()).startsWith("2027-03-01");
+  }
+
+  @Test
+  void peopleSaveTheirOwnTimeZoneAndNewEventsUseIt() {
+    var ws = signUp("cal-zone");
+    assertThat(ws.owner().patch("/api/v1/auth/me", Map.of("timeZone", "Mars/Base")).status()).isEqualTo(400);
+    assertThat(ws.owner().patch("/api/v1/auth/me", Map.of("timeZone", "Africa/Nairobi")).status()).isBetween(200, 204);
+    assertThat(ws.owner().get("/api/v1/auth/me").body().path("user").path("timeZone").asString()).isEqualTo("Africa/Nairobi");
+    String id = ws.owner().post("/api/v1/calendar/events", event("Lunch", "2026-03-10T09:00:00Z", "2026-03-10T10:00:00Z")).text("id");
+    assertThat(ws.owner().get("/api/v1/calendar/events/" + id).body().path("timeZone").asString()).isEqualTo("Africa/Nairobi");
   }
 }
