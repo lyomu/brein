@@ -627,3 +627,56 @@ describe('operations', () => {
     expect(screen.queryByRole('button', { name: /^Retry task/ })).toBeNull();
   });
 });
+
+describe('support access', () => {
+  const grant = {
+    id: 'g1', status: 'active', areas: ['work'], hours: 4, reason: 'Our board view is broken', staffId: null, requestedBy: null, offered: true,
+    decidedBy: 'Amara Okafor', createdAt: '2026-07-01T10:00:00Z', decidedAt: '2026-07-01T10:00:00Z', expiresAt: '2099-01-01T00:00:00Z', revokedAt: null, usable: true,
+  };
+  const session = {
+    id: 'ss1', grantId: 'g1', staffName: 'Sam Support', areas: ['work'], startedAt: '2026-07-01T10:05:00Z', enteredAt: '2026-07-01T10:05:10Z',
+    endsAt: '2099-01-01T00:00:00Z', endedAt: null, endReason: null, views: 2,
+  };
+
+  it('starts a session on access the workspace gave, lists what a session opened and checks a permission without showing content', async () => {
+    reply('GET /workspaces/w1/support', { status: 200, body: { grants: [grant], sessions: [session] } });
+    reply('POST /workspaces/w1/support/sessions', {
+      status: 200, body: { sessionId: 'ss2', url: 'http://demo.localhost:3000/support/enter?token=t1', endsAt: '2099-01-01T00:00:00Z', areas: ['work'] },
+    });
+    reply('GET /workspaces/w1/support/sessions/ss1/views', { status: 200, body: [{ path: '/api/v1/work/projects', firstAt: '2026-07-01T10:06:00Z', times: 3 }] });
+    reply('POST /workspaces/w1/support/permission-check', {
+      status: 200, body: { allowed: false, rule: 'It’s private, and not shared with them or any team they’re in.', resourceType: 'project', level: null },
+    });
+    const view = as(owner, <WorkspacePage id="w1" tab="support" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start session' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Start a support session in Demo Co' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Customer reported a broken board');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start session' }));
+    expect(await screen.findByRole('link', { name: 'Open it on the workspace’s address' })).toHaveAttribute('href', 'http://demo.localhost:3000/support/enter?token=t1');
+    expect(sent('POST', '/workspaces/w1/support/sessions')[0]!.body).toEqual({ grantId: 'g1', reason: 'Customer reported a broken board' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pages opened' }));
+    expect(await screen.findByText('/api/v1/work/projects')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check a permission' }));
+    dialog = await screen.findByRole('dialog', { name: 'Check a permission' });
+    await userEvent.type(within(dialog).getByLabelText('Their email'), 'kofi@demo.test');
+    await userEvent.type(within(dialog).getByLabelText('Link'), 'http://demo.localhost:3000/work/projects/p1');
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'They say they cannot see the project');
+    expect(await axeViolations(dialog)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText('No, kofi@demo.test can’t open it.')).toBeInTheDocument();
+    expect(sent('POST', '/workspaces/w1/support/permission-check')[0]!.body).toEqual({
+      email: 'kofi@demo.test', link: 'http://demo.localhost:3000/work/projects/p1', reason: 'They say they cannot see the project',
+    });
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it('a read-only member sees support access without ask, start or check buttons', async () => {
+    reply('GET /workspaces/w1/support', { status: 200, body: { grants: [grant], sessions: [] } });
+    as(reader, <WorkspacePage id="w1" tab="support" />);
+    await screen.findByText('Offered by the workspace');
+    for (const name of ['Start session', 'Ask for access', 'Check a permission']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+});

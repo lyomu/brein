@@ -39,6 +39,7 @@ import { useLoad } from './use-load';
 import { DomainsTab } from './extensions-pages';
 import { BillingTab, FeaturesTab, PlanTab } from './workspace-commercial';
 import { TrialSection, WorkspaceOperations } from './workspace-operations';
+import { WorkspaceSupport } from './workspace-support';
 
 export const workspaceTabs = [
   { path: '', label: 'Summary' },
@@ -48,6 +49,7 @@ export const workspaceTabs = [
   { path: 'usage', label: 'Usage' },
   { path: 'health', label: 'Health' },
   { path: 'domains', label: 'Domains' },
+  { path: 'support', label: 'Support access' },
   { path: 'timeline', label: 'Timeline' },
   { path: 'notes', label: 'Notes' },
   { path: 'danger', label: 'Danger zone' },
@@ -131,6 +133,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       {current === 'health' && <Health ws={ws} />}
       {current === 'health' && <WorkspaceOperations ws={ws} ask={setAction} then={then} />}
       {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
+      {current === 'support' && <WorkspaceSupport ws={ws} />}
       {current === 'timeline' && <Timeline id={id} />}
       {current === 'notes' && <Notes id={id} />}
       {current === 'danger' && <Danger ws={ws} ask={setAction} then={then} />}
