@@ -34,7 +34,8 @@ class TenantIsolationIT extends IntegrationTest {
       "record_files", "crm_contacts", "crm_activities", "crm_followups", "crm_products", "crm_quotes", "crm_quote_lines", "asset_events", "asset_maintenance",
       "mail_domains", "mailboxes", "mailbox_members", "mail_folders", "mail_threads", "mail_messages", "mail_attachments", "mail_outbound", "mail_reply_drafts", "mail_uploads", "mail_suppressions", "mail_thread_notes", "mail_entity_links",
       "portfolios", "portfolio_projects", "project_templates", "project_risks", "project_status_reports",
-      "integrations", "integration_states", "integration_log", "external_events", "transcript_consents", "meeting_transcripts", "terms_acceptances");
+      "integrations", "integration_states", "integration_log", "external_events", "transcript_consents", "meeting_transcripts", "terms_acceptances",
+      "support_sessions", "support_views");
 
   private Workspace a;
   private Workspace b;
