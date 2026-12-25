@@ -10248,11 +10248,21 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "staffName" : {
             "type" : "string"
           }
         },
-        "required" : [ "areas", "endsAt", "staffName" ],
+        "required" : [ "areas", "endsAt", "kind", "repairs", "staffName" ],
         "type" : "object"
       },
       "MeetingDecision" : {

@@ -14375,6 +14375,9 @@ export interface components {
             areas: string[];
             /** Format: date-time */
             endsAt: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
+            repairs: string[];
             staffName: string;
         };
         MeetingDecision: {

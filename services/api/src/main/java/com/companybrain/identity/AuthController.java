@@ -94,7 +94,8 @@ class AuthController {
   record MeMfaNotice(@Nullable java.time.OffsetDateTime deadline, boolean blocked) {}
 
   /** Set when this is a Company Brain support session (ADR 0041 decision 30): read-only, these areas, until this time. */
-  record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt) {}
+  record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt, List<String> repairs,
+      @Schema(allowableValues = {"grant", "break_glass"}) String kind) {}
 
   record TermsAcceptance(String version) {}
 
@@ -413,7 +414,8 @@ class AuthController {
     return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0, null),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()), List.of(),
         permissions.tenantPermissions(Principal.membership(session.id())), List.of(), null,
-        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()), null);
+        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt(), session.repairs().stream().sorted().toList(),
+            session.kind()), null);
   }
 
   /** An owner accepts the terms version they were shown. Allowed in read-only mode, so an owner is never stuck behind it. */
