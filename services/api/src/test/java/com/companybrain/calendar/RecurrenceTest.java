@@ -95,4 +95,12 @@ class RecurrenceTest {
     assertThat(Recurrence.occursAt(start, HOUR, java.time.ZoneOffset.UTC, r, Instant.parse("2026-03-05T09:00:00Z"))).isFalse();
     assertThat(Recurrence.countBefore(start, HOUR, java.time.ZoneOffset.UTC, r, Instant.parse("2026-03-04T09:00:00Z"))).isEqualTo(2);
   }
+
+  @Test
+  void zonesAreNamedSoBrowsersAndCalendarFilesAcceptThem() {
+    assertThat(Occurrences.zone(null).getId()).isEqualTo("UTC");
+    assertThat(Occurrences.zone("Z").getId()).isEqualTo("UTC");
+    assertThat(Occurrences.zone("Mars/Base").getId()).isEqualTo("UTC");
+    assertThat(Occurrences.zone("Europe/London").getId()).isEqualTo("Europe/London");
+  }
 }

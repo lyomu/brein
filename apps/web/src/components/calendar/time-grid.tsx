@@ -87,7 +87,7 @@ export function TimeGrid({
   }, []);
   // open at the start of the working day
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = Math.max(0, (dayStart - 1) * HOUR_PX);
+    if (scroller.current) scroller.current.scrollTop = Math.max(0, (dayStart - 1) * HOUR_PX - 12); // a little above, so the first hour's label isn't cut
   }, [dayStart]);
 
   const { allDay, timed } = useMemo(() => {

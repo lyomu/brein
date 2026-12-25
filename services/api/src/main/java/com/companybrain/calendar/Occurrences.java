@@ -61,11 +61,16 @@ class Occurrences {
     this.jdbc = jdbc;
   }
 
+  /** UTC by its name: ZoneOffset.UTC is called "Z", which browsers and calendar files don't accept as a zone. */
+  static final ZoneId UTC = ZoneId.of("UTC");
+
   static ZoneId zone(@Nullable String id) {
     try {
-      return id == null || id.isBlank() ? ZoneOffset.UTC : ZoneId.of(id);
+      if (id == null || id.isBlank()) return UTC;
+      ZoneId z = ZoneId.of(id);
+      return z.equals(ZoneOffset.UTC) ? UTC : z; // rows saved as "Z" read back as UTC
     } catch (DateTimeException e) {
-      return ZoneOffset.UTC;
+      return UTC;
     }
   }
 
