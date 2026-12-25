@@ -186,6 +186,12 @@ create function cb_mail_health(p_tenant uuid)
       (select count(*)::int from mailboxes b where b.tenant_id = p_tenant and b.disconnected_at is null and b.send_via = 'own_smtp')
   $$;
 
+-- How many events wait and how many gave up, across workspaces, for the staff alerts.
+create function cb_outbox_counts()
+  returns table (pending bigint, dead bigint)
+  language sql stable security definer set search_path = public
+  as $$ select count(*) filter (where status = 'pending'), count(*) filter (where status = 'dead') from outbox_events where status in ('pending', 'dead') $$;
+
 -- Connections that are not working, across workspaces. "Since" is the last time it worked.
 create function cb_integration_health(p_tenant uuid)
   returns table (tenant_id uuid, id uuid, provider text, status text, failures int, since timestamptz, last_error text)
@@ -246,10 +252,10 @@ create function cb_file_abuse_report(p_id uuid, p_email text, p_address text, p_
     values (p_id, p_email, p_address, (select t.id from tenants t where t.slug = p_slug), p_category, p_details)
   $$;
 
-revoke all on function cb_dead_events(int, uuid), cb_retry_events(uuid, uuid[]), cb_mail_health(uuid), cb_integration_health(uuid), cb_mail_send_stats(),
+revoke all on function cb_dead_events(int, uuid), cb_retry_events(uuid, uuid[]), cb_outbox_counts(), cb_mail_health(uuid), cb_integration_health(uuid), cb_mail_send_stats(),
   cb_platform_pauses(), cb_active_banners(uuid, text), cb_platform_settings(), cb_current_terms(), cb_file_abuse_report(uuid, text, text, text, text, text)
   from public;
-grant execute on function cb_dead_events(int, uuid), cb_retry_events(uuid, uuid[]), cb_mail_health(uuid), cb_integration_health(uuid), cb_mail_send_stats()
+grant execute on function cb_dead_events(int, uuid), cb_retry_events(uuid, uuid[]), cb_outbox_counts(), cb_mail_health(uuid), cb_integration_health(uuid), cb_mail_send_stats()
   to ${platform_role};
 grant execute on function cb_platform_pauses(), cb_active_banners(uuid, text), cb_platform_settings(), cb_current_terms() to ${app_role}, ${platform_role};
 grant execute on function cb_file_abuse_report(uuid, text, text, text, text, text) to ${app_role};

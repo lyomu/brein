@@ -27,9 +27,13 @@ public class PlatformOps {
   private final TenantProvisioning provisioning;
   private final Licence licence;
   private final Entitlements entitlements;
+  private final ServiceChecks services;
+  private final JobRuns jobs;
 
-  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements) {
+  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements, ServiceChecks services, JobRuns jobs) {
     this.entitlements = entitlements;
+    this.services = services;
+    this.jobs = jobs;
     this.db = db;
     this.audit = audit;
     this.provisioning = provisioning;
@@ -41,7 +45,7 @@ public class PlatformOps {
       long outboxPending, long outboxDead, long integrationsFailing, @Nullable UUID holdId, @Nullable String holdReason) {}
 
   public record Health(String schemaVersion, boolean database, int workspaces, int suspended, long outboxPending, long outboxDead, long integrationsFailing,
-      long filesToRemove, List<String> notes) {}
+      long filesToRemove, List<String> notes, String version, List<ServiceChecks.ServiceCheck> services, List<JobRuns.JobRunRow> jobs) {}
 
   public record PlanChange(String plan, Integer seatLimit, OffsetDateTime licenceExpiresAt, String reason) {}
 
@@ -100,8 +104,14 @@ public class PlatformOps {
     if (pending > 1000) notes.add("More than 1000 events are waiting to be published.");
     if (failing > 0) notes.add(failing + " connected integrations are degraded or failing.");
     if (files > 0) notes.add(files + " files of deleted workspaces are still being removed.");
+    var checks = services.all();
+    for (var c : checks) if ("down".equals(c.state())) notes.add(c.name() + " isn't answering.");
+    var runs = jobs.list();
+    long stopped = runs.stream().filter(JobRuns.JobRunRow::stopped).count();
+    if (stopped > 0) notes.add(stopped + (stopped == 1 ? " background job has" : " background jobs have") + " stopped running.");
+    String version = java.util.Objects.requireNonNullElse(PlatformOps.class.getPackage().getImplementationVersion(), "development");
     return new Health(db.jdbc().sql("select cb_schema_version()").query(String.class).single(), true, rows.size(),
-        (int) rows.stream().filter(r -> !"active".equals(r.status())).count(), pending, dead, failing, files, notes);
+        (int) rows.stream().filter(r -> !"active".equals(r.status())).count(), pending, dead, failing, files, notes, version, checks, runs);
   }
 
   public Licence.LicenceStatus licence() {
