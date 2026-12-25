@@ -69,6 +69,7 @@ public abstract class IntegrationTest {
     r.add("spring.flyway.password", POSTGRES::getPassword);
     r.add("spring.flyway.placeholders.app_role", () -> APP_USER);
     r.add("spring.flyway.placeholders.platform_role", () -> PLATFORM_USER);
+    r.add("spring.flyway.placeholders.signup_open", () -> "true");
     r.add("cb.platform.database-user", () -> PLATFORM_USER);
     r.add("cb.platform.database-password", () -> PLATFORM_PASSWORD);
     r.add("spring.data.redis.url", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));

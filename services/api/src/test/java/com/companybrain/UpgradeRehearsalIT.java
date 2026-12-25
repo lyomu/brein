@@ -22,7 +22,7 @@ class UpgradeRehearsalIT extends IntegrationTest {
 
   private Flyway flyway(String url, String user, String password, String target) {
     var config = Flyway.configure().dataSource(url, user, password).locations("classpath:db/migration")
-        .placeholders(Map.of("app_role", "cb_app", "platform_role", "cb_platform"));
+        .placeholders(Map.of("app_role", "cb_app", "platform_role", "cb_platform", "signup_open", "false"));
     if (target != null) config.target(target);
     return config.load();
   }

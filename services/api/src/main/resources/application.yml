@@ -17,6 +17,8 @@ spring:
     placeholders:
       app_role: ${DATABASE_APP_USER:cb_app}
       platform_role: ${DATABASE_PLATFORM_USER:cb_platform}
+      # Whether sign-up starts open on a new install (ADR 0041 decision 21). Staff change it in the console afterwards.
+      signup_open: ${SIGNUP_OPEN_AT_INSTALL:false}
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
