@@ -30,3 +30,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0047](0047-business-documents.md) | Business documents: line items, receiving and matching, invoices to customers, real PDFs, and CRM | Accepted |
 | [0048](0048-integration-setup-in-the-app.md) | Setting up integrations in the app: workspace apps, revoking on disconnect, settings dialogs | Accepted |
 | [0049](0049-payments-currency-and-time-zones.md) | Real payments through Paystack and Stripe, one workspace currency, time zones from a list | Accepted |
+| [0050](0050-break-glass-repairs-status-page.md) | Break-glass access, support repairs and the public status page | Accepted |
