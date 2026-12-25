@@ -35,7 +35,9 @@ class TenantIsolationIT extends IntegrationTest {
       "mail_domains", "mailboxes", "mailbox_members", "mail_folders", "mail_threads", "mail_messages", "mail_attachments", "mail_outbound", "mail_reply_drafts", "mail_uploads", "mail_suppressions", "mail_thread_notes", "mail_entity_links",
       "portfolios", "portfolio_projects", "project_templates", "project_risks", "project_status_reports",
       "integrations", "integration_states", "integration_log", "external_events", "transcript_consents", "meeting_transcripts", "terms_acceptances",
-      "support_sessions", "support_views");
+      "support_sessions", "support_views",
+      // Operations rebuild (V64-V66). fx_rates is global reference data with no tenant_id, so it is not listed.
+      "request_events", "one_on_one_points", "one_on_one_private_notes", "finance_settings", "fx_rate_overrides", "approval_tiers", "approval_steps");
 
   private Workspace a;
   private Workspace b;

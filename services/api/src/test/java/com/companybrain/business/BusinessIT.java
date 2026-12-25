@@ -57,6 +57,46 @@ class BusinessIT extends IntegrationTest {
   }
 
   @Test
+  void ordersFollowTheirTiersCarryCurrencyAndTaxAndReachTheLedger() {
+    var ws = signUp("proc-money");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser tomas = invite(ws, "tomas@" + ws.slug() + ".example.com", "member", null);
+    String ops = "/api/v1/operations";
+    String vendor = ws.owner().post(B + "/vendors", Map.of("name", "Euro Desks")).body().get(0).path("id").asString();
+    ws.owner().post(B + "/cost-centres", Map.of("code", "ENG", "name", "Engineering", "ownerId", membershipOf(tomas)));
+    String centre = kofi.get(B + "/cost-centres").body().get(0).path("id").asString();
+    ws.owner().put(ops + "/finance/approval-tiers/order", Map.of("tiers", java.util.List.of(Map.of("minCents", 0, "approver", "owner"), Map.of("minCents", 100000, "approver", "manager"))));
+    assertThat(kofi.post(B + "/orders", Map.of("vendorId", vendor, "costCentreId", centre, "description", "Desks", "amountCents", 200000, "currency", "EUR")).status()).isEqualTo(409); // no rate yet
+    ws.owner().post(ops + "/finance/rate-overrides", Map.of("currency", "EUR", "rateToHome", 1.1, "fromDate", LocalDate.now().minusDays(1).toString()));
+
+    var order = kofi.post(B + "/orders", Map.of("vendorId", vendor, "costCentreId", centre, "description", "Desks", "amountCents", 200000, "currency", "EUR", "taxRateBp", 2000)).body();
+    String po = order.path("id").asString();
+    assertThat(order.path("taxCents").asLong()).isEqualTo(40000);
+    assertThat(order.path("homeAmountCents").asLong()).isEqualTo(264000); // (2,000 + 400 tax) EUR at 1.1
+    assertThat(order.path("waitingOn").asString()).isEqualTo("owner");
+    assertThat(tomas.get(ops + "/approvals").body().toString()).contains(po);
+    var first = tomas.post(B + "/orders/" + po + "/decision", Map.of("approve", true)).body();
+    assertThat(first.path("status").asString()).isEqualTo("submitted");
+    assertThat(first.path("waitingOn").asString()).isEqualTo("manager");
+    assertThat(tomas.post(B + "/orders/" + po + "/decision", Map.of("approve", true)).status()).isEqualTo(403);
+    assertThat(ws.owner().post(B + "/orders/" + po + "/decision", Map.of("approve", true)).body().path("status").asString()).isEqualTo("approved");
+
+    assertThat(ws.owner().post(B + "/invoices", Map.of("vendorId", vendor, "poId", po, "number", "EU-1", "amountCents", 200000, "currency", "USD")).status()).isIn(400, 409); // the order's currency
+    var bills = ws.owner().post(B + "/invoices", Map.of("vendorId", vendor, "poId", po, "number", "EU-1", "amountCents", 200000, "taxRateBp", 2000)).body();
+    var bill = bills.valueStream().filter(i -> i.path("number").asString().equals("EU-1")).findFirst().orElseThrow();
+    assertThat(bill.path("currency").asString()).isEqualTo("EUR");
+    assertThat(bill.path("taxCents").asLong()).isEqualTo(40000);
+    assertThat(ws.owner().get(ops + "/approvals").body().toString()).contains(bill.path("id").asString()); // a received invoice waits for finance
+    ws.owner().patch(B + "/invoices/" + bill.path("id").asString(), Map.of("status", "approved"));
+
+    String range = "?from=" + LocalDate.now().minusDays(1) + "&to=" + LocalDate.now().plusDays(1);
+    assertThat(kofi.getForText(B + "/exports/ledger" + range).status()).isEqualTo(403);
+    var ledger = ws.owner().getForText(B + "/exports/ledger" + range);
+    assertThat(ledger.status()).isEqualTo(200);
+    assertThat(ledger.text()).contains("Reference").contains("EU-1").contains("EUR").contains("2000.00").contains("400.00").contains("2400.00").contains("2640.00");
+  }
+
+  @Test
   void anOrderNotYetApprovedBlocksItsInvoiceAndBlockedVendorsCannotBeUsed() {
     var ws = signUp("proc2");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);

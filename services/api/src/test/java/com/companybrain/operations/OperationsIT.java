@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.companybrain.shared.TenantContext;
 import com.companybrain.support.Browser;
 import com.companybrain.support.IntegrationTest;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 class OperationsIT extends IntegrationTest {
   private static final String OPS = "/api/v1/operations";
   @Autowired OperationsReminders reminders;
+  @Autowired ServiceDesk desk;
+  @Autowired FxRates fx;
 
   private static String membershipOf(Browser who) {
     return who.get("/api/v1/auth/me").body().path("user").path("membershipId").asString();
@@ -61,18 +65,213 @@ class OperationsIT extends IntegrationTest {
     assertThat(kofi.get(OPS + "/requests/" + id).body().path("status").asString()).isEqualTo("resolved");
   }
 
+  private static UUID tenantOf(Browser who) {
+    return UUID.fromString(who.get("/api/v1/auth/me").body().path("tenant").path("id").asString());
+  }
+
+  private static <T> T as(UUID tenant, java.util.function.Supplier<T> work) {
+    return TenantContext.callAs(tenant, work);
+  }
+
+  private void reportsTo(Browser report, Browser manager) throws Exception {
+    try (var c = ownerConnection(); var s = c.createStatement()) {
+      s.execute("insert into employee_profiles (id, tenant_id, membership_id, manager_membership_id) select gen_random_uuid(), m.tenant_id, m.id, '" + membershipOf(manager) + "' from memberships m where m.id = '"
+          + membershipOf(report) + "' on conflict (membership_id) do update set manager_membership_id = excluded.manager_membership_id");
+    }
+  }
+
   @Test
-  void overdueRequestsAreEscalatedOnce() throws Exception {
+  void overdueRequestsAreEscalatedOnceAndNearlyDueOnesWarnedOnce() throws Exception {
     var ws = signUp("desk-sla");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
-    String formId = ws.owner().post(OPS + "/forms", form("Fast", true, 1)).text("id");
-    String id = kofi.post(OPS + "/forms/" + formId + "/submit", Map.of("data", Map.of("what", "Now"))).text("id");
+    UUID tenant = tenantOf(ws.owner());
+    String formId = ws.owner().post(OPS + "/forms", form("Fast", true, 10)).text("id");
+    String late = kofi.post(OPS + "/forms/" + formId + "/submit", Map.of("data", Map.of("what", "Now"))).text("id");
+    String close = kofi.post(OPS + "/forms/" + formId + "/submit", Map.of("data", Map.of("what", "Soon"))).text("id");
     try (var c = ownerConnection(); var s = c.createStatement()) {
-      s.execute("update requests set due_at = now() - interval '2 hours' where id = '" + id + "'");
+      s.execute("update requests set due_at = now() - interval '2 hours' where id = '" + late + "'");
+      s.execute("update requests set created_at = now() - interval '9 hours', due_at = now() + interval '1 hour' where id = '" + close + "'");
     }
-    var q = ws.owner().get(OPS + "/requests/queue").body();
-    assertThat(q.get(0).path("overdue").asBoolean()).isTrue();
-    assertThat(q.get(0).path("escalated").asBoolean()).isTrue();
+    // Nothing runs on reading the queue any more: the worker does it.
+    assertThat(ws.owner().get(OPS + "/requests/" + late).body().path("escalated").asBoolean()).isFalse();
+    assertThat(as(tenant, () -> desk.warnNearlyDue())).isEqualTo(1);
+    assertThat(as(tenant, () -> desk.escalateOverdue())).isEqualTo(1);
+    assertThat(as(tenant, () -> desk.escalateOverdue())).isZero();
+    assertThat(as(tenant, () -> desk.warnNearlyDue())).isZero();
+    var r = ws.owner().get(OPS + "/requests/" + late).body();
+    assertThat(r.path("overdue").asBoolean()).isTrue();
+    assertThat(r.path("escalated").asBoolean()).isTrue();
+    assertThat(ws.owner().get(OPS + "/requests/" + close).body().path("warned").asBoolean()).isTrue();
+    var kinds = ws.owner().get(OPS + "/requests/" + late + "/timeline").body().valueStream().map(e -> e.path("kind").asString()).toList();
+    assertThat(kinds).contains("created", "escalated");
+    assertThat(ws.owner().get(OPS + "/requests/queue?view=overdue").body()).hasSize(1);
+    assertThat(ws.owner().get(OPS + "/requests/queue/counts").body().path("overdue").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void internalNotesStayWithHandlersAndWaitingPausesTheClock() throws Exception {
+    var ws = signUp("desk-notes");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    String formId = ws.owner().post(OPS + "/forms", form("Access", true, 24)).text("id");
+    var made = kofi.post(OPS + "/forms/" + formId + "/submit", Map.of("data", Map.of("what", "VPN"))).body();
+    String id = made.path("id").asString();
+    assertThat(made.path("firstResponseDueAt").isNull()).isFalse();
+    assertThat(ws.owner().get(OPS + "/requests/queue?view=unassigned").body()).hasSize(1);
+    assertThat(ws.owner().get(OPS + "/requests/queue?view=mine").body()).isEmpty();
+    assertThat(kofi.post(OPS + "/requests/" + id + "/comments", Map.of("body", "psst", "internal", true)).status()).isEqualTo(403);
+    ws.owner().post(OPS + "/requests/" + id + "/comments", Map.of("body", "Check the licence count first", "internal", true));
+    assertThat(ws.owner().get(OPS + "/requests/" + id).body().path("firstRespondedAt").isNull()).isTrue(); // a note is not an answer
+    ws.owner().post(OPS + "/requests/" + id + "/comments", Map.of("body", "Which office?"));
+    assertThat(ws.owner().get(OPS + "/requests/" + id).body().path("firstRespondedAt").isNull()).isFalse();
+    var theirs = kofi.get(OPS + "/requests/" + id + "/timeline").body().valueStream().map(e -> e.path("type").asString()).toList();
+    assertThat(theirs).contains("reply", "event").doesNotContain("note");
+    assertThat(kofi.get(OPS + "/requests/" + id + "/comments").body().toString()).doesNotContain("licence count");
+    assertThat(ws.owner().get(OPS + "/requests/" + id + "/timeline").body().toString()).contains("licence count");
+
+    // Waiting for the requester stops the clock; their reply starts it again with the time added back.
+    ws.owner().patch(OPS + "/requests/" + id, Map.of("status", "waiting", "assigneeId", membershipOf(ws.owner())));
+    OffsetDateTime before = OffsetDateTime.parse(ws.owner().get(OPS + "/requests/" + id).body().path("dueAt").asString());
+    try (var c = ownerConnection(); var st = c.createStatement()) {
+      st.execute("update requests set waiting_since = now() - interval '3 hours' where id = '" + id + "'");
+    }
+    kofi.post(OPS + "/requests/" + id + "/comments", Map.of("body", "Accra"));
+    var after = ws.owner().get(OPS + "/requests/" + id).body();
+    assertThat(after.path("status").asString()).isEqualTo("in_progress");
+    long added = java.time.Duration.between(before, OffsetDateTime.parse(after.path("dueAt").asString())).toMinutes();
+    assertThat(added).isBetween(175L, 185L);
+
+    // Files on a request: the requester and handlers, nobody else.
+    String on = "/api/v1/files/on/request/" + id;
+    assertThat(kofi.post(on + "?name=screenshot.png", new byte[] {1, 2, 3}).status()).isEqualTo(201);
+    assertThat(zed.get(on).status()).isEqualTo(404);
+    assertThat(ws.owner().get(on).body()).hasSize(1);
+    ws.owner().patch(OPS + "/requests/" + id, Map.of("status", "closed"));
+    assertThat(kofi.post(on + "?name=late.png", new byte[] {1}).status()).isEqualTo(409); // closed
+    assertThat(kofi.post(OPS + "/requests/" + id + "/draft-reply", Map.of()).status()).isIn(403, 404); // AI is off, and only for handlers
+  }
+
+  @Test
+  void whosOutTeamBalancesStepByStepReviewsAndOneToOnes() throws Exception {
+    var ws = signUp("people-rebuild");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    reportsTo(kofi, ws.owner());
+    String type = ws.owner().post(OPS + "/leave/types", Map.of("name", "Annual", "daysPerYear", 20)).body().get(0).path("id").asString();
+    String leave = kofi.post(OPS + "/leave", Map.of("typeId", type, "from", "2031-03-03", "to", "2031-03-05", "reason", "Wedding")).text("id");
+    String month = OPS + "/leave/calendar?from=2031-03-01&to=2031-03-31";
+    assertThat(zed.get(month).body()).isEmpty(); // pending leave is between the person and their approvers
+    assertThat(ws.owner().get(month).body().get(0).path("type").asString()).isEqualTo("Annual");
+    ws.owner().post(OPS + "/leave/" + leave + "/decision", Map.of("approve", true));
+    var seen = zed.get(month).body().get(0);
+    assertThat(seen.path("personName").asString()).isNotBlank();
+    assertThat(seen.path("type").isNull()).isTrue(); // everyone sees who is out, not why
+    assertThat(seen.path("reason").isNull()).isTrue();
+    assertThat(kofi.get(month).body().get(0).path("reason").asString()).isEqualTo("Wedding");
+    assertThat(ws.owner().get(OPS + "/leave/balances/team").body().toString()).contains(membershipOf(kofi));
+    assertThat(zed.get(OPS + "/leave/balances/team").body()).isEmpty();
+
+    var questions = List.of(Map.of("key", "q1", "label", "Overall", "type", "rating", "required", true), Map.of("key", "q2", "label", "What went well?", "type", "text", "required", true));
+    assertThat(ws.owner().post(OPS + "/reviews/cycles", Map.of("name", "H1", "startsOn", "2031-01-01", "endsOn", "2031-06-30", "questions", questions, "selfReviews", true)).status()).isEqualTo(201);
+    var self = kofi.get(OPS + "/reviews").body().valueStream().filter(r -> r.path("kind").asString().equals("self")).findFirst().orElseThrow();
+    String selfId = self.path("id").asString();
+    assertThat(self.path("questions")).hasSize(2);
+    assertThat(kofi.patch(OPS + "/reviews/" + selfId, Map.of("answers", Map.of("q1", "4"))).body().path("answers").path("q1").asString()).isEqualTo("4");
+    assertThat(kofi.post(OPS + "/reviews/" + selfId, Map.of()).status()).isEqualTo(400); // q2 is required
+    assertThat(kofi.patch(OPS + "/reviews/" + selfId, Map.of("answers", Map.of("q1", "9"))).status()).isEqualTo(400);
+    assertThat(kofi.post(OPS + "/reviews/" + selfId, Map.of("answers", Map.of("q1", "4", "q2", "Shipped the launch"))).status()).isEqualTo(200);
+    assertThat(kofi.post(OPS + "/reviews/" + selfId, Map.of("answers", Map.of("q1", "5", "q2", "x"))).status()).isEqualTo(409);
+    assertThat(ws.owner().get(OPS + "/reviews").body().toString()).contains(selfId).contains("Shipped the launch");
+    assertThat(zed.get(OPS + "/reviews").body()).isEmpty();
+    String managerReview = ws.owner().get(OPS + "/reviews").body().valueStream().filter(r -> r.path("kind").asString().equals("manager")).findFirst().orElseThrow().path("id").asString();
+    ws.owner().post(OPS + "/reviews/" + managerReview, Map.of("answers", Map.of("q1", "3", "q2", "Steady")));
+    var written = kofi.get(OPS + "/reviews").body().valueStream().filter(r -> r.path("id").asString().equals(managerReview)).findFirst().orElseThrow();
+    assertThat(written.path("rating").asInt()).isEqualTo(3);
+
+    String first = ws.owner().post(OPS + "/one-on-ones", Map.of("reportId", membershipOf(kofi), "scheduledFor", "2031-02-01")).text("id");
+    String oo = OPS + "/one-on-ones/" + first;
+    kofi.post(oo + "/points", Map.of("body", "Conference budget"));
+    var both = ws.owner().post(oo + "/points", Map.of("body", "Hiring plan")).body();
+    assertThat(both.path("points")).hasSize(2);
+    String hiring = both.path("points").valueStream().filter(p -> p.path("body").asString().equals("Hiring plan")).findFirst().orElseThrow().path("id").asString();
+    String conference = both.path("points").valueStream().filter(p -> p.path("body").asString().equals("Conference budget")).findFirst().orElseThrow().path("id").asString();
+    assertThat(kofi.patch(oo + "/points/" + hiring, Map.of("done", true)).status()).isEqualTo(200); // either can tick
+    assertThat(kofi.patch(oo + "/points/" + hiring, Map.of("body", "Reworded")).status()).isEqualTo(403); // only its author rewords
+    assertThat(zed.post(oo + "/points", Map.of("body", "snoop")).status()).isEqualTo(404);
+    kofi.put(oo + "/private-note", Map.of("body", "Ask about the promotion"));
+    assertThat(kofi.get(oo).body().path("privateNote").asString()).isEqualTo("Ask about the promotion");
+    assertThat(ws.owner().get(oo).body().path("privateNote").asString()).isEmpty();
+    var next = ws.owner().post(OPS + "/one-on-ones", Map.of("reportId", membershipOf(kofi), "scheduledFor", "2031-02-15")).body();
+    assertThat(next.path("points")).hasSize(1);
+    assertThat(next.path("points").get(0).path("body").asString()).isEqualTo("Conference budget");
+    assertThat(conference).isNotBlank();
+  }
+
+  @Test
+  void expensesFollowTheirApprovalTiersAndCurrencies() throws Exception {
+    var ws = signUp("money");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    int year = LocalDate.now().getYear();
+    String budget = ws.owner().post(OPS + "/budgets", Map.of("name", "Events", "year", year, "amountCents", 200000, "ownerId", membershipOf(kofi))).body().get(0).path("id").asString();
+    var tiers = Map.of("tiers", List.of(Map.of("minCents", 0, "approver", "owner"), Map.of("minCents", 50000, "approver", "finance")));
+    assertThat(zed.put(OPS + "/finance/approval-tiers/expense", tiers).status()).isEqualTo(403);
+    assertThat(ws.owner().put(OPS + "/finance/approval-tiers/expense", Map.of("tiers", List.of(Map.of("minCents", 100, "approver", "owner")))).status()).isEqualTo(400); // must start at zero
+    assertThat(ws.owner().put(OPS + "/finance/approval-tiers/expense", tiers).status()).isEqualTo(200);
+
+    var big = zed.post(OPS + "/expenses", Map.of("budgetId", budget, "amountCents", 60000, "category", "Venue")).body();
+    String bigId = big.path("id").asString();
+    assertThat(big.path("waitingOn").asString()).isEqualTo("owner");
+    assertThat(kofi.get(OPS + "/approvals").body().toString()).contains(bigId);
+    assertThat(kofi.get(OPS + "/home").body().path("approvals").toString()).contains(bigId);
+    var stepOne = kofi.post(OPS + "/expenses/" + bigId + "/decision", Map.of("approve", true)).body();
+    assertThat(stepOne.path("status").asString()).isEqualTo("pending");
+    assertThat(stepOne.path("waitingOn").asString()).isEqualTo("finance");
+    assertThat(kofi.post(OPS + "/expenses/" + bigId + "/decision", Map.of("approve", true)).status()).isEqualTo(403); // one step each
+    assertThat(ws.owner().post(OPS + "/expenses/" + bigId + "/decision", Map.of("approve", true)).body().path("status").asString()).isEqualTo("approved");
+    var detail = zed.get(OPS + "/expenses/" + bigId).body();
+    assertThat(detail.path("steps")).hasSize(2);
+    assertThat(detail.path("steps").get(1).path("status").asString()).isEqualTo("approved");
+    // Finance never approves its own claim, even after the owner has.
+    String own = ws.owner().post(OPS + "/expenses", Map.of("budgetId", budget, "amountCents", 70000, "category", "Venue")).text("id");
+    kofi.post(OPS + "/expenses/" + own + "/decision", Map.of("approve", true));
+    assertThat(ws.owner().post(OPS + "/expenses/" + own + "/decision", Map.of("approve", true)).status()).isEqualTo(403);
+    // Small ones still need only the owner.
+    String small = zed.post(OPS + "/expenses", Map.of("budgetId", budget, "amountCents", 1000, "category", "Snacks")).text("id");
+    assertThat(kofi.post(OPS + "/expenses/" + small + "/decision", Map.of("approve", true)).body().path("status").asString()).isEqualTo("approved");
+    var b = ws.owner().get(OPS + "/budgets/" + budget).body();
+    assertThat(b.path("budget").path("spentCents").asLong()).isEqualTo(61000);
+    assertThat(b.path("byCategory").toString()).contains("Venue").contains("Snacks");
+    assertThat(b.path("byMonth")).hasSize(12);
+    assertThat(b.path("byMonth").get(LocalDate.now().getMonthValue() - 1).path("spentCents").asLong()).isEqualTo(61000);
+
+    // Currencies: a rate finance sets wins; without any rate a foreign claim is refused; tax can't exceed the amount.
+    assertThat(zed.post(OPS + "/expenses", Map.of("amountCents", 1000, "category", "Taxi", "currency", "MNT")).status()).isEqualTo(409);
+    assertThat(zed.post(OPS + "/finance/rate-overrides", Map.of("currency", "EUR", "rateToHome", 1.1)).status()).isEqualTo(403);
+    ws.owner().post(OPS + "/finance/rate-overrides", Map.of("currency", "EUR", "rateToHome", 1.1, "fromDate", LocalDate.now().minusDays(1).toString()));
+    var euros = zed.post(OPS + "/expenses", Map.of("amountCents", 10000, "taxCents", 1900, "category", "Taxi", "currency", "eur")).body();
+    assertThat(euros.path("currency").asString()).isEqualTo("EUR");
+    assertThat(euros.path("homeAmountCents").asLong()).isEqualTo(11000);
+    assertThat(euros.path("taxCents").asLong()).isEqualTo(1900);
+    assertThat(zed.post(OPS + "/expenses", Map.of("amountCents", 1000, "taxCents", 2000, "category", "Taxi")).status()).isEqualTo(400);
+    assertThat(ws.owner().get(OPS + "/finance/rates").body().toString()).contains("EUR").contains("override");
+    // The home currency only changes while every record is in it.
+    assertThat(ws.owner().put(OPS + "/finance/settings", Map.of("currency", "GBP")).status()).isEqualTo(409);
+  }
+
+  @Test
+  void ecbRatesConvertThroughTheEuro() throws Exception {
+    var ws = signUp("ecb");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    var day = EcbFeed.parse("""
+        <gesmes:Envelope><Cube><Cube time='%s'>
+        <Cube currency='USD' rate='1.0800'/><Cube currency='GBP' rate='0.85'/><Cube currency='EUR' rate='1'/>
+        </Cube></Cube></gesmes:Envelope>""".formatted(LocalDate.now().minusDays(1))).orElseThrow();
+    assertThat(day.perEur()).containsOnlyKeys("USD", "GBP");
+    fx.storeEcb(day.date(), day.perEur()); // global reference data: no workspace
+    var pounds = kofi.post(OPS + "/expenses", Map.of("amountCents", 10000, "category", "Train", "currency", "GBP")).body();
+    assertThat(pounds.path("homeAmountCents").asLong()).isEqualTo(12706); // 100 GBP at 1.08 / 0.85
+    assertThat(new BigDecimal(pounds.path("fxRate").asString())).isBetween(new BigDecimal("1.2705"), new BigDecimal("1.2706"));
   }
 
   @Test
