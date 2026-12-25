@@ -62,7 +62,14 @@ export function CrmImport({ initial = 'leads', onClose, onDone }: { initial?: Cr
       return;
     }
     setFileName(file.name);
-    void file.text().then((t) => { setText(t); void check(t, kind); }, () => setError('That file could not be read.'));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const t = String(reader.result ?? '');
+      setText(t);
+      void check(t, kind);
+    };
+    reader.onerror = () => setError('That file could not be read.');
+    reader.readAsText(file);
   }
 
   async function save() {

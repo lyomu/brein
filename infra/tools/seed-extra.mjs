@@ -1,8 +1,9 @@
 // Adds data for the newer screens on top of seed-demo.mjs and seed-more.mjs: the portfolio's projects,
 // deal stages, contracts, customer contacts, history and follow-ups, assigned assets and licence seats,
-// task estimates, more meetings and decisions, direct messages and workflows.
+// task estimates, more meetings and decisions, direct messages and workflows, and CRM products and quotes.
 //   node infra/tools/seed-extra.mjs --base http://eins-demo.localhost:3000
-// Safe to run twice: it stops if Northwind Traders already has a contact.
+// Safe to run twice: products and quotes are added only when there are no products yet, and the rest
+// stops if Northwind Traders already has a contact.
 import http from 'node:http';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -61,6 +62,41 @@ const id = n => people[n]?.membershipId;
 const customers = list(await amara.get('/business/crm/customers'));
 const customer = n => customers.find(c => c.name === n)?.id;
 if (!customer('Northwind Traders')) { console.log('Run seed-demo.mjs and seed-more.mjs first.'); process.exit(1); }
+
+// ---- products and quotes (also added to a stack seeded before quotes existed) -------------------------
+if (list(await amara.get('/business/crm/products')).length === 0) {
+  console.log('products and quotes');
+  let catalogue = [];
+  for (const [name, code, unitPriceCents, description] of [
+    ['Workspace seat (yearly)', 'SEAT-Y', 14400, 'One person, billed yearly.'],
+    ['Onboarding package', 'ONB', 250000, 'Set-up, data import and two training sessions.'],
+    ['Premium support (yearly)', 'SUP-P', 480000, 'Named contact, four-hour response.'],
+    ['Extra storage, 1 TB (yearly)', 'STO-1T', 60000, ''],
+  ]) catalogue = list(await amara.post('/business/crm/products', { name, code, unitPriceCents, description }));
+  const product = code => catalogue.find(p => p.code === code);
+  const line = (code, quantity, discountBp = 0) => ({ productId: product(code)?.id ?? null, description: product(code)?.name ?? code, quantity, unitPriceCents: product(code)?.unitPriceCents ?? 0, discountBp });
+  const deals = list(await amara.get('/business/crm/opportunities'));
+  const deal = n => deals.find(o => o.name === n && ['prospecting', 'proposal', 'negotiation'].includes(o.stage));
+  const terms = 'Prices exclude tax unless shown. Payment within 30 days of invoice.';
+  const northwind = deal('Northwind design partnership');
+  if (northwind) {
+    const q = await amara.post(`/business/crm/opportunities/${northwind.id}/quotes`);
+    if (q) {
+      await amara.put(`/business/crm/quotes/${q.id}`, { title: 'Design partnership, year one', validUntil: day(21), taxRateBp: 750, terms, notes: 'Includes the design partner discount.',
+        lines: [line('SEAT-Y', 40, 1500), line('ONB', 1), line('SUP-P', 1, 2500)] });
+      await amara.post(`/business/crm/quotes/${q.id}/send`);
+    }
+  }
+  const contoso = deal('Contoso annual plan');
+  if (contoso) {
+    const q = await amara.post(`/business/crm/opportunities/${contoso.id}/quotes`);
+    if (q) {
+      await amara.put(`/business/crm/quotes/${q.id}`, { title: 'Annual plan', validUntil: day(30), taxRateBp: 0, terms, lines: [line('SEAT-Y', 120, 1000), line('STO-1T', 2)] });
+      await amara.post(`/business/crm/quotes/${q.id}/send`);
+      await amara.post(`/business/crm/quotes/${q.id}/accept`, { markWon: false });
+    }
+  }
+}
 const already = await amara.get(`/business/crm/customers/${customer('Northwind Traders')}/contacts`);
 if (list(already).length > 0) { console.log('Already seeded (Northwind Traders has contacts). Nothing to do.'); process.exit(0); }
 
@@ -79,7 +115,7 @@ const opp = n => opps.find(o => o.name === n)?.id;
 for (const [n, stage] of [['Northwind design partnership', 'proposal'], ['Contoso annual plan', 'negotiation'], ['Fabrikam pilot', 'won']]) if (opp(n)) await amara.patch(`/business/crm/opportunities/${opp(n)}`, { status: stage });
 for (const [c, n, amountCents, close, stage] of [['Northwind Traders', 'Northwind support add-on', 300000, -20, 'won'], ['Tailspin Toys', 'Tailspin holiday campaign', 250000, -10, 'lost'], ['Contoso Health', 'Contoso second region', 1800000, 90, null]]) {
   const made = byName(await amara.post('/business/crm/opportunities', { customerId: customer(c), name: n, amountCents, expectedClose: day(close) }), n);
-  if (made && stage) await amara.patch(`/business/crm/opportunities/${made.id}`, { status: stage });
+  if (made && stage) await amara.patch(`/business/crm/opportunities/${made.id}`, { status: stage, reason: stage === 'lost' ? 'Chose a cheaper tool for the campaign' : null });
 }
 if (customer('Fabrikam Logistics')) await amara.post('/business/crm/contracts', { customerId: customer('Fabrikam Logistics'), title: 'Pilot agreement', valueCents: 900000, startsOn: day(-5), endsOn: day(85) });
 if (customer('Northwind Traders')) await amara.post('/business/crm/contracts', { customerId: customer('Northwind Traders'), title: 'Support add-on', valueCents: 300000, startsOn: day(-20), endsOn: day(345) });

@@ -153,6 +153,26 @@ class MailSharedIT extends IntegrationTest {
   }
 
   @Test
+  void mailWithACustomersContactLinksToTheCustomer() throws Exception {
+    var ws = signUp("shared-customer");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String address = "sales-" + System.nanoTime() + "@shared.test";
+    String customer = ws.owner().post("/api/v1/business/crm/customers", Map.of("name", "Contoso")).text("id");
+    ws.owner().post("/api/v1/business/crm/customers/" + customer + "/contacts", Map.of("name", "Ade Bello", "email", "Ade@Contoso.test", "main", true));
+    String box = sharedBox(ws.owner(), address, List.of(membershipOf(ws.owner()), membershipOf(kofi)));
+    server.getManagers().getUserManager().getUserByEmail(address).deliver(mail("ade@contoso.test", address, "Renewal", "<r1@contoso.test>", null));
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of());
+    String thread = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/threads?folder=all").body().get(0).path("id").asString();
+    var links = ws.owner().get("/api/v1/mail/threads/" + thread + "/links").body();
+    assertThat(links).hasSize(1);
+    assertThat(links.get(0).path("type").asString()).isEqualTo("customer");
+    assertThat(links.get(0).path("entityId").asString()).isEqualTo(customer);
+    assertThat(links.get(0).path("label").asString()).isEqualTo("Contoso");
+    assertThat(kofi.get("/api/v1/mail/threads/" + thread + "/links").body().toString()).doesNotContain("Contoso"); // no CRM permission
+    assertThat(kofi.post("/api/v1/mail/threads/" + thread + "/links", Map.of("type", "customer", "entityId", customer)).status()).isEqualTo(404);
+  }
+
+  @Test
   void twoPeopleOnTheSameConversationSeeEachOther() throws Exception {
     var ws = signUp("shared-presence");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
