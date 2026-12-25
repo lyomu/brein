@@ -31,7 +31,9 @@ class ReleaseGatesIT extends IntegrationTest {
       "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/", "/api/v1/auth/signup",
       "/api/v1/auth/login", "/api/v1/auth/handoff", "/api/v1/auth/logout", "/api/v1/auth/password/forgot",
       "/api/v1/auth/password/reset", "/api/v1/auth/sso/", "/api/v1/webhooks/", "/api/v1/scim/",
-      "/api/v1/invitations/", "/api/v1/platform/auth/", "/api/v1/export-links/open", "/api/v1/public/");
+      "/api/v1/invitations/", "/api/v1/platform/auth/", "/api/v1/export-links/open", "/api/v1/public/",
+      // A support session starts from the console's one-time link; without one it is refused (SupportAccessIT).
+      "/api/v1/support/enter");
 
   private Workspace ws;
   private Browser guest;

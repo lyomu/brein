@@ -17,7 +17,8 @@ alter table support_grants
   add column revoked_at      timestamptz,
   add column revoked_by      uuid,
   add constraint support_grants_active_has_areas check (status <> 'active' or (cardinality(areas) > 0 and expires_at is not null)),
-  add foreign key (tenant_id, revoked_by) references memberships (tenant_id, id);
+  add foreign key (tenant_id, revoked_by) references memberships (tenant_id, id),
+  add unique (tenant_id, id);
 create index support_grants_tenant on support_grants (tenant_id, created_at desc);
 -- History stays: grants are never deleted.
 revoke delete on support_grants from ${app_role};
@@ -26,7 +27,7 @@ revoke delete on support_grants from ${app_role};
 create table support_sessions (
   id          uuid primary key,
   tenant_id   uuid not null references tenants (id),
-  grant_id    uuid not null references support_grants (id),
+  grant_id    uuid not null,
   staff_id    uuid not null references platform.staff (id),
   staff_name  text not null,
   areas       text[] not null,
@@ -35,7 +36,9 @@ create table support_sessions (
   ends_at     timestamptz not null,
   ended_at    timestamptz,
   end_reason  text check (end_reason in ('left', 'revoked', 'expired')),
-  check (cardinality(areas) > 0)
+  check (cardinality(areas) > 0),
+  unique (tenant_id, id),
+  foreign key (tenant_id, grant_id) references support_grants (tenant_id, id)
 );
 create index support_sessions_tenant on support_sessions (tenant_id, started_at desc);
 create index support_sessions_open on support_sessions (ends_at) where ended_at is null;
@@ -44,9 +47,10 @@ create index support_sessions_open on support_sessions (ends_at) where ended_at 
 create table support_views (
   id          uuid primary key,
   tenant_id   uuid not null references tenants (id),
-  session_id  uuid not null references support_sessions (id),
+  session_id  uuid not null,
   path        text not null,
-  viewed_at   timestamptz not null default now()
+  viewed_at   timestamptz not null default now(),
+  foreign key (tenant_id, session_id) references support_sessions (tenant_id, id)
 );
 create index support_views_session on support_views (session_id, viewed_at);
 
