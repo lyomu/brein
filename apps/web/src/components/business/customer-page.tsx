@@ -154,9 +154,18 @@ export function CustomerPage({ id }: { id: string }) {
                   </>
                 ),
               },
-              { key: 'close', header: 'Expected to close', cell: (o) => shortDate(o.expectedClose) || '–' },
-              { key: 'chance', header: 'Chance', align: 'right', cell: (o) => `${o.probability}%` },
-              { key: 'value', header: 'Value', align: 'right', cell: (o) => money(o.amountCents) },
+              { key: 'close', header: 'Closes', cell: (o) => shortDate(o.closedOn ?? o.expectedClose) || '–' },
+              {
+                key: 'value',
+                header: 'Value',
+                align: 'right',
+                cell: (o) => (
+                  <>
+                    {money(o.amountCents)}
+                    {o.stage !== 'won' && o.stage !== 'lost' && <span className="block text-xs text-muted-foreground">{o.probability}% chance</span>}
+                  </>
+                ),
+              },
               {
                 key: 'actions',
                 header: '',

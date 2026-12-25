@@ -16,9 +16,18 @@ export const quoteHref = (id: string) => `/operations/customers/quotes/${id}`;
 export function QuotesTable({ quotes, showCustomer = false, empty }: { quotes: QuoteSummary[]; showCustomer?: boolean; empty?: React.ReactNode }) {
   const columns: DataColumn<QuoteSummary>[] = [
     { key: 'number', header: 'Quote', sort: (q) => q.number, cell: (q) => <Link href={quoteHref(q.id)} className="font-medium text-foreground hover:underline">{quoteNumber(q.number)}</Link> },
-    { key: 'title', header: 'Title', sort: (q) => q.title.toLowerCase(), cell: (q) => q.title },
+    {
+      key: 'title',
+      header: 'Title',
+      sort: (q) => q.title.toLowerCase(),
+      cell: (q) => (
+        <>
+          {q.title}
+          {q.opportunityName !== q.title && <span className="block text-xs text-muted-foreground">{q.opportunityName}</span>}
+        </>
+      ),
+    },
     ...(showCustomer ? [{ key: 'customer', header: 'Customer', sort: (q: QuoteSummary) => q.customerName.toLowerCase(), cell: (q: QuoteSummary) => <Link href={`/operations/customers/${q.customerId}`} className="hover:underline">{q.customerName}</Link> }] : []),
-    { key: 'deal', header: 'Opportunity', sort: (q) => q.opportunityName.toLowerCase(), cell: (q) => q.opportunityName },
     { key: 'status', header: 'Status', sort: (q) => q.status, cell: (q) => <StatusBadge status={q.status} /> },
     { key: 'valid', header: 'Valid until', sort: (q) => q.validUntil ?? null, cell: (q) => shortDate(q.validUntil) || '–' },
     { key: 'total', header: 'Total', align: 'right', sort: (q) => q.totalCents, cell: (q) => money(q.totalCents) },

@@ -40,7 +40,7 @@ class CrmSearchSource implements LiveSearchSource {
                  '/operations/customers/' || c.id as link, 0 as rank, lower(c.name) as sort
           from crm_customers c where c.name ilike :q or c.website ilike :q
           union all
-          select k.id, k.name, 'Contact at ' || c.name || case when k.email <> '' then ' · ' || k.email else '' end,
+          select k.id, k.name, 'Contact at ' || c.name,
                  '/operations/customers/' || c.id, 1, lower(k.name)
           from crm_contacts k join crm_customers c on c.id = k.customer_id where k.name ilike :q or k.email ilike :q
           union all
