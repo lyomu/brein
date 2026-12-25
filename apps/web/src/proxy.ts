@@ -10,7 +10,7 @@ import { classifyHost, PREVIEW } from '@/lib/host';
  * Anything else is a 404. /gallery stays reachable everywhere for design reviews.
  */
 
-const ROOT_PAGES = ['/start', '/gallery', '/workspace-export'];
+const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse'];
 const TENANT_ONLY_BLOCKED = ['/start', '/platform', '/workspace-export'];
 
 /*

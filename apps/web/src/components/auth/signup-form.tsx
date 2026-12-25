@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Field, Input, PasswordInput } from '@company-brain/design-system';
+import type { Schema } from '@company-brain/api-client';
 
-import { client, errorMessage, unwrap, type Availability } from '@/lib/api';
+import { ApiError, client, errorMessage, unwrap, type Availability } from '@/lib/api';
 import { BASE_DOMAIN } from '@/lib/host';
 
 import { AuthCard, FormError } from './auth-card';
+
+type SignupStatus = Schema<'SignupStatus'>;
 
 function slugify(name: string) {
   return name
@@ -24,6 +27,13 @@ export function SignupForm() {
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [signup, setSignup] = useState<SignupStatus | null>(null);
+
+  useEffect(() => {
+    unwrap(client.GET('/api/v1/public/signup'))
+      .then(setSignup)
+      .catch(() => setSignup(null)); // the API still refuses a closed sign-up, so the form can stay
+  }, []);
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -52,6 +62,18 @@ export function SignupForm() {
         : availability.reason
       : null;
 
+  if (signup && !signup.open) {
+    return (
+      <AuthCard
+        title="Sign-up is closed for now"
+        description="Our team is setting up new workspaces by hand while we open up."
+        footer={<>Already have a workspace? Go to its address, for example acme.{BASE_DOMAIN}</>}
+      >
+        <p className="text-sm text-body">If our team is setting up a workspace for you, the invitation comes by email.</p>
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard
       title="Create your workspace"
@@ -68,6 +90,7 @@ export function SignupForm() {
             const { url } = await unwrap(client.POST('/api/v1/auth/signup', { body: form }));
             window.location.assign(url);
           } catch (err) {
+            if (err instanceof ApiError && err.code === 'signup_closed') setSignup({ open: false, trialDays: signup?.trialDays ?? 0 });
             setError(errorMessage(err));
             setBusy(false);
           }
@@ -110,6 +133,13 @@ export function SignupForm() {
             aria-describedby="password-hint"
           />
         </Field>
+        <p className="text-sm text-muted-foreground">
+          {signup?.trialDays ? `Your first ${signup.trialDays} days are free. ` : ''}By creating a workspace you accept our{' '}
+          <a href="/terms" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+            terms of service
+          </a>
+          .
+        </p>
         <FormError message={error} />
         <Button type="submit" className="w-full" disabled={busy || !!slugMessage}>
           {busy ? 'Creating…' : 'Create workspace'}
