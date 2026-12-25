@@ -42,10 +42,18 @@ public class Tasks {
   private final Workflows workflows;
   private final TaskExtras extras;
   private final com.companybrain.automation.Automation automation;
+  private final TaskFollowers followers;
+  private final org.springframework.beans.factory.ObjectProvider<TaskAgents> agents;
+  private final com.companybrain.files.RecordFiles files;
 
   Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
       Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras,
-      com.companybrain.automation.Automation automation) {
+      com.companybrain.automation.Automation automation, TaskFollowers followers,
+      org.springframework.beans.factory.ObjectProvider<TaskAgents> agents,
+      @org.springframework.context.annotation.Lazy com.companybrain.files.RecordFiles files) {
+    this.followers = followers;
+    this.agents = agents;
+    this.files = files;
     this.automation = automation;
     this.extras = extras;
     this.workflows = workflows;
@@ -87,9 +95,31 @@ public class Tasks {
       @Nullable String milestoneName,
       int blockedByCount,
       String statusName,
-      @Schema(allowableValues = {"backlog", "unstarted", "started", "completed", "canceled"}) String statusKind) {}
+      @Schema(allowableValues = {"backlog", "unstarted", "started", "completed", "canceled"}) String statusKind,
+      @Schema(allowableValues = {"task", "story", "bug", "epic"}) String kind,
+      @Nullable LocalDate startDate,
+      @Nullable UUID sprintId,
+      @Nullable String sprintName,
+      int commentCount,
+      int fileCount) {}
 
-  public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
+  public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt, @Nullable Instant editedAt) {}
+
+  /** What a new task can also start with. */
+  public record NewTaskExtras(@Nullable @Schema(allowableValues = {"membership", "agent"}) String assigneeType,
+      @Nullable @Schema(allowableValues = {"task", "story", "bug", "epic"}) String kind, @Nullable LocalDate startDate,
+      @Nullable UUID milestoneId, @Nullable UUID sprintId) {
+    static final NewTaskExtras NONE = new NewTaskExtras(null, null, null, null, null);
+  }
+
+  /**
+   * Which of a project's tasks to list; empty lists mean "any". Assignees are member or agent ids, or
+   * "me" and "none". Every condition must hold.
+   */
+  public record Filter(@Nullable String q, List<String> statuses, List<String> assignees, List<Integer> priorities, List<String> kinds,
+      List<String> labels, @Nullable LocalDate dueFrom, @Nullable LocalDate dueTo) {
+    static final Filter NONE = new Filter(null, List.of(), List.of(), List.of(), List.of(), List.of(), null, null);
+  }
 
   /** One line of "what changed": the latest change to a task. */
   public record WorkActivity(UUID id, String actorName, String taskKey, String taskTitle, String projectName, String field,
@@ -100,7 +130,16 @@ public class Tasks {
   /** What to change on a task; absent fields stay as they are. */
   public record Patch(@Nullable String title, @Nullable String description, @Nullable String status, @Nullable Integer priority,
       @Nullable UUID assigneeId, boolean clearAssignee, @Nullable LocalDate dueDate, boolean clearDueDate, @Nullable List<String> labels,
-      @Nullable UUID milestoneId, boolean clearMilestone) {}
+      @Nullable UUID milestoneId, boolean clearMilestone, @Nullable String assigneeType, @Nullable String kind, @Nullable UUID sprintId,
+      boolean clearSprint, @Nullable LocalDate startDate, boolean clearStartDate) {
+    /** The original fields only, for callers that change nothing else. */
+    Patch(@Nullable String title, @Nullable String description, @Nullable String status, @Nullable Integer priority,
+        @Nullable UUID assigneeId, boolean clearAssignee, @Nullable LocalDate dueDate, boolean clearDueDate, @Nullable List<String> labels,
+        @Nullable UUID milestoneId, boolean clearMilestone) {
+      this(title, description, status, priority, assigneeId, clearAssignee, dueDate, clearDueDate, labels, milestoneId, clearMilestone,
+          null, null, null, false, null, false);
+    }
+  }
 
   private static final String SELECT = """
       select t.id, t.project_id, p.key, p.name, t.number, t.parent_id, t.title, t.description, t.status, t.priority,
@@ -111,9 +150,12 @@ public class Tasks {
              t.milestone_id, ml.name,
              (select count(*) from task_dependencies d join tasks b on b.id = d.blocker_id
                where d.blocked_id = t.id and b.status_kind not in ('completed', 'canceled')),
-             coalesce(ws.name, t.status), t.status_kind
+             coalesce(ws.name, t.status), t.status_kind, t.kind, t.start_date, t.sprint_id, sp.name,
+             (select count(*) from task_comments c where c.task_id = t.id),
+             (select count(*) from record_files f where f.subject_type = 'task' and f.subject_id = t.id)
       from tasks t
       left join milestones ml on ml.id = t.milestone_id
+      left join sprints sp on sp.id = t.sprint_id
       join projects p on p.id = t.project_id
       left join workflow_statuses ws on ws.workflow_id = p.workflow_id and ws.key = t.status
       join memberships cm on cm.id = t.created_by join users cu on cu.id = cm.user_id
@@ -131,7 +173,8 @@ public class Tasks {
         rs.getObject(17, UUID.class), rs.getString(18), rs.getInt(22), rs.getInt(23), level,
         rs.getObject(19, OffsetDateTime.class).toInstant(), rs.getObject(20, OffsetDateTime.class).toInstant(),
         rs.getObject(21, OffsetDateTime.class) == null ? null : rs.getObject(21, OffsetDateTime.class).toInstant(),
-        rs.getObject(24, UUID.class), rs.getString(25), rs.getInt(26), rs.getString(27), rs.getString(28));
+        rs.getObject(24, UUID.class), rs.getString(25), rs.getInt(26), rs.getString(27), rs.getString(28), rs.getString(29),
+        rs.getObject(30, LocalDate.class), rs.getObject(31, UUID.class), rs.getString(32), rs.getInt(33), rs.getInt(34));
   }
 
   private UUID projectOf(UUID taskId) {
@@ -144,6 +187,11 @@ public class Tasks {
   /** A project's tasks, optionally by status, assignee or parent (use {@code topLevel} for tasks that are not subtasks). */
   @Transactional(readOnly = true)
   public List<WorkTask> list(UUID projectId, @Nullable String status, @Nullable UUID assigneeId, @Nullable UUID parentId, boolean topLevel) {
+    return list(projectId, status, assigneeId, parentId, topLevel, Filter.NONE);
+  }
+
+  @Transactional(readOnly = true)
+  public List<WorkTask> list(UUID projectId, @Nullable String status, @Nullable UUID assigneeId, @Nullable UUID parentId, boolean topLevel, Filter f) {
     var me = CurrentUser.require();
     access.require(projectId, me.membershipId(), ProjectAccess.VIEWER, true);
     var sql = new StringBuilder(SELECT).append(" where t.project_id = :project");
@@ -161,8 +209,66 @@ public class Tasks {
       sql.append(" and t.parent_id = :parent");
       params.put("parent", parentId);
     } else if (topLevel) sql.append(" and t.parent_id is null");
+    filter(f, me.membershipId(), sql, params);
     sql.append(" order by t.position, t.number");
     return jdbc.sql(sql.toString()).params(params).query((rs, n) -> row(rs, me.membershipId())).list();
+  }
+
+  private static final int MAX_FILTER_VALUES = 50;
+
+  /** Adds the filter's conditions. Values are bound, never written into the SQL. */
+  private static void filter(Filter f, UUID me, StringBuilder sql, Map<String, Object> params) {
+    if (f.q() != null && !f.q().isBlank()) {
+      String q = f.q().strip().toLowerCase(java.util.Locale.ROOT);
+      if (q.length() > 200) throw ApiException.badRequest("bad_query", "Search for something shorter.");
+      sql.append(" and (strpos(lower(t.title), :q) > 0 or strpos(lower(t.description), :q) > 0 or strpos(lower(p.key || '-' || t.number), :q) > 0)");
+      params.put("q", q);
+    }
+    for (var list : List.of(f.statuses(), f.assignees(), f.priorities(), f.kinds(), f.labels())) {
+      if (list.size() > MAX_FILTER_VALUES) throw ApiException.badRequest("bad_filter", "Filter by at most " + MAX_FILTER_VALUES + " values at a time.");
+    }
+    if (!f.statuses().isEmpty()) {
+      sql.append(" and t.status in (:statuses)");
+      params.put("statuses", f.statuses());
+    }
+    if (!f.assignees().isEmpty()) {
+      var ids = new ArrayList<UUID>();
+      boolean none = false;
+      for (String a : f.assignees()) {
+        if ("none".equals(a)) none = true;
+        else if ("me".equals(a)) ids.add(me);
+        else {
+          try {
+            ids.add(UUID.fromString(a));
+          } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("bad_filter", "Filter by people with their id, \"me\" or \"none\".");
+          }
+        }
+      }
+      if (ids.isEmpty()) ids.add(new UUID(0, 0));
+      sql.append(" and (t.assignee_id in (:assignees)").append(none ? " or t.assignee_id is null)" : ")");
+      params.put("assignees", ids);
+    }
+    if (!f.priorities().isEmpty()) {
+      sql.append(" and t.priority in (:priorities)");
+      params.put("priorities", f.priorities());
+    }
+    if (!f.kinds().isEmpty()) {
+      sql.append(" and t.kind in (:kinds)");
+      params.put("kinds", f.kinds());
+    }
+    if (!f.labels().isEmpty()) {
+      sql.append(" and t.labels && cast(:labels as text[])");
+      params.put("labels", f.labels().toArray(new String[0]));
+    }
+    if (f.dueFrom() != null) {
+      sql.append(" and t.due_date >= :dueFrom");
+      params.put("dueFrom", f.dueFrom());
+    }
+    if (f.dueTo() != null) {
+      sql.append(" and t.due_date <= :dueTo");
+      params.put("dueTo", f.dueTo());
+    }
   }
 
   @Transactional(readOnly = true)
@@ -273,6 +379,12 @@ public class Tasks {
   public WorkTask create(UUID projectId, String title, @Nullable UUID parentId, @Nullable String description, @Nullable String status,
       @Nullable Integer priority, @Nullable UUID assigneeId, @Nullable LocalDate dueDate, @Nullable List<String> labels,
       @Nullable String idempotencyKey) {
+    return create(projectId, title, parentId, description, status, priority, assigneeId, dueDate, labels, idempotencyKey, NewTaskExtras.NONE);
+  }
+
+  public WorkTask create(UUID projectId, String title, @Nullable UUID parentId, @Nullable String description, @Nullable String status,
+      @Nullable Integer priority, @Nullable UUID assigneeId, @Nullable LocalDate dueDate, @Nullable List<String> labels,
+      @Nullable String idempotencyKey, NewTaskExtras x) {
     var me = CurrentUser.require();
     access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
     String name = title == null ? "" : title.strip();
@@ -282,7 +394,10 @@ public class Tasks {
     int prio = priority == null ? 0 : priority;
     if (prio < 0 || prio > 4) throw ApiException.badRequest("bad_priority", "Priority is 0 (none) to 4 (urgent).");
     if (description != null && description.length() > 20_000) throw ApiException.badRequest("bad_description", "Keep the description under 20,000 characters.");
-    String hash = Idempotency.hash(projectId, name, parentId, description, state, prio, assigneeId, dueDate, labels);
+    boolean toAgent = assigneeId != null && "agent".equals(x.assigneeType());
+    if (x.kind() != null && !KINDS.contains(x.kind())) throw ApiException.badRequest("bad_kind", "A task is a task, story, bug or epic.");
+    String hash = Idempotency.hash(projectId, name, parentId, description, state, prio, assigneeId, dueDate, labels, x.assigneeType(), x.kind(),
+        x.startDate(), x.milestoneId(), x.sprintId());
     var earlier = idempotency.existing(idempotencyKey, hash);
     if (earlier.isPresent()) return load(earlier.get(), me.membershipId());
 
@@ -292,7 +407,11 @@ public class Tasks {
       if (!parentProject.equals(projectId)) throw ApiException.badRequest("bad_parent", "A subtask stays in its parent's project.");
       if (depth(parentId) >= MAX_DEPTH) throw ApiException.badRequest("too_deep", "Subtasks can go " + MAX_DEPTH + " levels deep.");
     }
-    if (assigneeId != null) requireAssignable(assigneeId);
+    String agentName = null;
+    if (toAgent) agentName = agents().requireAssignable(assigneeId);
+    else if (assigneeId != null) requireAssignable(assigneeId);
+    if (x.milestoneId() != null) requireMilestone(projectId, x.milestoneId());
+    if (x.sprintId() != null) requireSprint(projectId, x.sprintId());
     int number = jdbc.sql("update projects set next_number = next_number + 1, updated_at = now() where id = ? returning next_number - 1")
         .param(projectId).query(Integer.class).single();
     double position = jdbc.sql("select coalesce(max(position), 0) + 1 from tasks where project_id = ? and status = ? and parent_id is not distinct from ?")
@@ -303,11 +422,20 @@ public class Tasks {
                                assignee_type, assignee_id, due_date, position, labels, created_by, completed_at, status_kind)
             values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
         .params(id, TenantContext.require(), projectId, parentId, number, name, description == null ? "" : description.strip(), state, prio,
-            assigneeId == null ? null : "membership", assigneeId, dueDate, position, cleanLabels(labels).toArray(new String[0]),
+            assigneeId == null ? null : toAgent ? "agent" : "membership", assigneeId, dueDate, position, cleanLabels(labels).toArray(new String[0]),
             me.membershipId(), "completed".equals(resolved.kind()) ? OffsetDateTime.now() : null, resolved.kind()).update();
+    jdbc.sql("update tasks set kind = coalesce(?, kind), start_date = ?, milestone_id = ?, sprint_id = ? where id = ?")
+        .params(x.kind(), x.startDate(), x.milestoneId(), x.sprintId(), id).update();
     idempotency.remember(idempotencyKey, hash, id);
     event(id, "created", null, name);
-    if (assigneeId != null) notifyAssigned(id, assigneeId);
+    followers.add(id, me.membershipId());
+    var made = load(id, me.membershipId());
+    if (!made.description().isEmpty()) followers.mentioned(id, projectId, made.key(), made.title(), null, made.description(), "in");
+    if (toAgent) handTo(made, assigneeId, agentName);
+    else if (assigneeId != null) {
+      followers.add(id, assigneeId);
+      notifyAssigned(id, assigneeId);
+    }
     changed(projectId, id);
     fire("task.created", id, null, state);
     return load(id, me.membershipId());
@@ -326,11 +454,20 @@ public class Tasks {
         event(taskId, "title", before.title(), t);
       }
     }
+    var changes = new ArrayList<String>();
+    var spared = new LinkedHashSet<UUID>();
     if (p.description() != null) {
       if (p.description().length() > 20_000) throw ApiException.badRequest("bad_description", "Keep the description under 20,000 characters.");
-      jdbc.sql("update tasks set description = ? where id = ?").params(p.description().strip(), taskId).update();
+      String text = p.description().strip();
+      if (!text.equals(before.description())) {
+        jdbc.sql("update tasks set description = ? where id = ?").params(text, taskId).update();
+        spared.addAll(followers.mentioned(taskId, projectId, before.key(), before.title(), before.description(), text, "in"));
+      }
     }
-    if (p.status() != null) setStatus(taskId, before.status(), p.status());
+    if (p.status() != null) {
+      String moved = setStatus(taskId, before.status(), p.status());
+      if (moved != null) changes.add("moved it to " + moved);
+    }
     if (p.priority() != null) {
       if (p.priority() < 0 || p.priority() > 4) throw ApiException.badRequest("bad_priority", "Priority is 0 (none) to 4 (urgent).");
       if (p.priority() != before.priority()) {
@@ -338,28 +475,67 @@ public class Tasks {
         event(taskId, "priority", String.valueOf(before.priority()), String.valueOf(p.priority()));
       }
     }
+    String agentTo = null;
+    String agentName = null;
     if (p.clearAssignee() && before.assigneeId() != null) {
       jdbc.sql("update tasks set assignee_type = null, assignee_id = null where id = ?").param(taskId).update();
       event(taskId, "assignee", before.assigneeName(), null);
-    } else if (p.assigneeId() != null && !p.assigneeId().equals(before.assigneeId())) {
-      requireAssignable(p.assigneeId());
-      jdbc.sql("update tasks set assignee_type = 'membership', assignee_id = ? where id = ?").params(p.assigneeId(), taskId).update();
-      event(taskId, "assignee", before.assigneeName(), nameOf(p.assigneeId()));
-      notifyAssigned(taskId, p.assigneeId());
+      changes.add("unassigned it");
+    } else if (p.assigneeId() != null) {
+      boolean toAgent = "agent".equals(p.assigneeType());
+      String type = toAgent ? "agent" : "membership";
+      if (!p.assigneeId().equals(before.assigneeId()) || !type.equals(before.assigneeType())) {
+        String name;
+        if (toAgent) name = agentName = agents().requireAssignable(p.assigneeId());
+        else {
+          requireAssignable(p.assigneeId());
+          name = nameOf(p.assigneeId());
+        }
+        jdbc.sql("update tasks set assignee_type = ?, assignee_id = ? where id = ?").params(type, p.assigneeId(), taskId).update();
+        event(taskId, "assignee", before.assigneeName(), name);
+        changes.add("assigned it to " + name);
+        if (toAgent) agentTo = p.assigneeId().toString();
+        else {
+          followers.add(taskId, p.assigneeId());
+          notifyAssigned(taskId, p.assigneeId());
+          spared.add(p.assigneeId());
+        }
+      }
     }
     if (p.clearDueDate() && before.dueDate() != null) {
       jdbc.sql("update tasks set due_date = null where id = ?").param(taskId).update();
       event(taskId, "due date", String.valueOf(before.dueDate()), null);
+      changes.add("removed the due date");
     } else if (p.dueDate() != null && !p.dueDate().equals(before.dueDate())) {
       jdbc.sql("update tasks set due_date = ? where id = ?").params(p.dueDate(), taskId).update();
       event(taskId, "due date", before.dueDate() == null ? null : String.valueOf(before.dueDate()), String.valueOf(p.dueDate()));
+      changes.add("set the due date to " + p.dueDate());
+    }
+    if (p.clearStartDate() && before.startDate() != null) {
+      jdbc.sql("update tasks set start_date = null where id = ?").param(taskId).update();
+      event(taskId, "start date", String.valueOf(before.startDate()), null);
+    } else if (p.startDate() != null && !p.startDate().equals(before.startDate())) {
+      jdbc.sql("update tasks set start_date = ? where id = ?").params(p.startDate(), taskId).update();
+      event(taskId, "start date", before.startDate() == null ? null : String.valueOf(before.startDate()), String.valueOf(p.startDate()));
+    }
+    if (p.kind() != null && !p.kind().equals(before.kind())) {
+      if (!KINDS.contains(p.kind())) throw ApiException.badRequest("bad_kind", "A task is a task, story, bug or epic.");
+      jdbc.sql("update tasks set kind = ? where id = ?").params(p.kind(), taskId).update();
+      event(taskId, "type", before.kind(), p.kind());
+    }
+    if (p.clearSprint() && before.sprintId() != null) {
+      jdbc.sql("update tasks set sprint_id = null where id = ?").param(taskId).update();
+      event(taskId, "sprint", before.sprintName(), null);
+    } else if (p.sprintId() != null && !p.sprintId().equals(before.sprintId())) {
+      String name = requireSprint(projectId, p.sprintId());
+      jdbc.sql("update tasks set sprint_id = ? where id = ?").params(p.sprintId(), taskId).update();
+      event(taskId, "sprint", before.sprintName(), name);
     }
     if (p.clearMilestone() && before.milestoneId() != null) {
       jdbc.sql("update tasks set milestone_id = null where id = ?").param(taskId).update();
       event(taskId, "milestone", before.milestoneName(), null);
     } else if (p.milestoneId() != null && !p.milestoneId().equals(before.milestoneId())) {
-      String name = jdbc.sql("select name from milestones where id = ? and project_id = ?").params(p.milestoneId(), projectId)
-          .query(String.class).optional().orElseThrow(() -> ApiException.badRequest("bad_milestone", "That milestone isn't in this project."));
+      String name = requireMilestone(projectId, p.milestoneId());
       jdbc.sql("update tasks set milestone_id = ? where id = ?").params(p.milestoneId(), taskId).update();
       event(taskId, "milestone", before.milestoneName(), name);
     }
@@ -367,8 +543,17 @@ public class Tasks {
       jdbc.sql("update tasks set labels = ? where id = ?").params(cleanLabels(p.labels()).toArray(new String[0]), taskId).update();
     }
     jdbc.sql("update tasks set updated_at = now() where id = ?").param(taskId).update();
+    if (agentTo != null) handTo(load(taskId, me.membershipId()), UUID.fromString(agentTo), agentName);
+    tellChanged(before, projectId, changes, spared);
     changed(projectId, taskId);
     return load(taskId, me.membershipId());
+  }
+
+  /** Tells followers what changed, in one notification. */
+  private void tellChanged(WorkTask task, UUID projectId, List<String> changes, Set<UUID> spared) {
+    if (changes.isEmpty()) return;
+    followers.tell(task.id(), projectId, NotificationType.TASK_UPDATED, CurrentUser.require().name() + " changed " + task.key() + " " + task.title(),
+        String.join(", ", changes), task.key(), spared);
   }
 
   /** Moves a task to a status and a place in its column (a position between its neighbours). */
@@ -378,8 +563,9 @@ public class Tasks {
     access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
     if (!Double.isFinite(position)) throw ApiException.badRequest("bad_position", "That position isn't valid.");
     var before = load(taskId, me.membershipId());
-    setStatus(taskId, before.status(), status);
+    String moved = setStatus(taskId, before.status(), status);
     jdbc.sql("update tasks set position = ?, updated_at = now() where id = ?").params(position, taskId).update();
+    if (moved != null) tellChanged(before, projectId, List.of("moved it to " + moved), Set.of());
     changed(projectId, taskId);
     return load(taskId, me.membershipId());
   }
@@ -393,6 +579,7 @@ public class Tasks {
             with recursive down(id) as (select id from tasks where id = ?
               union all select t.id from tasks t join down on t.parent_id = down.id)
             select id from down""").param(taskId).query(UUID.class).list();
+    doomed.forEach(id -> files.deleteAllFor("task", id));
     jdbc.sql("delete from tasks where id = ?").param(taskId).update();
     doomed.forEach(search::refreshTask);
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
@@ -405,38 +592,151 @@ public class Tasks {
     var me = CurrentUser.require();
     access.require(projectOf(taskId), me.membershipId(), ProjectAccess.VIEWER, true);
     return jdbc.sql("""
-            select c.id, c.author_id, u.name, c.body, c.created_at
+            select c.id, c.author_id, u.name, c.body, c.created_at, c.edited_at
             from task_comments c join memberships m on m.id = c.author_id join users u on u.id = m.user_id
             where c.task_id = ? order by c.created_at, c.id""")
         .param(taskId).query((rs, n) -> new WorkComment(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-            rs.getString(4), rs.getObject(5, OffsetDateTime.class).toInstant())).list();
+            rs.getString(4), rs.getObject(5, OffsetDateTime.class).toInstant(),
+            rs.getObject(6, OffsetDateTime.class) == null ? null : rs.getObject(6, OffsetDateTime.class).toInstant())).list();
   }
 
   public WorkComment comment(UUID taskId, String body) {
     var me = CurrentUser.require();
     UUID projectId = projectOf(taskId);
     access.require(projectId, me.membershipId(), ProjectAccess.COMMENTER, false);
-    String text = body == null ? "" : body.strip();
-    if (text.isEmpty() || text.length() > 4000) throw ApiException.badRequest("bad_comment", "Write a comment under 4,000 characters.");
+    String text = commentText(body);
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into task_comments (id, tenant_id, task_id, author_id, body) values (?, ?, ?, ?, ?)")
         .params(id, TenantContext.require(), taskId, me.membershipId(), text).update();
     var task = load(taskId, me.membershipId());
-    var recipients = new LinkedHashSet<UUID>();
-    recipients.add(task.createdBy());
-    if (task.assigneeId() != null && "membership".equals(task.assigneeType())) recipients.add(task.assigneeId());
-    recipients.removeIf(r -> r.equals(me.membershipId()) || access.of(projectId, r).isEmpty());
-    notifications.notify(recipients, NotificationType.TASK_COMMENT, me.name() + " commented on " + task.key() + " " + task.title(),
-        text.length() > 140 ? text.substring(0, 140) + "…" : text, link(task.key()), me.membershipId());
+    followers.add(taskId, me.membershipId());
+    var told = followers.mentioned(taskId, projectId, task.key(), task.title(), null, text, "in a comment on");
+    followers.tell(taskId, projectId, NotificationType.TASK_COMMENT, me.name() + " commented on " + task.key() + " " + task.title(),
+        followers.snippet(text), task.key(), told);
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
     return comments(taskId).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
   }
 
+  /** Its author corrects a comment. People newly mentioned are told. */
+  public WorkComment editComment(UUID commentId, String body) {
+    var me = CurrentUser.require();
+    var c = commentRow(commentId);
+    access.require(c.projectId(), me.membershipId(), ProjectAccess.COMMENTER, false);
+    if (!c.authorId().equals(me.membershipId())) throw ApiException.forbidden("Only the person who wrote a comment can change it.");
+    String text = commentText(body);
+    if (!text.equals(c.body())) {
+      jdbc.sql("update task_comments set body = ?, edited_at = now() where id = ?").params(text, commentId).update();
+      var task = load(c.taskId(), me.membershipId());
+      followers.mentioned(c.taskId(), c.projectId(), task.key(), task.title(), c.body(), text, "in a comment on");
+      outbox.publish("work.task_changed", Map.of("projectId", c.projectId(), "taskId", c.taskId()));
+    }
+    return comments(c.taskId()).stream().filter(x -> x.id().equals(commentId)).findFirst().orElseThrow();
+  }
+
+  /** Its author, or one of the project's owners, removes a comment. */
+  public void deleteComment(UUID commentId) {
+    var me = CurrentUser.require();
+    var c = commentRow(commentId);
+    String level = access.require(c.projectId(), me.membershipId(), ProjectAccess.COMMENTER, false);
+    if (!c.authorId().equals(me.membershipId()) && !ProjectAccess.OWNER.equals(level)) {
+      throw ApiException.forbidden("Only the person who wrote a comment, or the project's owners, can remove it.");
+    }
+    jdbc.sql("delete from task_comments where id = ?").param(commentId).update();
+    outbox.publish("work.task_changed", Map.of("projectId", c.projectId(), "taskId", c.taskId()));
+  }
+
+  private record CommentRow(UUID taskId, UUID projectId, UUID authorId, String body) {}
+
+  private CommentRow commentRow(UUID commentId) {
+    var me = CurrentUser.require().membershipId();
+    return jdbc.sql("select c.task_id, t.project_id, c.author_id, c.body from task_comments c join tasks t on t.id = c.task_id where c.id = ?")
+        .param(commentId).query((rs, n) -> new CommentRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4)))
+        .optional().filter(c -> access.of(c.projectId(), me).isPresent())
+        .orElseThrow(() -> ApiException.notFound("That comment doesn't exist."));
+  }
+
+  private static String commentText(@Nullable String body) {
+    String text = body == null ? "" : body.strip();
+    if (text.isEmpty() || text.length() > 20_000) throw ApiException.badRequest("bad_comment", "Write a comment under 20,000 characters.");
+    return text;
+  }
+
+  // ---- Agents -----------------------------------------------------------------------------
+
+  /** Agents the signed-in person may give tasks to; none when agents are turned off. */
+  @Transactional(readOnly = true)
+  public List<TaskAgents.AssignableAgent> assignableAgents() {
+    var a = agents.getIfAvailable();
+    return a == null ? List.of() : a.assignable();
+  }
+
+  /** How the agent work this task started is going. */
+  @Transactional(readOnly = true)
+  public List<TaskAgents.AgentWork> agentWork(UUID taskId) {
+    var me = CurrentUser.require();
+    access.require(projectOf(taskId), me.membershipId(), ProjectAccess.VIEWER, true);
+    var a = agents.getIfAvailable();
+    if (a == null) return List.of();
+    var runs = jdbc.sql("select run_id from task_agent_runs where task_id = ? order by created_at desc limit 20").param(taskId).query(UUID.class).list();
+    return runs.isEmpty() ? List.of() : a.work(runs);
+  }
+
+  /** Asks the task's agent to look at it again, for example after new comments. */
+  public List<TaskAgents.AgentWork> askAgentAgain(UUID taskId) {
+    var me = CurrentUser.require();
+    UUID projectId = projectOf(taskId);
+    access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
+    var task = load(taskId, me.membershipId());
+    if (!"agent".equals(task.assigneeType()) || task.assigneeId() == null) {
+      throw ApiException.conflict("not_an_agent", "This task isn't assigned to an agent.");
+    }
+    handTo(task, task.assigneeId(), agents().requireAssignable(task.assigneeId()));
+    return agentWork(taskId);
+  }
+
+  /**
+   * Queues a run of the agent, acting for the signed-in person. The task's details go in between
+   * event tags, as data. Changes it wants wait for a person to approve.
+   */
+  private void handTo(WorkTask task, UUID agentId, String agentName) {
+    var data = new StringBuilder();
+    data.append("Task: ").append(task.key()).append(" ").append(task.title()).append('\n');
+    data.append("Project: ").append(task.projectName()).append('\n');
+    data.append("Status: ").append(task.statusName()).append("; priority: ").append(task.priority());
+    if (task.dueDate() != null) data.append("; due ").append(task.dueDate());
+    data.append('\n');
+    if (!task.description().isEmpty()) data.append("Description:\n").append(task.description()).append('\n');
+    var recent = jdbc.sql("""
+            select u.name, c.body from task_comments c join memberships m on m.id = c.author_id join users u on u.id = m.user_id
+            where c.task_id = ? order by c.created_at desc limit 5""").param(task.id())
+        .query((rs, n) -> rs.getString(1) + ": " + rs.getString(2)).list();
+    if (!recent.isEmpty()) {
+      data.append("Latest comments, newest first:\n");
+      recent.forEach(r -> data.append("- ").append(r).append('\n'));
+    }
+    String facts = data.toString().replace("</event>", "");
+    if (facts.length() > 3_200) facts = facts.substring(0, 3_200) + "…";
+    String input = "You have been given the task " + task.key() + ". Work on it as far as you are allowed: look things up, draft, and propose "
+        + "comments or new tasks for a person to approve. When you finish, say briefly what you did and what is waiting for approval."
+        + "\n<event>\n" + facts + "\n</event>";
+    UUID run = agents().start(agentId, input);
+    jdbc.sql("insert into task_agent_runs (tenant_id, task_id, run_id) values (?, ?, ?) on conflict do nothing")
+        .params(TenantContext.require(), task.id(), run).update();
+    event(task.id(), "agent", null, agentName + " started work");
+  }
+
+  private TaskAgents agents() {
+    var a = agents.getIfAvailable();
+    if (a == null) throw ApiException.badRequest("bad_assignee", "AI agents aren't available in this workspace.");
+    return a;
+  }
+
   // ---- Helpers ----------------------------------------------------------------------------
 
-  private void setStatus(UUID taskId, String from, String to) {
+  /** Returns the new status's name, or null when it didn't change. */
+  private @Nullable String setStatus(UUID taskId, String from, String to) {
     var target = workflows.resolve(projectOf(taskId), to).orElseThrow(() -> ApiException.badRequest("bad_status", "This project has no status \"" + to + "\"."));
-    if (to.equals(from)) return;
+    if (to.equals(from)) return null;
     String fromKind = jdbc.sql("select status_kind from tasks where id = ?").param(taskId).query(String.class).single();
     jdbc.sql("update tasks set status = ?, status_kind = ?, completed_at = case when ? = 'completed' then coalesce(completed_at, now()) end where id = ?")
         .params(to, target.kind(), target.kind(), taskId).update();
@@ -445,6 +745,7 @@ public class Tasks {
     if (wasOpen && ("completed".equals(target.kind()) || "canceled".equals(target.kind()))) notifyUnblocked(taskId);
     if (wasOpen && "completed".equals(target.kind())) extras.spawnNext(taskId);
     fire("task.status_changed", taskId, from, to);
+    return target.name();
   }
 
   /** Tells the workflow builder what happened, with the facts rules can test (status, kind, project, key, title). */
@@ -498,6 +799,18 @@ public class Tasks {
     boolean ok = jdbc.sql("select count(*) from memberships where id = ? and status = 'active' and kind = 'member'")
         .param(membershipId).query(Integer.class).single() > 0;
     if (!ok) throw ApiException.badRequest("bad_assignee", "That person isn't an active member of this workspace.");
+  }
+
+  static final List<String> KINDS = List.of("task", "story", "bug", "epic");
+
+  private String requireMilestone(UUID projectId, UUID milestoneId) {
+    return jdbc.sql("select name from milestones where id = ? and project_id = ?").params(milestoneId, projectId)
+        .query(String.class).optional().orElseThrow(() -> ApiException.badRequest("bad_milestone", "That milestone isn't in this project."));
+  }
+
+  private String requireSprint(UUID projectId, UUID sprintId) {
+    return jdbc.sql("select name from sprints where id = ? and project_id = ?").params(sprintId, projectId)
+        .query(String.class).optional().orElseThrow(() -> ApiException.badRequest("bad_sprint", "That sprint isn't in this project."));
   }
 
   private String nameOf(UUID membershipId) {

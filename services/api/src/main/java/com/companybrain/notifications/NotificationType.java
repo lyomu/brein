@@ -23,6 +23,8 @@ public enum NotificationType {
   TASK_COMMENT("task.comment", "Comments on your tasks", "When someone comments on a task you created or are assigned.",
       true, false),
   TASK_UNBLOCKED("task.unblocked", "Tasks no longer blocked", "When the last task blocking one of yours is finished.", true, false),
+  TASK_MENTIONED("task.mentioned", "Mentions in tasks", "When someone mentions you in a task's description or a comment.", true, true),
+  TASK_UPDATED("task.updated", "Changes to tasks you follow", "When the status, assignee or due date of a task you follow changes.", true, false),
   EVENT_INVITED("event.invited", "Event invitations", "When someone invites you to an event.", true, true),
   EVENT_CHANGED("event.changed", "Changes to events you're invited to", "When the time or place of an event you're invited to changes.",
       true, false),

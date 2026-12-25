@@ -142,6 +142,26 @@ public class RecordFiles {
     return new Download(r.name(), r.data() != null ? r.data() : store.get(r.key()));
   }
 
+  /** A picture shown inside a page (such as one pasted into a task's description). */
+  public record Picture(String contentType, byte[] bytes) {}
+
+  /**
+   * The file's bytes to show in a page, only when they really are a PNG, JPEG, GIF or WebP picture
+   * (judged by their first bytes, not by the name or the type the uploader gave). Same access as a
+   * download; not audited, since a page shows it every time it opens.
+   */
+  public Picture picture(UUID fileId) {
+    Row r = tx.execute(s -> {
+      Row found = row(fileId);
+      subject(found.type()).requireView(found.type(), found.subjectId());
+      return found;
+    });
+    byte[] bytes = r.data() != null ? r.data() : store.get(r.key());
+    String type = com.companybrain.shared.SafeFetch.imageType(bytes);
+    if (type == null) throw ApiException.notFound("That file isn't a picture.");
+    return new Picture(type, bytes);
+  }
+
   public void delete(UUID fileId) {
     Row r = tx.execute(s -> {
       Row found = row(fileId);

@@ -54,6 +54,19 @@ class FilesController {
         .body(f.bytes());
   }
 
+  /** The file as a picture to show in a page; refused unless its bytes are a PNG, JPEG, GIF or WebP picture. */
+  @GetMapping("/{id}/picture")
+  ResponseEntity<byte[]> picture(@PathVariable UUID id) {
+    var p = files.picture(id);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_TYPE, p.contentType())
+        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().build().toString())
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", "default-src 'none'; sandbox")
+        .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1)).cachePrivate())
+        .body(p.bytes());
+  }
+
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void delete(@PathVariable UUID id) {

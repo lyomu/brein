@@ -53,7 +53,7 @@ public class AgentRunner {
 
   /** A run and what came of it. */
   public record AgentRunView(UUID id, UUID agentId, String agentName, @Nullable UUID parentRunId, int depth,
-      @Schema(allowableValues = {"manual", "schedule", "workflow", "delegation"}) String trigger, String actingName, String input,
+      @Schema(allowableValues = {"manual", "schedule", "workflow", "delegation", "task"}) String trigger, String actingName, String input,
       @Schema(allowableValues = {"queued", "running", "ok", "invalid", "failed", "stopped"}) String status, String result, @Nullable String problem,
       int modelCalls, List<AgentRunStep> steps, int proposals, OffsetDateTime createdAt, @Nullable OffsetDateTime finishedAt) {}
 
@@ -96,6 +96,18 @@ public class AgentRunner {
     if (!"active".equals(agent.status())) throw ApiException.conflict("agent_paused", "That agent is paused.");
     String text = input.length() > MAX_INPUT ? input.substring(0, MAX_INPUT) : input;
     return begin(agent, null, 0, trigger, agent.ownerId(), text, "queued");
+  }
+
+  /**
+   * Puts a run in the queue that acts for a given person, such as whoever gave the agent a task. Joins
+   * the caller's transaction, so the run exists only if what started it is kept.
+   */
+  public UUID enqueueFor(UUID agentId, String trigger, UUID actingId, String input) {
+    flags.require(FeatureFlags.AGENTS);
+    var agent = agents.load(agentId).orElseThrow(() -> ApiException.notFound("There is no such agent."));
+    if (!"active".equals(agent.status())) throw ApiException.conflict("agent_paused", "That agent is paused.");
+    String text = input.length() > MAX_INPUT ? input.substring(0, MAX_INPUT) : input;
+    return begin(agent, null, 0, trigger, actingId, text, "queued");
   }
 
   /** Inserts the run row and applies the daily limit. A run over the limit is recorded as stopped. */

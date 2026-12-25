@@ -30,8 +30,12 @@ class WorkController {
   private final Plan plan;
   private final Workflows workflows;
   private final ProjectDocuments documents;
+  private final TaskFollowers followers;
+  private final TaskViews views;
 
-  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents) {
+  WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents, TaskFollowers followers, TaskViews views) {
+    this.followers = followers;
+    this.views = views;
     this.documents = documents;
     this.workflows = workflows;
     this.projects = projects;
@@ -72,7 +76,12 @@ class WorkController {
       @Nullable Integer priority,
       @Nullable UUID assigneeId,
       @Nullable LocalDate dueDate,
-      @Nullable List<String> labels) {}
+      @Nullable List<String> labels,
+      @Nullable @Schema(allowableValues = {"membership", "agent"}) String assigneeType,
+      @Nullable @Schema(allowableValues = {"task", "story", "bug", "epic"}) String kind,
+      @Nullable LocalDate startDate,
+      @Nullable UUID milestoneId,
+      @Nullable UUID sprintId) {}
 
   record UpdateTask(
       @Nullable @Size(max = 300) String title,
@@ -85,7 +94,13 @@ class WorkController {
       @Nullable Boolean clearDueDate,
       @Nullable List<String> labels,
       @Nullable UUID milestoneId,
-      @Nullable Boolean clearMilestone) {}
+      @Nullable Boolean clearMilestone,
+      @Nullable @Schema(allowableValues = {"membership", "agent"}) String assigneeType,
+      @Nullable @Schema(allowableValues = {"task", "story", "bug", "epic"}) String kind,
+      @Nullable UUID sprintId,
+      @Nullable Boolean clearSprint,
+      @Nullable LocalDate startDate,
+      @Nullable Boolean clearStartDate) {}
 
   record MoveTask(
       @NotBlank String status,
@@ -108,7 +123,9 @@ class WorkController {
 
   record AttachPage(@jakarta.validation.constraints.NotNull UUID pageId) {}
 
-  record AddComment(@NotBlank @Size(max = 4000) String body) {}
+  record AddComment(@NotBlank @Size(max = 20000) String body) {}
+
+  record SaveView(@Nullable @Size(max = 80) String name, @Nullable java.util.Map<String, Object> query, @Nullable Boolean shared) {}
 
   // ---- Projects ----
 
@@ -163,8 +180,21 @@ class WorkController {
   @GetMapping("/projects/{id}/tasks")
   List<Tasks.WorkTask> listTasks(@PathVariable UUID id, @Nullable @RequestParam(required = false) String status,
       @Nullable @RequestParam(required = false) UUID assigneeId, @Nullable @RequestParam(required = false) UUID parentId,
-      @RequestParam(defaultValue = "false") boolean topLevel) {
-    return tasks.list(id, status, assigneeId, parentId, topLevel);
+      @RequestParam(defaultValue = "false") boolean topLevel,
+      @Nullable @RequestParam(required = false) String q,
+      @Nullable @RequestParam(required = false) List<String> statuses,
+      @Nullable @RequestParam(required = false) @Schema(description = "Member or agent ids, \"me\" or \"none\"") List<String> assignees,
+      @Nullable @RequestParam(required = false) List<Integer> priorities,
+      @Nullable @RequestParam(required = false) List<String> kinds,
+      @Nullable @RequestParam(required = false) List<String> labels,
+      @Nullable @RequestParam(required = false) LocalDate dueFrom,
+      @Nullable @RequestParam(required = false) LocalDate dueTo) {
+    return tasks.list(id, status, assigneeId, parentId, topLevel, new Tasks.Filter(q, orNone(statuses), orNone(assignees), orNone(priorities),
+        orNone(kinds), orNone(labels), dueFrom, dueTo));
+  }
+
+  private static <T> List<T> orNone(@Nullable List<T> list) {
+    return list == null ? List.of() : list;
   }
 
   @PostMapping("/projects/{id}/tasks")
@@ -172,7 +202,8 @@ class WorkController {
   Tasks.WorkTask createTask(@PathVariable UUID id, @Valid @RequestBody CreateTask req,
       @Nullable @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
     return tasks.create(id, req.title(), req.parentId(), req.description(), req.status(), req.priority(), req.assigneeId(),
-        req.dueDate(), req.labels(), idempotencyKey);
+        req.dueDate(), req.labels(), idempotencyKey,
+        new Tasks.NewTaskExtras(req.assigneeType(), req.kind(), req.startDate(), req.milestoneId(), req.sprintId()));
   }
 
   @GetMapping("/tasks/by-key/{key}")
@@ -189,7 +220,8 @@ class WorkController {
   Tasks.WorkTask updateTask(@PathVariable UUID id, @Valid @RequestBody UpdateTask req) {
     return tasks.update(id, new Tasks.Patch(req.title(), req.description(), req.status(), req.priority(), req.assigneeId(),
         Boolean.TRUE.equals(req.clearAssignee()), req.dueDate(), Boolean.TRUE.equals(req.clearDueDate()), req.labels(),
-        req.milestoneId(), Boolean.TRUE.equals(req.clearMilestone())));
+        req.milestoneId(), Boolean.TRUE.equals(req.clearMilestone()), req.assigneeType(), req.kind(), req.sprintId(),
+        Boolean.TRUE.equals(req.clearSprint()), req.startDate(), Boolean.TRUE.equals(req.clearStartDate())));
   }
 
   @PostMapping("/tasks/{id}/move")
@@ -212,6 +244,73 @@ class WorkController {
   @ResponseStatus(HttpStatus.CREATED)
   Tasks.WorkComment addComment(@PathVariable UUID id, @Valid @RequestBody AddComment req) {
     return tasks.comment(id, req.body());
+  }
+
+  @PatchMapping("/comments/{id}")
+  Tasks.WorkComment editComment(@PathVariable UUID id, @Valid @RequestBody AddComment req) {
+    return tasks.editComment(id, req.body());
+  }
+
+  @DeleteMapping("/comments/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteComment(@PathVariable UUID id) {
+    tasks.deleteComment(id);
+  }
+
+  // ---- Followers, saved views and agents ----
+
+  @GetMapping("/tasks/{id}/followers")
+  TaskFollowers.WorkFollowers taskFollowers(@PathVariable UUID id) {
+    return followers.list(id);
+  }
+
+  @PutMapping("/tasks/{id}/followers/me")
+  TaskFollowers.WorkFollowers follow(@PathVariable UUID id) {
+    return followers.follow(id, true);
+  }
+
+  @DeleteMapping("/tasks/{id}/followers/me")
+  TaskFollowers.WorkFollowers unfollow(@PathVariable UUID id) {
+    return followers.follow(id, false);
+  }
+
+  @GetMapping("/projects/{id}/views")
+  List<TaskViews.WorkSavedView> savedViews(@PathVariable UUID id) {
+    return views.list(id);
+  }
+
+  @PostMapping("/projects/{id}/views")
+  @ResponseStatus(HttpStatus.CREATED)
+  TaskViews.WorkSavedView saveView(@PathVariable UUID id, @Valid @RequestBody SaveView req) {
+    return views.create(id, req.name() == null ? "" : req.name(), req.query(), Boolean.TRUE.equals(req.shared()));
+  }
+
+  @PatchMapping("/views/{id}")
+  TaskViews.WorkSavedView updateView(@PathVariable UUID id, @Valid @RequestBody SaveView req) {
+    return views.update(id, req.name(), req.query(), req.shared());
+  }
+
+  @DeleteMapping("/views/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteView(@PathVariable UUID id) {
+    views.delete(id);
+  }
+
+  /** Agents the signed-in person may give tasks to. */
+  @GetMapping("/agents")
+  List<TaskAgents.AssignableAgent> assignableAgents() {
+    return tasks.assignableAgents();
+  }
+
+  @GetMapping("/tasks/{id}/agent-runs")
+  List<TaskAgents.AgentWork> agentWork(@PathVariable UUID id) {
+    return tasks.agentWork(id);
+  }
+
+  /** Asks the task's agent to look at it again. */
+  @PostMapping("/tasks/{id}/agent-runs")
+  List<TaskAgents.AgentWork> askAgentAgain(@PathVariable UUID id) {
+    return tasks.askAgentAgain(id);
   }
 
   @GetMapping("/tasks/{id}/events")
