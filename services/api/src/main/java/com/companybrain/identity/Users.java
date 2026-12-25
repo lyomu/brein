@@ -63,6 +63,15 @@ public class Users {
     jdbc.sql("update users set name = ? where id = ?").params(name, id).update();
   }
 
+  /** An IANA zone such as Europe/Berlin, or null for "the browser's". */
+  public void setTimeZone(UUID id, @com.companybrain.shared.Nullable String zone) {
+    jdbc.sql("update users set time_zone = ? where id = ?").params(zone, id).update();
+  }
+
+  public @com.companybrain.shared.Nullable String timeZone(UUID id) {
+    return jdbc.sql("select time_zone from users where id = ?").param(id).query(String.class).optional().orElse(null);
+  }
+
   public void touchLogin(UUID id) {
     jdbc.sql("update users set last_login_at = now() where id = ?").param(id).update();
   }

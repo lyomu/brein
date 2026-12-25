@@ -217,6 +217,9 @@ cb:
   agents:
     worker-enabled: ${AGENTS_WORKER_ENABLED:true}
     poll-millis: 60000
+  event-reminders:
+    worker-enabled: ${EVENT_REMINDERS_WORKER_ENABLED:true}
+    poll-millis: 60000
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events

@@ -28,6 +28,7 @@ public enum NotificationType {
   EVENT_INVITED("event.invited", "Event invitations", "When someone invites you to an event.", true, true),
   EVENT_CHANGED("event.changed", "Changes to events you're invited to", "When the time or place of an event you're invited to changes.",
       true, false),
+  EVENT_REMINDER("event.reminder", "Event reminders", "Before an event you're going to starts, at the times its organiser chose.", true, true),
   APPROVAL_REQUESTED("approval.requested", "Approvals waiting for you", "When a workflow asks you to approve something.", true, true),
   AUTOMATION_NOTICE("automation.notice", "Workflow messages", "When a workflow sends you a message.", true, false),
   REQUEST_UPDATED("request.updated", "Updates to your requests", "When a request you made is picked up, answered or resolved.", true, true),

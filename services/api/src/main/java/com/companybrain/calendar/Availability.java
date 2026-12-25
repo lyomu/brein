@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * When people are busy, and the first times everyone is free (ADR 0019). Only time ranges are
  * returned, never titles, so any member can plan a meeting around colleagues' private events.
- * Declined and all-day events don't make anyone busy.
+ * Declined and all-day events don't make anyone busy; approved leave does.
  */
 @Service
 @Transactional(readOnly = true)
@@ -38,10 +40,14 @@ public class Availability {
 
   private final JdbcClient jdbc;
   private final Calendars calendars;
+  private final Occurrences occurrences;
+  private final ObjectProvider<OutOfOffice> away;
 
-  Availability(JdbcClient jdbc, Calendars calendars) {
+  Availability(JdbcClient jdbc, Calendars calendars, Occurrences occurrences, ObjectProvider<OutOfOffice> away) {
     this.jdbc = jdbc;
     this.calendars = calendars;
+    this.occurrences = occurrences;
+    this.away = away;
   }
 
   private static OffsetDateTime at(Instant i) {
@@ -59,31 +65,38 @@ public class Availability {
     }
   }
 
-  /** Each person's busy blocks in the range, merged. {@code ignoreEvent} leaves one event out (when moving it). */
+  /**
+   * Each person's busy blocks in the range, merged: their events (an occurrence changed on its own at
+   * its new time) and their approved leave, as whole days in their own time zone. {@code ignoreEvent}
+   * leaves one event out (when moving it).
+   */
   public List<PersonBusy> busy(List<UUID> people, Instant from, Instant to, @Nullable UUID ignoreEvent) {
     check(people, from, to);
     var ids = new LinkedHashSet<>(people);
-    var rows = jdbc.sql("""
-            select a.membership_id, e.id, e.starts_at, e.ends_at, e.recur_freq, e.recur_interval, e.recur_until
+    var rows = jdbc.sql("select a.membership_id, " + Occurrences.COLUMNS + """
+
             from event_attendees a join events e on e.id = a.event_id
             where a.membership_id in (:people) and a.response <> 'declined' and not e.all_day
-              and e.starts_at < :to and (cast(:ignore as uuid) is null or e.id <> cast(:ignore as uuid))
-              and (case when e.recur_freq = 'none' then e.ends_at > :from
-                        else (e.recur_until is null or e.recur_until >= cast(:from as date)) end)""")
+              and (cast(:ignore as uuid) is null or e.id <> cast(:ignore as uuid))
+              and """ + Occurrences.MAY_OVERLAP)
         .param("people", ids).param("to", at(to)).param("from", at(from)).param("ignore", ignoreEvent)
-        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, OffsetDateTime.class).toInstant(),
-            rs.getObject(4, OffsetDateTime.class).toInstant(), rs.getString(5), rs.getInt(6), rs.getObject(7, LocalDate.class)}).list();
+        .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), Occurrences.series(rs, 2))).list();
     var byPerson = new HashMap<UUID, List<Block>>();
     for (var r : rows) {
-      Instant start = (Instant) r[2];
-      Duration length = Duration.between(start, (Instant) r[3]);
-      var skipped = new HashSet<Instant>();
-      if (!"none".equals(r[4])) {
-        jdbc.sql("select occurs_at from event_exclusions where event_id = ?").param(r[1])
-            .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list().forEach(skipped::add);
+      for (var o : occurrences.between(r.getValue(), from, to)) {
+        byPerson.computeIfAbsent(r.getKey(), k -> new ArrayList<>()).add(new Block(o.startsAt(), o.endsAt()));
       }
-      for (Instant s : Recurrence.starts(start, length, (String) r[4], (Integer) r[5], (LocalDate) r[6], from, to, skipped)) {
-        byPerson.computeIfAbsent((UUID) r[0], k -> new ArrayList<>()).add(new Block(s, s.plus(length)));
+    }
+    var source = away.getIfAvailable();
+    if (source != null) {
+      var spans = source.approvedBetween(ids, from.atZone(ZoneOffset.UTC).toLocalDate().minusDays(1), to.atZone(ZoneOffset.UTC).toLocalDate().plusDays(1));
+      for (var s : spans) {
+        ZoneId z = zoneOf(s.membershipId());
+        Instant start = s.from().atStartOfDay(z).toInstant();
+        Instant end = s.to().plusDays(1).atStartOfDay(z).toInstant();
+        if (start.isBefore(to) && end.isAfter(from)) {
+          byPerson.computeIfAbsent(s.membershipId(), k -> new ArrayList<>()).add(new Block(start.isBefore(from) ? from : start, end.isAfter(to) ? to : end));
+        }
       }
     }
     var out = new ArrayList<PersonBusy>();
@@ -92,6 +105,11 @@ public class Availability {
       out.add(new PersonBusy(id, name, merge(byPerson.getOrDefault(id, List.of()))));
     }
     return out;
+  }
+
+  private ZoneId zoneOf(UUID membershipId) {
+    return Occurrences.zone(jdbc.sql("select u.time_zone from memberships m join users u on u.id = m.user_id where m.id = ?")
+        .param(membershipId).query(String.class).optional().orElse(null));
   }
 
   /** The first times, on weekdays inside working hours, when everyone asked is free for the whole duration. */

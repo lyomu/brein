@@ -60,7 +60,9 @@ class AuthController {
 
   record SwitchRequest(@NotBlank String slug) {}
 
-  record RenameRequest(@NotBlank @jakarta.validation.constraints.Size(max = 120) String name) {}
+  /** Either or both: a new display name, and a time zone (an IANA name such as Europe/Berlin; empty means the browser's). */
+  record RenameRequest(@Nullable @jakarta.validation.constraints.Size(max = 120) String name,
+      @Nullable @jakarta.validation.constraints.Size(max = 64) String timeZone) {}
 
   record ForgotPasswordRequest(@NotBlank String email) {}
 
@@ -91,7 +93,7 @@ class AuthController {
   record TermsAcceptance(String version) {}
 
   record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest", "support"}) String kind,
-      boolean mfaEnabled, int recoveryCodesRemaining) {}
+      boolean mfaEnabled, int recoveryCodesRemaining, @Nullable String timeZone) {}
 
   record TenantView(UUID id, String slug, String name, String plan) {}
 
@@ -268,14 +270,29 @@ class AuthController {
     return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
   }
 
-  /** Changes the signed-in person's display name, everywhere they're a member. */
+  /** Changes the signed-in person's display name or time zone, everywhere they're a member. */
   @PatchMapping("/me")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void rename(@Valid @RequestBody RenameRequest req) {
     var me = CurrentUser.require();
-    users.rename(me.id(), req.name().strip());
-    events.record("user.renamed", me.id(), req.name().strip(), Map.of());
-    search.refreshUserEverywhere(me.id());
+    if (req.name() == null && req.timeZone() == null) throw ApiException.badRequest("nothing_to_change", "Send a name or a time zone.");
+    if (req.timeZone() != null) {
+      String zone = req.timeZone().strip();
+      if (!zone.isEmpty()) {
+        try {
+          zone = java.time.ZoneId.of(zone).getId();
+        } catch (java.time.DateTimeException e) {
+          throw ApiException.badRequest("bad_time_zone", "That isn't a time zone.");
+        }
+      }
+      users.setTimeZone(me.id(), zone.isEmpty() ? null : zone);
+    }
+    if (req.name() != null) {
+      if (req.name().isBlank()) throw ApiException.badRequest("bad_name", "Enter a name.");
+      users.rename(me.id(), req.name().strip());
+      events.record("user.renamed", me.id(), req.name().strip(), Map.of());
+      search.refreshUserEverywhere(me.id());
+    }
   }
 
   /** Emails a reset link if the address has an account here. Always answers 202, so it reveals nothing. */
@@ -358,7 +375,7 @@ class AuthController {
         .toList();
     return new Me(
         new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled(),
-            user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0),
+            user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0, users.timeZone(user.id())),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
         permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces,
         permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null, null);
@@ -368,7 +385,7 @@ class AuthController {
   private Me supportMe(com.companybrain.shared.SupportContext.Session session) {
     var tenant = tenants.findById(session.tenantId()).orElseThrow();
     var name = "Company Brain support (" + session.staffName() + ")";
-    return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0),
+    return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0, null),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()), List.of(),
         permissions.tenantPermissions(Principal.membership(session.id())), List.of(), null,
         new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()));

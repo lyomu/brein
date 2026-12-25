@@ -88,15 +88,28 @@ class CalendarController {
     return events.get(id);
   }
 
+  /** For a repeating event, scope says what changes: this occurrence, this and following, or all (the default). */
   @PatchMapping("/events/{id}")
-  Events.EventDetail update(@PathVariable UUID id, @RequestBody Events.EventInput req) {
-    return events.update(id, req);
+  Events.EventDetail update(@PathVariable UUID id, @RequestBody Events.EventInput req,
+      @RequestParam(required = false) @Schema(allowableValues = {"this", "following", "all"}) @Nullable String scope,
+      @RequestParam(required = false) @Nullable Instant occursAt) {
+    return events.update(id, req, scope, occursAt);
   }
 
   @DeleteMapping("/events/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void delete(@PathVariable UUID id) {
-    events.delete(id);
+  void delete(@PathVariable UUID id,
+      @RequestParam(required = false) @Schema(allowableValues = {"this", "following", "all"}) @Nullable String scope,
+      @RequestParam(required = false) @Nullable Instant occursAt) {
+    events.delete(id, scope, occursAt);
+  }
+
+  record MyReminders(boolean off) {}
+
+  /** Switches the event's reminders off (or back on) for the caller only. */
+  @PutMapping("/events/{id}/reminders")
+  Events.EventDetail myReminders(@PathVariable UUID id, @RequestBody MyReminders req) {
+    return events.setMyReminders(id, req.off());
   }
 
   @PostMapping("/events/{id}/skip")

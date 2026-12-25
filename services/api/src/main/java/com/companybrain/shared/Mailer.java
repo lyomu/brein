@@ -5,9 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
-/** Plain-text transactional mail. Locally it lands in Mailpit (http://localhost:8025). */
+/** Plain-text transactional mail, optionally with one attachment. Locally it lands in Mailpit (http://localhost:8025). */
 @Component
 public class Mailer {
   private static final Logger log = LoggerFactory.getLogger(Mailer.class);
@@ -30,6 +31,27 @@ public class Mailer {
       sender.send(message);
       return true;
     } catch (MailException e) {
+      log.warn("Could not send mail '{}': {}", subject, e.getMessage());
+      return false;
+    }
+  }
+
+  /**
+   * Plain text with one attachment, such as a calendar invitation ({@code text/calendar}), which mail
+   * apps recognise and offer to add to the reader's calendar.
+   */
+  public boolean send(String to, String subject, String body, String fileName, String contentType, byte[] bytes) {
+    try {
+      var message = sender.createMimeMessage();
+      var helper = new MimeMessageHelper(message, true, "UTF-8");
+      helper.setFrom(props.mailFrom());
+      helper.setTo(to);
+      helper.setSubject(subject);
+      helper.setText(body);
+      helper.addAttachment(fileName, new org.springframework.core.io.ByteArrayResource(bytes), contentType);
+      sender.send(message);
+      return true;
+    } catch (MailException | jakarta.mail.MessagingException e) {
       log.warn("Could not send mail '{}': {}", subject, e.getMessage());
       return false;
     }

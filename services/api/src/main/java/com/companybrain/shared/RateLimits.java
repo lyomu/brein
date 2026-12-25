@@ -34,7 +34,8 @@ public class RateLimits implements WebMvcConfigurer, HandlerInterceptor {
       @Value("${cb.rate-limit.ai-per-minute:20}") int ai,
       @Value("${cb.rate-limit.export-per-minute:6}") int export,
       @Value("${cb.rate-limit.search-per-minute:120}") int search,
-      @Value("${cb.rate-limit.mail-image-per-minute:300}") int mailImage) {
+      @Value("${cb.rate-limit.mail-image-per-minute:300}") int mailImage,
+      @Value("${cb.rate-limit.event-invite-per-minute:30}") int eventInvite) {
     this.redis = redis;
     this.kinds = List.of(
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(assistant|studio|ai/evals|insights/briefings)(/.*)?$"), ai),
@@ -44,6 +45,8 @@ public class RateLimits implements WebMvcConfigurer, HandlerInterceptor {
         new Kind("export", "GET", Pattern.compile("^/api/v1/(governance/export/.*|insights/reports/[^/]+/export)$"), export),
         new Kind("export", "POST", Pattern.compile("^/api/v1/governance/retention/run$"), export),
         new Kind("mailimage", "GET", Pattern.compile("^/api/v1/mail/messages/[^/]+/image$"), mailImage),
+        new Kind("eventinvite", "GET", Pattern.compile("^/api/v1/public/events/[^/]+$"), eventInvite),
+        new Kind("eventinvite", "POST", Pattern.compile("^/api/v1/public/events/[^/]+$"), eventInvite),
         new Kind("search", "GET", Pattern.compile("^/api/v1/(search|chat/search)$"), search));
   }
 

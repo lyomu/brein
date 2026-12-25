@@ -92,6 +92,7 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
             .requestMatchers(GET, "/api/v1/public/signup", "/api/v1/public/terms").permitAll()
             .requestMatchers(POST, "/api/v1/public/abuse-reports").permitAll()
+            .requestMatchers("/api/v1/public/events/*").permitAll()
             .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback").permitAll()
             .requestMatchers("/api/v1/scim/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
