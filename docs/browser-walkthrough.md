@@ -11,12 +11,15 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 ---
 
 ## 1. Work (as amara)
-- [ ] `/work/projects`: create a project; open it. Add tasks, a subtask, an assignee, a comment.
+- [ ] `/work/projects`: the table shows health, the current milestone, progress and a sparkline. Filter by status and lead, group by status, sort by target date, and reload: the address keeps the choices.
+- [ ] New project: pick an icon and colour, type a name and summary, set status with the number keys, priority, lead, members, dates and an initiative, add two milestones, and create it. Start another, type a name, press Cancel: "Save to drafts?" appears; save it, find it in `/work/drafts`, resume it and create it.
+- [ ] On the project's Overview: change status and priority from the chips; rename it inline; write the first update; the side panel shows progress, the burn-up and recent activity; hide the panel and reload: it stays hidden.
+- [ ] Activity tab: post a comment and an update with health; the history groups by month and shows the field changes in words. Tasks tab: add tasks, a subtask, an assignee, a comment; switch to Timeline, Backlog and Gallery.
 - [ ] Task detail: add a checklist, a custom field, an estimate, a manual time entry, make it recurring.
 - [ ] Select several tasks: bulk change status or assignee.
 - [ ] Views on the project: list, board, table, gallery, calendar (by due date).
-- [ ] `/work/projects/<id>/timeline`: bars show; add a dependency; arrow appears; critical path is highlighted; a blocked task warns but isn't forbidden.
-- [ ] `/work/projects/<id>/backlog`: epics, sprint start and finish, bugs, a release; link a GitHub or GitLab record (no real server needed).
+- [ ] `/work/projects/<id>/tasks?view=timeline` (the old `/timeline` address redirects there): bars show; add a dependency; arrow appears; critical path is highlighted; a blocked task warns but isn't forbidden.
+- [ ] `/work/projects/<id>/tasks?view=backlog`: epics, sprint start and finish, bugs, a release; link a GitHub or GitLab record (no real server needed).
 - [ ] `/work/my-tasks` shows only your tasks.
 - [ ] Tasks, Jira/Linear style: press `C` on a project; in the dialog pick a type, write a description with **bold**, an @mention and a pasted picture, set chips (priority, assignee, labels, due), tick "Create more", and press ⌘Enter. The task opens with the picture shown, the person mentioned gets a notification, and they follow the task.
 - [ ] On a task's page: change status and assignee from the right-hand panel (and with `S`, `A`); attach a file; add and edit a comment; follow and stop following; `J`/`K` move to the next or previous task in the list you came from; `?` lists the shortcuts.
