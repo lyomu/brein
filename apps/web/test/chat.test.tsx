@@ -41,6 +41,15 @@ vi.mock('@/lib/session', () => ({
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => '/communication/channels', useRouter: () => ({ push: () => undefined }) }));
 
 describe('chat', () => {
+  // newer browsers return a Promise from scrollIntoView; an effect that returns it breaks opening a channel
+  const scroll = Element.prototype.scrollIntoView;
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as typeof scroll;
+  });
+  afterAll(() => {
+    Element.prototype.scrollIntoView = scroll;
+  });
+
   it('lists channels with unread counts, shows a conversation, reacts and sends', async () => {
     const { container } = render(<ChatPage mode="channels" />);
     await userEvent.click(await screen.findByRole('button', { name: /general/ }));

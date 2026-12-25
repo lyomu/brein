@@ -423,7 +423,10 @@ function MessageList({ channelId, messages, onChanged, onOpenThread, meId, inThr
   const end = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [text, setText] = useState('');
-  useEffect(() => end.current?.scrollIntoView?.({ block: 'end' }), [messages.length, channelId]);
+  // braces matter: newer browsers return a Promise from scrollIntoView, and an effect must return nothing or a cleanup
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages.length, channelId]);
 
   const act = async (fn: () => Promise<unknown>) => {
     try {
