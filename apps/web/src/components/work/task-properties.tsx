@@ -212,8 +212,8 @@ export function TaskProperties({ task, statuses, milestones, people, agents, meI
 
       <div className="space-y-0.5 border-t border-border pt-4">
         <Row label="Project">
-          <Link href={`/work/projects/${task.projectId}`} className="inline-flex min-h-8 items-center gap-1.5 truncate rounded-md px-2 text-sm text-foreground hover:bg-secondary">
-            <Icon name="folder" size={16} className="text-muted-foreground" /> {task.projectName}
+          <Link href={`/work/projects/${task.projectId}`} title={task.projectName} className="flex min-h-8 max-w-full items-center gap-1.5 rounded-md px-2 text-sm text-foreground hover:bg-secondary">
+            <Icon name="folder" size={16} className="shrink-0 text-muted-foreground" /> <span className="min-w-0 truncate">{task.projectName}</span>
           </Link>
         </Row>
         <Row label="Milestone">

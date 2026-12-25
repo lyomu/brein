@@ -35,8 +35,8 @@ export function taskNeighbours(key: string): { list: TaskNavList; index: number;
 
 /** True when a key press is typing, so single-letter shortcuts leave it alone. */
 export function isTyping(e: KeyboardEvent): boolean {
-  const t = e.target as HTMLElement | null;
-  if (!t) return false;
+  const t = e.target;
+  if (!(t instanceof HTMLElement)) return false;
   if (t.isContentEditable) return true;
   const tag = t.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.getAttribute('role') === 'combobox';
