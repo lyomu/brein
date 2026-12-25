@@ -60,8 +60,14 @@ class TenantResolutionFilter extends OncePerRequestFilter {
         problem(response, 404, "unknown_tenant", "There's no organisation at this address.");
         return;
       }
-      if (!tenant.active()) {
+      // The payment provider's signed events still arrive, so paying restores a workspace suspended for a late payment.
+      if (!tenant.active() && !"/api/v1/webhooks/billing".equals(request.getRequestURI())) {
         problem(response, 403, "tenant_suspended", "This organisation is suspended. Contact Company Brain support.");
+        return;
+      }
+      if (tenant.readOnly() && ReadOnlyMode.refuses(request.getMethod(), request.getRequestURI())) {
+        problem(response, 403, "workspace_read_only",
+            "This workspace is read-only because a payment is late. You can still read, export and pay. An owner can settle it in Billing.");
         return;
       }
       TenantContext.set(tenant.id());

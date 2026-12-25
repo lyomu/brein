@@ -30,8 +30,10 @@ public class AiBudget {
   private final PermissionService permissions;
   private final Notifications notifications;
   private final AuditLog audit;
+  private final com.companybrain.tenancy.Entitlements entitlements;
 
-  AiBudget(JdbcClient jdbc, PermissionService permissions, Notifications notifications, AuditLog audit) {
+  AiBudget(JdbcClient jdbc, PermissionService permissions, Notifications notifications, AuditLog audit, com.companybrain.tenancy.Entitlements entitlements) {
+    this.entitlements = entitlements;
     this.jdbc = jdbc;
     this.permissions = permissions;
     this.notifications = notifications;
@@ -73,6 +75,13 @@ public class AiBudget {
         .params(TenantContext.require(), limitMicros, alertPercent, hardStop, by).update();
     audit.record("ai.budget_set", "tenant", TenantContext.require(), Map.of("hardStop", hardStop, "alertPercent", alertPercent));
     return status();
+  }
+
+  /** True when the month's spend has reached the plan's AI allowance (or an override of it). Separate from the workspace's own budget. */
+  @Transactional(readOnly = true)
+  boolean allowanceReached() {
+    Long allowance = entitlements.aiAllowanceMicros(TenantContext.require()).limit();
+    return allowance != null && spent() >= allowance;
   }
 
   /** True when calls are stopped for the month. */

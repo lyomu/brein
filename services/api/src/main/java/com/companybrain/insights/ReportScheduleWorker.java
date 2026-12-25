@@ -24,7 +24,7 @@ class ReportScheduleWorker {
   @Scheduled(fixedDelayString = "${cb.reports.poll-millis:600000}", initialDelayString = "${cb.reports.poll-millis:600000}")
   void tick() {
     for (var tenant : tenants.all()) {
-      if (!tenant.active()) continue;
+      if (!tenant.writable()) continue; // read-only while a payment is late: nothing is sent or changed (ADR 0041)
       try {
         TenantContext.callAs(tenant.id(), reports::runDue);
       } catch (RuntimeException e) {

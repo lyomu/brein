@@ -1,9 +1,7 @@
 package com.companybrain.tenancy;
 
 import com.companybrain.shared.ApiException;
-import com.companybrain.shared.TenantContext;
 import java.util.List;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** Features the platform can switch off for one workspace. Every flag is on unless the platform admin turned it off. */
@@ -23,18 +21,18 @@ public class FeatureFlags {
       new Flag(MEETING_AUDIO, "Uploading meeting recordings for transcription"),
       new Flag(AGENTS, "Running AI agents"));
 
-  private final JdbcClient jdbc;
+  private final Entitlements entitlements;
 
-  FeatureFlags(JdbcClient jdbc) {
-    this.jdbc = jdbc;
+  FeatureFlags(Entitlements entitlements) {
+    this.entitlements = entitlements;
   }
 
+  /** Decided by Entitlements: kill switch, override, flag, then plan (ADR 0041, stage 3). */
   public boolean enabled(String flag) {
-    return jdbc.sql("select coalesce((feature_flags ->> ?)::boolean, true) from tenants where id = ?").params(flag, TenantContext.require())
-        .query(Boolean.class).optional().orElse(true);
+    return entitlements.enabled(flag);
   }
 
   public void require(String flag) {
-    if (!enabled(flag)) throw ApiException.conflict("feature_off", "This feature is switched off for your workspace. Ask your platform administrator.");
+    if (!enabled(flag)) throw ApiException.conflict("feature_off", "This feature isn't available in your workspace. Ask your platform administrator.");
   }
 }

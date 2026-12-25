@@ -24,7 +24,7 @@ class AgentWorker {
   @Scheduled(fixedDelayString = "${cb.agents.poll-millis:60000}", initialDelayString = "${cb.agents.poll-millis:60000}")
   void tick() {
     for (var tenant : tenants.all()) {
-      if (!tenant.active()) continue;
+      if (!tenant.writable()) continue; // read-only while a payment is late: nothing is sent or changed (ADR 0041)
       try {
         TenantContext.callAs(tenant.id(), () -> {
           runner.scheduleDue();

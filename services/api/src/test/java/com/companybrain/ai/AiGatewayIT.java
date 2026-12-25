@@ -92,6 +92,7 @@ class AiGatewayIT extends IntegrationTest {
   @Autowired AiPolicy policy;
   @Autowired AiUsage usage;
   @Autowired AiBudget budget;
+  @Autowired com.companybrain.tenancy.Entitlements entitlements;
 
   @BeforeEach
   void resetProviders() {
@@ -231,7 +232,7 @@ class AiGatewayIT extends IntegrationTest {
         throw new AiProviderException(0, "cut off", true);
       }
     };
-    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget);
+    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget, entitlements);
 
     var pieces = new ArrayList<String>();
     assertThatThrownBy(() -> gatewayWithFailing.stream(caller, question("chat", "assistant"), pieces::add))
@@ -365,5 +366,42 @@ class AiGatewayIT extends IntegrationTest {
         assertThatThrownBy(() -> s.executeUpdate("delete from ai_usage")).isInstanceOf(SQLException.class);
       }
     }
+  }
+
+  // ---- Plan allowance and kill switches (ADR 0041, stage 3) ------------------------------------------
+
+  private void sql(String statement, Object... params) throws SQLException {
+    try (var c = ownerConnection(); var st = c.prepareStatement(statement)) {
+      for (int i = 0; i < params.length; i++) st.setObject(i + 1, params[i]);
+      st.executeUpdate();
+    }
+    entitlements.forget();
+  }
+
+  @Test
+  void aModelSwitchedOffEverywhereIsSkippedAndWithNoneLeftTheCallIsRefused() throws SQLException {
+    var caller = callerOf(signUp("ai-kill"));
+    try {
+      sql("insert into platform.kill_switches (target, reason, created_by) values ('model:stand-in:model-a', 'Test', 'Test')");
+      assertThat(gateway.complete(caller, question("chat", "assistant")).model()).isEqualTo("model-b");
+      assertThat(standIn.asked).containsExactly("model-b");
+      sql("insert into platform.kill_switches (target, reason, created_by) values ('model:stand-in:model-b', 'Test', 'Test')");
+      assertThatThrownBy(() -> gateway.complete(caller, question("chat", "assistant")))
+          .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ai_model_off"));
+    } finally {
+      sql("delete from platform.kill_switches where target like 'model:stand-in:%'");
+    }
+  }
+
+  @Test
+  void aWorkspaceThatHasUsedItsPlansAllowanceIsRefusedUntilItIsRaised() throws SQLException {
+    var caller = callerOf(signUp("ai-allow"));
+    sql("insert into platform.overrides (id, workspace_id, kind, amount, reason, created_by) values (gen_random_uuid(), ?, 'ai_allowance_micros', 0, 'Test', 'Test')",
+        caller.tenantId());
+    assertThatThrownBy(() -> gateway.complete(caller, question("chat", "assistant")))
+        .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("ai_allowance_reached"));
+    assertThat(standIn.asked).isEmpty();
+    sql("update platform.overrides set ended_at = now() where workspace_id = ?", caller.tenantId());
+    assertThat(gateway.complete(caller, question("chat", "assistant")).provider()).isEqualTo("stand-in");
   }
 }

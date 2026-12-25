@@ -8,6 +8,8 @@ import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
+import com.companybrain.tenancy.AccessStates;
+import com.companybrain.tenancy.Entitlements;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -29,7 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
  * A workspace's subscription (ADR 0034). Only an owner subscribes or cancels. The payment provider is
  * called outside any database transaction. Nothing is self-serve until an operator configures a provider:
  * without one, plans are still set by platform admins (p5-04). A provider event is only believed when its
- * HMAC signature checks out. A late payment shows a warning but never locks the workspace.
+ * HMAC signature checks out. Plans come from the platform's catalogue (ADR 0041). A failed payment starts the late-payment
+ * steps in {@link AccessStates}: reminders, then read-only, then suspended; paying restores full access at once.
  */
 @Service
 public class Billing {
@@ -38,11 +41,15 @@ public class Billing {
   private final PermissionService permissions;
   private final BillingProvider provider;
   private final AuditLog audit;
+  private final Entitlements entitlements;
+  private final AccessStates access;
   private final String webhookSecret;
   private final JsonMapper json = JsonMapper.builder().build();
 
   Billing(JdbcClient jdbc, TransactionTemplate tx, PermissionService permissions, BillingProvider provider, AuditLog audit,
-      @Value("${cb.billing.webhook-secret:}") String webhookSecret) {
+      Entitlements entitlements, AccessStates access, @Value("${cb.billing.webhook-secret:}") String webhookSecret) {
+    this.entitlements = entitlements;
+    this.access = access;
     this.jdbc = jdbc;
     this.tx = tx;
     this.permissions = permissions;
@@ -53,16 +60,18 @@ public class Billing {
 
   public record PlanInfo(String key, String name, long seatPriceCents, long aiAllowanceCents, boolean selfServe, String summary) {}
 
-  public static final List<PlanInfo> PLANS = List.of(
-      new PlanInfo("trial", "Trial", 0, 500, false, "Up to the seats your operator allows. Small AI allowance."),
-      new PlanInfo("team", "Team", 800, 1000, true, "Everything in one workspace, per seat per month."),
-      new PlanInfo("business", "Business", 1500, 2500, true, "Adds higher AI allowance and priority support, per seat per month."),
-      new PlanInfo("enterprise", "Enterprise", 0, 0, false, "Single sign-on, custom roles and your own terms. Talk to us."));
+  /** The plans on offer, from the catalogue, without archived ones. */
+  List<PlanInfo> plans() {
+    return entitlements.plans().stream().filter(p -> !p.archived())
+        .map(p -> new PlanInfo(p.key(), p.name(), p.seatPriceCents(), p.aiAllowanceMicros() == null ? 0 : p.aiAllowanceMicros() / 10_000, p.selfServe(), p.summary()))
+        .toList();
+  }
 
   public record BillingInvoice(UUID id, String description, long amountCents, String status, OffsetDateTime createdAt) {}
 
   public record BillingStatus(boolean configured, boolean canManage, String plan, @Schema(allowableValues = {"none", "active", "past_due", "cancelled"}) String status, @Nullable Integer seatsBilled,
-      int seatsUsed, @Nullable OffsetDateTime currentPeriodEnd, long monthlyCents, List<PlanInfo> plans, List<BillingInvoice> invoices) {}
+      int seatsUsed, @Nullable OffsetDateTime currentPeriodEnd, long monthlyCents, List<PlanInfo> plans, List<BillingInvoice> invoices,
+      @Schema(allowableValues = {"none", "reminders", "read_only", "suspended"}) String paymentStage, @Nullable Integer paymentDay) {}
 
   private UUID me() {
     var u = CurrentUser.require();
@@ -79,15 +88,21 @@ public class Billing {
     if (!permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE)) throw ApiException.forbidden("Billing is for people who manage the workspace.");
     return tx.execute(s -> {
       var acct = jdbc.sql("select status, plan, seats_billed, current_period_end from billing_accounts").query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getObject(3, Integer.class), rs.getObject(4, OffsetDateTime.class)}).optional();
-      String tenantPlan = jdbc.sql("select plan from tenants where id = ?").param(TenantContext.require()).query(String.class).single();
+      var t = jdbc.sql("select plan, seat_price_cents from tenants where id = ?").param(TenantContext.require())
+          .query((rs, n) -> new Object[] {rs.getString(1), rs.getObject(2, Long.class)}).single();
+      String tenantPlan = (String) t[0];
       int used = jdbc.sql("select count(*) from memberships where status = 'active' and kind = 'member'").query(Integer.class).single();
       String status = acct.map(a -> (String) a[0]).orElse("none");
       String plan = acct.map(a -> (String) a[1]).filter(p -> p != null).orElse(tenantPlan);
       Integer seats = acct.map(a -> (Integer) a[2]).orElse(null);
-      long monthly = PLANS.stream().filter(p -> p.key().equals(plan)).findFirst().map(p -> p.seatPriceCents() * (seats == null ? 0 : seats)).orElse(0L);
+      // The price the workspace was put on the plan at; a later catalogue change doesn't reach it until it is moved.
+      Long price = t[1] != null ? (Long) t[1] : entitlements.plan(plan).map(Entitlements.Plan::seatPriceCents).orElse(0L);
+      long monthly = price * (seats == null ? 0 : seats);
       var invoices = jdbc.sql("select id, description, amount_cents, status, created_at from billing_invoices order by created_at desc limit 24")
           .query((rs, n) -> new BillingInvoice(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class))).list();
-      return new BillingStatus(provider.enabled(), owner(me), plan, status, seats, used, acct.map(a -> (OffsetDateTime) a[3]).orElse(null), monthly, PLANS, invoices);
+      var payment = access.state(TenantContext.require());
+      return new BillingStatus(provider.enabled(), owner(me), plan, status, seats, used, acct.map(a -> (OffsetDateTime) a[3]).orElse(null), monthly, plans(), invoices,
+          payment.stage(), payment.day());
     });
   }
 
@@ -95,7 +110,7 @@ public class Billing {
     UUID me = me();
     if (!owner(me)) throw ApiException.forbidden("Only an owner can change the subscription.");
     if (!provider.enabled()) throw ApiException.conflict("billing_not_configured", "Billing isn't set up on this install. Ask your operator to set the plan.");
-    var chosen = PLANS.stream().filter(p -> p.key().equals(plan) && p.selfServe()).findFirst().orElseThrow(() -> ApiException.badRequest("bad_plan", "Choose Team or Business. For Enterprise, talk to us."));
+    var chosen = plans().stream().filter(p -> p.key().equals(plan) && p.selfServe()).findFirst().orElseThrow(() -> ApiException.badRequest("bad_plan", "Choose Team or Business. For Enterprise, talk to us."));
     var u = CurrentUser.require();
     // 1. read what the call needs, in a short transaction
     var prep = tx.execute(s -> {
@@ -119,9 +134,10 @@ public class Billing {
           on conflict (tenant_id) do update set provider_customer_id = excluded.provider_customer_id, provider_subscription_id = excluded.provider_subscription_id, plan = excluded.plan,
             status = excluded.status, seats_billed = excluded.seats_billed, current_period_end = excluded.current_period_end, updated_at = now()""")
           .params(TenantContext.require(), customerId, sub.id(), chosen.key(), normalise(sub.status()), seats, sub.currentPeriodEnd()).update();
-      jdbc.sql("update tenants set plan = ?, seat_limit = ? where id = ?").params(chosen.key(), seats, TenantContext.require()).update();
+      jdbc.sql("update tenants set plan = ?, seat_limit = ?, seat_price_cents = ? where id = ?").params(chosen.key(), seats, chosen.seatPriceCents(), TenantContext.require()).update();
       audit.record("billing.subscribed", "billing", chosen.key(), Map.of("seats", seats));
     });
+    entitlements.forget();
     return status();
   }
 
@@ -140,7 +156,7 @@ public class Billing {
 
   private void markCancelled() {
     jdbc.sql("update billing_accounts set status = 'cancelled', updated_at = now()").update();
-    jdbc.sql("update tenants set plan = 'trial' where id = ?").param(TenantContext.require()).update();
+    jdbc.sql("update tenants set plan = 'trial', seat_price_cents = 0 where id = ?").param(TenantContext.require()).update();
   }
 
   private static String normalise(String s) {
@@ -162,7 +178,8 @@ public class Billing {
     String type = event.path("type").asString("");
     JsonNode data = event.path("data");
     if (id.isBlank()) throw ApiException.badRequest("bad_event", "The event has no id.");
-    tx.executeWithoutResult(s -> {
+    UUID tenant = TenantContext.require();
+    String outcome = tx.execute(s -> {
       switch (type) {
         case "invoice.paid" -> jdbc.sql("insert into billing_invoices (id, tenant_id, provider_event_id, description, amount_cents) values (?, ?, ?, ?, ?) on conflict (tenant_id, provider_event_id) do nothing")
             .params(UUID.randomUUID(), TenantContext.require(), id, data.path("description").asString(""), data.path("amountCents").asLong(0)).update();
@@ -170,6 +187,12 @@ public class Billing {
           String status = normalise(data.path("status").asString("active"));
           jdbc.sql("update billing_accounts set status = ?, updated_at = now() where status <> 'cancelled' or ? = 'active'").params(status, status).update();
           audit.recordAs("system", null, "Payment provider", "billing.subscription_" + status, "billing", id, Map.of());
+          return status;
+        }
+        case "invoice.payment_failed" -> {
+          jdbc.sql("update billing_accounts set status = 'past_due', updated_at = now() where status <> 'cancelled'").update();
+          audit.recordAs("system", null, "Payment provider", "billing.invoice_failed", "billing", id, Map.of());
+          return "past_due";
         }
         case "subscription.cancelled" -> {
           markCancelled();
@@ -177,7 +200,15 @@ public class Billing {
         }
         default -> { /* unknown events are acknowledged and ignored */ }
       }
+      return "";
     });
+    // The late-payment steps change access and may email owners, so they run after the event is stored.
+    switch (outcome == null ? "" : outcome) {
+      case "past_due" -> access.paymentFailed(tenant);
+      case "active" -> access.paymentRecovered(tenant);
+      default -> { }
+    }
+    if ("invoice.paid".equals(type)) access.paymentRecovered(tenant);
   }
 
   boolean validSignature(String body, @Nullable String signature) {

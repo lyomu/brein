@@ -53,9 +53,11 @@ public class AiGateway {
   private final AiPolicy policy;
   private final AiUsage usage;
   private final AiBudget budget;
+  private final com.companybrain.tenancy.Entitlements entitlements;
 
-  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget) {
+  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget, com.companybrain.tenancy.Entitlements entitlements) {
     this.budget = budget;
+    this.entitlements = entitlements;
     this.props = props;
     this.providers = providers;
     this.policy = policy;
@@ -108,10 +110,20 @@ public class AiGateway {
       Set<String> allowed = policy.allowedProviders().orElse(null);
       var targets = new ArrayList<Target>();
       boolean configured = false;
+      boolean switchedOff = false;
       for (Target t : route) {
         if (providers.get(t.provider()).isEmpty()) continue;
         configured = true;
+        // A model switched off everywhere by the platform team is skipped; the next one in the route takes over.
+        if (entitlements.modelOff(t.provider(), t.model())) {
+          switchedOff = true;
+          continue;
+        }
         if (allowed == null || allowed.contains(t.provider())) targets.add(t);
+      }
+      if (targets.isEmpty() && switchedOff) {
+        record(caller, request, route.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "model_off");
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_model_off", "This AI model is switched off for now. Try again later.");
       }
       if (targets.isEmpty()) {
         String code = configured ? "ai_blocked_by_policy" : "ai_not_configured";
@@ -122,6 +134,10 @@ public class AiGateway {
             : new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code, "AI is not set up yet. Ask an admin to connect a model.");
       }
 
+      if (budget.allowanceReached()) {
+        record(caller, request, targets.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "allowance_reached");
+        throw new ApiException(HttpStatus.FORBIDDEN, "ai_allowance_reached", "This workspace has used the AI included in its plan this month. An owner can change the plan.");
+      }
       if (budget.blocked()) {
         record(caller, request, targets.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "budget_reached");
         throw new ApiException(HttpStatus.FORBIDDEN, "ai_budget_reached", "This workspace has used its AI budget for the month. An admin can raise it.");

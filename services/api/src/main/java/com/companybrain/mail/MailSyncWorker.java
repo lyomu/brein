@@ -49,7 +49,7 @@ class MailSyncWorker {
   @Scheduled(fixedDelayString = "${cb.mail.send-poll-millis:5000}", initialDelayString = "${cb.mail.send-poll-millis:5000}")
   void sendTick() {
     for (var tenant : tenants.all()) {
-      if (!tenant.active()) continue;
+      if (!tenant.writable()) continue; // read-only while a payment is late: mail waits instead of going out (ADR 0041)
       try {
         TenantContext.callAs(tenant.id(), outbox::processDue);
       } catch (RuntimeException e) {

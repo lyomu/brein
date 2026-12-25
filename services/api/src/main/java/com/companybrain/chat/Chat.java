@@ -52,9 +52,11 @@ public class Chat {
   private final AuditLog audit;
   private final ObjectStore store;
   private final TransactionTemplate tx;
+  private final com.companybrain.tenancy.Entitlements entitlements;
 
   Chat(JdbcClient jdbc, PermissionService permissions, Outbox outbox, Notifications notifications, AuditLog audit, ObjectStore store,
-      PlatformTransactionManager txManager) {
+      PlatformTransactionManager txManager, com.companybrain.tenancy.Entitlements entitlements) {
+    this.entitlements = entitlements;
     this.store = store;
     this.tx = new TransactionTemplate(txManager);
     this.jdbc = jdbc;
@@ -595,6 +597,7 @@ public class Chat {
   public FileView upload(UUID channelId, String name, @Nullable String contentType, byte[] bytes) {
     if (bytes == null || bytes.length == 0) throw ApiException.badRequest("empty_file", "The file is empty.");
     if (bytes.length > MAX_FILE) throw ApiException.badRequest("file_too_large", "Files are up to 10 MB.");
+    entitlements.requireStorage(bytes.length);
     String clean = (name == null ? "" : name.replaceAll("[\\\\/\\r\\n\"]", "_").trim());
     if (clean.isEmpty()) clean = "file";
     if (clean.length() > 200) clean = clean.substring(clean.length() - 200);

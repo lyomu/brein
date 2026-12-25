@@ -16,9 +16,19 @@ import org.springframework.stereotype.Service;
 /** Looks tenants up by subdomain on every request, with a short cache. */
 @Service
 public class TenantDirectory {
-  public record Tenant(UUID id, String slug, String name, String plan, String status, OffsetDateTime createdAt) {
+  /** {@code accessMode} is "read_only" while a payment is late (ADR 0041 decision 8): people can read, pay and export. */
+  public record Tenant(UUID id, String slug, String name, String plan, String status, OffsetDateTime createdAt, String accessMode) {
     public boolean active() {
       return "active".equals(status);
+    }
+
+    public boolean readOnly() {
+      return "read_only".equals(accessMode);
+    }
+
+    /** Active and not read-only: background work that sends or changes things may run. */
+    public boolean writable() {
+      return active() && !readOnly();
     }
   }
 
@@ -73,10 +83,10 @@ public class TenantDirectory {
   }
 
   private List<Tenant> query(String clause, Object... params) {
-    return jdbc.sql("select id, slug, name, plan, status, created_at from tenants " + clause)
+    return jdbc.sql("select id, slug, name, plan, status, created_at, access_mode from tenants " + clause)
         .params(params)
         .query((rs, n) -> new Tenant(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-            rs.getString(5), rs.getObject(6, OffsetDateTime.class)))
+            rs.getString(5), rs.getObject(6, OffsetDateTime.class), rs.getString(7)))
         .list();
   }
 }

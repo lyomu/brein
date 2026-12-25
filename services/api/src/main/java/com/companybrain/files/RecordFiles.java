@@ -41,9 +41,12 @@ public class RecordFiles {
   private final AttachmentScanner scanner;
   private final AuditLog audit;
   private final TransactionTemplate tx;
+  private final com.companybrain.tenancy.Entitlements entitlements;
   private final Map<String, FileSubjects> subjects = new HashMap<>();
 
-  RecordFiles(JdbcClient jdbc, ObjectStore store, AttachmentScanner scanner, AuditLog audit, PlatformTransactionManager txManager, List<FileSubjects> modules) {
+  RecordFiles(JdbcClient jdbc, ObjectStore store, AttachmentScanner scanner, AuditLog audit, PlatformTransactionManager txManager, List<FileSubjects> modules,
+      com.companybrain.tenancy.Entitlements entitlements) {
+    this.entitlements = entitlements;
     this.jdbc = jdbc;
     this.store = store;
     this.scanner = scanner;
@@ -78,6 +81,7 @@ public class RecordFiles {
   public RecordFile upload(String type, UUID id, String name, String contentType, byte[] bytes) {
     if (bytes == null || bytes.length == 0) throw ApiException.badRequest("empty_file", "The file is empty.");
     if (bytes.length > MAX_BYTES) throw ApiException.badRequest("file_too_large", "Files are up to 10 MB.");
+    entitlements.requireStorage(bytes.length);
     tx.executeWithoutResult(s -> {
       subject(type).requireEdit(type, id);
       if (rows(type, id).size() >= MAX_PER_RECORD) throw ApiException.conflict("too_many_files", "A record holds up to " + MAX_PER_RECORD + " files.");
