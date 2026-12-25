@@ -19,7 +19,11 @@ class MailSyncWorker {
   private final TenantDirectory tenants;
   private final MailUploads uploads;
 
-  MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants, MailUploads uploads) {
+  private final com.companybrain.tenancy.Pauses pauses;
+
+  MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants, MailUploads uploads,
+      com.companybrain.tenancy.Pauses pauses) {
+    this.pauses = pauses;
     this.uploads = uploads;
     this.attachments = attachments;
     this.sync = sync;
@@ -50,6 +54,7 @@ class MailSyncWorker {
   void sendTick() {
     for (var tenant : tenants.all()) {
       if (!tenant.writable()) continue; // read-only while a payment is late: mail waits instead of going out (ADR 0041)
+      if (pauses.mailPaused(tenant.id())) continue; // held by the platform team: mail stays queued and goes out when the pause ends
       try {
         TenantContext.callAs(tenant.id(), outbox::processDue);
       } catch (RuntimeException e) {

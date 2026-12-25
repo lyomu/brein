@@ -54,8 +54,11 @@ public class AiGateway {
   private final AiUsage usage;
   private final AiBudget budget;
   private final com.companybrain.tenancy.Entitlements entitlements;
+  private final com.companybrain.tenancy.Pauses pauses;
 
-  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget, com.companybrain.tenancy.Entitlements entitlements) {
+  AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget, com.companybrain.tenancy.Entitlements entitlements,
+      com.companybrain.tenancy.Pauses pauses) {
+    this.pauses = pauses;
     this.budget = budget;
     this.entitlements = entitlements;
     this.props = props;
@@ -107,6 +110,11 @@ public class AiGateway {
       var sized = request.maxTokens() > 0 ? request : new AiRequest(request.capability(), request.feature(), request.system(),
           request.messages(), request.tools(), props.maxTokens(), request.agentId());
       var route = route(request.capability());
+      // Paused by the platform team for this workspace or for everyone (ADR 0041, stage 4): a clear answer, not an error.
+      if (pauses.aiPaused(caller.tenantId())) {
+        record(caller, request, route.isEmpty() ? new Target("none", "") : route.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "paused");
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_paused", "AI is paused for this workspace for now. Everything else works as usual. Try again later.");
+      }
       Set<String> allowed = policy.allowedProviders().orElse(null);
       var targets = new ArrayList<Target>();
       boolean configured = false;

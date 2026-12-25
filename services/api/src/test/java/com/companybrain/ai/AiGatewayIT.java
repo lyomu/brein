@@ -93,6 +93,7 @@ class AiGatewayIT extends IntegrationTest {
   @Autowired AiUsage usage;
   @Autowired AiBudget budget;
   @Autowired com.companybrain.tenancy.Entitlements entitlements;
+  @Autowired com.companybrain.tenancy.Pauses pauses;
 
   @BeforeEach
   void resetProviders() {
@@ -232,7 +233,7 @@ class AiGatewayIT extends IntegrationTest {
         throw new AiProviderException(0, "cut off", true);
       }
     };
-    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget, entitlements);
+    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget, entitlements, pauses);
 
     var pieces = new ArrayList<String>();
     assertThatThrownBy(() -> gatewayWithFailing.stream(caller, question("chat", "assistant"), pieces::add))
