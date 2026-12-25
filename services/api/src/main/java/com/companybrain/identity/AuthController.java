@@ -81,7 +81,11 @@ class AuthController {
 
   record Workspace(String slug, String name, @Schema(allowableValues = {"member", "guest"}) String kind, String url, boolean current) {}
 
-  record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces) {}
+  /** {@code termsToAccept} is the current terms version when this person is an owner who hasn't accepted it yet (ADR 0041 decision 23). */
+  record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces,
+      @Nullable Terms.TermsVersion termsToAccept) {}
+
+  record TermsAcceptance(String version) {}
 
   record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
       boolean mfaEnabled, int recoveryCodesRemaining) {}
@@ -107,13 +111,17 @@ class AuthController {
   private final PasswordResets resets;
   private final SearchIndex search;
   private final Sso sso;
+  private final Terms terms;
+  private final com.companybrain.tenancy.SignupSettings signupSettings;
 
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
       CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
-      SearchIndex search, Sso sso) {
+      SearchIndex search, Sso sso, Terms terms, com.companybrain.tenancy.SignupSettings signupSettings) {
     this.sso = sso;
+    this.terms = terms;
+    this.signupSettings = signupSettings;
     this.users = users;
     this.memberships = memberships;
     this.passwords = passwords;
@@ -156,6 +164,10 @@ class AuthController {
   @ResponseStatus(HttpStatus.CREATED)
   Redirect signup(@RequestBody SignupRequest req, HttpServletRequest http) {
     requireHost(http, RequestHost.Kind.ROOT);
+    var settings = signupSettings.current();
+    if (!settings.signupOpen()) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "signup_closed", "Sign-up is closed for now. Ask us for a workspace and we'll set one up for you.");
+    }
     String email = Invitations.normaliseEmail(req.email());
     var existing = users.findByEmail(email);
     if (existing.isPresent() && !passwords.matches(req.password(), existing.get().passwordHash())) {
@@ -164,11 +176,13 @@ class AuthController {
     }
     String hash = existing.isPresent() ? null : passwords.hash(req.password());
     UUID[] userId = new UUID[1];
-    var created = provisioning.provision(req.organisationName(), req.subdomain(), "trial", p -> {
+    var created = provisioning.provision(req.organisationName(), req.subdomain(), settings.defaultPlan(), p -> {
       userId[0] = existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash));
       UUID membershipId = memberships.create(p.tenantId(), userId[0], "member");
       roles.assign(p.tenantId(), Principal.membership(membershipId), "owner", Scope.TENANT);
       org.createEmployeeProfile(p.tenantId(), membershipId, null);
+      // Creating the workspace accepts the terms shown on the sign-up form.
+      terms.acceptCurrent(p.tenantId(), membershipId);
     });
     String token = handoffs.issue(userId[0], created.tenantId(), false);
     return new Redirect(props.tenantUrl(created.slug()) + "/signin?handoff=" + token);
@@ -341,7 +355,16 @@ class AuthController {
         new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled(),
             user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
-        permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces);
+        permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces,
+        permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null);
+  }
+
+  /** An owner accepts the terms version they were shown. Allowed in read-only mode, so an owner is never stuck behind it. */
+  @PostMapping("/terms/accept")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void acceptTerms(@RequestBody(required = false) @Nullable TermsAcceptance body) {
+    var me = CurrentUser.get().filter(SessionUser::isTenantUser).orElseThrow(() -> ApiException.unauthorized("Not signed in."));
+    terms.accept(me.membershipId(), body == null ? null : body.version());
   }
 
   private SignInResult establish(Users.User user, UUID membershipId, boolean secondFactorDone, HttpServletRequest http,

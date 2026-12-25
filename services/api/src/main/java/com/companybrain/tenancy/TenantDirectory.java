@@ -57,9 +57,11 @@ public class TenantDirectory {
     return query("order by created_at desc");
   }
 
-  /** Taken by a workspace, or still pointing at one that moved away from it (ADR 0041). */
+  /** Taken by a workspace, still pointing at one that moved away from it, or held back by the platform team (ADR 0041). */
   public boolean slugTaken(String slug) {
-    return jdbc.sql("select exists (select 1 from tenants where slug = ?) or cb_moved_workspace(?) is not null").params(slug, slug)
+    return jdbc.sql("""
+            select exists (select 1 from tenants where slug = ?) or cb_moved_workspace(?) is not null
+              or ? = any ((select reserved_addresses from cb_platform_settings()))""").params(slug, slug, slug)
         .query(Boolean.class).single();
   }
 

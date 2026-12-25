@@ -44,9 +44,11 @@ class PlatformController {
   private final PlatformDb db;
   private final StaffAudit audit;
   private final CbProperties props;
+  private final com.companybrain.tenancy.SignupSettings signupSettings;
 
   PlatformController(TenantDirectory tenants, TenantProvisioning provisioning, Invitations invitations, PlatformOps ops, PlatformDb db, StaffAudit audit,
-      CbProperties props) {
+      CbProperties props, com.companybrain.tenancy.SignupSettings signupSettings) {
+    this.signupSettings = signupSettings;
     this.tenants = tenants;
     this.provisioning = provisioning;
     this.invitations = invitations;
@@ -71,7 +73,7 @@ class PlatformController {
   @ResponseStatus(HttpStatus.CREATED)
   CreatedTenant create(@RequestBody CreateTenant req) {
     Invitations.Created[] invite = new Invitations.Created[1];
-    var p = provisioning.provision(req.name(), req.subdomain(), req.plan() == null ? "trial" : req.plan(),
+    var p = provisioning.provision(req.name(), req.subdomain(), req.plan() == null ? signupSettings.current().defaultPlan() : req.plan(),
         created -> invite[0] = invitations.inviteOwner(req.ownerEmail()));
     var t = tenants.findById(p.tenantId()).orElseThrow();
     audit.record("workspace.created", new StaffAudit.Workspace(t.id(), t.slug(), t.name()), req.ownerEmail(), null, null, Map.of("plan", t.plan()));

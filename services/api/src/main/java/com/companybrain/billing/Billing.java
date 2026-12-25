@@ -138,6 +138,7 @@ public class Billing {
       audit.record("billing.subscribed", "billing", chosen.key(), Map.of("seats", seats));
     });
     entitlements.forget();
+    access.liftTrial(TenantContext.require()); // off the trial: an ended trial's read-only lifts at once
     return status();
   }
 

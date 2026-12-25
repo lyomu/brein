@@ -94,7 +94,59 @@ public class AccessStates {
 
   @Scheduled(cron = "0 15 * * * *", zone = "UTC")
   void hourly() {
-    if (scheduled) applyAll();
+    if (scheduled) {
+      applyAll();
+      applyTrials();
+    }
+  }
+
+  /**
+   * A trial that has ended makes the workspace read-only, the same way a late payment does (ADR 0041 decision 22), and the owners
+   * are told. Moving to another plan, or staff giving the trial more days, lifts it again. Returns how many workspaces changed.
+   */
+  public int applyTrials() {
+    int changed = 0;
+    var ended = jdbc.sql("""
+            select id from tenants where plan = 'trial' and trial_ends_at < now() and access_mode = 'full' and payment_failed_at is null and status = 'active'""")
+        .query(UUID.class).list();
+    for (UUID id : ended) {
+      try {
+        var row = row(id);
+        TenantContext.callAs(id, () -> tx.execute(s -> {
+          jdbc.sql("update tenants set access_mode = 'read_only', read_only_for = 'trial' where id = ?").param(id).update();
+          audit.record("billing.trial_ended", "tenant", id, Map.of());
+          return null;
+        }));
+        String link = props.tenantUrl(row.slug()) + "/admin/billing";
+        for (var o : owners(id)) {
+          mailer.send(o[1], "The trial of " + row.name() + " has ended",
+              "Hello " + o[0] + ",\n\nThe trial of " + row.name() + " on Company Brain has ended, so it is read-only for now: people can still sign in, read and "
+                  + "export, but not change anything. Nothing has been deleted.\n\nChoose a plan to keep working:\n" + link + "\n");
+        }
+        directory.evict(row.slug());
+        changed++;
+      } catch (RuntimeException e) {
+        log.warn("Ending the trial failed for workspace {}", id, e);
+      }
+    }
+    var lifted = jdbc.sql("""
+            select id from tenants where read_only_for = 'trial' and (plan <> 'trial' or trial_ends_at is null or trial_ends_at > now())""")
+        .query(UUID.class).list();
+    for (UUID id : lifted) liftTrial(id);
+    return changed + lifted.size();
+  }
+
+  /** Full access again once a workspace is off the trial or its trial was extended. Does nothing otherwise. */
+  public void liftTrial(UUID id) {
+    var slug = TenantContext.callAs(id, () -> tx.execute(s -> {
+      var changed = jdbc.sql("""
+              update tenants set access_mode = case when payment_failed_at is null then 'full' else access_mode end, read_only_for = null
+              where id = ? and read_only_for = 'trial' and (plan <> 'trial' or trial_ends_at is null or trial_ends_at > now()) returning slug""")
+          .param(id).query(String.class).optional();
+      changed.ifPresent(x -> audit.record("billing.full_access", "tenant", id, Map.of("trial", "lifted")));
+      return changed.orElse(null);
+    }));
+    if (slug != null) directory.evict(slug);
   }
 
   public void applyAll() {
@@ -149,8 +201,18 @@ public class AccessStates {
         ? "If it isn't settled, " + row.name() + " becomes read-only in " + (READ_ONLY_FROM - day) + " day" + (READ_ONLY_FROM - day == 1 ? "" : "s")
             + ": people can still sign in, read and export, but not change anything."
         : row.name() + " is read-only until it is settled.";
-    // In a transaction, so row-level security sees this workspace.
-    var owners = TenantContext.callAs(tenantId, () -> tx.execute(s -> jdbc.sql("""
+    var owners = owners(tenantId);
+    for (var o : owners) {
+      mailer.send(o[1], "A payment for " + row.name() + " didn't go through",
+          "Hello " + o[0] + ",\n\nThe latest payment for " + row.name() + " on Company Brain didn't go through.\n\n" + next
+              + "\n\nUpdate the payment details in Billing:\n" + link + "\n");
+    }
+  }
+
+
+  /** The workspace's owners' names and addresses. In a transaction, so row-level security sees this workspace. */
+  private java.util.List<String[]> owners(UUID tenantId) {
+    return TenantContext.callAs(tenantId, () -> tx.execute(s -> jdbc.sql("""
             select distinct u.name, u.email
             from memberships m join users u on u.id = m.user_id
             join role_assignments a on a.tenant_id = m.tenant_id and a.principal_type = 'membership' and a.principal_id = m.id and a.scope_type = 'tenant'
@@ -158,11 +220,6 @@ public class AccessStates {
             join roles r on r.id = a.role_id and r.key = 'owner'
             where m.tenant_id = ? and m.status = 'active'""").param(tenantId)
         .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list()));
-    for (var o : owners) {
-      mailer.send(o[1], "A payment for " + row.name() + " didn't go through",
-          "Hello " + o[0] + ",\n\nThe latest payment for " + row.name() + " on Company Brain didn't go through.\n\n" + next
-              + "\n\nUpdate the payment details in Billing:\n" + link + "\n");
-    }
   }
 
   @Nullable

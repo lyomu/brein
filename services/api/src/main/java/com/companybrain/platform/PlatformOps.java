@@ -29,8 +29,11 @@ public class PlatformOps {
   private final Entitlements entitlements;
   private final ServiceChecks services;
   private final JobRuns jobs;
+  private final com.companybrain.tenancy.AccessStates access;
 
-  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements, ServiceChecks services, JobRuns jobs) {
+  PlatformOps(PlatformDb db, StaffAudit audit, TenantProvisioning provisioning, Licence licence, Entitlements entitlements, ServiceChecks services, JobRuns jobs,
+      com.companybrain.tenancy.AccessStates access) {
+    this.access = access;
     this.entitlements = entitlements;
     this.services = services;
     this.jobs = jobs;
@@ -150,6 +153,7 @@ public class PlatformOps {
       audit.tellWorkspace(id, "platform.plan_changed", after);
     });
     entitlements.forget();
+    access.liftTrial(id);
   }
 
   private static Map<String, Object> planDetails(String plan, @Nullable Integer seats, @Nullable OffsetDateTime expires) {

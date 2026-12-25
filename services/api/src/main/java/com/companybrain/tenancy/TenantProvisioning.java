@@ -54,6 +54,11 @@ public class TenantProvisioning {
     return TenantContext.callAs(tenantId, () -> tx.execute(status -> {
       jdbc.sql("insert into tenants (id, slug, name, plan) values (?, ?, ?, ?)")
           .params(tenantId, slug, cleanName, plan).update();
+      // A trial lasts as long as the platform settings say, from today (ADR 0041 decision 22).
+      if ("trial".equals(plan)) {
+        jdbc.sql("update tenants set trial_ends_at = now() + make_interval(days => (select trial_days from cb_platform_settings())) where id = ?")
+            .param(tenantId).update();
+      }
       org.createDefaultOrganisation(tenantId, cleanName);
       roles.seedSystemRoles(tenantId);
       audit.record("tenant.created", "tenant", tenantId, Map.of("slug", slug, "name", cleanName));

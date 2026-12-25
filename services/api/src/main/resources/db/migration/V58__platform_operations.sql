@@ -125,8 +125,11 @@ create table platform.alerts (
   held         integer not null default 0
 );
 
--- When a trial ends. A workspace past it becomes read-only until it moves to a paid plan.
-alter table tenants add column trial_ends_at timestamptz;
+-- When a trial ends. A workspace past it becomes read-only until it moves to a paid plan or staff extend it; read_only_for
+-- marks that it was the trial, so ending the trial's read-only never lifts one a late payment set.
+alter table tenants
+  add column trial_ends_at timestamptz,
+  add column read_only_for text check (read_only_for in ('trial'));
 
 -- Which terms version each owner accepted, and when.
 create table terms_acceptances (
