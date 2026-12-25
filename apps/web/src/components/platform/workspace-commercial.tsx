@@ -346,7 +346,7 @@ export function BillingTab({ ws, ask, then }: Props) {
         >
           <p className="text-sm text-muted-foreground">
             Failed {p.failedAt ? shortDate(p.failedAt) : '–'}
-            {p.graceDays > 0 ? `, pushed back ${p.graceDays} days by staff` : ''}.
+            {p.graceDays > 0 ? `, pushed back ${p.graceDays} ${p.graceDays === 1 ? "day" : "days"} by staff` : ''}.
           </p>
           {billing && (
             <FormRow>
