@@ -19,7 +19,9 @@ const links = [
   { area: 'settings', label: 'Locations', href: '/admin/locations' },
 ];
 
-const ENDED = '/support/enter?ended=1';
+export const ENDED = '/support/enter?ended=1';
+/** Set while this tab is a support session, so a reload after it ends shows the ended page rather than the workspace's sign-in. */
+export const SUPPORT_FLAG = 'cb.support-session';
 
 /**
  * The frame around a Company Brain support session (ADR 0041 decision 31): a banner that stays on screen saying it is read-only and
@@ -29,6 +31,19 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
   const pathname = usePathname();
   const [leaving, setLeaving] = useState(false);
   const ends = new Date(support.endsAt);
+
+  // Revoked by the workspace or left in another tab: notice within half a minute rather than leave a broken screen.
+  useEffect(() => {
+    sessionStorage.setItem(SUPPORT_FLAG, '1');
+    const timer = window.setInterval(() => {
+      void fetch('/api/v1/support/session', { credentials: 'same-origin' })
+        .then((r) => {
+          if (r.status === 401 || r.status === 403) window.location.assign(ENDED);
+        })
+        .catch(() => undefined);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // When time runs out the API refuses the session; send staff to the ended page rather than leave a broken screen.
   useEffect(() => {

@@ -91,7 +91,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (state.status === 'signed-out') router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+    if (state.status !== 'signed-out') return;
+    // A support session that ended (revoked, left or out of time) has nobody to sign in as (ADR 0041 decision 32).
+    if (sessionStorage.getItem('cb.support-session')) {
+      sessionStorage.removeItem('cb.support-session');
+      router.replace('/support/enter?ended=1');
+      return;
+    }
+    router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
   }, [state.status, router, pathname]);
 
   if (state.status !== 'signed-in') {

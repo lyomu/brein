@@ -146,3 +146,23 @@ describe('the support session', () => {
     expect(screen.getByRole('heading', { name: 'The support session didn’t open' })).toBeInTheDocument();
   });
 });
+
+describe('after a support session ends', () => {
+  it('a reload goes to the ended page, not the workspace’s sign-in', async () => {
+    const { SessionGate, SessionProvider } = await import('@/lib/session');
+    const replace = vi.fn();
+    const navigation = await import('next/navigation');
+    vi.spyOn(navigation, 'useRouter').mockReturnValue({ replace, push: vi.fn() } as never);
+    sessionStorage.setItem('cb.support-session', '1');
+    reply('GET /auth/me', { status: 401, body: { code: 'unauthorized', detail: 'Sign in to continue.' } });
+    render(
+      <SessionProvider>
+        <SessionGate>
+          <p>App</p>
+        </SessionGate>
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/support/enter?ended=1'));
+    expect(sessionStorage.getItem('cb.support-session')).toBeNull();
+  });
+});
