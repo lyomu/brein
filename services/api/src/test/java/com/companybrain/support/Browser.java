@@ -106,6 +106,9 @@ public class Browser {
 
   public record BytesResponse(int status, byte[] bytes) {}
 
+  /** A file sent as multipart/form-data, as a browser's file upload does. Pass it as the body of {@link #post}. */
+  public record Multipart(String field, String fileName, String contentType, byte[] bytes) {}
+
   /** A GET whose answer is binary (a file download). */
   public BytesResponse getForBytes(String path) {
     try {
@@ -143,7 +146,16 @@ public class Browser {
       }
       if (cookies.containsKey("XSRF-TOKEN")) builder.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
       if (extra != null) builder.header(extra[0], extra[1]);
-      if (body instanceof byte[] raw) {
+      if (body instanceof Multipart file) {
+        String boundary = "----cb" + System.nanoTime();
+        var out = new java.io.ByteArrayOutputStream();
+        out.writeBytes(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + file.field() + "\"; filename=\"" + file.fileName()
+            + "\"\r\nContent-Type: " + file.contentType() + "\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        out.writeBytes(file.bytes());
+        out.writeBytes(("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        builder.header("Content-Type", "multipart/form-data; boundary=" + boundary);
+        builder.method(method, HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()));
+      } else if (body instanceof byte[] raw) {
         builder.header("Content-Type", "application/octet-stream");
         builder.method(method, HttpRequest.BodyPublishers.ofByteArray(raw));
       } else if (body != null) {

@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterAll;
@@ -151,6 +152,17 @@ class MailAttachmentIT extends IntegrationTest {
     // someone who can't open the personal mailbox can't tell the attachment exists
     var kofi = invite(ws, "kofi-" + System.nanoTime() + "@scan.test", "member", null);
     assertThat(kofi.getForBytes("/api/v1/mail/attachments/" + notes).status()).isEqualTo(404);
+
+    // forwarding carries the clean file only, never the infected one
+    String message = ws.owner().get("/api/v1/mail/threads/" + thread).body().path("messages").get(0).path("id").asString();
+    var files = TenantContext.callAs(tenant.id(), () -> attachments.forwardableFiles(java.util.UUID.fromString(message)));
+    assertThat(files).extracting(MailUploads.FileBytes::fileName).containsExactly("notes.txt");
+    assertThat(new String(files.get(0).bytes(), StandardCharsets.UTF_8)).contains("Quarterly notes");
+    var fwd = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/send", Map.of("to", List.of("colleague@acme.test"), "subject", "Fwd: Files for you",
+        "body", "See below", "forwardOf", message));
+    assertThat(fwd.status()).isEqualTo(202);
+    assertThat(kofi.post("/api/v1/mail/mailboxes/" + box + "/send", Map.of("to", List.of("x@acme.test"), "subject", "Fwd", "body", "x", "forwardOf", message)).status())
+        .isEqualTo(404);
   }
 
   @Test

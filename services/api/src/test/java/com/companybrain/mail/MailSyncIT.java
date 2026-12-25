@@ -11,6 +11,7 @@ import jakarta.mail.Flags;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.AfterAll;
@@ -161,5 +162,68 @@ class MailSyncIT extends IntegrationTest {
     assertThat(msg.path("body").asString()).contains("Total: 40 dollars");
     // the server keeps the HTML as received; it is cleaned and sandboxed in the browser
     assertThat(msg.path("html").asString()).contains("<b>40</b>");
+  }
+
+  private static String idOf(tools.jackson.databind.JsonNode threads, String subject) {
+    return StreamSupport.stream(threads.spliterator(), false).filter(t -> t.path("subject").asString().equals(subject)).findFirst().orElseThrow().path("id").asString();
+  }
+
+  @Test
+  void conversationsAreStarredArchivedTrashedAndRestoredOnTheMailHostToo() throws Exception {
+    String address = "priya-" + System.nanoTime() + "@sync.test";
+    var user = server.setUser(address, address, "pw-" + address);
+    var ws = signUp("mail-organise");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal")).text("id");
+    user.deliver(mail("a@x.test", address, "Budget", "numbers", "<o1@x.test>", null));
+    user.deliver(mail("b@x.test", address, "Offsite", "plans", "<o2@x.test>", null));
+    user.deliver(mail("c@x.test", address, "Newsletter", "news", "<o3@x.test>", null));
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/sync", Map.of());
+    String base = "/api/v1/mail/mailboxes/" + box;
+    var inbox = ws.owner().get(base + "/threads?folder=inbox").body();
+    assertThat(inbox).hasSize(3);
+    String budget = idOf(inbox, "Budget"), offsite = idOf(inbox, "Offsite"), news = idOf(inbox, "Newsletter");
+    assertThat(ws.owner().get(base + "/counts").body().path("inbox").asInt()).isEqualTo(3);
+    assertThat(ws.owner().get(base + "/threads?folder=inbox&unread=true").body()).hasSize(3);
+
+    // someone who can't open the mailbox can't touch its conversations
+    assertThat(kofi.post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(budget), "action", "archive")).status()).isEqualTo(404);
+    assertThat(ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(budget), "action", "explode")).status()).isEqualTo(400);
+
+    // star and read, on several at once
+    assertThat(ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(budget), "action", "star")).body().path("changed").asInt()).isEqualTo(1);
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(budget, offsite), "action", "read"));
+    assertThat(ws.owner().get(base + "/threads?folder=starred").body()).hasSize(1);
+    assertThat(ws.owner().get(base + "/counts").body().path("inbox").asInt()).isEqualTo(1);
+    var host = server.getManagers().getImapHostManager().getInbox(user);
+    assertThat(host.getMessages().stream().filter(m -> m.getFlags().contains(Flags.Flag.FLAGGED)).count()).isEqualTo(1);
+    assertThat(host.getMessages().stream().filter(m -> m.getFlags().contains(Flags.Flag.SEEN)).count()).isEqualTo(2);
+
+    // archive and junk leave the inbox, on the host as well
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(offsite), "action", "archive"));
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(news), "action", "junk"));
+    assertThat(ws.owner().get(base + "/threads?folder=inbox").body()).hasSize(1);
+    assertThat(host.getMessageCount()).isEqualTo(1);
+    ws.owner().post(base + "/sync", Map.of());
+    assertThat(ws.owner().get(base + "/threads?folder=archive").body()).extracting(t -> t.path("subject").asString()).containsExactly("Offsite");
+    assertThat(ws.owner().get(base + "/threads?folder=all").body()).as("All mail leaves out Junk").hasSize(2);
+    // the next sync doesn't bring the moved message back as a second copy
+    ws.owner().post(base + "/sync", Map.of());
+    assertThat(ws.owner().get("/api/v1/mail/threads/" + idOf(ws.owner().get(base + "/threads?folder=archive").body(), "Offsite")).body().path("messages")).hasSize(1);
+
+    // back to the inbox, then to Trash, then gone for good
+    String archived = idOf(ws.owner().get(base + "/threads?folder=archive").body(), "Offsite");
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(archived), "action", "inbox"));
+    ws.owner().post(base + "/sync", Map.of());
+    assertThat(ws.owner().get(base + "/threads?folder=inbox").body()).hasSize(2);
+    String back = idOf(ws.owner().get(base + "/threads?folder=inbox").body(), "Offsite");
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(back), "action", "trash"));
+    ws.owner().post(base + "/sync", Map.of());
+    var trash = ws.owner().get(base + "/threads?folder=trash").body();
+    assertThat(trash).hasSize(1);
+    ws.owner().post("/api/v1/mail/threads/actions", Map.of("threadIds", List.of(trash.get(0).path("id").asString()), "action", "delete"));
+    assertThat(ws.owner().get(base + "/threads?folder=trash").body()).isEmpty();
+    ws.owner().post(base + "/sync", Map.of());
+    assertThat(ws.owner().get(base + "/threads?folder=trash").body()).as("deleted for good on the host too").isEmpty();
   }
 }

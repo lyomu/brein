@@ -255,4 +255,86 @@ class MailSendIT extends IntegrationTest {
     assertThat(kofi.get("/api/v1/mail/mailboxes/" + box + "/outbox").status()).isEqualTo(404);
     assertThat(kofi.get("/api/v1/mail/webhook-urls").status()).isEqualTo(403);
   }
+
+  @Test
+  void formattedMailWithBccAndAFileGoesOutOnceWithBccOnlyInTheEnvelope() throws Exception {
+    var ws = signUp("send-rich");
+    String address = "amara-" + System.nanoTime() + "@rich.test";
+    String to = "client-" + System.nanoTime() + "@acme.test";
+    String hidden = "boss-" + System.nanoTime() + "@acme.test";
+    host.setUser(to, to, "pw");
+    host.setUser(hidden, hidden, "pw");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal", true)).text("id");
+    var up = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/uploads",
+        new com.companybrain.support.Browser.Multipart("file", "quote.csv", "text/csv", "Item,Price\nDesk,120\n".getBytes(StandardCharsets.UTF_8)));
+    assertThat(up.status()).isEqualTo(201);
+    String file = up.text("id");
+    var send = new HashMap<String, Object>();
+    send.put("to", List.of(to));
+    send.put("bcc", List.of(hidden));
+    send.put("subject", "Your quote");
+    send.put("body", "");
+    send.put("bodyHtml", "<p>Here is the <strong>quote</strong>.</p>");
+    send.put("uploadIds", List.of(file));
+    assertThat(ws.owner().post("/api/v1/mail/mailboxes/" + box + "/send", send).status()).isEqualTo(202);
+    // a file on its way can't be removed or reused
+    assertThat(ws.owner().delete("/api/v1/mail/uploads/" + file).status()).isEqualTo(404);
+    process(ws.slug());
+    assertThat(statusOf(ws.owner(), box)).isEqualTo("sent");
+    assertThat(host.waitForIncomingEmail(5000, 2)).as("one copy each for To and Bcc").isTrue();
+    var got = java.util.Arrays.stream(host.getReceivedMessages()).filter(m -> {
+      try {
+        return "Your quote".equals(m.getSubject());
+      } catch (jakarta.mail.MessagingException e) {
+        return false;
+      }
+    }).toList();
+    assertThat(got).hasSize(2);
+    var m = got.get(0);
+    assertThat(m.getHeader("Bcc")).as("Bcc never travels in the message").isNull();
+    String raw = new String(com.icegreen.greenmail.util.GreenMailUtil.getWholeMessage(m).getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+    assertThat(raw).doesNotContain(hidden).contains("multipart/mixed").contains("multipart/alternative").contains("text/html").contains("quote.csv");
+    assertThat(com.icegreen.greenmail.util.GreenMailUtil.getBody(m)).isNotBlank();
+  }
+
+  @Test
+  void postmarkGetsTheFormattedTextBccAndFiles() throws Exception {
+    var ws = signUp("send-pm-rich");
+    String address = "amara-" + System.nanoTime() + "@pmrich.test";
+    verifyDomain(ws.owner(), "pmrich.test");
+    String box = ws.owner().post("/api/v1/mail/mailboxes", withoutSmtp(connect(address, "personal", false))).text("id");
+    sesStatus = 403;
+    String file = ws.owner().post("/api/v1/mail/mailboxes/" + box + "/uploads",
+        new com.companybrain.support.Browser.Multipart("file", "plan.txt", "text/plain", "The plan".getBytes(StandardCharsets.UTF_8))).text("id");
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/send", Map.of("to", List.of("a@acme.test"), "bcc", List.of("b@acme.test"), "subject", "Plan",
+        "body", "The plan", "bodyHtml", "<p>The <em>plan</em></p>", "uploadIds", List.of(file)));
+    process(ws.slug());
+    assertThat(pmBody.get()).contains("\"Bcc\":\"b@acme.test\"").contains("\"HtmlBody\"").contains("<em>plan</em>").contains("\"Name\":\"plan.txt\"");
+  }
+
+  @Test
+  void newMessageDraftsAreTheWritersOwnAndSendingRemovesThem() throws Exception {
+    var ws = signUp("send-drafts");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String address = "amara-" + System.nanoTime() + "@drafts.test";
+    String box = ws.owner().post("/api/v1/mail/mailboxes", connect(address, "personal", true)).text("id");
+    String id = java.util.UUID.randomUUID().toString();
+    var saved = ws.owner().put("/api/v1/mail/drafts/" + id, Map.of("mailboxId", box, "to", List.of("x@acme.test"), "subject", "Plan", "body", "First go"));
+    assertThat(saved.status()).isEqualTo(200);
+    // autosave repeats under the same id
+    ws.owner().put("/api/v1/mail/drafts/" + id, Map.of("mailboxId", box, "to", List.of("x@acme.test"), "subject", "Plan", "body", "Second go"));
+    var list = ws.owner().get("/api/v1/mail/mailboxes/" + box + "/drafts").body();
+    assertThat(list).hasSize(1);
+    assertThat(list.get(0).path("body").asString()).isEqualTo("Second go");
+    assertThat(list.get(0).path("threadId").isNull()).isTrue();
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/counts").body().path("drafts").asInt()).isEqualTo(1);
+    // nobody else can read, overwrite or discard it
+    assertThat(kofi.get("/api/v1/mail/drafts/" + id).status()).isEqualTo(404);
+    assertThat(kofi.delete("/api/v1/mail/drafts/" + id).status()).isEqualTo(404);
+    assertThat(kofi.put("/api/v1/mail/drafts/" + id, Map.of("mailboxId", box, "body", "mine now")).status()).isEqualTo(404);
+    ws.owner().post("/api/v1/mail/mailboxes/" + box + "/send", Map.of("to", List.of("x@acme.test"), "subject", "Plan", "body", "Second go", "draftId", id));
+    assertThat(ws.owner().get("/api/v1/mail/mailboxes/" + box + "/drafts").body()).isEmpty();
+    // AI help is off unless the workspace's operator turns it on
+    assertThat(ws.owner().get("/api/v1/mail/features").body().path("ai").asBoolean()).isFalse();
+  }
 }
