@@ -118,12 +118,15 @@ describe('revenue', () => {
         { month: '2026-11', mrrCents: null, newSubscriptions: 2, cancellations: 0, churnRate: null, newWorkspaces: 4, converted: 2, conversionRate: 0.5 },
       ],
     } });
+    reply('GET /plans', { status: 200, body: [{ key: 'team', name: 'Team', summary: '', seatPriceCents: 800, seatLimit: null, storageGb: null, aiAllowanceMicros: 0,
+      features: {}, selfServe: true, position: 1, archived: false, workspaces: 30, updatedAt: '2026-12-01T00:00:00Z' }] });
     const { container } = as(owner, <RevenuePage />);
     const byMonth = await screen.findByRole('table', { name: 'Revenue by month' });
     expect(within(byMonth).getByText('4.0%')).toBeInTheDocument();
     expect(within(byMonth).getByText('30.0%')).toBeInTheDocument();
     expect(within(byMonth).getAllByText('—').length).toBeGreaterThanOrEqual(2);
     expect(within(screen.getByRole('table', { name: 'Revenue by plan' })).getByText('$2400.00')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Revenue by plan' })).getByText('Team')).toBeInTheDocument();
     expect(sent('GET', '/revenue?months=12')).toHaveLength(1);
     expect(await axeViolations(container)).toEqual([]);
   });

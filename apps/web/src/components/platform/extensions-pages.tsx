@@ -26,7 +26,7 @@ import {
 import { FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
-import { cents, dateTime, people } from '@/lib/platform';
+import { cents, dateTime, people, platform } from '@/lib/platform';
 import { extensions, monthName, percent, type LicenceRecorded } from '@/lib/platform-extensions';
 
 import { ActionDialog, type StaffAction } from './action-dialog';
@@ -47,7 +47,10 @@ function useChange(reload: () => Promise<void>) {
 
 /** Monthly recurring revenue, churn and trial conversion. Figures come from the payment provider's events. */
 export function RevenuePage() {
-  const { data, error, reload } = useLoad(() => extensions.revenue(12));
+  const { data, error, reload } = useLoad(async () => {
+    const [revenue, plans] = await Promise.all([extensions.revenue(12), platform.plans()]);
+    return { ...revenue, names: new Map(plans.map((p) => [p.key, p.name])) };
+  });
 
   return (
     <Page title="Revenue" description="Monthly recurring revenue by plan, with churn and trial conversion for the last 12 months.">
@@ -79,7 +82,7 @@ export function RevenuePage() {
                 <TableBody>
                   {data.plans.map((p) => (
                     <TableRow key={p.plan}>
-                      <TableCell>{p.plan}</TableCell>
+                      <TableCell>{data.names.get(p.plan) ?? p.plan}</TableCell>
                       <TableCell className="text-right">{p.subscriptions}</TableCell>
                       <TableCell className="text-right">{p.seats}</TableCell>
                       <TableCell className="text-right">{p.trials}</TableCell>
