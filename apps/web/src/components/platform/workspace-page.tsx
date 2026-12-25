@@ -5,11 +5,8 @@ import { useState } from 'react';
 import {
   Badge,
   Button,
-  CheckField,
-  Checkbox,
   EmptyState,
   Field,
-  FormRow,
   Input,
   List,
   ListRow,
@@ -31,7 +28,7 @@ import {
 import { FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
-import { dateTime, money, people, platform, type FeatureFlag, type TimelineEntry, type UsageDay, type WorkspaceDetail } from '@/lib/platform';
+import { dateTime, money, people, platform, type TimelineEntry, type UsageDay, type WorkspaceDetail } from '@/lib/platform';
 
 import { ActionDialog, type StaffAction } from './action-dialog';
 import { actionName, changes } from './audit-page';
@@ -39,11 +36,13 @@ import { useStaff } from './console-shell';
 import { LoadState } from './load-state';
 import { MessageDialog } from './message-dialog';
 import { useLoad } from './use-load';
+import { BillingTab, FeaturesTab, PlanTab } from './workspace-commercial';
 
 export const workspaceTabs = [
   { path: '', label: 'Summary' },
   { path: 'plan', label: 'Plan and seats' },
   { path: 'features', label: 'Features' },
+  { path: 'billing', label: 'Billing' },
   { path: 'usage', label: 'Usage' },
   { path: 'health', label: 'Health' },
   { path: 'timeline', label: 'Timeline' },
@@ -76,8 +75,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
   const { may } = useStaff();
   const current: Tab = (workspaceTabs.find((t) => t.path === tab)?.path ?? '') as Tab;
   const { data, error, reload } = useLoad(async () => {
-    const [ws, flags] = await Promise.all([platform.workspace(id), platform.features()]);
-    return { ws, flags };
+    return { ws: await platform.workspace(id) };
   });
   const [action, setAction] = useState<StaffAction | null>(null);
   const [messaging, setMessaging] = useState(false);
@@ -122,8 +120,9 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
     >
       {error && <LoadState error={error} retry={reload} />}
       {current === '' && <Summary ws={ws} ask={setAction} then={then} />}
-      {current === 'plan' && <Plan ws={ws} ask={setAction} then={then} />}
-      {current === 'features' && <Features ws={ws} flags={data.flags} ask={setAction} then={then} />}
+      {current === 'plan' && <PlanTab ws={ws} ask={setAction} then={then} />}
+      {current === 'features' && <FeaturesTab ws={ws} ask={setAction} then={then} />}
+      {current === 'billing' && <BillingTab ws={ws} ask={setAction} then={then} />}
       {current === 'usage' && <Usage id={id} />}
       {current === 'health' && <Health ws={ws} />}
       {current === 'timeline' && <Timeline id={id} />}
@@ -245,90 +244,6 @@ function AskWithValue({ label, fieldLabel, hint, initial, type, ask, build }: {
         Cancel
       </Button>
     </form>
-  );
-}
-
-function Plan({ ws, ask, then }: Props) {
-  const { may } = useStaff();
-  const [plan, setPlan] = useState(ws.plan);
-  const [seats, setSeats] = useState(ws.seatLimit == null ? '' : String(ws.seatLimit));
-  const [until, setUntil] = useState(ws.licenceExpiresAt?.slice(0, 10) ?? '');
-  if (!may('BILLING_MANAGE')) {
-    return (
-      <StatGroup
-        stats={[
-          { label: 'Plan', value: <span className="capitalize">{ws.plan}</span> },
-          { label: 'Seats', value: ws.seatLimit == null ? 'No limit' : `${ws.members} of ${ws.seatLimit}` },
-          { label: 'Licence ends', value: ws.licenceExpiresAt ? shortDate(ws.licenceExpiresAt) : 'No end date' },
-        ]}
-      />
-    );
-  }
-  return (
-    <Section title="Plan and seats" description="The workspace sees changes in its own audit log.">
-      <FormRow>
-        <Field id="ws-plan" label="Plan" className="w-36">
-          <Input id="ws-plan" value={plan} onChange={(e) => setPlan(e.target.value)} />
-        </Field>
-        <Field id="ws-seats" label="Seat limit" className="w-28">
-          <Input id="ws-seats" inputMode="numeric" placeholder="No limit" value={seats} onChange={(e) => setSeats(e.target.value.replace(/\D/g, ''))} />
-        </Field>
-        <Field id="ws-until" label="Licence ends" className="w-44">
-          <Input id="ws-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
-        </Field>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            ask({
-              title: `Change ${ws.name}’s plan`,
-              description: `Plan ${plan}, ${seats ? `${seats} seats` : 'no seat limit'}, ${until ? `licence ends ${shortDate(until)}` : 'no end date'}.`,
-              confirmLabel: 'Save plan',
-              run: then(`${ws.name} updated.`, (reason) =>
-                platform.setPlan(ws.id, { plan, seatLimit: seats ? Number(seats) : null, licenceExpiresAt: until ? `${until}T23:59:59Z` : null, reason }),
-              ),
-            })
-          }
-        >
-          Save plan
-        </Button>
-      </FormRow>
-    </Section>
-  );
-}
-
-function Features({ ws, flags, ask, then }: Props & { flags: FeatureFlag[] }) {
-  const { may } = useStaff();
-  const [features, setFeatures] = useState<Record<string, boolean>>(() => Object.fromEntries(flags.map((f) => [f.key, ws.flags[f.key] !== false])));
-  const editable = may('FLAGS_MANAGE');
-  return (
-    <Section
-      title="Features"
-      description="Switched off here, a feature disappears for everyone in the workspace."
-      actions={
-        editable && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              ask({
-                title: `Change ${ws.name}’s features`,
-                description: `Off: ${flags.filter((f) => !features[f.key]).map((f) => f.key).join(', ') || 'nothing'}. This applies at once.`,
-                confirmLabel: 'Save features',
-                run: then(`${ws.name} updated.`, (reason) => platform.setFeatures(ws.id, features, reason)),
-              })
-            }
-          >
-            Save features
-          </Button>
-        )
-      }
-    >
-      {flags.map((f) => (
-        <CheckField key={f.key} id={`flag-${f.key}`} label={f.key} hint={f.description}>
-          <Checkbox id={`flag-${f.key}`} disabled={!editable} checked={features[f.key]} onCheckedChange={(v) => setFeatures((s) => ({ ...s, [f.key]: v === true }))} />
-        </CheckField>
-      ))}
-    </Section>
   );
 }
 

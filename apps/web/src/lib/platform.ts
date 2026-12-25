@@ -24,6 +24,19 @@ export type TimelineEntry = Schema<'TimelineEntry'>;
 export type UsageDay = Schema<'WorkspaceUsageDay'>;
 export type Login = Schema<'Login'>;
 export type MessagePreview = Schema<'AdminMessagePreview'>;
+export type PlanRow = Schema<'PlanRow'>;
+export type PlanBody = Omit<Schema<'PlanBody'>, 'reason' | 'key'>;
+export type FlagRow = Schema<'FlagRow'>;
+export type KillSwitch = Schema<'KillSwitch'>;
+export type Entitlements = Schema<'EntitlementsView'>;
+export type FeatureState = Schema<'FeatureState'>;
+export type LimitState = Schema<'LimitState'>;
+export type OverrideRow = Schema<'OverrideRow'>;
+export type WorkspaceBilling = Schema<'WorkspaceBillingView'>;
+export type PaymentProgress = Schema<'PaymentProgress'>;
+export type BillingSummary = Schema<'BillingSummary'>;
+export type AiCost = Schema<'AiCost'>;
+export type LimitKind = 'seats' | 'storage_gb' | 'ai_allowance_micros';
 export type Audience = { workspaceId: string; plan?: undefined } | { plan: string; workspaceId?: undefined };
 type Changed = Schema<'StaffChangeResult'>;
 
@@ -36,6 +49,18 @@ export const roleOptions = [
 ] as const;
 
 export const money = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
+export const cents = (c: number) => `$${(c / 100).toFixed(2)}`;
+/** Where a feature's state or a limit came from, in words. */
+export const sourceNames: Record<string, string> = {
+  kill: 'Switched off everywhere',
+  override: 'Override',
+  flag: 'Feature flag',
+  plan: 'Plan',
+  bought: 'Seats bought',
+  default: 'On by default',
+  none: 'No limit',
+};
+export const stageNames: Record<string, string> = { none: 'Paid up', reminders: 'Reminders', read_only: 'Read-only', suspended: 'Suspended' };
 export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 
 export type WorkspaceQuery = { q?: string; plan?: string; status?: string; sort?: string; page?: number };
@@ -89,13 +114,36 @@ export const platform = {
   suspend: (id: string, reason: string) => call<unknown>('POST', `/tenants/${id}/suspend`, { reason }),
   reactivate: (id: string, reason: string) => call<unknown>('POST', `/tenants/${id}/reactivate`, { reason }),
   setPlan: (id: string, b: { plan: string; seatLimit: number | null; licenceExpiresAt: string | null; reason: string }) => call<void>('PUT', `/tenants/${id}/plan`, b),
-  setFeatures: (id: string, flags: Record<string, boolean>, reason: string) => call<void>('PUT', `/tenants/${id}/features`, { flags, reason }),
   scheduleDeletion: (id: string, reason: string) => call<void>('POST', `/tenants/${id}/deletion`, { reason }),
   cancelDeletion: (id: string, reason: string) => call<void>('POST', `/tenants/${id}/deletion/cancel`, { reason }),
   requestDelete: (id: string, confirm: string, reason: string) => call<Approval>('POST', `/tenants/${id}/delete`, { confirm, reason }),
   hold: (id: string, reason: string) => call<void>('POST', `/tenants/${id}/hold`, { reason }),
   liftHold: (id: string, reason: string) => call<Approval>('POST', `/tenants/${id}/hold/lift`, { reason }),
   exportLink: (id: string, reason: string) => call<{ owners: number }>('POST', `/tenants/${id}/export-link`, { reason }),
+
+  plans: () => call<PlanRow[]>('GET', '/plans'),
+  createPlan: (key: string, b: PlanBody, reason: string) => call<PlanRow>('POST', '/plans', { ...b, key, reason }),
+  updatePlan: (key: string, b: PlanBody, reason: string) => call<PlanRow>('PUT', `/plans/${key}`, { ...b, key: null, reason }),
+  flags: () => call<FlagRow[]>('GET', '/flags'),
+  putFlag: (key: string, b: { everyone: boolean; plans: string[]; workspaces: string[]; percent: number }, reason: string) =>
+    call<FlagRow>('PUT', `/flags/${key}`, { ...b, reason }),
+  removeFlag: (key: string, reason: string) => call<void>('POST', `/flags/${key}/remove`, { reason }),
+  killSwitches: () => call<KillSwitch[]>('GET', '/kill-switches'),
+  kill: (target: string, reason: string) => call<KillSwitch>('POST', '/kill-switches', { target, reason }),
+  unkill: (target: string, reason: string) => call<void>('POST', '/kill-switches/remove', { target, reason }),
+  entitlements: (id: string) => call<Entitlements>('GET', `/workspaces/${id}/entitlements`),
+  overrideFeature: (id: string, feature: string, enabled: boolean, endsAt: string | null, reason: string) =>
+    call<OverrideRow>('POST', `/workspaces/${id}/overrides/feature`, { feature, enabled, endsAt, reason }),
+  overrideLimit: (id: string, kind: LimitKind, amount: number, endsAt: string | null, reason: string) =>
+    call<OverrideRow>('POST', `/workspaces/${id}/overrides/limit`, { kind, amount, endsAt, reason }),
+  endOverride: (id: string, o: Pick<OverrideRow, 'id' | 'kind'>, reason: string) =>
+    call<void>('POST', `/workspaces/${id}/overrides/${o.kind === 'feature' ? 'feature' : 'limit'}/${o.id}/end`, { reason }),
+  workspaceBilling: (id: string) => call<WorkspaceBilling>('GET', `/workspaces/${id}/billing`),
+  credit: (id: string, amountCents: number, reason: string) => call<Schema<'WorkspaceCredit'>>('POST', `/workspaces/${id}/credits`, { amountCents, reason }),
+  extendPayment: (id: string, days: number, reason: string) => call<PaymentProgress>('POST', `/workspaces/${id}/payment/extend`, { days, reason }),
+  billing: () => call<BillingSummary>('GET', '/billing'),
+  aiCost: (from: string, to: string) => call<AiCost>('GET', `/ai-cost${query({ from, to })}`),
+  aiCostCsvUrl: (from: string, to: string) => `/api/v1/platform/ai-cost.csv${query({ from, to })}`,
 
   staff: () => call<StaffList>('GET', '/staff'),
   invite: (email: string, role: string, reason: string) => call<Changed>('POST', '/staff/invitations', { email, role, reason }),

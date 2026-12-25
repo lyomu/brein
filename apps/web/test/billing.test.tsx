@@ -13,7 +13,7 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
-    return json({ configured: true, canManage: true, plan: 'trial', status: 'past_due', seatsBilled: 5, seatsUsed: 3, currentPeriodEnd: null, monthlyCents: 0,
+    return json({ configured: true, canManage: true, plan: 'trial', status: 'past_due', seatsBilled: 5, seatsUsed: 3, currentPeriodEnd: null, monthlyCents: 0, paymentStage: 'read_only', paymentDay: 9,
       plans: [{ key: 'team', name: 'Team', seatPriceCents: 800, aiAllowanceCents: 1000, selfServe: true, summary: 'Everything.' }], invoices: [{ id: 'i1', description: 'Team, January', amountCents: 2400, status: 'paid', createdAt: '2026-01-31T00:00:00Z' }] });
   }) as typeof fetch;
 });
@@ -22,6 +22,7 @@ describe('Billing', () => {
   it('shows the plan, warns about late payment and subscribes, with no accessibility problems', async () => {
     const { container } = render(<BillingPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t go through/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/read-only/);
     expect(screen.getByText(/Team, January/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Seats'), '5');
     await userEvent.click(screen.getByRole('button', { name: 'Choose Team' }));

@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { AccountPage } from '@/components/platform/account-page';
+import { BillingPage, FlagsPage, PlansPage } from '@/components/platform/commercial-pages';
 import { ApprovalsPage, blockedBecause } from '@/components/platform/approvals-page';
 import { StaffAuditPage, changes } from '@/components/platform/audit-page';
 import { ConsoleShell, consoleNav, StaffProvider } from '@/components/platform/console-shell';
@@ -42,6 +43,34 @@ const detail = {
   deletionRequestedAt: null, deleteAfter: null, holdId: null, holdReason: null, members: 3, tasks: 12, aiCostMicrosThisMonth: 1500000, aiCallsThisMonth: 4,
   lastActive: null, outboxPending: 0, outboxDead: 0, integrationsFailing: 0, ownerJoined: true, owners: [{ name: 'Amara Okafor', email: 'amara@demo.test' }], oldAddresses: [],
 };
+const entitlements = {
+  plan: 'team',
+  features: [
+    { key: 'studio', description: 'AI studio', enabled: true, source: 'plan' },
+    { key: 'agents', description: 'Running AI agents', enabled: false, source: 'kill' },
+  ],
+  limits: [
+    { kind: 'seats', limit: 5, used: 4, source: 'bought' },
+    { kind: 'storage', limit: null, used: 1048576, source: 'none' },
+    { kind: 'ai', limit: 10000000, used: 1500000, source: 'plan' },
+  ],
+  overrides: [
+    { id: 'o1', kind: 'seats', feature: null, enabled: null, amount: 8, reason: 'Pilot', endsAt: '2099-01-01T00:00:00Z', createdBy: 'Olu Owner',
+      createdAt: '2026-07-01T10:00:00Z', endedAt: null, active: true },
+  ],
+};
+const plans = [
+  { key: 'trial', name: 'Trial', summary: '', seatPriceCents: 0, seatLimit: null, storageGb: null, aiAllowanceMicros: 5000000, features: {}, selfServe: false,
+    position: 1, archived: false, workspaces: 2, updatedAt: '2026-07-01T10:00:00Z' },
+  { key: 'team', name: 'Team', summary: 'Per seat', seatPriceCents: 800, seatLimit: null, storageGb: 50, aiAllowanceMicros: 10000000, features: { studio: false },
+    selfServe: true, position: 2, archived: false, workspaces: 1, updatedAt: '2026-07-01T10:00:00Z' },
+];
+const workspaceBilling = {
+  seatPriceCents: 800, subscription: { status: 'past_due', plan: 'team', seatsBilled: 5, currentPeriodEnd: '2026-08-01T00:00:00Z', withProvider: true },
+  invoices: [{ id: 'inv1', description: 'Team, June', amountCents: 4000, status: 'paid', createdAt: '2026-06-01T00:00:00Z' }],
+  credits: [], creditCents: 0,
+  payment: { stage: 'read_only', day: 9, failedAt: '2026-06-20T00:00:00Z', graceDays: 0, accessMode: 'read_only' },
+};
 const approval: Approval = {
   id: 'a1', action: 'delete_workspace', summary: 'Delete the workspace Demo Co (demo) for good', reason: 'Contract ended', requestedBy: 'Sam', mine: false,
   createdAt: '2026-07-01T10:00:00Z', needsSecond: true, readyAt: '2026-07-01T10:00:00Z', expiresAt: '2099-07-08T10:00:00Z', status: 'pending', decidedBy: null, decidedAt: null,
@@ -55,6 +84,11 @@ beforeEach(() => {
   reply('GET /health', { status: 200, body: { schemaVersion: '49', database: true, workspaces: 1, suspended: 0, outboxPending: 0, outboxDead: 0, integrationsFailing: 0, filesToRemove: 0, notes: [] } });
   reply('GET /features', { status: 200, body: [{ key: 'studio', description: 'AI studio' }] });
   reply('GET /deletions', { status: 200, body: [] });
+  reply('GET /workspaces/w1/entitlements', { status: 200, body: entitlements });
+  reply('GET /plans', { status: 200, body: plans });
+  reply('GET /workspaces/w1/billing', { status: 200, body: workspaceBilling });
+  reply('GET /flags', { status: 200, body: [{ key: 'studio', description: 'AI studio', everyone: false, plans: ['team'], workspaces: [], percent: 20, updatedBy: 'Olu', updatedAt: '2026-07-01T10:00:00Z' }] });
+  reply('GET /kill-switches', { status: 200, body: [] });
   reply('GET /approvals', { status: 200, body: [approval] });
   reply('GET /staff', { status: 200, body: {
     members: [
@@ -156,7 +190,7 @@ describe('workspaces', () => {
     reply('GET /workspaces/w1', { status: 200, body: { ...detail, status: 'deleting', deletionRequestedAt: '2026-01-01T00:00:00Z', deleteAfter: '2026-01-31T00:00:00Z' } });
     reply('POST /tenants/w1/delete', { status: 202, body: approval });
     const plan = as(owner, <WorkspacePage id="w1" tab="plan" />);
-    const seats = await screen.findByLabelText('Seat limit');
+    const seats = await screen.findByLabelText('Seats bought');
     await userEvent.clear(seats);
     await userEvent.type(seats, '8');
     await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
@@ -235,15 +269,153 @@ describe('workspaces', () => {
     await screen.findByRole('link', { name: 'Demo Co' });
     for (const name of ['New workspace', 'Message admins']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
-    for (const tab of ['', 'plan', 'features', 'notes', 'danger']) {
+    for (const tab of ['', 'plan', 'features', 'billing', 'notes', 'danger']) {
       const page = as(reader, <WorkspacePage id="w1" tab={tab} />);
       await screen.findByRole('heading', { name: 'Demo Co' });
-      for (const name of ['Rename', 'Change address', 'Save plan', 'Save features', 'Add note', 'Suspend', 'Schedule deletion', 'Send link', 'Message admins']) {
+      if (tab === 'plan' || tab === 'features' || tab === 'billing') await screen.findByRole('list', { name: tab === 'plan' ? 'Limits' : tab === 'features' ? 'Features' : 'Credits' }).catch(() => screen.findByText('Invoices'));
+      for (const name of ['Rename', 'Change address', 'Save plan', 'Add override', 'End', 'Turn off', 'Turn on', 'Extend', 'Give credit', 'Add note', 'Suspend', 'Schedule deletion', 'Send link', 'Message admins']) {
         expect(screen.queryByRole('button', { name }), `${tab} ${name}`).toBeNull();
       }
       page.unmount();
     }
   }, 15_000);
+});
+
+describe('plans, features and billing', () => {
+  it('shows what decided each feature and turns one off for this workspace until a date', async () => {
+    reply('POST /workspaces/w1/overrides/feature', { status: 201, body: entitlements.overrides[0] });
+    const { container } = as(owner, <WorkspacePage id="w1" tab="features" />);
+    const features = await screen.findByRole('list', { name: 'Features' });
+    expect(within(features).getByText('Plan')).toBeInTheDocument();
+    expect(within(features).getByText('Switched off everywhere')).toBeInTheDocument();
+    expect(within(features).getAllByRole('button')).toHaveLength(1); // a feature switched off everywhere can't be overridden
+    await userEvent.type(screen.getByLabelText('Overrides end (optional)'), '2099-03-01');
+    await userEvent.click(within(features).getByRole('button', { name: 'Turn off' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Turn studio off for Demo Co' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Customer asked');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() =>
+      expect(sent('POST', '/workspaces/w1/overrides/feature')[0]?.body).toEqual({ feature: 'studio', enabled: false, endsAt: '2099-03-01T23:59:59Z', reason: 'Customer asked' }),
+    );
+    expect(await axeViolations(container)).toEqual([]);
+  }, 15_000);
+
+  it('shows limits against use, raises one with an end date, and ends an override', async () => {
+    const { container } = as(owner, <WorkspacePage id="w1" tab="plan" />);
+    const limits = await screen.findByRole('list', { name: 'Limits' });
+    expect(within(limits).getByText('4 of 5')).toBeInTheDocument();
+    expect(within(limits).getByText('80%')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Seats'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Add override' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Raise a limit for Demo Co' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Pilot for June');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add override' }));
+    await waitFor(() =>
+      expect(sent('POST', '/workspaces/w1/overrides/limit')[0]?.body).toEqual({ kind: 'seats', amount: 10, endsAt: null, reason: 'Pilot for June' }),
+    );
+    await userEvent.click(within(screen.getByRole('list', { name: 'Overrides' })).getByRole('button', { name: 'End' }));
+    dialog = await screen.findByRole('dialog', { name: 'End this override' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Pilot over');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'End override' }));
+    await waitFor(() => expect(sent('POST', '/workspaces/w1/overrides/limit/o1/end')[0]?.body).toEqual({ reason: 'Pilot over' }));
+    expect(await axeViolations(container)).toEqual([]);
+  }, 15_000);
+
+  it('gives a late-paying workspace more time and a credit, each with a reason', async () => {
+    const { container } = as(owner, <WorkspacePage id="w1" tab="billing" />);
+    expect(await screen.findByText('Day 9 since it failed')).toBeInTheDocument();
+    expect(screen.getByText('Team, June')).toBeInTheDocument();
+    expect(screen.getByText('No credits')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Extend' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Give Demo Co more time' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Card replaced');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend' }));
+    await waitFor(() => expect(sent('POST', '/workspaces/w1/payment/extend')[0]?.body).toEqual({ days: 7, reason: 'Card replaced' }));
+    await userEvent.type(screen.getByLabelText('Amount ($)'), '12.50');
+    await userEvent.click(screen.getByRole('button', { name: 'Give credit' }));
+    dialog = await screen.findByRole('dialog', { name: 'Give Demo Co a credit' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Outage on 3 May');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Give credit' }));
+    await waitFor(() => expect(sent('POST', '/workspaces/w1/credits')[0]?.body).toEqual({ amountCents: 1250, reason: 'Outage on 3 May' }));
+    expect(await axeViolations(container)).toEqual([]);
+  }, 15_000);
+
+  it('edits a plan’s price, saying workspaces keep theirs until moved', async () => {
+    const { container } = as(owner, <PlansPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Team' }));
+    const price = screen.getByLabelText('Seat price ($ a month)');
+    await userEvent.clear(price);
+    await userEvent.type(price, '9');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Save Team' });
+    expect(within(dialog).getByText(/keep the price they pay/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'New prices from July');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save plan' }));
+    await waitFor(() =>
+      expect(sent('PUT', '/plans/team')[0]?.body).toMatchObject({ seatPriceCents: 900, storageGb: 50, features: { studio: false }, reason: 'New prices from July' }),
+    );
+    expect(await axeViolations(container)).toEqual([]);
+  }, 15_000);
+
+  it('switches a feature off everywhere and saves a flag rolled out to plans and a percentage', async () => {
+    reply('POST /kill-switches', { status: 201, body: { target: 'feature:studio', reason: 'x', createdBy: 'Olu', createdAt: '2026-07-01T10:00:00Z' } });
+    const { container } = as(owner, <FlagsPage />);
+    expect(await screen.findByText('Nothing is switched off')).toBeInTheDocument();
+    expect(screen.getByText('On for plans: team · 20% of workspaces')).toBeInTheDocument();
+    await choose(screen.getByLabelText('Switch off'), 'studio');
+    await userEvent.click(screen.getByRole('button', { name: 'Switch off' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Switch off studio everywhere' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Incident 42');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Switch off everywhere' }));
+    await waitFor(() => expect(sent('POST', '/kill-switches')[0]?.body).toEqual({ target: 'feature:studio', reason: 'Incident 42' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit the studio flag' }));
+    const percent = screen.getByLabelText('And this share of all other workspaces (%)');
+    await userEvent.clear(percent);
+    await userEvent.type(percent, '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Save flag' }));
+    dialog = await screen.findByRole('dialog', { name: 'Save the studio flag' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Wider rollout');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save flag' }));
+    await waitFor(() =>
+      expect(sent('PUT', '/flags/studio')[0]?.body).toEqual({ everyone: false, plans: ['team'], workspaces: [], percent: 50, reason: 'Wider rollout' }),
+    );
+    expect(await axeViolations(container)).toEqual([]);
+  }, 15_000);
+
+  it('lists late payments and AI cost against allowance, with a CSV download', async () => {
+    reply('GET /billing', { status: 200, body: {
+      subscriptions: 3, pastDue: 1, monthlyCents: 12000, credits: [],
+      late: [{ workspaceId: 'w1', slug: 'demo', name: 'Demo Co', plan: 'team', status: 'active', failedAt: '2026-06-20T00:00:00Z', graceDays: 0, day: 9, stage: 'read_only' }],
+    } });
+    reply('GET /ai-cost', { status: 200, body: {
+      from: '2026-07-01', to: '2026-07-20', totalMicros: 12000000,
+      workspaces: [{ workspaceId: 'w1', workspaceName: 'Demo Co', plan: 'team', costMicros: 12000000, allowanceMicros: 10000000 }],
+      rows: [{ workspaceId: 'w1', workspaceName: 'Demo Co', month: '2026-07-01', model: 'anthropic:model-a', feature: 'assistant', agentId: null, agentName: null, calls: 40, costMicros: 12000000 }],
+    } });
+    const { container } = as(owner, <BillingPage />);
+    const late = await screen.findByRole('list', { name: 'Late payments' });
+    expect(within(late).getByRole('link', { name: 'Demo Co' })).toHaveAttribute('href', '/workspaces/w1/billing');
+    expect(within(late).getByText('Read-only, day 9')).toBeInTheDocument();
+    expect(await screen.findByText('Used up')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')).toMatch(/^\/api\/v1\/platform\/ai-cost\.csv\?from=/);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('a read-only member sees plans, flags and billing but can’t change them', async () => {
+    reply('GET /billing', { status: 200, body: { subscriptions: 0, pastDue: 0, monthlyCents: 0, credits: [], late: [] } });
+    reply('GET /ai-cost', { status: 200, body: { from: '2026-07-01', to: '2026-07-20', totalMicros: 0, workspaces: [], rows: [] } });
+    const a = as(reader, <PlansPage />);
+    await screen.findByText('Trial');
+    for (const name of ['New plan', 'Edit Team']) expect(screen.queryByRole('button', { name })).toBeNull();
+    a.unmount();
+    const b = as(reader, <FlagsPage />);
+    await screen.findByText('Nothing is switched off');
+    for (const name of ['Switch off', 'Edit the studio flag', 'Remove']) expect(screen.queryByRole('button', { name })).toBeNull();
+    b.unmount();
+    as(reader, <BillingPage />);
+    expect(await screen.findByText('No late payments')).toBeInTheDocument();
+    expect(await screen.findByText('No AI use in these dates')).toBeInTheDocument();
+  });
 });
 
 describe('overview, users and messages', () => {
