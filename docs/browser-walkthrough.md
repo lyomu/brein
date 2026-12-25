@@ -18,6 +18,11 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/work/projects/<id>/timeline`: bars show; add a dependency; arrow appears; critical path is highlighted; a blocked task warns but isn't forbidden.
 - [ ] `/work/projects/<id>/backlog`: epics, sprint start and finish, bugs, a release; link a GitHub or GitLab record (no real server needed).
 - [ ] `/work/my-tasks` shows only your tasks.
+- [ ] Tasks, Jira/Linear style: press `C` on a project; in the dialog pick a type, write a description with **bold**, an @mention and a pasted picture, set chips (priority, assignee, labels, due), tick "Create more", and press ⌘Enter. The task opens with the picture shown, the person mentioned gets a notification, and they follow the task.
+- [ ] On a task's page: change status and assignee from the right-hand panel (and with `S`, `A`); attach a file; add and edit a comment; follow and stop following; `J`/`K` move to the next or previous task in the list you came from; `?` lists the shortcuts.
+- [ ] On a project's task list: search, filter by assignee "Me" and a label, group by priority, then save as a shared view and reload the page; the address keeps the filters. Switch to Calendar and drag a task to another day.
+- [ ] Assign a task to an AI agent (needs the agents flag): the panel shows the run; its changes wait in `/workforce/approvals`.
+- [ ] In a wiki page, type `/Task list`, pick a project and "Assigned to the reader"; the block shows only your tasks, and as another user it shows theirs.
 - [ ] `/work/workload`: weekly hours against calendar busy time; overload is flagged (give one person more estimated hours than a week).
 - [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project; progress moves; manual override works.
 
