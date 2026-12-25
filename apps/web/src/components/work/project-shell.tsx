@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -33,6 +33,7 @@ import { sampleMembers } from '@/lib/sample-data';
 import { useData } from '@/lib/use-data';
 import { archiveProject, canEdit, getProject, getTask, taskHref, type Project } from '@/lib/work';
 import { ProjectAi } from './project-ai';
+import { ProjectIcon } from './project-bits';
 import { ProjectDetails } from './project-details';
 import { ProjectShare } from './project-share';
 
@@ -52,11 +53,9 @@ export function useProject(): ProjectContext {
 }
 
 const TABS = [
-  { path: '', label: 'Tasks' },
-  { path: '/overview', label: 'Overview' },
-  { path: '/timeline', label: 'Timeline' },
-  { path: '/backlog', label: 'Backlog' },
-  { path: '/gallery', label: 'Gallery' },
+  { path: '', label: 'Overview' },
+  { path: '/activity', label: 'Activity' },
+  { path: '/tasks', label: 'Tasks' },
 ];
 
 function SaveTemplate({ project, open, onOpenChange }: { project: Project; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -97,18 +96,19 @@ function SaveTemplate({ project, open, onOpenChange }: { project: Project; open:
 export function ProjectShell({ projectId, children }: { projectId: string; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const oldTask = useSearchParams().get('task');
   const { data: project, error, reload } = useData(`work-project-${projectId}`, () => getProject(projectId), null as Project | null);
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [dialog, setDialog] = useState<'share' | 'details' | 'template' | null>(null);
   const [version, setVersion] = useState(0);
-  const [redirecting, setRedirecting] = useState(oldTask !== null);
+  const [redirecting, setRedirecting] = useState(false);
 
   // Links from before tasks had their own page (?task=<id>) go to the task.
   useEffect(() => {
+    const oldTask = new URLSearchParams(window.location.search).get('task');
     if (!oldTask) return;
+    setRedirecting(true);
     getTask(oldTask).then((t) => router.replace(taskHref(t.key)), () => setRedirecting(false));
-  }, [oldTask, router]);
+  }, [router]);
 
   useRealtimeEvent((e) => {
     if ((e.type === 'work.project_changed' || e.type === 'work.task_changed') && (!e.payload.projectId || e.payload.projectId === projectId)) void reload();
@@ -116,7 +116,17 @@ export function ProjectShell({ projectId, children }: { projectId: string; child
   const refresh = useCallback(() => void reload(), [reload]);
   const value = useMemo(() => (project ? { project, reload: refresh, version } : null), [project, refresh, version]);
 
-  const breadcrumb = <nav aria-label="Breadcrumb"><Link href="/work/projects" className="hover:underline">Projects</Link></nav>;
+  const breadcrumb = (
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1">
+      <Link href="/work/projects" className="hover:underline">Projects</Link>
+      {project && !redirecting && (
+        <>
+          <Icon name="chevron_right" size={16} />
+          <span className="inline-flex items-center gap-1 text-foreground"><ProjectIcon icon={project.icon} color={project.color} size={14} /> {project.name}</span>
+        </>
+      )}
+    </nav>
+  );
   if (!project || !value || redirecting) {
     return (
       <Page title={redirecting ? 'Task' : 'Project'} breadcrumb={breadcrumb}>
@@ -150,12 +160,20 @@ export function ProjectShell({ projectId, children }: { projectId: string; child
         breadcrumb={breadcrumb}
         title={
           <span className="flex flex-wrap items-center gap-2">
-            {project.name} <Badge variant="neutral">{project.key}</Badge>
+            <ProjectIcon icon={project.icon} color={project.color} size={22} /> {project.name} <Badge variant="neutral">{project.key}</Badge>
             {project.archived && <Badge variant="neutral">Archived</Badge>}
           </span>
         }
         actions={
           <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Copy link to project"
+              onClick={() => void navigator.clipboard?.writeText(`${window.location.origin}${base}`).then(() => toast('Link copied.'), () => undefined)}
+            >
+              <Icon name="link" size={18} />
+            </Button>
             {!project.archived && <ProjectAi project={project} onCreated={() => { setVersion((v) => v + 1); refresh(); }} />}
             {owner && (
               <Button variant="secondary" size="sm" onClick={() => setDialog('share')}>
@@ -185,7 +203,7 @@ export function ProjectShell({ projectId, children }: { projectId: string; child
         toolbar={
           <TabNav label="Project">
             {TABS.map((t) => (
-              <TabNavItem key={t.path} current={pathname === `${base}${t.path}`}>
+              <TabNavItem key={t.path} current={pathname === `${base}${t.path}` || (t.path === '/tasks' && /\/(timeline|backlog|gallery)$/.test(pathname))}>
                 <Link href={`${base}${t.path}`}>{t.label}</Link>
               </TabNavItem>
             ))}

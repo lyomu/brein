@@ -12,7 +12,7 @@ export interface PortfolioProject { id: string; key: string; name: string; statu
 export interface PortfolioDetail { portfolio: PortfolioSummary; projects: PortfolioProject[]; canEdit: boolean }
 export interface TemplateSummary { id: string; name: string; description: string; milestoneCount: number; taskCount: number }
 export interface Risk { id: string; projectId: string; title: string; description: string; likelihood: number; impact: number; score: number; status: 'open' | 'mitigating' | 'closed'; mitigation: string; ownerId: string | null; ownerName: string | null; updatedAt: string }
-export interface StatusReport { id: string; projectId: string; health: Health; summary: string; authorId: string; authorName: string; createdAt: string }
+export interface StatusReport { id: string; projectId: string; health: Health; summary: string; authorId: string; authorName: string; createdAt: string; milestoneProgress?: { id: string; name: string; percent: number }[] }
 
 export const listPortfolios = () => preview<PortfolioSummary[]>([], async () => asList<PortfolioSummary>(await work('GET', '/portfolios')));
 export const getPortfolio = (id: string) => work<PortfolioDetail>('GET', `/portfolios/${id}`);

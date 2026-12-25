@@ -1,7 +1,7 @@
-import { ProjectTasks } from '@/components/work/project-tasks';
+import { ProjectOverview } from '@/components/work/project-overview';
 
 export const metadata = { title: 'Project' };
 
 export default function Page() {
-  return <ProjectTasks />;
+  return <ProjectOverview />;
 }

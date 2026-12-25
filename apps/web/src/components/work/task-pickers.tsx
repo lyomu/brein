@@ -97,7 +97,19 @@ export function Picker({
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-64 p-0">
+      <PopoverContent
+        align={align}
+        className="w-64 p-0"
+        onKeyDown={(e) => {
+          // Linear's number keys: with nothing typed, a digit picks the option that carries it.
+          if (search || e.metaKey || e.ctrlKey || e.altKey) return;
+          const hit = options.find((o) => o.shortcut === e.key);
+          if (!hit) return;
+          e.preventDefault();
+          onChange(hit.value);
+          if (!multi) setOpen(false);
+        }}
+      >
         <Command label={label}>
           <CommandInput placeholder={onCreate ? 'Find or create…' : 'Find…'} value={search} onValueChange={setSearch} className="h-9" />
           <CommandList>
@@ -120,6 +132,7 @@ export function Picker({
                     ) : null}
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     {o.hint && <span className="text-xs text-muted-foreground">{o.hint}</span>}
+                    {o.shortcut && <kbd className="text-xs text-faint-foreground">{o.shortcut}</kbd>}
                     {chosen(o.value) && <Icon name="check" size={16} className="text-primary" label="Chosen" />}
                   </CommandItem>
                 ))}

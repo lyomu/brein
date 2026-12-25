@@ -1,7 +1,7 @@
-import { ProjectOverview } from '@/components/work/project-overview';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'Project overview' };
-
-export default function Page() {
-  return <ProjectOverview />;
+/** The overview is the project's own page now; old links land there. */
+export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  redirect(`/work/projects/${projectId}`);
 }

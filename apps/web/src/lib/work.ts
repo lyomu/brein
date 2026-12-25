@@ -43,7 +43,39 @@ export interface Project {
   access: Access;
   startDate?: string | null;
   targetDate: string | null;
+  createdAt?: string;
+  /** 0 none, 1 low, 2 medium, 3 high, 4 urgent, as on tasks. */
+  priority?: number;
+  icon?: string | null;
+  color?: ProjectColor | null;
+  summary?: string;
+  draft?: boolean;
+  members?: { id: string; name: string }[];
+  goals?: { id: string; title: string }[];
+  currentMilestone?: { id: string; name: string; dueDate: string | null } | null;
+  health?: { health: 'on_track' | 'at_risk' | 'off_track'; reportedAt: string } | null;
+  progressSeries?: { week: string; scope: number; completed: number }[];
 }
+
+/** The colours a project's icon can take: the wiki's colour tokens, which have light and dark values. */
+export type ProjectColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink';
+export const PROJECT_COLORS: { key: ProjectColor; label: string }[] = [
+  { key: 'gray', label: 'Gray' },
+  { key: 'red', label: 'Red' },
+  { key: 'orange', label: 'Orange' },
+  { key: 'yellow', label: 'Yellow' },
+  { key: 'green', label: 'Green' },
+  { key: 'blue', label: 'Blue' },
+  { key: 'purple', label: 'Purple' },
+  { key: 'pink', label: 'Pink' },
+];
+/** CSS colour for a project's icon. */
+export const projectColor = (c: ProjectColor | null | undefined) => `var(--wiki-${c === 'gray' || !c ? 'grey' : c})`;
+/** Icons a project can wear (the API accepts these and no others). */
+export const PROJECT_ICONS = [
+  'deployed_code', 'rocket_launch', 'savings', 'payments', 'cloud', 'shield', 'account_balance', 'public', 'hub', 'bolt', 'build', 'campaign',
+  'school', 'favorite', 'inventory_2', 'storefront', 'insights', 'groups', 'support_agent', 'code', 'database', 'flag', 'lightbulb', 'calendar_month',
+] as const;
 
 export interface WorkTask {
   id: string;
@@ -162,7 +194,23 @@ const preview = <T>(v: T, real: () => Promise<T>) => (PREVIEW ? Promise.resolve(
 
 export const listProjects = (archived = false) => preview<Project[]>([], () => call('GET', `/projects?archived=${archived}`));
 export const getProject = (id: string) => call<Project>('GET', `/projects/${id}`);
-export const createProject = (p: { key: string; name: string; description?: string; workspaceAccess?: string; labels?: string[] }) =>
+export interface NewProject {
+  key?: string;
+  name?: string;
+  description?: string;
+  workspaceAccess?: string;
+  labels?: string[];
+  startDate?: string | null;
+  targetDate?: string | null;
+  priority?: number;
+  icon?: string | null;
+  color?: ProjectColor | null;
+  summary?: string;
+  draft?: boolean;
+  memberIds?: string[];
+  goalIds?: string[];
+}
+export const createProject = (p: NewProject) =>
   call<Project>('POST', '/projects', p);
 export const updateProject = (id: string, p: Record<string, unknown>) => call<Project>('PATCH', `/projects/${id}`, p);
 export const archiveProject = (id: string, archive: boolean) => call<void>('POST', `/projects/${id}/${archive ? 'archive' : 'restore'}`);
@@ -423,3 +471,59 @@ export interface ProposedTask {
 export type DraftKind = 'summary' | 'status' | 'standup';
 export const projectDraft = (projectId: string, kind: DraftKind) => call<{ text: string }>('POST', `/projects/${projectId}/ai/draft`, { kind });
 export const projectPlan = (projectId: string, brief: string) => call<{ tasks: ProposedTask[] }>('POST', `/projects/${projectId}/ai/plan`, { brief });
+
+// ---- Projects, the Linear-style rebuild (ADR 0016 update, December 2026) ----
+
+export const listProjectDrafts = () => preview<Project[]>([], () => call('GET', '/projects/drafts'));
+export const discardProjectDraft = (id: string) => call<void>('DELETE', `/projects/${id}/draft`);
+
+export interface ProgressSlice { id: string | null; name: string; scope: number; completed: number }
+export interface ProjectProgress {
+  scope: number;
+  started: number;
+  completed: number;
+  byAssignee: ProgressSlice[];
+  byLabel: ProgressSlice[];
+  byMilestone: ProgressSlice[];
+  series: { day: string; scope: number; completed: number }[];
+  targetDate: string | null;
+}
+export const projectProgress = (id: string) => call<ProjectProgress>('GET', `/projects/${id}/progress`);
+
+export interface ProjectActivityEntry {
+  id: string;
+  kind: 'event' | 'update' | 'comment';
+  action: string;
+  actorId: string | null;
+  actorName: string;
+  at: string;
+  body: string;
+  details: Record<string, unknown>;
+  health: 'on_track' | 'at_risk' | 'off_track' | null;
+  mine: boolean;
+}
+export const projectActivity = (id: string, limit = 100) => call<ProjectActivityEntry[]>('GET', `/projects/${id}/activity?limit=${limit}`);
+export const commentOnProject = (id: string, body: string) => call<ProjectActivityEntry>('POST', `/projects/${id}/comments`, { body });
+export const deleteProjectComment = (id: string, commentId: string) => call<void>('DELETE', `/projects/${id}/comments/${commentId}`);
+
+export interface ProjectAgentTurn { role: 'person' | 'agent'; text: string }
+export interface ProjectProposal {
+  name: string;
+  summary: string;
+  description: string;
+  priority: number;
+  startDate: string | null;
+  targetDate: string | null;
+  milestones: { name: string; description: string; dueDate: string | null }[];
+}
+export const workFeatures = () => preview({ projectAgent: false }, () => call<{ projectAgent: boolean }>('GET', '/features'));
+export const askProjectAgent = (turns: ProjectAgentTurn[]) =>
+  call<{ question: string | null; proposal: ProjectProposal | null }>('POST', '/projects/agent', { turns });
+
+export const PROJECT_STATUS_ICON: Record<Project['status'], { icon: string; className: string }> = {
+  planned: { icon: 'radio_button_unchecked', className: 'text-muted-foreground' },
+  active: { icon: 'clock_loader_40', className: 'text-warning' },
+  paused: { icon: 'pause_circle', className: 'text-muted-foreground' },
+  done: { icon: 'check_circle', className: 'text-primary' },
+  cancelled: { icon: 'cancel', className: 'text-faint-foreground' },
+};

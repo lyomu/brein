@@ -1,7 +1,7 @@
-import { BacklogView } from '@/components/planning/backlog-view';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'Backlog' };
-
-export default function Page() {
-  return <BacklogView />;
+/** Backlog is a view inside the Tasks tab now; old links land there. */
+export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  redirect(`/work/projects/${projectId}/tasks?view=backlog`);
 }

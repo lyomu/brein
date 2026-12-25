@@ -13,6 +13,8 @@ import { shortDate } from '@/lib/dates';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+import { discardProjectDraft, listProjectDrafts, type Project } from '@/lib/work';
+import { ProjectIcon } from './project-bits';
 
 const VIEWS: Record<QueueView, { title: string; description: string; empty: string; emptyIcon: string }> = {
   inbox: {
@@ -29,7 +31,7 @@ const VIEWS: Record<QueueView, { title: string; description: string; empty: stri
   },
   drafts: {
     title: 'Drafts',
-    description: 'Your unfinished things: mail drafts, studio drafts and AI proposals waiting for you.',
+    description: 'Your unfinished things: project, mail and studio drafts, and AI proposals waiting for you.',
     empty: 'You have no drafts.',
     emptyIcon: 'edit_note',
   },
@@ -45,6 +47,8 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   });
   const copy = VIEWS[view];
   const items = data?.items ?? [];
+  const projectDrafts = useData(view === 'drafts' ? 'work-project-drafts' : null, () => listProjectDrafts(), [] as Project[]);
+  const drafts = view === 'drafts' && Array.isArray(projectDrafts.data) ? projectDrafts.data : [];
 
   async function act(p: Promise<unknown>) {
     try {
@@ -64,7 +68,30 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
             <Button size="sm" variant="ghost" onClick={() => void reload()}>Try again</Button>
           </p>
         )}
-        {data && !data.incomplete && items.length === 0 && <EmptyState icon={copy.emptyIcon} title={copy.empty} description="New items appear here as they arrive." />}
+        {drafts.length > 0 && (
+          <List aria-label="Project drafts" className="mb-4">
+            {drafts.map((p) => (
+              <ListRow
+                key={p.id}
+                leading={<ProjectIcon icon={p.icon} color={p.color} size={18} />}
+                title={<Link href={`/work/projects?draft=${p.id}`} className="rounded hover:underline focus-visible:ring-2 focus-visible:ring-ring">{p.name}</Link>}
+                detail={`Project draft${p.summary ? ` · ${p.summary}` : ''}`}
+                meta={p.createdAt ? <span className="hidden sm:inline">{timeAgo(p.createdAt)}</span> : undefined}
+                actions={
+                  <>
+                    <Button asChild size="sm" variant="secondary">
+                      <Link href={`/work/projects?draft=${p.id}`} aria-label={`Resume: ${p.name}`}>Resume</Link>
+                    </Button>
+                    <Button size="sm" variant="ghost" aria-label={`Discard: ${p.name}`} onClick={() => window.confirm(`Discard the draft “${p.name}”?`) && void act(discardProjectDraft(p.id).then(() => projectDrafts.reload()))}>
+                      Discard
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </List>
+        )}
+        {data && !data.incomplete && items.length === 0 && drafts.length === 0 && <EmptyState icon={copy.emptyIcon} title={copy.empty} description="New items appear here as they arrive." />}
         {items.length > 0 && (
           <List aria-label={copy.title}>
             {items.map((item) => (

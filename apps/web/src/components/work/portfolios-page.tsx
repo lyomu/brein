@@ -117,7 +117,7 @@ export function PortfoliosPage() {
                     {d.projects.map((p) => (
                       <ListRow
                         key={p.id}
-                        title={<Link href={`/work/projects/${p.id}/overview`} className="hover:underline">{p.name}</Link>}
+                        title={<Link href={`/work/projects/${p.id}`} className="hover:underline">{p.name}</Link>}
                         detail={`${p.key} · ${p.doneCount} of ${p.taskCount} tasks done · ${p.openRisks} open ${p.openRisks === 1 ? 'risk' : 'risks'}${p.targetDate ? ` · due ${shortDate(p.targetDate)}` : ''}`}
                         meta={<Badge variant={p.health ? HEALTH_TONE[p.health] : 'neutral'} dot>{p.health ? HEALTH_LABEL[p.health] : 'No report'}</Badge>}
                         actions={d.canEdit && <Button size="icon-sm" variant="ghost" aria-label={`Remove ${p.name} from portfolio`} onClick={() => void run(removeFromPortfolio(d.portfolio.id, p.id))}><Icon name="close" size={16} /></Button>}
