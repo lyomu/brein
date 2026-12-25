@@ -61,7 +61,7 @@ public class TenantDirectory {
   public boolean slugTaken(String slug) {
     return jdbc.sql("""
             select exists (select 1 from tenants where slug = ?) or cb_moved_workspace(?) is not null
-              or ? = any ((select reserved_addresses from cb_platform_settings()))""").params(slug, slug, slug)
+              or exists (select 1 from cb_platform_settings() s where cast(? as text) = any (s.reserved_addresses))""").params(slug, slug, slug)
         .query(Boolean.class).single();
   }
 

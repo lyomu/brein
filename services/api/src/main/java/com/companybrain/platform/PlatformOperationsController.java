@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Platform console, stage 4: failed events, health, pauses, incidents, banners, abuse reports and platform settings (ADR 0041). */
 @RestController
 @RequestMapping("/api/v1/platform")
-class OperationsController {
+class PlatformOperationsController {
   private final FailedEvents events;
   private final WorkspaceHealth health;
   private final PauseControl pauses;
@@ -24,7 +24,7 @@ class OperationsController {
   private final AbuseReports abuse;
   private final PlatformSettings settings;
 
-  OperationsController(FailedEvents events, WorkspaceHealth health, PauseControl pauses, Incidents incidents, Banners banners, AbuseReports abuse,
+  PlatformOperationsController(FailedEvents events, WorkspaceHealth health, PauseControl pauses, Incidents incidents, Banners banners, AbuseReports abuse,
       PlatformSettings settings) {
     this.events = events;
     this.health = health;
