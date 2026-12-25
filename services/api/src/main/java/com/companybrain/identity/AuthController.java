@@ -83,11 +83,14 @@ class AuthController {
 
   /** {@code termsToAccept} is the current terms version when this person is an owner who hasn't accepted it yet (ADR 0041 decision 23). */
   record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces,
-      @Nullable Terms.TermsVersion termsToAccept) {}
+      @Nullable Terms.TermsVersion termsToAccept, @Nullable MeSupport support) {}
+
+  /** Set when this is a Company Brain support session (ADR 0041 decision 30): read-only, these areas, until this time. */
+  record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt) {}
 
   record TermsAcceptance(String version) {}
 
-  record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
+  record UserView(UUID id, UUID membershipId, String name, String email, @Schema(allowableValues = {"member", "guest", "support"}) String kind,
       boolean mfaEnabled, int recoveryCodesRemaining) {}
 
   record TenantView(UUID id, String slug, String name, String plan) {}
@@ -339,6 +342,8 @@ class AuthController {
   /** The signed-in person in this workspace, or 401. */
   @GetMapping("/me")
   Me me() {
+    var supportSession = com.companybrain.shared.SupportContext.current();
+    if (supportSession.isPresent()) return supportMe(supportSession.get());
     var auth = SecurityContextHolder.getContext().getAuthentication();
     var me = CurrentUser.get().filter(SessionUser::isTenantUser)
         .filter(u -> auth.getAuthorities().stream().anyMatch(a -> Authorities.TENANT_USER.equals(a.getAuthority())))
@@ -356,7 +361,17 @@ class AuthController {
             user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
         permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces,
-        permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null);
+        permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null, null);
+  }
+
+  /** A support session: nobody in the workspace, no roles, and only what its areas open. */
+  private Me supportMe(com.companybrain.shared.SupportContext.Session session) {
+    var tenant = tenants.findById(session.tenantId()).orElseThrow();
+    var name = "Company Brain support (" + session.staffName() + ")";
+    return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0),
+        new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()), List.of(),
+        permissions.tenantPermissions(Principal.membership(session.id())), List.of(), null,
+        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()));
   }
 
   /** An owner accepts the terms version they were shown. Allowed in read-only mode, so an owner is never stuck behind it. */

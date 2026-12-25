@@ -95,7 +95,8 @@ public class Sso {
   }
 
   public Config config() {
-    requireOwner();
+    // A support session the workspace opened its settings to may read it; the client secret is never sent to anyone (ADR 0041 decision 33).
+    if (!com.companybrain.shared.SupportContext.opens(com.companybrain.shared.SupportContext.SETTINGS)) requireOwner();
     return tx.execute(s -> {
       var r = row();
       String redirect = base() + "/api/v1/auth/sso/callback";

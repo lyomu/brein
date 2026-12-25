@@ -1,5 +1,6 @@
 package com.companybrain.access;
 
+import com.companybrain.shared.SupportContext;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.TenantContext;
 import java.util.ArrayList;
@@ -105,6 +106,13 @@ public class PermissionService {
   }
 
   List<PermissionEvaluator.Assignment> assignments(Principal principal) {
+    // A support session holds no roles: it sees what any member sees through workspace-wide sharing, read-only, and the settings
+    // reads only when the workspace opened them (ADR 0041 decision 30).
+    if (principal.type() == Principal.Type.MEMBERSHIP && SupportContext.is(principal.id())) {
+      Set<String> held = new HashSet<>(Set.of(Permissions.MEMBERS_VIEW));
+      if (SupportContext.opens(SupportContext.SETTINGS)) held.add(Permissions.ORG_MANAGE);
+      return List.of(new PermissionEvaluator.Assignment(Scope.TENANT, held));
+    }
     record Row(UUID roleId, String scopeType, UUID scopeId) {}
     var rows = jdbc.sql("""
             select role_id, scope_type, scope_id from role_assignments

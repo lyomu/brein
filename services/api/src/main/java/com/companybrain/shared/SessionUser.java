@@ -6,12 +6,14 @@ import java.util.UUID;
 
 /**
  * Who is signed in, kept in the session. A tenant user is bound to one tenant (the subdomain they
- * signed in on); a platform admin to the platform host only.
+ * signed in on); a platform admin to the platform host only. A support session is a staff member
+ * inside one tenant with that tenant's permission (ADR 0041 decision 30): its membershipId is the
+ * support session's id, which matches no membership.
  */
 public record SessionUser(Kind kind, UUID id, UUID tenantId, UUID membershipId, String name, String email,
     Instant signedInAt) implements Serializable {
 
-  public enum Kind { TENANT_USER, PLATFORM_ADMIN }
+  public enum Kind { TENANT_USER, PLATFORM_ADMIN, SUPPORT }
 
   public static SessionUser tenantUser(UUID userId, UUID tenantId, UUID membershipId, String name, String email) {
     return new SessionUser(Kind.TENANT_USER, userId, tenantId, membershipId, name, email, Instant.now());
@@ -21,6 +23,11 @@ public record SessionUser(Kind kind, UUID id, UUID tenantId, UUID membershipId, 
     return new SessionUser(Kind.PLATFORM_ADMIN, adminId, null, null, name, email, Instant.now());
   }
 
+  /** A staff member in a support session: never a member, never a seat (ADR 0041 decision 30). */
+  public static SessionUser support(UUID staffId, UUID tenantId, UUID sessionId, String staffName) {
+    return new SessionUser(Kind.SUPPORT, staffId, tenantId, sessionId, "Company Brain support (" + staffName + ")", "", Instant.now());
+  }
+
   /** The same person, signed in afresh at the given moment (after changing their own password). */
   public SessionUser resignedAt(Instant when) {
     return new SessionUser(kind, id, tenantId, membershipId, name, email, when);
@@ -28,5 +35,9 @@ public record SessionUser(Kind kind, UUID id, UUID tenantId, UUID membershipId, 
 
   public boolean isTenantUser() {
     return kind == Kind.TENANT_USER;
+  }
+
+  public boolean isSupport() {
+    return kind == Kind.SUPPORT;
   }
 }

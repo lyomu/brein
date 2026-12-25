@@ -1,5 +1,6 @@
 package com.companybrain.work;
 
+import com.companybrain.shared.SupportContext;
 import com.companybrain.access.PermissionEvaluator;
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
@@ -55,7 +56,40 @@ class ProjectAccess {
                     (select team_id from team_members where membership_id = :me)))""")
         .params(Map.of("project", projectId, "me", membershipId)).query(String.class).list());
     if (!"none".equals(project.get().workspace()) && isMember(membershipId)) held.add(project.get().workspace());
+    // A support session is read-only, whatever the project's workspace level (ADR 0041 decision 30).
+    if (SupportContext.is(membershipId)) held.replaceAll(r -> VIEWER);
     return held.stream().max(Comparator.comparingInt(PermissionEvaluator::rank)).map(r -> new Level(r, project.get().archived()));
+  }
+
+  /** What someone could do with the project and the rule that decides it, never its content (ADR 0041 decision 34). */
+  record Explained(boolean allowed, String level, String rule) {}
+
+  Explained explain(UUID id, UUID membershipId) {
+    record Row(String workspace, boolean archived, boolean draft, UUID creator) {}
+    var found = jdbc.sql("select workspace_access, archived_at is not null from projects where id = ?")
+        .param(id).query((r, n) -> new Row(r.getString(1), r.getBoolean(2), false, null)).optional();
+    if (found.isEmpty()) return new Explained(false, null, "There's no project at that link.");
+    var rs = found.get();
+    record Held(String relation, String why) {}
+    var held = new ArrayList<Held>();
+    jdbc.sql("""
+            select g.relation, g.subject_type from resource_grants g
+            where g.resource_type = 'project' and g.resource_id = :id
+              and ((g.subject_type = 'membership' and g.subject_id = :me)
+                or (g.subject_type = 'team' and g.subject_id in
+                    (select team_id from team_members where membership_id = :me)))""")
+        .params(Map.of("id", id, "me", membershipId))
+        .query((r, n) -> new Held(r.getString(1), "team".equals(r.getString(2)) ? "It's shared with a team they're in" : "It's shared with them directly"))
+        .list().forEach(held::add);
+    boolean member = isMember(membershipId);
+    if (!"none".equals(rs.workspace()) && member) held.add(new Held(rs.workspace(), "Everyone in the workspace has access"));
+    var best = held.stream().max(Comparator.comparingInt(h -> PermissionEvaluator.rank(h.relation())));
+    String archived = rs.archived() ? " It's archived." : "";
+    if (best.isPresent()) return new Explained(true, best.get().relation(), best.get().why() + " as " + best.get().relation() + "." + archived);
+    if (!member && !"none".equals(rs.workspace())) {
+      return new Explained(false, null, "They're a guest, and guests only see what's shared with them. This isn't." + archived);
+    }
+    return new Explained(false, null, "It's private, and not shared with them or any team they're in." + archived);
   }
 
   /**

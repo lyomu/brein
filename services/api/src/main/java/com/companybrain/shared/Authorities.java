@@ -4,6 +4,8 @@ package com.companybrain.shared;
 public final class Authorities {
   public static final String TENANT_USER = "TENANT_USER";
   public static final String PLATFORM_ADMIN = "PLATFORM_ADMIN";
+  /** A read-only support session inside one workspace: only the listed reads work (ADR 0041 decision 31). */
+  public static final String SUPPORT = "SUPPORT";
   /** Password checked; the TOTP code is still required. */
   public static final String MFA_PENDING = "MFA_PENDING";
   /** Password checked; MFA must be enrolled before anything else (platform admins). */

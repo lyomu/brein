@@ -59,6 +59,7 @@ class SecurityConfig {
   @Bean
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
       org.springframework.beans.factory.ObjectProvider<StaffSessions> staff, DailyActivity activity,
+      org.springframework.beans.factory.ObjectProvider<SupportGate> support,
       @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
@@ -66,7 +67,7 @@ class SecurityConfig {
           csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity),
+        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
@@ -101,12 +102,14 @@ class SecurityConfig {
                 "/api/v1/platform/auth/password/forgot", "/api/v1/platform/auth/password/reset", "/api/v1/platform/auth/invitations/accept").permitAll()
             // Opening an export link asks for an owner's own password and code (it works while the workspace is suspended)
             .requestMatchers(POST, "/api/v1/export-links/open").permitAll()
+            // A support session starts from a one-time link the console made (ADR 0041 decision 31)
+            .requestMatchers(POST, "/api/v1/support/enter").permitAll()
             .requestMatchers(POST, "/api/v1/platform/auth/mfa/verify").access(platformSession(Authorities.MFA_PENDING))
             .requestMatchers(POST, "/api/v1/platform/auth/mfa/setup", "/api/v1/platform/auth/mfa/enable")
                 .access(platformSession(Authorities.MFA_SETUP_REQUIRED))
             .requestMatchers("/api/v1/platform/**").access(platformSession(Authorities.PLATFORM_ADMIN))
-            // Everything else is tenant content
-            .requestMatchers("/api/v1/**").access(tenantSession(Authorities.TENANT_USER))
+            // Everything else is tenant content: for people in the workspace, or for a support session only where its list allows
+            .requestMatchers("/api/v1/**").access(anyOf(tenantSession(Authorities.TENANT_USER), supportSession(support)))
             .anyRequest().denyAll());
     return http.build();
   }
@@ -117,6 +120,34 @@ class SecurityConfig {
         user.isTenantUser()
             && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
             && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
+  }
+
+  /**
+   * A support session, on its workspace's host, making a request on the support list for the areas the workspace opened (ADR 0041
+   * decision 31). The session itself was checked against the database earlier in this request.
+   */
+  static AuthorizationManager<RequestAuthorizationContext> supportSession(org.springframework.beans.factory.ObjectProvider<SupportGate> support) {
+    return (authentication, context) -> decide(authentication.get(), Authorities.SUPPORT, user -> {
+      SupportGate gate = support.getIfAvailable();
+      var request = context.getRequest();
+      return gate != null && user.isSupport()
+          && RequestHost.of(request).kind() == RequestHost.Kind.TENANT
+          && Objects.equals(TenantContext.current().orElse(null), user.tenantId())
+          && com.companybrain.shared.SupportContext.current()
+              .filter(s -> s.id().equals(user.membershipId()))
+              .map(s -> gate.allows(request.getMethod(), request.getRequestURI(), s.areas())).orElse(false);
+    });
+  }
+
+  @SafeVarargs
+  static AuthorizationManager<RequestAuthorizationContext> anyOf(AuthorizationManager<RequestAuthorizationContext>... managers) {
+    return (authentication, context) -> {
+      for (var m : managers) {
+        var d = m.authorize(authentication, context);
+        if (d != null && d.isGranted()) return new AuthorizationDecision(true);
+      }
+      return new AuthorizationDecision(false);
+    };
   }
 
   /** Signed in as a platform admin, on the platform host. */
