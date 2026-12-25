@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,10 +33,12 @@ class OperationsController {
   private final Finance finance;
   private final AssetCare care;
   private final RequestAssist assist;
+  private final TeamLeave teamLeave;
 
-  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist) {
+  OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist, TeamLeave teamLeave) {
     this.desk = desk;
     this.assist = assist;
+    this.teamLeave = teamLeave;
     this.lifecycle = lifecycle;
     this.finance = finance;
     this.care = care;
@@ -75,9 +78,17 @@ class OperationsController {
 
   record Decide(boolean approve, @Nullable String note) {}
 
-  record CycleRequest(@NotBlank String name, @NotNull LocalDate startsOn, @NotNull LocalDate endsOn) {}
+  record CycleRequest(@NotBlank String name, @NotNull LocalDate startsOn, @NotNull LocalDate endsOn, @Nullable List<Lifecycle.ReviewQuestion> questions, @Nullable Boolean selfReviews) {}
 
-  record SubmitReview(int rating, @Nullable String notes) {}
+  record SubmitReview(@Nullable Integer rating, @Nullable String notes, @Nullable Map<String, String> answers) {}
+
+  record ReviewDraft(@Nullable Map<String, String> answers, @Nullable Integer rating, @Nullable String notes) {}
+
+  record PointRequest(@NotBlank String body) {}
+
+  record PointPatch(@Nullable Boolean done, @Nullable String body) {}
+
+  record PrivateNote(@Nullable String body) {}
 
   record OneOnOneRequest(@NotNull UUID reportId, @Nullable LocalDate scheduledFor, @Nullable String agenda) {}
 
@@ -231,6 +242,16 @@ class OperationsController {
     return lifecycle.balances();
   }
 
+  @GetMapping("/leave/calendar")
+  List<TeamLeave.TeamLeaveEntry> whosOut(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    return teamLeave.whosOut(from, to);
+  }
+
+  @GetMapping("/leave/balances/team")
+  List<TeamLeave.TeamBalance> teamBalances(@RequestParam(required = false) @Nullable Integer year) {
+    return teamLeave.teamBalances(year);
+  }
+
   @GetMapping("/leave")
   List<Lifecycle.Leave> leave() {
     return lifecycle.leaveRequests();
@@ -260,7 +281,7 @@ class OperationsController {
   @PostMapping("/reviews/cycles")
   @ResponseStatus(HttpStatus.CREATED)
   Lifecycle.Cycle startCycle(@Valid @RequestBody CycleRequest req) {
-    return lifecycle.startCycle(req.name(), req.startsOn(), req.endsOn());
+    return lifecycle.startCycle(req.name(), req.startsOn(), req.endsOn(), req.questions(), Boolean.TRUE.equals(req.selfReviews()));
   }
 
   @GetMapping("/reviews")
@@ -270,7 +291,12 @@ class OperationsController {
 
   @PostMapping("/reviews/{id}")
   List<Lifecycle.Review> submitReview(@PathVariable UUID id, @Valid @RequestBody SubmitReview req) {
-    return lifecycle.submitReview(id, req.rating(), req.notes());
+    return lifecycle.submitReview(id, req.rating(), req.notes(), req.answers());
+  }
+
+  @PatchMapping("/reviews/{id}")
+  Lifecycle.Review saveReviewDraft(@PathVariable UUID id, @Valid @RequestBody ReviewDraft req) {
+    return lifecycle.saveReviewDraft(id, req.answers(), req.rating(), req.notes());
   }
 
   @GetMapping("/one-on-ones")
@@ -287,6 +313,32 @@ class OperationsController {
   @PatchMapping("/one-on-ones/{id}")
   Lifecycle.OneOnOne updateOneOnOne(@PathVariable UUID id, @Valid @RequestBody OneOnOnePatch req) {
     return lifecycle.updateOneOnOne(id, req.agenda(), req.notes());
+  }
+
+  @GetMapping("/one-on-ones/{id}")
+  Lifecycle.OneOnOne oneOnOne(@PathVariable UUID id) {
+    return lifecycle.oneOnOne(id);
+  }
+
+  @PostMapping("/one-on-ones/{id}/points")
+  @ResponseStatus(HttpStatus.CREATED)
+  Lifecycle.OneOnOne addPoint(@PathVariable UUID id, @Valid @RequestBody PointRequest req) {
+    return lifecycle.addPoint(id, req.body());
+  }
+
+  @PatchMapping("/one-on-ones/{id}/points/{pointId}")
+  Lifecycle.OneOnOne updatePoint(@PathVariable UUID id, @PathVariable UUID pointId, @Valid @RequestBody PointPatch req) {
+    return lifecycle.updatePoint(id, pointId, req.done(), req.body());
+  }
+
+  @DeleteMapping("/one-on-ones/{id}/points/{pointId}")
+  Lifecycle.OneOnOne deletePoint(@PathVariable UUID id, @PathVariable UUID pointId) {
+    return lifecycle.deletePoint(id, pointId);
+  }
+
+  @PutMapping("/one-on-ones/{id}/private-note")
+  Lifecycle.OneOnOne savePrivateNote(@PathVariable UUID id, @Valid @RequestBody PrivateNote req) {
+    return lifecycle.savePrivateNote(id, req.body());
   }
 
   // ---- Assets, licences, budgets, expenses ----

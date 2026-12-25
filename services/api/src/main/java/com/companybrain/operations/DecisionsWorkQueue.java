@@ -52,7 +52,7 @@ class DecisionsWorkQueue implements WorkQueueSource {
         .query((rs, n) -> new WorkItem(WorkItem.APPROVAL, "leave", rs.getObject(1, UUID.class),
             rs.getString(2) + " asks for " + rs.getString(3).toLowerCase(java.util.Locale.ROOT).replaceFirst("\\s+leave$", "") + " leave",
             rs.getObject(4, LocalDate.class) + " to " + rs.getObject(5, LocalDate.class) + " · " + rs.getInt(6) + (rs.getInt(6) == 1 ? " day" : " days"),
-            "/operations/people?tab=leave", rs.getObject(7, OffsetDateTime.class).toInstant(), null))
+            "/operations/people/leave", rs.getObject(7, OffsetDateTime.class).toInstant(), null))
         .list());
     out.addAll(jdbc.sql("""
             select e.id, u.name, e.amount_cents, e.category, b.name, e.created_at
