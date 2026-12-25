@@ -63,7 +63,19 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] On `admin.<domain>` (staff login only): `/` overview, `/workspaces` and each workspace's tabs (`/workspaces/<id>/usage`, `/timeline`, `/notes`, `/danger`…), `/users`, `/staff`, `/approvals`, `/audit`, `/account`; `/join`, `/forgot-password` and `/reset-password` from their emails.
 - [ ] On the main site: `/workspace-export` from an owner’s export email.
 
-## 8. Accessibility spot check
+## 8. Mail (as amara; needs `infra/tools/seed-mail.mjs`, see its first lines)
+- [ ] `/mail`: three panes; folders show unread counts; Starred, Archive, Junk and Drafts have the seeded content.
+- [ ] Open a conversation: older messages are folded; files show with their size; a blocked file can't be downloaded; "Show pictures" loads linked pictures.
+- [ ] Reply, Reply all (others in Cc, never yourself) and Forward (the files come along). Bold, a list and a link survive in Mailpit or GreenMail.
+- [ ] Compose: Bcc'd address gets the mail but is not in the headers; attach and remove a file; close, then find it under Drafts and reopen it.
+- [ ] Send, then Undo in the toast: the message is back in Drafts with its files.
+- [ ] Select several conversations: archive, mark unread, delete; Trash → delete for good.
+- [ ] Shortcuts: `?` lists them; `c`, `r`, `e`, `j`/`k` work, and do nothing while typing.
+- [ ] Shared inbox (support): Details panel assigns, sets status, adds a note; kofi sees the "is replying" warning.
+- [ ] `/search` finds a mail subject for amara, not for kofi (who isn't a member of her mailbox).
+- [ ] Phone width: list and conversation take turns; the floating Compose button shows.
+
+## 9. Accessibility spot check
 - [ ] On three busy screens (task detail, timeline, reports) use only the keyboard.
 - [ ] Zoom to 200%; nothing overlaps.
 - [ ] A screen reader reads buttons that only have icons.

@@ -93,3 +93,33 @@ Layers 1 and 2 of the spec's build order, and the connection part of layer 3:
 **Settings.** `cb.mail.image-proxy.max-bytes` (5 MB), `timeout-millis` (8000), and two switches that exist only so tests can use a stand-in on the loopback address: `allow-private-hosts` and `allow-plain-http`, both off. Leave them off in any real deployment.
 
 **Not done / honest limits.** The secure-connection path (certificate check, SNI) was not exercised against a real https server, only the plain path was, with the stand-in. Pictures inside CSS (`background-image`) are not loaded, which can make some newsletters look plainer. Linked pictures are fetched one request each with no server-side cache, so a long newsletter means many requests while it is opened.
+
+## Update: a full mail client (writing, organising, search, AI help)
+
+**What I built.**
+- **Writing.** One composer for new mail, reply, reply all and forward. It is a floating window at the bottom right for new mail and forwards (minimise, full screen), and sits under the conversation for replies. Formatted text (bold, italic, underline, lists, quotes, links) with the TipTap editor; every message goes out as HTML plus a plain-text copy, with the mailbox signature added to both. To, Cc and Bcc take addresses as chips, with suggestions from workspace members and from people who wrote to mailboxes you can open (`GET /api/v1/mail/contacts`).
+- **Bcc** goes in the envelope only, never in the headers, on all three routes (own SMTP, SES, Postmark).
+- **Files.** Attach by picking or dropping; each file uploads first (`POST /mailboxes/{id}/uploads`), then the send names the uploads. Limits: 20 files and 25 MB per message. Files sit in the file store, or in the database when the file store is off. Uploads never sent are removed after a day.
+- **Forward** brings the original's files only when the virus scan marked them clean, and only for someone who can open the original.
+- **Drafts.** New messages save themselves a moment after each change (`PUT /drafts/{id}`), and appear under Drafts and in Work → Drafts. A draft is its writer's own. Undo after Send puts the message, with its files, back in Drafts.
+- **Organising.** Star, read/unread, archive, junk, trash, back to inbox and delete for good, on one conversation or many at once (`POST /threads/actions`, up to 100). Each change is made on the mail server too, so other mail apps agree; moves use the server's copy-with-new-id feature where it has one so nothing is fetched twice. Folder views: Inbox, Starred, Drafts, Sent, Outgoing, Archive, Junk, Trash, All mail (which leaves out Junk and Trash), with unread counts (`GET /mailboxes/{id}/counts`) and Unread / Has files filters.
+- **Signature** per mailbox: the owner for a personal mailbox, managers for a shared one.
+- **Search.** Global search (`/search`) now finds mail. It searches live, only in mailboxes the person can open, and never copies mail into the shared search index. Mail is never handed to the assistant's passage search.
+- **Screens.** `/mail` is three panes (folders, conversation list, reading pane); on a phone one pane shows at a time. Older messages in a conversation fold to one line, the newest and unread ones open. Shared-inbox controls (status, assign, notes, links, make a task) moved to a Details panel. Keyboard shortcuts (`?` lists them): c, r, a, f, e, #, s, j/k, /, Esc. Print.
+
+**AI help on mail, behind a switch.** Two actions: "Summarise" a conversation and "Draft with AI" in a reply. Both are off unless `cb.mail.ai-enabled=true` (`MAIL_AI_ENABLED` in compose); when off the buttons are hidden and the endpoints answer 404. When on:
+1. The person must be able to open the conversation; this is checked before anything reaches a model.
+2. The model sees plain text only (no HTML, no picture links), cut to 24,000 characters.
+3. Calls go through the AI gateway, so the budget, the provider policy and usage records apply; each one is audited (`mail.ai_summary`, `mail.ai_draft`).
+4. A drafted reply only fills the composer. Nothing is sent without a person pressing Send.
+
+Leave the switch off for real mail until decision d-06 (the provider's data terms) is settled; turn it on only with demo data.
+
+**Tested** (stand-ins only): Bcc kept out of the headers, HTML plus text, files, Postmark's fields, forwarding clean files only, drafts and who can see them, star/archive/junk/trash/restore/delete on the GreenMail server with no duplicates after sync, AI refused for a non-member before any model call, a draft never queued, search showing mail only to people who can open it, tenant isolation of the new uploads table.
+
+**Not done / honest limits.**
+- Not tried by eye in a browser, and not against a real mail server, SES or Postmark.
+- Sync does not read the Junk folder. If a server cannot copy with a new id, a conversation moved to Junk leaves Brain until it is moved back on the server.
+- A forward quotes the original's text and files; inline pictures in the original are not re-attached.
+- Mail search uses words, not meaning; there are no mail embeddings, because mail is not an approved AI source.
+
