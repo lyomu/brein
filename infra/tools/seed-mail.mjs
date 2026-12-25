@@ -186,5 +186,21 @@ await draft('amara/Shortlist for the senior engineer role', 'Shortlist for the s
 const projects = (await amara.call('GET', '/work/projects')) ?? [];
 const project = projects.find(p => p.key === 'CSX') ?? projects[0];
 if (project) await on('support/Cannot export tasks to CSV', 'POST', '/task', { projectId: project.id, title: 'Prepare a CSV of tasks for Northwind' });
+// the newer views (Starred, Archive, Junk, Drafts) and a signature, so nothing starts empty
+const act = (action, ...keys) => {
+  const ids = keys.map(k => threads[k]).filter(Boolean);
+  return ids.length ? amara.call('POST', '/mail/threads/actions', { threadIds: ids, action }) : null;
+};
+await act('star', 'amara/Northwind partnership: quick call?', 'amara/Shortlist for the senior engineer role', 'sales/Pricing for 40 people');
+await act('archive', 'amara/Desk delivery is delayed', 'support/How do I change our workspace name?');
+await act('junk', 'amara/This week: pricing pages that work');
+if (boxes.amara) {
+  await amara.call('PUT', `/mail/mailboxes/${boxes.amara}/signature`, { signature: 'Amara Okafor\nFounder, eins' });
+  await amara.call('PUT', `/mail/drafts/${crypto.randomUUID()}`, {
+    mailboxId: boxes.amara, to: ['dana@northwind.example.com'], cc: ['zainab@demo.example.com'], subject: 'Agenda for Thursday',
+    body: 'Hi Dana,\n\nA short agenda for Thursday:\n\n- Where the pilot stands\n- What a partnership covers\n- Next steps',
+    bodyHtml: '<p>Hi Dana,</p><p>A short agenda for Thursday:</p><ul><li><p>Where the pilot stands</p></li><li><p>What a partnership covers</p></li><li><p>Next steps</p></li></ul>',
+  });
+}
 for (const [name, box] of Object.entries(boxes)) console.log(`  ${name}: ${((await amara.call('GET', `/mail/mailboxes/${box}/threads`)) ?? []).length} conversations`);
 console.log(process.exitCode ? 'finished with warnings' : 'done');
