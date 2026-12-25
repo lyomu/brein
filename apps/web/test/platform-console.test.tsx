@@ -10,6 +10,7 @@ import { StaffAuditPage, changes } from '@/components/platform/audit-page';
 import { ConsoleShell, consoleNav, StaffProvider } from '@/components/platform/console-shell';
 import { StaffJoin } from '@/components/platform/public-pages';
 import { StaffPage } from '@/components/platform/staff-page';
+import { AbusePage, OperationsPage, SettingsPage } from '@/components/platform/operations-pages';
 import { OverviewPage } from '@/components/platform/overview-page';
 import { UsersPage } from '@/components/platform/users-page';
 import { WorkspacePage } from '@/components/platform/workspace-page';
@@ -539,5 +540,90 @@ describe('staff, approvals and the audit log', () => {
     expect(await screen.findByText('aaaaa-bbbbb')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('operations', () => {
+  const health = {
+    schemaVersion: '56', version: '1.4.0', database: true, workspaces: 1, suspended: 0, outboxPending: 3, outboxDead: 1, integrationsFailing: 0, filesToRemove: 0,
+    notes: ['The job MailSyncWorker.sendTick has stopped.'],
+    services: [{ name: 'Database', state: 'ok', detail: null }, { name: 'Virus scanner', state: 'down', detail: 'Connection refused' }],
+    jobs: [{ job: 'MailSyncWorker.sendTick', lastStartedAt: '2026-07-01T10:00:00Z', lastFinishedAt: '2026-07-01T10:00:01Z', lastOk: true, lastError: null, lastGapSeconds: 10, runs: 40, stopped: true }],
+  };
+  const dead = [{ id: 'e1', workspaceId: 'w1', workspaceSlug: 'demo', type: 'task.assigned', createdAt: '2026-07-01T10:00:00Z', attempts: 10, lastError: 'Timed out' }];
+  const report = {
+    id: 'r1', reporterEmail: 'someone@else.test', workspaceAddress: 'demo.companybrain.app', workspaceId: 'w1', workspaceSlug: 'demo', workspaceName: 'Demo Co',
+    category: 'phishing', details: 'A fake sign-in page.', status: 'open', action: null, handledBy: null, handledAt: null, createdAt: '2026-07-01T10:00:00Z',
+  };
+  const settings = { signupOpen: false, defaultPlan: 'trial', trialDays: 14, reservedAddresses: ['press'], updatedBy: 'Install', updatedAt: '2026-07-01T10:00:00Z' };
+  const terms = [{ version: '2026-12-draft', summary: 'Placeholder', body: 'Draft text', publishedAt: '2026-07-01T10:00:00Z', publishedBy: 'Install' }];
+
+  beforeEach(() => {
+    reply('GET /health', { status: 200, body: health });
+    reply('GET /events/dead', { status: 200, body: dead });
+    reply('GET /pauses', { status: 200, body: [] });
+    reply('GET /integrations/failing', { status: 200, body: [] });
+    reply('GET /abuse-reports', { status: 200, body: [report] });
+    reply('GET /settings', { status: 200, body: settings });
+    reply('GET /terms', { status: 200, body: terms });
+  });
+
+  it('shows services, a stopped job and failed events, retries one and pauses AI everywhere with a reason', async () => {
+    const { container } = as(owner, <OperationsPage />);
+    expect(await screen.findByText('The job MailSyncWorker.sendTick has stopped.')).toBeInTheDocument();
+    expect(screen.getByText('Connection refused')).toBeInTheDocument();
+    expect(screen.getByText('Every connection is working.')).toBeInTheDocument();
+    expect(screen.queryByText(/payload/i)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Retry task\.assigned/ }));
+    let dialog = await screen.findByRole('dialog', { name: 'Retry task.assigned' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Provider is back');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(sent('POST', '/events/retry')[0]?.body).toEqual({ workspaceId: null, ids: ['e1'], reason: 'Provider is back' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pause AI everywhere' }));
+    dialog = await screen.findByRole('dialog', { name: 'Pause AI for every workspace' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Model provider outage');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pause everywhere' }));
+    await waitFor(() => expect(sent('POST', '/pauses')[0]?.body).toEqual({ kind: 'ai', reason: 'Model provider outage' }));
+  });
+
+  it('closes an abuse report with what was done', async () => {
+    const { container } = as(owner, <AbusePage />);
+    expect(await screen.findByText('A fake sign-in page.')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Close this report' });
+    await choose(within(dialog).getByLabelText('What you did'), 'Warned the workspace');
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Owner removed the page');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close report' }));
+    await waitFor(() => expect(sent('POST', '/abuse-reports/r1/close')[0]?.body).toEqual({ action: 'warned', reason: 'Owner removed the page' }));
+  });
+
+  it('opens sign-up with a reason, and a read-only member can only look', async () => {
+    const page = as(owner, <SettingsPage />);
+    const signup = await screen.findByLabelText('Anyone can sign up');
+    expect(signup).not.toBeChecked();
+    expect(await axeViolations(page.container)).toEqual([]);
+    await userEvent.click(signup);
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Save platform settings' });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Opening to the public');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent('PUT', '/settings')[0]?.body).toEqual({ signupOpen: true, defaultPlan: 'trial', trialDays: 14, reservedAddresses: ['press'], reason: 'Opening to the public' }),
+    );
+    page.unmount();
+    as(reader, <SettingsPage />);
+    expect(await screen.findByLabelText('Anyone can sign up')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+  });
+
+  it('a read-only member sees operations without pause or retry buttons', async () => {
+    as(reader, <OperationsPage />);
+    await screen.findByText('Connection refused');
+    for (const name of ['Pause AI everywhere', 'Pause mail everywhere', 'Retry all']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Retry task/ })).toBeNull();
   });
 });

@@ -45,7 +45,7 @@ class Workspaces {
       @Nullable OffsetDateTime licenceExpiresAt, Map<String, Boolean> flags, @Nullable OffsetDateTime deletionRequestedAt, @Nullable OffsetDateTime deleteAfter,
       @Nullable UUID holdId, @Nullable String holdReason, long members, long tasks, long aiCostMicrosThisMonth, long aiCallsThisMonth,
       @Nullable OffsetDateTime lastActive, long outboxPending, long outboxDead, long integrationsFailing, boolean ownerJoined, List<WorkspacePerson> owners,
-      List<String> oldAddresses) {}
+      List<String> oldAddresses, @Nullable OffsetDateTime trialEndsAt) {}
 
   record TimelineEntry(UUID id, OffsetDateTime at, String kind, String actorName, @Nullable String action, @Nullable String reason, @Nullable String body,
       boolean mine, @Nullable String before, @Nullable String after) {}
@@ -113,6 +113,7 @@ class Workspaces {
     var flags = new LinkedHashMap<String, Boolean>();
     JSON.readTree(t.flags()).properties().forEach(e -> flags.put(e.getKey(), e.getValue().asBoolean(true)));
     var created = db.jdbc().sql("select created_at from tenants where id = ?").param(id).query(OffsetDateTime.class).single();
+    var trialEnds = db.jdbc().sql("select trial_ends_at from tenants where id = ?").param(id).query((rs, n) -> rs.getObject(1, OffsetDateTime.class)).single();
     record Hold(UUID id, String reason) {}
     var hold = db.jdbc().sql("select id, reason from platform.legal_holds where workspace_id = ? and lifted_at is null").param(id)
         .query((rs, n) -> new Hold(rs.getObject(1, UUID.class), rs.getString(2))).optional().orElse(null);
@@ -125,7 +126,7 @@ class Workspaces {
         t.deletionRequestedAt() == null ? null : t.deletionRequestedAt().plusDays(Deletion.GRACE_DAYS), hold == null ? null : hold.id(),
         hold == null ? null : hold.reason(), rs.getLong("members"), rs.getLong("tasks"), rs.getLong("ai_cost_micros"), rs.getLong("ai_calls"),
         rs.getObject("last_active", OffsetDateTime.class), rs.getLong("outbox_pending"), rs.getLong("outbox_dead"), rs.getLong("integrations_failing"),
-        rs.getBoolean("owner_joined"), owners, old)).single();
+        rs.getBoolean("owner_joined"), owners, old, trialEnds)).single();
   }
 
   /** Staff actions and notes on one workspace, newest first. For the next page, pass the time of the last entry as {@code before}. */

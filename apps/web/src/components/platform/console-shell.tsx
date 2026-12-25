@@ -35,8 +35,13 @@ export const consoleNav = [
   { href: '/revenue', label: 'Revenue', icon: 'monitoring' },
   { href: '/installs', label: 'Installs', icon: 'dns' },
   { href: '/install', label: 'This install', icon: 'dns' },
+  { href: '/operations', label: 'Operations', icon: 'monitor_heart' },
+  { href: '/incidents', label: 'Incidents', icon: 'emergency' },
+  { href: '/banners', label: 'Banners', icon: 'campaign' },
+  { href: '/abuse', label: 'Abuse reports', icon: 'flag' },
   { href: '/staff', label: 'Staff', icon: 'group' },
   { href: '/approvals', label: 'Approvals', icon: 'approval' },
+  { href: '/settings', label: 'Platform settings', icon: 'settings' },
   { href: '/audit', label: 'Audit log', icon: 'history' },
   { href: '/account', label: 'My account', icon: 'account_circle' },
 ] as const;

@@ -38,6 +38,7 @@ import { MessageDialog } from './message-dialog';
 import { useLoad } from './use-load';
 import { DomainsTab } from './extensions-pages';
 import { BillingTab, FeaturesTab, PlanTab } from './workspace-commercial';
+import { TrialSection, WorkspaceOperations } from './workspace-operations';
 
 export const workspaceTabs = [
   { path: '', label: 'Summary' },
@@ -123,11 +124,13 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       {error && <LoadState error={error} retry={reload} />}
       {current === '' && <Summary ws={ws} ask={setAction} then={then} />}
       {current === 'plan' && <PlanTab ws={ws} ask={setAction} then={then} />}
+      {current === 'plan' && ws.plan === 'trial' && <TrialSection ws={ws} ask={setAction} then={then} />}
       {current === 'features' && <FeaturesTab ws={ws} ask={setAction} then={then} />}
       {current === 'billing' && !me.selfHosted && <BillingTab ws={ws} ask={setAction} then={then} />}
       {current === 'usage' && <Usage id={id} />}
       {current === 'health' && <Health ws={ws} />}
       {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
+      {current === 'health' && <WorkspaceOperations ws={ws} ask={setAction} then={then} />}
       {current === 'timeline' && <Timeline id={id} />}
       {current === 'notes' && <Notes id={id} />}
       {current === 'danger' && <Danger ws={ws} ask={setAction} then={then} />}

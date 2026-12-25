@@ -36,6 +36,20 @@ export type WorkspaceBilling = Schema<'WorkspaceBillingView'>;
 export type PaymentProgress = Schema<'PaymentProgress'>;
 export type BillingSummary = Schema<'BillingSummary'>;
 export type AiCost = Schema<'AiCost'>;
+export type ServiceCheck = Schema<'ServiceCheck'>;
+export type JobRun = Schema<'JobRunRow'>;
+export type DeadEvent = Schema<'DeadEventRow'>;
+export type MailHealthFigures = Schema<'MailHealthFigures'>;
+export type FailingIntegration = Schema<'FailingIntegration'>;
+export type Pause = Schema<'PauseView'>;
+export type IncidentRow = Schema<'IncidentRow'>;
+export type Incident = Schema<'IncidentView'>;
+export type Banner = Schema<'BannerView'>;
+export type BannerNew = Omit<Schema<'BannerNew'>, 'reason'>;
+export type AbuseReport = Schema<'AbuseReportView'>;
+export type PlatformSettings = Schema<'PlatformSettingsView'>;
+export type SettingsChange = Omit<Schema<'SettingsChange'>, 'reason'>;
+export type TermsVersion = Schema<'TermsVersionView'>;
 export type LimitKind = 'seats' | 'storage_gb' | 'ai_allowance_micros';
 export type Audience = { workspaceId: string; plan?: undefined } | { plan: string; workspaceId?: undefined };
 type Changed = Schema<'StaffChangeResult'>;
@@ -61,6 +75,34 @@ export const sourceNames: Record<string, string> = {
   none: 'No limit',
 };
 export const stageNames: Record<string, string> = { none: 'Paid up', reminders: 'Reminders', read_only: 'Read-only', suspended: 'Suspended' };
+export const incidentStatusNames: Record<IncidentRow['status'], string> = {
+  investigating: 'Investigating',
+  identified: 'Cause found',
+  monitoring: 'Monitoring a fix',
+  resolved: 'Resolved',
+};
+export const abuseCategoryNames: Record<AbuseReport['category'], string> = {
+  spam: 'Spam',
+  phishing: 'Phishing',
+  malware: 'Malware',
+  illegal: 'Illegal content',
+  harassment: 'Harassment',
+  other: 'Something else',
+};
+export const abuseActionNames: Record<NonNullable<AbuseReport['action']>, string> = {
+  dismissed: 'Dismissed',
+  warned: 'Warned the workspace',
+  suspended: 'Suspended the workspace',
+  other: 'Something else',
+};
+/** A duration in seconds, in the largest unit that reads naturally. */
+export const ago = (seconds: number | null | undefined) => {
+  if (seconds == null) return '–';
+  if (seconds < 120) return `${seconds} s`;
+  if (seconds < 7200) return `${Math.round(seconds / 60)} min`;
+  if (seconds < 172800) return `${Math.round(seconds / 3600)} h`;
+  return `${Math.round(seconds / 86400)} days`;
+};
 export const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 
 export type WorkspaceQuery = { q?: string; plan?: string; status?: string; sort?: string; page?: number };
@@ -157,6 +199,34 @@ export const platform = {
   approvals: () => call<Approval[]>('GET', '/approvals'),
   approve: (id: string) => call<Schema<'StaffApprovalResult'>>('POST', `/approvals/${id}/approve`),
   cancelApproval: (id: string) => call<Approval>('POST', `/approvals/${id}/cancel`),
+
+  deadEvents: (workspace?: string) => call<DeadEvent[]>('GET', `/events/dead${query({ workspace, limit: 100 })}`),
+  retryEvents: (b: { workspaceId: string | null; ids: string[] | null }, reason: string) =>
+    call<Schema<'EventsRetried'>>('POST', '/events/retry', { ...b, reason }),
+  mailHealth: (id: string) => call<MailHealthFigures>('GET', `/workspaces/${id}/mail-health`),
+  failingIntegrations: (workspace?: string) => call<FailingIntegration[]>('GET', `/integrations/failing${query({ workspace })}`),
+  pauses: (workspace?: string) => call<Pause[]>('GET', `/pauses${query({ workspace })}`),
+  pauseEveryone: (kind: 'ai' | 'mail', reason: string) => call<Pause>('POST', '/pauses', { kind, reason }),
+  pauseWorkspace: (id: string, kind: 'ai' | 'mail', reason: string) => call<Pause>('POST', `/workspaces/${id}/pauses`, { kind, reason }),
+  endPause: (id: string, reason: string) => call<void>('POST', `/pauses/${id}/end`, { reason }),
+  incidents: () => call<IncidentRow[]>('GET', '/incidents'),
+  incident: (id: string) => call<Incident>('GET', `/incidents/${id}`),
+  declareIncident: (b: { title: string; severity: number; message: string }, reason: string) => call<Incident>('POST', '/incidents', { ...b, reason }),
+  postIncidentUpdate: (id: string, status: IncidentRow['status'], message: string) => call<Incident>('POST', `/incidents/${id}/updates`, { status, message }),
+  changeIncident: (id: string, b: { severity?: number | null; review?: string | null; affected?: string[] | null }, reason: string) =>
+    call<Incident>('PUT', `/incidents/${id}`, { severity: null, review: null, affected: null, ...b, reason }),
+  banners: () => call<Banner[]>('GET', '/banners'),
+  createBanner: (b: BannerNew, reason: string) => call<Banner>('POST', '/banners', { ...b, reason }),
+  endBanner: (id: string, reason: string) => call<void>('POST', `/banners/${id}/end`, { reason }),
+  abuseReports: (status: 'open' | 'closed' | 'all') => call<AbuseReport[]>('GET', `/abuse-reports?status=${status}`),
+  closeAbuseReport: (id: string, action: NonNullable<AbuseReport['action']>, reason: string) =>
+    call<AbuseReport>('POST', `/abuse-reports/${id}/close`, { action, reason }),
+  settings: () => call<PlatformSettings>('GET', '/settings'),
+  changeSettings: (b: Partial<SettingsChange>, reason: string) =>
+    call<PlatformSettings>('PUT', '/settings', { signupOpen: null, defaultPlan: null, trialDays: null, reservedAddresses: null, ...b, reason }),
+  terms: () => call<TermsVersion[]>('GET', '/terms'),
+  publishTerms: (b: { version: string; summary: string; body: string }, reason: string) => call<TermsVersion>('POST', '/terms', { ...b, reason }),
+  changeTrial: (id: string, endsAt: string, reason: string) => call<void>('PUT', `/workspaces/${id}/trial`, { endsAt, reason }),
 
   audit: (q: string, before?: string) =>
     call<AuditEntry[]>('GET', `/audit?limit=50${q ? `&q=${encodeURIComponent(q)}` : ''}${before ? `&before=${encodeURIComponent(before)}` : ''}`),
