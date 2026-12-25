@@ -2843,9 +2843,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["domains"];
+        get: operations["domains_1"];
         put?: never;
-        post: operations["addDomain"];
+        post: operations["addDomain_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2862,7 +2862,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["removeDomain"];
+        delete: operations["removeDomain_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4203,7 +4203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["licences"];
+        get: operations["licences_1"];
         put?: never;
         post: operations["addLicence"];
         delete?: never;
@@ -4900,6 +4900,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["install"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/install/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkInNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/installs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["installs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/kill-switches": {
         parameters: {
             query?: never;
@@ -4942,6 +4990,38 @@ export interface paths {
         get: operations["licence"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licences"];
+        put?: never;
+        post: operations["recordLicence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/licences/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retireLicence"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5101,6 +5181,38 @@ export interface paths {
         };
         get?: never;
         put: operations["updatePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["releases"];
+        put?: never;
+        post: operations["publishRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["revenue"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5470,6 +5582,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["credit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["domains"];
+        put?: never;
+        post: operations["addDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeDomain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5918,6 +6078,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/install-check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7643,6 +7819,8 @@ export interface components {
             recoveryCodesLeft: number;
             /** @enum {string} */
             role: "owner" | "support" | "billing" | "read_only";
+            /** @description True on a self-hosted install: billing, revenue and licence records are hidden. */
+            selfHosted: boolean;
             twoStep: boolean;
         };
         AgendaItem: {
@@ -8334,6 +8512,20 @@ export interface components {
             /** Format: int32 */
             unread: number;
         };
+        CheckIn: {
+            installId?: string | null;
+            /** Format: int32 */
+            people?: number | null;
+            version?: string | null;
+            /** Format: int32 */
+            workspaces?: number | null;
+        };
+        CheckInReply: {
+            latestVersion?: string | null;
+            notes?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
+        };
         ChecklistItem: {
             done: boolean;
             /** Format: uuid */
@@ -8910,6 +9102,26 @@ export interface components {
             pageId: string;
             title: string;
         };
+        DomainBody: {
+            domain?: string | null;
+            reason?: string | null;
+        };
+        DomainRow: {
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: string;
+            domain: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastCheckedAt?: string | null;
+            lastError?: string | null;
+            recordName: string;
+            recordValue: string;
+            status: string;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+        };
         DomainView: {
             domain: string;
             /** Format: uuid */
@@ -9401,6 +9613,40 @@ export interface components {
             /** Format: int32 */
             unread: number;
         };
+        InstallRow: {
+            /** Format: int32 */
+            checkIns: number;
+            customer: string;
+            /** Format: date-time */
+            firstSeen: string;
+            /** Format: uuid */
+            id: string;
+            installId: string;
+            /** Format: date-time */
+            lastSeen: string;
+            /** Format: uuid */
+            licenceId: string;
+            /** Format: int32 */
+            people: number;
+            version: string;
+            /** Format: int32 */
+            workspaces: number;
+        };
+        InstallStatus: {
+            checkInOn: boolean;
+            checkInTo?: string | null;
+            installId: string;
+            /** Format: date-time */
+            lastAttemptAt?: string | null;
+            lastError?: string | null;
+            /** Format: date-time */
+            lastOkAt?: string | null;
+            latestNotes?: string | null;
+            latestVersion?: string | null;
+            licence: components["schemas"]["LicenceStatus"];
+            upToDate: boolean;
+            version: string;
+        };
         IntegrationView: {
             account: string;
             connectedByName: string;
@@ -9663,6 +9909,15 @@ export interface components {
             seatsUsed: number;
             vendor: string;
         };
+        LicenceBody: {
+            licence?: string | null;
+            notes?: string | null;
+            reason?: string | null;
+        };
+        LicenceRecorded: {
+            checkInToken: string;
+            licence: components["schemas"]["LicenceRow"];
+        };
         LicenceRequest: {
             /** Format: int64 */
             costCents?: number | null;
@@ -9672,6 +9927,25 @@ export interface components {
             /** Format: int32 */
             seats: number;
             vendor?: string | null;
+        };
+        LicenceRow: {
+            customer: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            installs: number;
+            /** Format: date-time */
+            lastSeen?: string | null;
+            notes: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedBy: string;
+            /** Format: date-time */
+            retiredAt?: string | null;
+            /** Format: int32 */
+            seats?: number | null;
         };
         LicenceStatus: {
             customer?: string | null;
@@ -10431,6 +10705,17 @@ export interface components {
         PlanRequest: {
             brief: string;
         };
+        PlanRevenue: {
+            /** Format: int64 */
+            mrrCents: number;
+            plan: string;
+            /** Format: int32 */
+            seats: number;
+            /** Format: int32 */
+            subscriptions: number;
+            /** Format: int32 */
+            trials: number;
+        };
         PlanRow: {
             /** Format: int64 */
             aiAllowanceMicros?: number | null;
@@ -10684,6 +10969,9 @@ export interface components {
             mine: boolean;
             names: string[];
         };
+        ReasonBody: {
+            reason?: string | null;
+        };
         RecentCredit: {
             /** Format: int64 */
             amountCents: number;
@@ -10737,10 +11025,22 @@ export interface components {
             /** Format: int32 */
             taskCount: number;
         };
+        ReleaseBody: {
+            notes?: string | null;
+            reason?: string | null;
+            version?: string | null;
+        };
         ReleaseRequest: {
             name: string;
             /** Format: date */
             releasedOn?: string | null;
+        };
+        ReleaseRow: {
+            notes: string;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: string;
+            version: string;
         };
         RenameBody: {
             name?: string | null;
@@ -10900,6 +11200,35 @@ export interface components {
             measure: string;
             name: string;
             rows: components["schemas"]["ReportRow"][];
+        };
+        RevenueMonth: {
+            /** Format: int32 */
+            cancellations: number;
+            /** Format: double */
+            churnRate?: number | null;
+            /** Format: double */
+            conversionRate?: number | null;
+            /** Format: int32 */
+            converted: number;
+            month: string;
+            /** Format: int64 */
+            mrrCents?: number | null;
+            /** Format: int32 */
+            newSubscriptions: number;
+            /** Format: int32 */
+            newWorkspaces: number;
+        };
+        RevenueView: {
+            /** Format: date */
+            historySince?: string | null;
+            months: components["schemas"]["RevenueMonth"][];
+            /** Format: int64 */
+            mrrCents: number;
+            plans: components["schemas"]["PlanRevenue"][];
+            /** Format: int32 */
+            subscriptions: number;
+            /** Format: int32 */
+            trials: number;
         };
         Review: {
             /** Format: uuid */
@@ -17947,7 +18276,7 @@ export interface operations {
             };
         };
     };
-    domains: {
+    domains_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -17967,7 +18296,7 @@ export interface operations {
             };
         };
     };
-    addDomain: {
+    addDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -17991,7 +18320,7 @@ export interface operations {
             };
         };
     };
-    removeDomain: {
+    removeDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20522,7 +20851,7 @@ export interface operations {
             };
         };
     };
-    licences: {
+    licences_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -21688,6 +22017,66 @@ export interface operations {
             };
         };
     };
+    install: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstallStatus"];
+                };
+            };
+        };
+    };
+    checkInNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstallStatus"];
+                };
+            };
+        };
+    };
+    installs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstallRow"][];
+                };
+            };
+        };
+    };
     killSwitches: {
         parameters: {
             query?: never;
@@ -21771,6 +22160,74 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["LicenceStatus"];
                 };
+            };
+        };
+    };
+    licences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LicenceRow"][];
+                };
+            };
+        };
+    };
+    recordLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LicenceRecorded"];
+                };
+            };
+        };
+    };
+    retireLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -22016,6 +22473,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlanRow"];
+                };
+            };
+        };
+    };
+    releases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReleaseRow"][];
+                };
+            };
+        };
+    };
+    publishRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReleaseRow"];
+                };
+            };
+        };
+    };
+    revenue: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevenueView"];
                 };
             };
         };
@@ -22597,6 +23120,102 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["WorkspaceCredit"];
                 };
+            };
+        };
+    };
+    domains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainRow"][];
+                };
+            };
+        };
+    };
+    addDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainRow"];
+                };
+            };
+        };
+    };
+    checkDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainRow"];
+                };
+            };
+        };
+    };
+    removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -23437,6 +24056,32 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    checkIn: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Check-In-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckInReply"];
                 };
             };
         };

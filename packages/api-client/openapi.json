@@ -275,11 +275,15 @@
             "enum" : [ "owner", "support", "billing", "read_only" ],
             "type" : "string"
           },
+          "selfHosted" : {
+            "description" : "True on a self-hosted install: billing, revenue and licence records are hidden.",
+            "type" : "boolean"
+          },
           "twoStep" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "email", "id", "name", "permissions", "recoveryCodesLeft", "role", "twoStep" ],
+        "required" : [ "email", "id", "name", "permissions", "recoveryCodesLeft", "role", "selfHosted", "twoStep" ],
         "type" : "object"
       },
       "AgendaItem" : {
@@ -2063,6 +2067,40 @@
         "required" : [ "admin", "announcement", "archived", "canPost", "id", "isPrivate", "joined", "kind", "members", "muted", "name", "topic", "unread" ],
         "type" : "object"
       },
+      "CheckIn" : {
+        "properties" : {
+          "installId" : {
+            "type" : [ "string", "null" ]
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CheckInReply" : {
+        "properties" : {
+          "latestVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ChecklistItem" : {
         "properties" : {
           "done" : {
@@ -3680,6 +3718,57 @@
         "required" : [ "pageId", "title" ],
         "type" : "object"
       },
+      "DomainBody" : {
+        "properties" : {
+          "domain" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "DomainRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "domain" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastCheckedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "recordName" : {
+            "type" : "string"
+          },
+          "recordValue" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "verifiedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "domain", "id", "recordName", "recordValue", "status" ],
+        "type" : "object"
+      },
       "DomainView" : {
         "properties" : {
           "domain" : {
@@ -5026,6 +5115,90 @@
         "required" : [ "items", "unread" ],
         "type" : "object"
       },
+      "InstallRow" : {
+        "properties" : {
+          "checkIns" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "customer" : {
+            "type" : "string"
+          },
+          "firstSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "installId" : {
+            "type" : "string"
+          },
+          "lastSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "licenceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "checkIns", "customer", "firstSeen", "id", "installId", "lastSeen", "licenceId", "people", "version", "workspaces" ],
+        "type" : "object"
+      },
+      "InstallStatus" : {
+        "properties" : {
+          "checkInOn" : {
+            "type" : "boolean"
+          },
+          "checkInTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "installId" : {
+            "type" : "string"
+          },
+          "lastAttemptAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastOkAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "latestNotes" : {
+            "type" : [ "string", "null" ]
+          },
+          "latestVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "licence" : {
+            "$ref" : "#/components/schemas/LicenceStatus"
+          },
+          "upToDate" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "checkInOn", "installId", "licence", "upToDate", "version" ],
+        "type" : "object"
+      },
       "IntegrationView" : {
         "properties" : {
           "account" : {
@@ -5678,6 +5851,32 @@
         "required" : [ "id", "mine", "name", "notes", "seats", "seatsUsed", "vendor" ],
         "type" : "object"
       },
+      "LicenceBody" : {
+        "properties" : {
+          "licence" : {
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LicenceRecorded" : {
+        "properties" : {
+          "checkInToken" : {
+            "type" : "string"
+          },
+          "licence" : {
+            "$ref" : "#/components/schemas/LicenceRow"
+          }
+        },
+        "required" : [ "checkInToken", "licence" ],
+        "type" : "object"
+      },
       "LicenceRequest" : {
         "properties" : {
           "costCents" : {
@@ -5701,6 +5900,49 @@
           }
         },
         "required" : [ "name", "seats" ],
+        "type" : "object"
+      },
+      "LicenceRow" : {
+        "properties" : {
+          "customer" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "installs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastSeen" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string"
+          },
+          "retiredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "seats" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "customer", "expiresAt", "id", "installs", "notes", "recordedAt", "recordedBy" ],
         "type" : "object"
       },
       "LicenceStatus" : {
@@ -7683,6 +7925,31 @@
         "required" : [ "brief" ],
         "type" : "object"
       },
+      "PlanRevenue" : {
+        "properties" : {
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "seats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "trials" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "mrrCents", "plan", "seats", "subscriptions", "trials" ],
+        "type" : "object"
+      },
       "PlanRow" : {
         "properties" : {
           "aiAllowanceMicros" : {
@@ -8345,6 +8612,14 @@
         "required" : [ "count", "emoji", "mine", "names" ],
         "type" : "object"
       },
+      "ReasonBody" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "RecentCredit" : {
         "properties" : {
           "amountCents" : {
@@ -8475,6 +8750,20 @@
         "required" : [ "doneCount", "id", "name", "status", "taskCount" ],
         "type" : "object"
       },
+      "ReleaseBody" : {
+        "properties" : {
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ReleaseRequest" : {
         "properties" : {
           "name" : {
@@ -8487,6 +8776,25 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "ReleaseRow" : {
+        "properties" : {
+          "notes" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "publishedBy" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "notes", "publishedAt", "publishedBy", "version" ],
         "type" : "object"
       },
       "RenameBody" : {
@@ -8906,6 +9214,77 @@
           }
         },
         "required" : [ "groupBy", "measure", "name", "rows" ],
+        "type" : "object"
+      },
+      "RevenueMonth" : {
+        "properties" : {
+          "cancellations" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "churnRate" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "conversionRate" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "converted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "newSubscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newWorkspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cancellations", "converted", "month", "newSubscriptions", "newWorkspaces" ],
+        "type" : "object"
+      },
+      "RevenueView" : {
+        "properties" : {
+          "historySince" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "months" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RevenueMonth"
+            },
+            "type" : "array"
+          },
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanRevenue"
+            },
+            "type" : "array"
+          },
+          "subscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "trials" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "months", "mrrCents", "plans", "subscriptions", "trials" ],
         "type" : "object"
       },
       "Review" : {
@@ -19805,7 +20184,7 @@
     },
     "/api/v1/mail/domains" : {
       "get" : {
-        "operationId" : "domains",
+        "operationId" : "domains_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -19824,7 +20203,7 @@
         "tags" : [ "mail-controller" ]
       },
       "post" : {
-        "operationId" : "addDomain",
+        "operationId" : "addDomain_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19852,7 +20231,7 @@
     },
     "/api/v1/mail/domains/{id}" : {
       "delete" : {
-        "operationId" : "removeDomain",
+        "operationId" : "removeDomain_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -23098,7 +23477,7 @@
     },
     "/api/v1/operations/licences" : {
       "get" : {
-        "operationId" : "licences",
+        "operationId" : "licences_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -24511,6 +24890,63 @@
         "tags" : [ "platform-ops-controller" ]
       }
     },
+    "/api/v1/platform/install" : {
+      "get" : {
+        "operationId" : "install",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/install/check-in" : {
+      "post" : {
+        "operationId" : "checkInNow",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/installs" : {
+      "get" : {
+        "operationId" : "installs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InstallRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
     "/api/v1/platform/kill-switches" : {
       "get" : {
         "operationId" : "killSwitches",
@@ -24595,6 +25031,83 @@
           }
         },
         "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/licences" : {
+      "get" : {
+        "operationId" : "licences",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LicenceRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "recordLicence",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LicenceBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LicenceRecorded"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/licences/{id}/retire" : {
+      "post" : {
+        "operationId" : "retireLicence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/logins" : {
@@ -24862,6 +25375,81 @@
           }
         },
         "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/releases" : {
+      "get" : {
+        "operationId" : "releases",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReleaseRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "publishRelease",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/revenue" : {
+      "get" : {
+        "operationId" : "revenue",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "months",
+          "required" : false,
+          "schema" : {
+            "default" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevenueView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/staff" : {
@@ -25628,6 +26216,144 @@
           }
         },
         "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains" : {
+      "get" : {
+        "operationId" : "domains",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DomainRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "addDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DomainBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomainRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check" : {
+      "post" : {
+        "operationId" : "checkDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "domainId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomainRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove" : {
+      "post" : {
+        "operationId" : "removeDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "domainId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/workspaces/{id}/entitlements" : {
@@ -26823,6 +27549,42 @@
           }
         },
         "tags" : [ "engineering-controller" ]
+      }
+    },
+    "/api/v1/webhooks/install-check-in" : {
+      "post" : {
+        "operationId" : "checkIn",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Check-In-Token",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckInReply"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "install-check-in-controller" ]
       }
     },
     "/api/v1/webhooks/integrations/{id}" : {

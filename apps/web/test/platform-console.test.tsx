@@ -31,7 +31,7 @@ const reply = (call: string, ...answers: Reply[]) => state.replies.set(call, ans
 
 const owner: StaffMe = {
   id: 's1', name: 'Olu Owner', email: 'olu@cb.test', role: 'owner', twoStep: true, recoveryCodesLeft: 8,
-  permissions: ['VIEW', 'WORKSPACE_MANAGE', 'BILLING_MANAGE', 'FLAGS_MANAGE', 'WORKSPACE_DELETE', 'CONTACT', 'STAFF_MANAGE'],
+  permissions: ['VIEW', 'WORKSPACE_MANAGE', 'BILLING_MANAGE', 'FLAGS_MANAGE', 'WORKSPACE_DELETE', 'CONTACT', 'STAFF_MANAGE'], selfHosted: false,
 };
 const reader: StaffMe = { ...owner, id: 's2', name: 'Rae Reader', role: 'read_only', permissions: ['VIEW'] };
 const summary = {

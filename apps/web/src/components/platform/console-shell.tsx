@@ -32,11 +32,20 @@ export const consoleNav = [
   { href: '/plans', label: 'Plans', icon: 'sell' },
   { href: '/flags', label: 'Flags and switches', icon: 'toggle_on' },
   { href: '/billing', label: 'Billing', icon: 'payments' },
+  { href: '/revenue', label: 'Revenue', icon: 'monitoring' },
+  { href: '/installs', label: 'Installs', icon: 'dns' },
+  { href: '/install', label: 'This install', icon: 'dns' },
   { href: '/staff', label: 'Staff', icon: 'group' },
   { href: '/approvals', label: 'Approvals', icon: 'approval' },
   { href: '/audit', label: 'Audit log', icon: 'history' },
   { href: '/account', label: 'My account', icon: 'account_circle' },
 ] as const;
+
+/** Pages that only exist on our cloud, or only on a self-hosted install (ADR 0043). The API answers 404 for the others. */
+const cloudOnly = new Set<string>(['/billing', '/revenue', '/installs']);
+const selfHostedOnly = new Set<string>(['/install']);
+export const navFor = (selfHosted: boolean) =>
+  consoleNav.filter((n) => (selfHosted ? !cloudOnly.has(n.href) : !selfHostedOnly.has(n.href)));
 
 /** The operator console on admin.<domain>: sign-in, then the menu and one page per address. */
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
@@ -85,7 +94,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           </div>
           <nav aria-label="Console" className="min-h-0 flex-1 overflow-x-auto">
             <ul className="flex gap-1 md:flex-col">
-              {consoleNav.map((n) => {
+              {navFor(me.selfHosted).map((n) => {
                 const current = n.href === '/' ? path === '/' : path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <li key={n.href}>
