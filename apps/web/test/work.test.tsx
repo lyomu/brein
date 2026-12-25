@@ -4,6 +4,7 @@ import { TooltipProvider } from '@company-brain/design-system';
 
 import { TaskTable } from '@/components/work/task-table';
 import { MyTasks } from '@/components/work/my-tasks';
+import { ProjectActivityTab } from '@/components/work/project-activity';
 import { ProjectOverview } from '@/components/work/project-overview';
 import { ProjectShell } from '@/components/work/project-shell';
 import { ProjectTasks } from '@/components/work/project-tasks';
@@ -18,7 +19,6 @@ const state = vi.hoisted(() => ({
   project: {} as unknown,
   deps: { blockedBy: [], blocks: [] } as unknown,
   milestones: [] as unknown[],
-  openTask: null as string | null,
   replaced: [] as string[],
   events: [] as unknown[],
   comments: [] as unknown[],
@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   documents: [] as unknown[],
   agents: [] as unknown[],
   views: [] as unknown[],
+  activity: [] as unknown[],
+  progress: null as unknown,
   statuses: [
     { key: 'backlog', name: 'Backlog', kind: 'backlog' },
     { key: 'todo', name: 'To do', kind: 'unstarted' },
@@ -48,6 +50,9 @@ vi.hoisted(() => {
     if (url.endsWith('/followers') || url.endsWith('/followers/me')) return json({ people: [{ membershipId: 'm-1', name: 'Amara Okafor' }], following: method !== 'DELETE' });
     if (url.includes('/files/on/task/')) return json(method === 'GET' ? [] : { id: 'f-new', name: 'x', contentType: 'image/png', size: 1 }, method === 'GET' ? 200 : 201);
     if (url.endsWith('/agent-runs')) return json([]);
+    if (/\/projects\/p-1\/activity\?limit=/.test(url)) return json(state.activity);
+    if (url.endsWith('/projects/p-1/progress')) return json(state.progress ?? {});
+    if (url.endsWith('/projects/p-1/comments') && method === 'POST') return json({ id: 'c-new', kind: 'comment', action: 'work.project_commented', actorId: 'm-1', actorName: 'Amara Okafor', at: '2026-12-01T00:00:00Z', body: 'x', details: {}, health: null, mine: true }, 201);
     if (url.endsWith('/work/agents')) return json(state.agents);
     if (/\/projects\/[^/]+\/views$/.test(url)) return json(method === 'GET' ? state.views : { id: 'v-new', name: 'Mine', projectId: 'p-1', query: {}, shared: false, ownerId: 'm-1', ownerName: 'Amara Okafor', canEdit: true, updatedAt: '2026-01-01T00:00:00Z' }, method === 'GET' ? 200 : 201);
     if (url.endsWith('/backlog')) return json({ sprints: [], backlog: [] });
@@ -84,7 +89,6 @@ vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm-1' } 
 const router = vi.hoisted(() => ({ push: () => {}, replace: (_to: string) => {} }));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
-  useSearchParams: () => new URLSearchParams(state.openTask ? { task: state.openTask } : {}),
   usePathname: () => '/work/projects/p-1',
 }));
 
@@ -108,7 +112,6 @@ describe('work', () => {
     state.project = project('editor');
     state.deps = { blockedBy: [], blocks: [] };
     state.milestones = [];
-    state.openTask = null;
     state.documents = [];
     state.replaced = [];
     router.replace = (to: string) => void state.replaced.push(to);
@@ -119,6 +122,8 @@ describe('work', () => {
     state.description = '';
     state.agents = [];
     state.views = [];
+    state.activity = [];
+    state.progress = null;
     window.history.replaceState(null, '', '/');
   });
 
@@ -264,7 +269,7 @@ describe('work', () => {
   it('shows milestones with progress and lets an editor add one', async () => {
     state.milestones = [{ id: 'ms-1', projectId: 'p-1', name: 'Beta', description: '', dueDate: '2020-01-01', status: 'open', reachedAt: null, taskCount: 4, doneCount: 1, overdue: true }];
     tab(<ProjectOverview />);
-    expect(await screen.findByText('Beta')).toBeInTheDocument();
+    expect((await screen.findAllByText('Beta')).length).toBeGreaterThan(0); // the milestones and the side panel
     expect(screen.getByRole('progressbar', { name: 'Beta progress' })).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByText(/overdue/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add milestone' }));
@@ -399,7 +404,7 @@ describe('work', () => {
   });
 
   it('sends an old ?task= link to the task without showing the project', async () => {
-    state.openTask = 't-1';
+    window.history.replaceState(null, '', '/work/projects/p-1?task=t-1');
     tab(<ProjectTasks />);
     await waitFor(() => expect(state.replaced).toEqual(['/work/tasks/ENG-1']));
     expect(screen.queryByText('Task 2')).not.toBeInTheDocument();
@@ -467,5 +472,51 @@ describe('work', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Following/ }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/tasks/t-1/followers/me'))).toBe(true));
   });
-});
 
+  it('edits a project from its chips, with number keys in the status menu', async () => {
+    state.project = project('owner');
+    const { container } = tab(<ProjectOverview />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Status' }));
+    await screen.findByPlaceholderText('Find…');
+    await userEvent.keyboard('2');
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/projects/p-1'))).toBe(true));
+    expect(state.calls.find((c) => c.method === 'PATCH')!.body).toEqual({ status: 'active' });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows progress, milestones and recent activity in the side panel, and hides it on request', async () => {
+    state.progress = {
+      scope: 4, started: 1, completed: 2, targetDate: null, byLabel: [], byMilestone: [],
+      byAssignee: [{ id: 'm-1', name: 'Amara Okafor', scope: 4, completed: 2 }],
+      series: [{ day: '2026-11-01', scope: 3, completed: 0 }, { day: '2026-11-02', scope: 4, completed: 2 }],
+    };
+    state.activity = [{ id: 'e1', kind: 'event', action: 'work.project_created', actorId: 'm-1', actorName: 'Amara Okafor', at: '2026-11-01T00:00:00Z', body: '', details: {}, health: null, mine: true }];
+    tab(<ProjectOverview />);
+    const panel = await screen.findByRole('complementary', { name: 'Project details' });
+    expect(await within(panel).findByRole('img', { name: 'Burn-up: 2 of 4 tasks completed' })).toBeInTheDocument();
+    expect(within(panel).getByText('2 / 4')).toBeInTheDocument();
+    expect(within(panel).getByText(/created the project/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Hide details/ }));
+    expect(screen.queryByRole('complementary', { name: 'Project details' })).not.toBeInTheDocument();
+  });
+
+  it('lists the project history by month and posts a comment', async () => {
+    state.activity = [
+      { id: 'c1', kind: 'comment', action: 'work.project_commented', actorId: 'm-2', actorName: 'Kofi Mensah', at: '2026-11-03T00:00:00Z', body: 'Ready for review', details: {}, health: null, mine: false },
+      { id: 'e2', kind: 'event', action: 'work.project_updated', actorId: 'm-1', actorName: 'Amara Okafor', at: '2026-11-02T00:00:00Z', body: '', details: { changes: [{ field: 'status', from: 'planned', to: 'active' }] }, health: null, mine: true },
+    ];
+    const { container } = tab(<ProjectActivityTab />);
+    expect(await screen.findByText('Ready for review')).toBeInTheDocument();
+    expect(screen.getByText(/changed the status from Planned to Active/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /November 2026/ })).toBeInTheDocument();
+    const box = screen.getByRole('textbox', { name: 'Comment' });
+    // The editor asks where a click landed; jsdom has no layout to answer with.
+    document.elementFromPoint = (() => null) as typeof document.elementFromPoint;
+    await userEvent.click(box);
+    await userEvent.type(box, 'Looks good');
+    await userEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/comments'))).toBe(true));
+    expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/comments'))!.body).toEqual({ body: 'Looks good' });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

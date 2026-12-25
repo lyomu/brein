@@ -16326,7 +16326,7 @@
             "type" : "boolean"
           },
           "color" : {
-            "enum" : [ "gray", "blue", "indigo", "violet", "pink", "red", "orange", "amber", "green", "teal" ],
+            "enum" : [ "gray", "red", "orange", "yellow", "green", "blue", "purple", "pink" ],
             "type" : [ "string", "null" ]
           },
           "createdAt" : {
@@ -16392,7 +16392,7 @@
             "type" : "string"
           },
           "priority" : {
-            "description" : "0 none, 1 urgent, 2 high, 3 medium, 4 low",
+            "description" : "0 none, 1 low, 2 medium, 3 high, 4 urgent (as on tasks)",
             "format" : "int32",
             "type" : "integer"
           },
@@ -36770,6 +36770,26 @@
         }, {
           "in" : "path",
           "name" : "pageId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/draft" : {
+      "delete" : {
+        "operationId" : "discardProjectDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
           "required" : true,
           "schema" : {
             "format" : "uuid",

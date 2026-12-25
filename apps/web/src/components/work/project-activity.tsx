@@ -115,7 +115,7 @@ export function ActivityComposer({ project, onPosted, startAs = 'comment' }: { p
         onSubmit={() => void post()}
         actions={
           <Button size="sm" onClick={() => void post()} disabled={busy || !text.trim()}>
-            {mode === 'update' ? 'Post update' : 'Comment'}
+            {mode === 'update' ? 'Post update' : 'Post comment'}
           </Button>
         }
       />

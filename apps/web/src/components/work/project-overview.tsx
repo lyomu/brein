@@ -270,9 +270,9 @@ function BurnUp({ progress }: { progress: ProjectProgress }) {
   );
 }
 
-function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
+function PanelSection({ title, label = title, children }: { title: string; label?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-2 border-b border-border pb-4 last:border-0">
+    <section aria-label={label} className="space-y-2 border-b border-border pb-4 last:border-0">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
       {children}
     </section>
@@ -293,7 +293,7 @@ function SidePanel({ project, milestones, progress, activity, onActivityChanged 
   const pct = (done: number, total: number) => (total ? Math.round((100 * done) / total) : 0);
   return (
     <aside aria-label="Project details" className="space-y-4">
-      <PanelSection title="Properties">
+      <PanelSection title="Properties" label="Properties">
         <dl>
           {row('Status', PROJECT_STATUS[project.status])}
           {row('Priority', priorityOf(project.priority ?? 0).label)}
@@ -303,7 +303,7 @@ function SidePanel({ project, milestones, progress, activity, onActivityChanged 
           {row('Initiatives', project.goals?.length ? project.goals.map((g) => <Link key={g.id} href={`/work/goals?goal=${g.id}`} className="mr-2 hover:underline">{g.title}</Link>) : '—')}
         </dl>
       </PanelSection>
-      <PanelSection title="Milestones">
+      <PanelSection title="Milestones" label="Milestone progress">
         {milestones.length === 0 ? (
           <p className="text-sm text-muted-foreground">No milestones.</p>
         ) : (
@@ -352,7 +352,7 @@ function SidePanel({ project, milestones, progress, activity, onActivityChanged 
           <p className="text-sm text-muted-foreground">Loading…</p>
         )}
       </PanelSection>
-      <PanelSection title="Activity">
+      <PanelSection title="Activity" label="Recent activity">
         <ActivityFeed entries={activity} projectId={project.id} onChanged={onActivityChanged} limit={3} />
         <Link href={`/work/projects/${project.id}/activity`} className="text-sm text-primary hover:underline">See all</Link>
       </PanelSection>
@@ -474,7 +474,7 @@ export function ProjectOverview() {
         <SidePanel
           project={project}
           milestones={Array.isArray(milestones.data) ? milestones.data : []}
-          progress={progress.data}
+          progress={progress.data && Array.isArray(progress.data.series) ? progress.data : null}
           activity={Array.isArray(activity.data) ? activity.data : []}
           onActivityChanged={() => void activity.reload()}
         />

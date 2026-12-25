@@ -8468,6 +8468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["discardProjectDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{id}/fields": {
         parameters: {
             query?: never;
@@ -15348,7 +15364,7 @@ export interface components {
             access: "viewer" | "commenter" | "editor" | "owner";
             archived: boolean;
             /** @enum {string|null} */
-            color?: "gray" | "blue" | "indigo" | "violet" | "pink" | "red" | "orange" | "amber" | "green" | "teal" | null;
+            color?: "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | null;
             /** Format: date-time */
             createdAt: string;
             currentMilestone?: components["schemas"]["ProjectMilestoneNow"];
@@ -15372,7 +15388,7 @@ export interface components {
             ownerName: string;
             /**
              * Format: int32
-             * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low
+             * @description 0 none, 1 low, 2 medium, 3 high, 4 urgent (as on tasks)
              */
             priority: number;
             progressSeries: components["schemas"]["ProjectProgressPoint"][];
@@ -31365,6 +31381,26 @@ export interface operations {
             path: {
                 id: string;
                 pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discardProjectDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };
