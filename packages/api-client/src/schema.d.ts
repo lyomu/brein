@@ -299,7 +299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["budget"];
+        get: operations["budget_1"];
         put: operations["setBudget"];
         post?: never;
         delete?: never;
@@ -1003,7 +1003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["approvals_1"];
+        get: operations["approvals_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1806,6 +1806,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/exports/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ledger"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3275,7 +3291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_1"];
+        get: operations["features_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4228,6 +4244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["approvals_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/assets": {
         parameters: {
             query?: never;
@@ -4347,7 +4379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["budget"];
         put: operations["updateBudget"];
         post?: never;
         delete?: never;
@@ -4388,6 +4420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expense"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/expenses/{id}/decision": {
         parameters: {
             query?: never;
@@ -4414,6 +4462,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["paid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["features_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/finance/approval-tiers/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tiers"];
+        put: operations["saveTiers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/finance/rate-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rateOverrides"];
+        put?: never;
+        post: operations["addRateOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/finance/rate-overrides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteRateOverride"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/finance/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/finance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["financeSettings"];
+        put: operations["setHomeCurrency"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4468,6 +4612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/leave": {
         parameters: {
             query?: never;
@@ -4492,6 +4652,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["balances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/leave/balances/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teamBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/leave/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["whosOut"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4699,13 +4891,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["oneOnOne"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch: operations["updateOneOnOne"];
+        trace?: never;
+    };
+    "/api/v1/operations/one-on-ones/{id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addPoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/one-on-ones/{id}/points/{pointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deletePoint"];
+        options?: never;
+        head?: never;
+        patch: operations["updatePoint"];
+        trace?: never;
+    };
+    "/api/v1/operations/one-on-ones/{id}/private-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["savePrivateNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/operations/requests/mine": {
@@ -4732,6 +4972,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/requests/queue/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["queueCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4782,6 +5038,38 @@ export interface paths {
         get: operations["comments_2"];
         put?: never;
         post: operations["comment_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/requests/{id}/draft-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draftReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/requests/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline_2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4849,7 +5137,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["saveReviewDraft"];
         trace?: never;
     };
     "/api/v1/platform/abuse-reports": {
@@ -9242,6 +9530,48 @@ export interface components {
             approve: boolean;
             comment?: string | null;
         };
+        ApprovalItem: {
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: date-time */
+            at: string;
+            currency?: string | null;
+            detail: string;
+            /** Format: int64 */
+            homeAmountCents?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "leave" | "expense" | "order" | "invoice";
+            link: string;
+            requesterName: string;
+            steps: components["schemas"]["ApprovalStep"][];
+            title: string;
+            /** @enum {string|null} */
+            waitingOn?: "owner" | "finance" | "manager" | null;
+        };
+        ApprovalStep: {
+            /** @enum {string} */
+            approver: "owner" | "finance" | "manager";
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: uuid */
+            decidedBy?: string | null;
+            decidedByName?: string | null;
+            /** Format: uuid */
+            id: string;
+            note: string;
+            /** Format: int32 */
+            position: number;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "skipped";
+        };
+        ApprovalTier: {
+            /** @enum {string} */
+            approver: "owner" | "finance" | "manager";
+            /** Format: int64 */
+            minCents: number;
+        };
         ApprovalView: {
             /** Format: uuid */
             agentId: string;
@@ -9529,6 +9859,7 @@ export interface components {
         };
         Body: {
             body: string;
+            internal?: boolean | null;
         };
         Booking: {
             bookedBy: string;
@@ -9571,6 +9902,27 @@ export interface components {
             spentCents: number;
             /** Format: int32 */
             year: number;
+        };
+        BudgetCategory: {
+            category: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            spentCents: number;
+        };
+        BudgetDetail: {
+            budget: components["schemas"]["Budget"];
+            byCategory: components["schemas"]["BudgetCategory"][];
+            byMonth: components["schemas"]["BudgetMonth"][];
+            expenses: components["schemas"]["Expense"][];
+        };
+        BudgetMonth: {
+            /** Format: int32 */
+            month: number;
+            /** Format: int64 */
+            pendingCents: number;
+            /** Format: int64 */
+            spentCents: number;
         };
         BudgetRequest: {
             /** Format: int64 */
@@ -9740,12 +10092,15 @@ export interface components {
             code: string;
         };
         Comment: {
+            /** Format: uuid */
+            authorId: string;
             authorName: string;
             body: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
             id: string;
+            internal: boolean;
         };
         Compose: {
             bcc?: string[] | null;
@@ -10181,14 +10536,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            questions: components["schemas"]["ReviewQuestion"][];
+            selfReviews: boolean;
             /** Format: date */
             startsOn: string;
-            status: string;
+            /** @enum {string} */
+            status: "open" | "closed";
         };
         CycleRequest: {
             /** Format: date */
             endsOn: string;
             name: string;
+            questions?: components["schemas"]["ReviewQuestion"][] | null;
+            selfReviews?: boolean | null;
             /** Format: date */
             startsOn: string;
         };
@@ -10310,6 +10670,32 @@ export interface components {
             blockedBy: components["schemas"]["DepLink"][];
             blocks: components["schemas"]["DepLink"][];
         };
+        DeskQueueCounts: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            mine: number;
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            overdue: number;
+            /** Format: int32 */
+            unassigned: number;
+        };
+        DeskTimelineEntry: {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            authorId?: string | null;
+            authorName?: string | null;
+            body: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string|null} */
+            kind?: "created" | "status" | "assignee" | "priority" | "escalated" | "warned" | null;
+            /** @enum {string} */
+            type: "reply" | "note" | "event";
+        };
         Discover: {
             address: string;
         };
@@ -10383,6 +10769,9 @@ export interface components {
         };
         DraftAsk: {
             instruction: string;
+        };
+        DraftReply: {
+            text: string;
         };
         DraftRequest: {
             /** @enum {string} */
@@ -10573,12 +10962,20 @@ export interface components {
             budgetName?: string | null;
             canDecide: boolean;
             category: string;
+            currency: string;
             decidedByName?: string | null;
             decisionNote: string;
             description: string;
+            fxRate: number;
+            /** Format: int64 */
+            homeAmountCents: number;
             /** Format: uuid */
             id: string;
             overBudget: boolean;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            requestedAt: string;
             /** Format: date */
             requestedOn: string;
             /** Format: uuid */
@@ -10586,6 +10983,16 @@ export interface components {
             requesterName: string;
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "paid";
+            /** Format: int64 */
+            taxCents: number;
+            /** @enum {string|null} */
+            waitingOn?: "owner" | "finance" | "manager" | null;
+        };
+        ExpenseDetail: {
+            /** Format: uuid */
+            budgetOwnerId?: string | null;
+            expense: components["schemas"]["Expense"];
+            steps: components["schemas"]["ApprovalStep"][];
         };
         ExpenseRequest: {
             /** Format: int64 */
@@ -10593,7 +11000,10 @@ export interface components {
             /** Format: uuid */
             budgetId?: string | null;
             category: string;
+            currency?: string | null;
             description?: string | null;
+            /** Format: int64 */
+            taxCents?: number | null;
         };
         ExportLinkSent: {
             /** Format: int32 */
@@ -10668,6 +11078,11 @@ export interface components {
             name: string;
             /** Format: int32 */
             size: number;
+        };
+        FinanceSettings: {
+            canEdit: boolean;
+            currencies: string[];
+            homeCurrency: string;
         };
         Flag: {
             description: string;
@@ -10796,6 +11211,23 @@ export interface components {
             name: string;
             /** Format: date */
             startDate?: string | null;
+        };
+        FxRate: {
+            currency: string;
+            /** Format: date */
+            onDate: string;
+            rateToHome: number;
+            /** @enum {string} */
+            source: "override" | "ecb";
+        };
+        FxRateOverride: {
+            createdByName: string;
+            currency: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: uuid */
+            id: string;
+            rateToHome: number;
         };
         GenerateRequest: {
             audience?: string | null;
@@ -10934,6 +11366,9 @@ export interface components {
             /** Format: uuid */
             parentId?: string | null;
             snippet: string;
+        };
+        HomeCurrencyRequest: {
+            currency: string;
         };
         ImportRequest: {
             csv: string;
@@ -11099,8 +11534,12 @@ export interface components {
         Invoice: {
             /** Format: int64 */
             amountCents: number;
+            currency: string;
             /** Format: date */
             dueOn?: string | null;
+            fxRate: number;
+            /** Format: int64 */
+            homeAmountCents: number;
             /** Format: uuid */
             id: string;
             note: string;
@@ -11116,6 +11555,10 @@ export interface components {
             receivedOn: string;
             /** @enum {string} */
             status: "received" | "approved" | "paid" | "disputed";
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int32 */
+            taxRateBp: number;
             /** Format: uuid */
             vendorId: string;
             vendorName: string;
@@ -11123,11 +11566,14 @@ export interface components {
         InvoiceRequest: {
             /** Format: int64 */
             amountCents: number;
+            currency?: string | null;
             /** Format: date */
             dueOn?: string | null;
             number: string;
             /** Format: uuid */
             poId?: string | null;
+            /** Format: int32 */
+            taxRateBp?: number | null;
             /** Format: uuid */
             vendorId: string;
         };
@@ -11138,12 +11584,15 @@ export interface components {
         InvoiceUpdate: {
             /** Format: int64 */
             amountCents: number;
+            currency?: string | null;
             /** Format: date */
             dueOn?: string | null;
             note?: string | null;
             number: string;
             /** Format: uuid */
             poId?: string | null;
+            /** Format: int32 */
+            taxRateBp?: number | null;
         };
         Item: {
             /** Format: uuid */
@@ -11950,6 +12399,8 @@ export interface components {
             managerId: string;
             managerName: string;
             notes: string;
+            points: components["schemas"]["TalkingPoint"][];
+            privateNote: string;
             /** Format: uuid */
             reportId: string;
             reportName: string;
@@ -11976,6 +12427,22 @@ export interface components {
             email: string;
             password: string;
             token: string;
+        };
+        OperationsFeatures: {
+            ai: boolean;
+        };
+        OperationsHome: {
+            approvals: components["schemas"]["ApprovalItem"][];
+            assignedRequests: components["schemas"]["Request"][];
+            homeCurrency: string;
+            myExpenses: components["schemas"]["Expense"][];
+            myLeave: components["schemas"]["Leave"][];
+            myRequests: components["schemas"]["Request"][];
+            outThisWeek: components["schemas"]["TeamLeaveEntry"][];
+            overdueRequests: components["schemas"]["Request"][];
+            queueCounts: components["schemas"]["DeskQueueCounts"];
+            reviewsToWrite: components["schemas"]["Review"][];
+            upcomingOneOnOnes: components["schemas"]["OneOnOne"][];
         };
         Opportunity: {
             /** Format: int64 */
@@ -12028,7 +12495,10 @@ export interface components {
             amountCents: number;
             /** Format: uuid */
             costCentreId: string;
+            currency?: string | null;
             description: string;
+            /** Format: int32 */
+            taxRateBp?: number | null;
             /** Format: uuid */
             vendorId: string;
         };
@@ -12317,6 +12787,13 @@ export interface components {
             next: "mfa" | "enrol" | "done";
             recoveryCodes?: string[] | null;
         };
+        PointPatch: {
+            body?: string | null;
+            done?: boolean | null;
+        };
+        PointRequest: {
+            body: string;
+        };
         Policy: {
             /** Format: int32 */
             aiHistoryDays?: number | null;
@@ -12423,6 +12900,9 @@ export interface components {
             title: string;
             url: string;
         };
+        PrivateNote: {
+            body?: string | null;
+        };
         Problem: {
             message: string;
             stepId?: string | null;
@@ -12527,9 +13007,15 @@ export interface components {
             /** Format: uuid */
             costCentreId: string;
             costCentreName: string;
+            /** Format: uuid */
+            costCentreOwnerId: string;
+            currency: string;
             decidedByName?: string | null;
             decisionNote: string;
             description: string;
+            fxRate: number;
+            /** Format: int64 */
+            homeAmountCents: number;
             /** Format: uuid */
             id: string;
             /** Format: int64 */
@@ -12543,9 +13029,15 @@ export interface components {
             requesterName: string;
             /** @enum {string} */
             status: "submitted" | "approved" | "rejected" | "received" | "closed";
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int32 */
+            taxRateBp: number;
             /** Format: uuid */
             vendorId: string;
             vendorName: string;
+            /** @enum {string|null} */
+            waitingOn?: "owner" | "finance" | "manager" | null;
         };
         Queued: {
             dropped: string[];
@@ -12643,6 +13135,12 @@ export interface components {
             totalCents: number;
             /** Format: date */
             validUntil?: string | null;
+        };
+        RateOverrideRequest: {
+            currency: string;
+            /** Format: date */
+            fromDate?: string | null;
+            rateToHome: number;
         };
         React: {
             emoji: string;
@@ -12758,6 +13256,9 @@ export interface components {
             /** Format: int32 */
             interval: number;
         };
+        ReplyDraftRequest: {
+            instruction?: string | null;
+        };
         Repo: {
             /** Format: uuid */
             id: string;
@@ -12823,6 +13324,12 @@ export interface components {
             /** Format: date-time */
             dueAt?: string | null;
             escalated: boolean;
+            /** Format: date-time */
+            firstRespondedAt?: string | null;
+            /** Format: date-time */
+            firstResponseDueAt?: string | null;
+            /** @enum {string} */
+            formCategory: "hr" | "it" | "leave" | "procurement" | "other";
             /** Format: uuid */
             formId: string;
             formName: string;
@@ -12837,8 +13344,11 @@ export interface components {
             /** Format: date-time */
             resolvedAt?: string | null;
             /** @enum {string} */
-            status: "open" | "in_progress" | "resolved" | "closed";
+            status: "open" | "in_progress" | "waiting" | "resolved" | "closed";
             title: string;
+            /** Format: date-time */
+            waitingSince?: string | null;
+            warned: boolean;
         };
         RequestBody2: {
             /** Format: int32 */
@@ -12929,12 +13439,21 @@ export interface components {
             trials: number;
         };
         Review: {
+            answers: {
+                [key: string]: string;
+            };
             /** Format: uuid */
             cycleId: string;
             cycleName: string;
+            /** @enum {string} */
+            cycleStatus: "open" | "closed";
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "manager" | "self";
+            mine: boolean;
             notes?: string | null;
+            questions: components["schemas"]["ReviewQuestion"][];
             /** Format: int32 */
             rating?: number | null;
             /** Format: uuid */
@@ -12943,7 +13462,23 @@ export interface components {
             /** Format: uuid */
             reviewerId: string;
             reviewerName: string;
-            status: string;
+            /** @enum {string} */
+            status: "pending" | "submitted";
+        };
+        ReviewDraft: {
+            answers?: {
+                [key: string]: string;
+            } | null;
+            notes?: string | null;
+            /** Format: int32 */
+            rating?: number | null;
+        };
+        ReviewQuestion: {
+            key: string;
+            label: string;
+            required: boolean;
+            /** @enum {string} */
+            type: "rating" | "text";
         };
         ReviewRequest: {
             /** Format: int32 */
@@ -13604,9 +14139,12 @@ export interface components {
             priority?: string | null;
         };
         SubmitReview: {
+            answers?: {
+                [key: string]: string;
+            } | null;
             notes?: string | null;
             /** Format: int32 */
-            rating: number;
+            rating?: number | null;
         };
         SubscribeRequest: {
             plan: string;
@@ -13744,6 +14282,15 @@ export interface components {
             connection: components["schemas"]["IntegrationView"];
             summary: string;
         };
+        TalkingPoint: {
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            body: string;
+            done: boolean;
+            /** Format: uuid */
+            id: string;
+        };
         TaskEffort: {
             /** Format: date */
             dueDate?: string | null;
@@ -13774,6 +14321,30 @@ export interface components {
             id: string;
             memberIds: string[];
             name: string;
+        };
+        TeamBalance: {
+            balances: components["schemas"]["Balance"][];
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+        };
+        TeamLeaveEntry: {
+            /** Format: int32 */
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: uuid */
+            id: string;
+            mine: boolean;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+            reason?: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved";
+            /** Format: date */
+            to: string;
+            type?: string | null;
         };
         TeamsWebhook: {
             url: string;
@@ -13901,6 +14472,9 @@ export interface components {
         };
         TickRequest: {
             done: boolean;
+        };
+        TiersRequest: {
+            tiers: components["schemas"]["ApprovalTier"][];
         };
         TimeEntry: {
             /** Format: uuid */
@@ -15473,7 +16047,7 @@ export interface operations {
             };
         };
     };
-    budget: {
+    budget_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -16650,7 +17224,7 @@ export interface operations {
             };
         };
     };
-    approvals_1: {
+    approvals_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -18406,6 +18980,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
+    ledger: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -21141,7 +21738,7 @@ export interface operations {
             };
         };
     };
-    features_1: {
+    features_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -22908,6 +23505,26 @@ export interface operations {
             };
         };
     };
+    approvals_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalItem"][];
+                };
+            };
+        };
+    };
     assets: {
         parameters: {
             query?: never;
@@ -23146,6 +23763,28 @@ export interface operations {
             };
         };
     };
+    budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BudgetDetail"];
+                };
+            };
+        };
+    };
     updateBudget: {
         parameters: {
             query?: never;
@@ -23236,6 +23875,28 @@ export interface operations {
             };
         };
     };
+    expense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetail"];
+                };
+            };
+        };
+    };
     decideExpense: {
         parameters: {
             query?: never;
@@ -23280,6 +23941,204 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    features_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OperationsFeatures"];
+                };
+            };
+        };
+    };
+    tiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalTier"][];
+                };
+            };
+        };
+    };
+    saveTiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TiersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalTier"][];
+                };
+            };
+        };
+    };
+    rateOverrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FxRateOverride"][];
+                };
+            };
+        };
+    };
+    addRateOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FxRateOverride"][];
+                };
+            };
+        };
+    };
+    deleteRateOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FxRateOverride"][];
+                };
+            };
+        };
+    };
+    rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FxRate"][];
+                };
+            };
+        };
+    };
+    financeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceSettings"];
+                };
+            };
+        };
+    };
+    setHomeCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceSettings"];
                 };
             };
         };
@@ -23380,6 +24239,26 @@ export interface operations {
             };
         };
     };
+    home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OperationsHome"];
+                };
+            };
+        };
+    };
     leave_1: {
         parameters: {
             query?: never;
@@ -23440,6 +24319,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Balance"][];
+                };
+            };
+        };
+    };
+    teamBalances: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamBalance"][];
+                };
+            };
+        };
+    };
+    whosOut: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamLeaveEntry"][];
                 };
             };
         };
@@ -23865,6 +24789,28 @@ export interface operations {
             };
         };
     };
+    oneOnOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
     updateOneOnOne: {
         parameters: {
             query?: never;
@@ -23877,6 +24823,108 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OneOnOnePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
+    addPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
+    deletePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
+    updatePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
+    savePrivateNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateNote"];
             };
         };
         responses: {
@@ -23913,7 +24961,13 @@ export interface operations {
     };
     queue: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: string | null;
+                q?: string | null;
+                formId?: string | null;
+                priority?: string | null;
+                assigneeId?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23927,6 +24981,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Request"][];
+                };
+            };
+        };
+    };
+    queueCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeskQueueCounts"];
                 };
             };
         };
@@ -24049,6 +25123,54 @@ export interface operations {
             };
         };
     };
+    draftReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DraftReply"];
+                };
+            };
+        };
+    };
+    timeline_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeskTimelineEntry"][];
+                };
+            };
+        };
+    };
     reviews: {
         parameters: {
             query?: never;
@@ -24157,6 +25279,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Review"][];
+                };
+            };
+        };
+    };
+    saveReviewDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Review"];
                 };
             };
         };
