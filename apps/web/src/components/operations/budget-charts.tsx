@@ -87,7 +87,7 @@ export function MonthlySpend({ detail, currency }: { detail: BudgetDetail; curre
         <Key swatch={WAITING} label="Waiting for approval" />
         <span className="flex items-center gap-1.5"><span aria-hidden className="inline-block w-4 border-t-[1.5px] border-dashed border-muted-foreground" />Even pace, {moneyIn(pace, currency)} a month</span>
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-2 pt-4">
         <div className="relative w-14 shrink-0 text-right text-xs tabular-nums text-muted-foreground" style={{ height: H }} aria-hidden>
           {axis.map((t) => <span key={t} className="absolute right-0 -translate-y-1/2" style={{ bottom: pct(t) }}>{compact(t, currency)}</span>)}
         </div>
