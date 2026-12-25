@@ -55,7 +55,15 @@ const at = (d, h, mins = 60) => {
   const s = new Date(); s.setUTCDate(s.getUTCDate() + d); s.setUTCHours(h, 0, 0, 0);
   return { startsAt: s.toISOString(), endsAt: new Date(s.getTime() + mins * 60000).toISOString() };
 };
-const rid = r => r?.id ?? Object.values(r ?? {}).find(v => v && typeof v === 'object' && v.id)?.id;
+/**
+ * The id of what was just made. Some endpoints answer with the record, some with a wrapper such as
+ * { meeting, agenda } and some with the whole list: then `name` picks the new one by name, code or tag.
+ */
+const rid = (r, name, wrapper) => {
+  if (Array.isArray(r)) return r.find(x => name != null && (x.name === name || x.code === name || x.tag === name))?.id;
+  if (wrapper && r?.[wrapper]?.id) return r[wrapper].id;
+  return r?.id;
+};
 
 const names = ['amara', 'tomas', 'priya', 'kofi', 'zainab'];
 const S = {};
@@ -121,7 +129,7 @@ for (const [title, when, extra, who] of events) {
 const meet = async (e, agenda, actions, decisions) => {
   if (!e?.id) return;
   const m = await amara.post('/meetings', { eventId: e.id });
-  const mid = rid(m);
+  const mid = rid(m, null, 'meeting');
   if (!mid) return;
   for (const [title, minutes, who] of agenda) await amara.post(`/meetings/${mid}/agenda`, { title, minutes, ownerId: id(who) });
   for (const [title, who, due] of actions) await amara.post(`/meetings/${mid}/actions`, { title, assigneeId: id(who), dueDate: day(due) });
@@ -186,9 +194,9 @@ await writePage('zainab', 'Interview guide', [h(2, 'Before'), p('Read the scorec
 // ---- CRM and procurement --------------------------------------------------------------------------
 console.log('business');
 const cc = {};
-for (const [code, name, who] of [['ENG', 'Engineering', 'kofi'], ['MKT', 'Marketing', 'priya'], ['PPL', 'People', 'zainab']]) cc[code] = rid(await amara.post('/business/cost-centres', { code, name, ownerId: id(who) }));
+for (const [code, name, who] of [['ENG', 'Engineering', 'kofi'], ['MKT', 'Marketing', 'priya'], ['PPL', 'People', 'zainab']]) cc[code] = rid(await amara.post('/business/cost-centres', { code, name, ownerId: id(who) }), code);
 const vendors = {};
-for (const [n, e] of [['CloudHost Ltd', 'billing@cloudhost.example.com'], ['PrintWorks', 'orders@printworks.example.com'], ['Brightside Recruiting', 'hello@brightside.example.com'], ['DeskSpace Co', 'accounts@deskspace.example.com']]) vendors[n] = rid(await amara.post('/business/vendors', { name: n, contactEmail: e, notes: 'Preferred supplier.' }));
+for (const [n, e] of [['CloudHost Ltd', 'billing@cloudhost.example.com'], ['PrintWorks', 'orders@printworks.example.com'], ['Brightside Recruiting', 'hello@brightside.example.com'], ['DeskSpace Co', 'accounts@deskspace.example.com']]) vendors[n] = rid(await amara.post('/business/vendors', { name: n, contactEmail: e, notes: 'Preferred supplier.' }), n);
 const orders = [
   ['kofi', 'CloudHost Ltd', 'ENG', 'Read replica and extra storage, 12 months', 480000, true],
   ['priya', 'PrintWorks', 'MKT', 'Launch event banners and flyers', 85000, true],
@@ -232,7 +240,7 @@ if (reqs[2]?.id) await amara.patch(`/operations/requests/${reqs[2].id}`, { statu
 await amara.post('/operations/lifecycle', { personId: id('tomas'), kind: 'onboarding', startDate: day(-3) });
 await amara.post('/operations/lifecycle', { personId: id('priya'), kind: 'offboarding', startDate: day(40) });
 const lt = {};
-for (const [n, d] of [['Annual leave', 25], ['Sick leave', 10], ['Parental leave', 90]]) lt[n] = rid(await amara.post('/operations/leave/types', { name: n, daysPerYear: d }));
+for (const [n, d] of [['Annual leave', 25], ['Sick leave', 10], ['Parental leave', 90]]) lt[n] = rid(await amara.post('/operations/leave/types', { name: n, daysPerYear: d }), n);
 const leave = [];
 for (const [who, t2, from, to, reason] of [['tomas', 'Annual leave', 12, 16, 'Family trip'], ['priya', 'Annual leave', 30, 40, 'Holiday'], ['kofi', 'Sick leave', -4, -3, 'Flu'], ['zainab', 'Annual leave', 5, 6, null]]) leave.push(await S[who].post('/operations/leave', { typeId: lt[t2], from: day(from), to: day(to), reason }));
 if (leave[0]?.id) await amara.post(`/operations/leave/${leave[0].id}/decision`, { approve: true, note: 'Enjoy.' });
@@ -245,15 +253,15 @@ await amara.post('/operations/one-on-ones', { reportId: id('kofi'), scheduledFor
 await amara.post('/operations/one-on-ones', { reportId: id('tomas'), scheduledFor: day(4), agenda: 'Design system roadmap.' });
 const assets = [];
 for (const [name, tag, category, cost] of [['MacBook Pro 14"', 'AST-001', 'Laptop', 220000], ['MacBook Pro 14"', 'AST-002', 'Laptop', 220000], ['Dell 27" monitor', 'AST-010', 'Monitor', 38000], ['Standing desk', 'AST-020', 'Furniture', 64000]])
-  assets.push(await amara.post('/operations/assets', { name, tag, category, purchasedOn: day(-120), costCents: cost }));
-for (const [i, who] of [[0, 'kofi'], [1, 'tomas'], [2, 'priya']]) if (assets[i]?.id) await amara.post(`/operations/assets/${assets[i].id}/assign`, { personId: id(who) });
+  assets.push(rid(await amara.post('/operations/assets', { name, tag, category, purchasedOn: day(-120), costCents: cost }), tag));
+for (const [i, who] of [[0, 'kofi'], [1, 'tomas'], [2, 'priya']]) if (assets[i]) await amara.put(`/operations/assets/${assets[i]}`, { personId: id(who), status: 'in_use' });
 for (const [name, vendor, seats, renews, cost, users] of [['Figma', 'Figma', 5, 60, 90000, ['tomas', 'priya']], ['GitHub Team', 'GitHub', 10, 20, 48000, ['kofi', 'tomas']], ['Google Workspace', 'Google', 8, 200, 120000, names]]) {
-  const l = await amara.post('/operations/licences', { name, vendor, seats, renewsOn: day(renews), costCents: cost });
-  if (l?.id) for (const u of users) await amara.post(`/operations/licences/${l.id}/seats`, { personId: id(u) });
+  const l = rid(await amara.post('/operations/licences', { name, vendor, seats, renewsOn: day(renews), costCents: cost }), name);
+  if (l) for (const u of users) await amara.post(`/operations/licences/${l}/seats`, { personId: id(u) });
 }
 const budgets = {};
 for (const [name, d, amountCents, who] of [['Engineering 2027', 'Engineering', 12000000, 'kofi'], ['Marketing 2027', 'Sales and Marketing', 6000000, 'priya'], ['People 2027', 'People and Operations', 4000000, 'zainab']])
-  budgets[name] = rid(await amara.post('/operations/budgets', { name, departmentId: dept[d], year: 2027, amountCents, ownerId: id(who) }));
+  budgets[name] = rid(await amara.post('/operations/budgets', { name, departmentId: dept[d], year: 2027, amountCents, ownerId: id(who) }), name);
 const exp = [];
 for (const [who, b, amountCents, category, description] of [['kofi', 'Engineering 2027', 24500, 'Software', 'Monitoring subscription'], ['priya', 'Marketing 2027', 180000, 'Events', 'Conference stand deposit'], ['zainab', 'People 2027', 36000, 'Recruiting', 'Job board credit'], ['tomas', 'Engineering 2027', 9800, 'Travel', 'Train to London office']])
   exp.push(await S[who].post('/operations/expenses', { budgetId: budgets[b], amountCents, category, description }));

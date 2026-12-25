@@ -152,7 +152,8 @@ if (created.HIRE) await amara.post(`/work/projects/${created.HIRE}/status-report
 
 // ---- portfolio ------------------------------------------------------------------------------------
 const pf = await amara.post('/work/portfolios', { name: '2027 company priorities', description: 'Everything that moves the company this year.' });
-if (pf?.id) for (const k of ['LNCH', 'PLAT', 'HIRE']) if (created[k]) await amara.post(`/work/portfolios/${pf.id}/projects`, { projectId: created[k] });
+const pfId = pf?.portfolio?.id ?? pf?.id; // the API answers with the portfolio and its projects
+if (pfId) for (const k of ['LNCH', 'PLAT', 'HIRE']) if (created[k]) await amara.post(`/work/portfolios/${pfId}/projects`, { projectId: created[k] });
 
 // ---- goals and key results ------------------------------------------------------------------------
 const goal = await amara.post('/work/goals', { level: 'company', title: 'Launch v2 and reach 50 paying customers', description: 'The one number we are all working towards this year.', periodStart: day(-30), periodEnd: day(150) });
