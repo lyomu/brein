@@ -1,5 +1,6 @@
 package com.companybrain.mail;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -189,7 +190,7 @@ class MailController {
 
   /** Read, unread, star, unstar, archive, trash, inbox, junk or delete (from Trash, for good), on whole conversations. */
   @PostMapping("/threads/actions")
-  ActionResult threadAction(@RequestBody ThreadAction req) {
+  ActionResult threadAction(@Valid @RequestBody ThreadAction req) {
     return new ActionResult(sync.threadAction(req.threadIds(), req.action()));
   }
 

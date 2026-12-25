@@ -412,7 +412,7 @@ public class MailSync {
    * touched; asking only for others' is "not found". Returns how many messages changed.
    */
   public int threadAction(List<UUID> threadIds, String action) {
-    if (!THREAD_ACTIONS.contains(action)) throw ApiException.badRequest("invalid_action", "That isn't something you can do to a conversation.");
+    if (action == null || !THREAD_ACTIONS.contains(action)) throw ApiException.badRequest("invalid_action", "That isn't something you can do to a conversation.");
     if (threadIds == null || threadIds.isEmpty() || threadIds.size() > 100) throw ApiException.badRequest("invalid_threads", "Choose between 1 and 100 conversations.");
     UUID me = CurrentUser.require().membershipId();
     if (!CurrentUser.require().isTenantUser()) throw ApiException.forbidden("Mail is for workspace members.");
