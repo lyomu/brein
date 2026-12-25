@@ -72,6 +72,16 @@
         "required" : [ "title" ],
         "type" : "object"
       },
+      "ActionResult" : {
+        "properties" : {
+          "changed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "changed" ],
+        "type" : "object"
+      },
       "AddComment" : {
         "properties" : {
           "body" : {
@@ -2049,6 +2059,60 @@
         "required" : [ "authorName", "body", "createdAt", "id" ],
         "type" : "object"
       },
+      "Compose" : {
+        "properties" : {
+          "bcc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "bodyHtml" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "draftId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "forwardOf" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "idempotencyKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "replyToMessageId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "uploadIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "Config" : {
         "properties" : {
           "allowedDomains" : {
@@ -2253,6 +2317,53 @@
           }
         },
         "required" : [ "main", "name" ],
+        "type" : "object"
+      },
+      "Content" : {
+        "properties" : {
+          "bcc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "bodyHtml" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "forwardOf" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "replyToMessageId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "uploadIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
         "type" : "object"
       },
       "Contract" : {
@@ -3466,11 +3577,74 @@
       },
       "Draft" : {
         "properties" : {
-          "graph" : {
-            "$ref" : "#/components/schemas/Graph"
+          "bcc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "bodyHtml" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "forwardOf" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mailboxId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "replyToMessageId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "threadId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "uploads" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Upload"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "graph" ],
+        "required" : [ "bcc", "body", "cc", "id", "mailboxId", "subject", "to", "updatedAt", "uploads" ],
+        "type" : "object"
+      },
+      "DraftAsk" : {
+        "properties" : {
+          "instruction" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "instruction" ],
         "type" : "object"
       },
       "DraftRequest" : {
@@ -3944,6 +4118,15 @@
           }
         },
         "required" : [ "owners" ],
+        "type" : "object"
+      },
+      "Features" : {
+        "properties" : {
+          "ai" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ai" ],
         "type" : "object"
       },
       "Field" : {
@@ -5740,6 +5923,9 @@
             "enum" : [ "brain", "own_smtp" ],
             "type" : "string"
           },
+          "signature" : {
+            "type" : "string"
+          },
           "smtpHost" : {
             "type" : [ "string", "null" ]
           },
@@ -5754,7 +5940,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "backfillDays", "canManage", "displayName", "health", "healthDetail", "id", "imapHost", "imapPort", "imapTls", "kind", "memberCount", "sendVia", "smtpTls", "username" ],
+        "required" : [ "address", "backfillDays", "canManage", "displayName", "health", "healthDetail", "id", "imapHost", "imapPort", "imapTls", "kind", "memberCount", "sendVia", "signature", "smtpTls", "username" ],
         "type" : "object"
       },
       "Maintenance" : {
@@ -6343,6 +6529,54 @@
         "required" : [ "customerId", "title", "valueCents" ],
         "type" : "object"
       },
+      "NewDraft" : {
+        "properties" : {
+          "bcc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "bodyHtml" : {
+            "type" : "string"
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "forwardOf" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mailboxId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "uploadIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "bcc", "body", "bodyHtml", "cc", "forwardOf", "mailboxId", "subject", "to", "uploadIds" ],
+        "type" : "object"
+      },
       "Note" : {
         "properties" : {
           "authorId" : {
@@ -6758,6 +6992,52 @@
           }
         },
         "required" : [ "email", "mailed" ],
+        "type" : "object"
+      },
+      "PendingSend" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "bodyHtml" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "sendAfter" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "queued", "sending", "sent", "failed", "cancelled" ],
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "body", "cc", "createdAt", "id", "sendAfter", "status", "subject", "to" ],
         "type" : "object"
       },
       "Person" : {
@@ -7638,40 +7918,6 @@
         "required" : [ "freq", "interval" ],
         "type" : "object"
       },
-      "ReplyDraft" : {
-        "properties" : {
-          "body" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "replyToMessageId" : {
-            "format" : "uuid",
-            "type" : [ "string", "null" ]
-          },
-          "subject" : {
-            "type" : "string"
-          },
-          "threadId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "to" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "body", "id", "subject", "threadId", "to", "updatedAt" ],
-        "type" : "object"
-      },
       "Repo" : {
         "properties" : {
           "id" : {
@@ -8524,28 +8770,6 @@
         "required" : [ "kind", "name", "ok" ],
         "type" : "object"
       },
-      "SaveDraft" : {
-        "properties" : {
-          "body" : {
-            "type" : "string"
-          },
-          "replyToMessageId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "subject" : {
-            "type" : "string"
-          },
-          "to" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "body", "replyToMessageId", "subject", "to" ],
-        "type" : "object"
-      },
       "SaveForm" : {
         "properties" : {
           "category" : {
@@ -8687,7 +8911,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "person", "team", "department", "location", "page", "project", "task" ],
+            "enum" : [ "person", "team", "department", "location", "page", "project", "task", "mail" ],
             "type" : "string"
           }
         },
@@ -8733,39 +8957,6 @@
           }
         },
         "required" : [ "name", "personId" ],
-        "type" : "object"
-      },
-      "SendMail" : {
-        "properties" : {
-          "body" : {
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "cc" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          },
-          "idempotencyKey" : {
-            "type" : "string"
-          },
-          "replyToMessageId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "subject" : {
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "to" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "body", "cc", "idempotencyKey", "replyToMessageId", "subject", "to" ],
         "type" : "object"
       },
       "Sent" : {
@@ -8818,6 +9009,15 @@
           }
         },
         "required" : [ "flag", "on" ],
+        "type" : "object"
+      },
+      "SetSignature" : {
+        "properties" : {
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "signature" ],
         "type" : "object"
       },
       "SetStatus" : {
@@ -9608,6 +9808,15 @@
         "required" : [ "dayEndHour", "dayStartHour", "durationMinutes", "from", "membershipIds", "offsetMinutes", "to" ],
         "type" : "object"
       },
+      "Suggestion" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
       "Summary" : {
         "properties" : {
           "byCostCentre" : {
@@ -9916,6 +10125,23 @@
         "required" : [ "text" ],
         "type" : "object"
       },
+      "ThreadAction" : {
+        "properties" : {
+          "action" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "threadIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "action", "threadIds" ],
+        "type" : "object"
+      },
       "ThreadDetail" : {
         "properties" : {
           "messages" : {
@@ -9924,11 +10150,17 @@
             },
             "type" : "array"
           },
+          "outgoing" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PendingSend"
+            },
+            "type" : "array"
+          },
           "thread" : {
             "$ref" : "#/components/schemas/ThreadRow"
           }
         },
-        "required" : [ "messages", "thread" ],
+        "required" : [ "messages", "outgoing", "thread" ],
         "type" : "object"
       },
       "ThreadRow" : {
@@ -9936,6 +10168,12 @@
           "assigneeId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
+          },
+          "fromName" : {
+            "type" : "string"
+          },
+          "hasAttachments" : {
+            "type" : "boolean"
           },
           "id" : {
             "format" : "uuid",
@@ -9962,6 +10200,9 @@
           "snippet" : {
             "type" : "string"
           },
+          "starred" : {
+            "type" : "boolean"
+          },
           "status" : {
             "enum" : [ "open", "waiting", "closed" ],
             "type" : "string"
@@ -9973,7 +10214,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "id", "lastMessageAt", "mailboxId", "messageCount", "participants", "snippet", "status", "subject", "unread" ],
+        "required" : [ "fromName", "hasAttachments", "id", "lastMessageAt", "mailboxId", "messageCount", "participants", "snippet", "starred", "status", "subject", "unread" ],
         "type" : "object"
       },
       "ThreadSummary" : {
@@ -10651,6 +10892,26 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "Upload" : {
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "sizeBytes" ],
         "type" : "object"
       },
       "UsageDay" : {
@@ -16823,7 +17084,7 @@
     },
     "/api/v1/chat/channels/{id}/files" : {
       "post" : {
-        "operationId" : "upload_1",
+        "operationId" : "upload_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -17464,7 +17725,7 @@
         "tags" : [ "files-controller" ]
       },
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "type",
@@ -17731,7 +17992,7 @@
     },
     "/api/v1/inbox/counts" : {
       "get" : {
-        "operationId" : "counts",
+        "operationId" : "counts_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -18704,6 +18965,35 @@
         "tags" : [ "mail-controller" ]
       }
     },
+    "/api/v1/mail/contacts" : {
+      "get" : {
+        "operationId" : "contacts_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contact"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
     "/api/v1/mail/discover" : {
       "post" : {
         "operationId" : "discover",
@@ -18826,6 +19116,104 @@
         "tags" : [ "mail-controller" ]
       }
     },
+    "/api/v1/mail/drafts/{id}" : {
+      "delete" : {
+        "operationId" : "discardNewDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      },
+      "get" : {
+        "operationId" : "draft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Draft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveNewDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Draft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/features" : {
+      "get" : {
+        "operationId" : "features_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Features"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
     "/api/v1/mail/health" : {
       "get" : {
         "operationId" : "health_1",
@@ -18926,6 +19314,67 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/mailboxes/{id}/counts" : {
+      "get" : {
+        "operationId" : "counts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int32",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/mailboxes/{id}/drafts" : {
+      "get" : {
+        "operationId" : "drafts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Draft"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "mail-controller" ]
@@ -19042,7 +19491,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/SendMail"
+                "$ref" : "#/components/schemas/Compose"
               }
             }
           },
@@ -19058,6 +19507,43 @@
               }
             },
             "description" : "Accepted"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/mailboxes/{id}/signature" : {
+      "put" : {
+        "operationId" : "signature",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetSignature"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailboxView"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "mail-controller" ]
@@ -19139,6 +19625,22 @@
             "format" : "date-time",
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "unread",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "attachments",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -19153,6 +19655,49 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/mailboxes/{id}/uploads" : {
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Upload"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "mail-controller" ]
@@ -19263,6 +19808,34 @@
         "tags" : [ "mail-controller" ]
       }
     },
+    "/api/v1/mail/threads/actions" : {
+      "post" : {
+        "operationId" : "threadAction",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThreadAction"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActionResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
     "/api/v1/mail/threads/{id}" : {
       "get" : {
         "operationId" : "thread",
@@ -19281,6 +19854,69 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ThreadDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/threads/{id}/ai/draft" : {
+      "post" : {
+        "operationId" : "aiDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DraftAsk"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Suggestion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/threads/{id}/ai/summary" : {
+      "post" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Suggestion"
                 }
               }
             },
@@ -19355,7 +19991,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ReplyDraft"
+                  "$ref" : "#/components/schemas/Draft"
                 }
               }
             },
@@ -19379,7 +20015,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/SaveDraft"
+                "$ref" : "#/components/schemas/Content"
               }
             }
           },
@@ -19390,7 +20026,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ReplyDraft"
+                  "$ref" : "#/components/schemas/Draft"
                 }
               }
             },
@@ -19660,6 +20296,26 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "mail-controller" ]
+      }
+    },
+    "/api/v1/mail/uploads/{id}" : {
+      "delete" : {
+        "operationId" : "removeUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "mail-controller" ]
@@ -27012,7 +27668,7 @@
     },
     "/api/v1/work/projects/{id}/ai/draft" : {
       "post" : {
-        "operationId" : "draft",
+        "operationId" : "draft_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

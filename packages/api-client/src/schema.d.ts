@@ -1917,7 +1917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload_1"];
+        post: operations["upload_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2189,7 +2189,7 @@ export interface paths {
         };
         get: operations["list_7"];
         put?: never;
-        post: operations["upload"];
+        post: operations["upload_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2315,7 +2315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["counts"];
+        get: operations["counts_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2804,6 +2804,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contacts_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/discover": {
         parameters: {
             query?: never;
@@ -2862,6 +2878,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["draft"];
+        put: operations["saveNewDraft"];
+        post?: never;
+        delete: operations["discardNewDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["features_2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2932,6 +2980,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/mailboxes/{id}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["drafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/mailboxes/{id}/members": {
         parameters: {
             query?: never;
@@ -2980,6 +3060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/mailboxes/{id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["signature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/mailboxes/{id}/sync": {
         parameters: {
             query?: never;
@@ -3006,6 +3102,22 @@ export interface paths {
         get: operations["threads"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/mailboxes/{id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3076,6 +3188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/threads/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["threadAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/threads/{id}": {
         parameters: {
             query?: never;
@@ -3086,6 +3214,38 @@ export interface paths {
         get: operations["thread"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/ai/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aiDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/threads/{id}/ai/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["summary"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3199,6 +3359,22 @@ export interface paths {
         put?: never;
         post: operations["toTask"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeUpload"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6365,7 +6541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["draft"];
+        post: operations["draft_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7122,6 +7298,10 @@ export interface components {
             /** Format: date */
             dueDate?: string | null;
             title: string;
+        };
+        ActionResult: {
+            /** Format: int32 */
+            changed: number;
         };
         AddComment: {
             body: string;
@@ -7882,6 +8062,22 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        Compose: {
+            bcc?: string[] | null;
+            body?: string | null;
+            bodyHtml?: string | null;
+            cc?: string[] | null;
+            /** Format: uuid */
+            draftId?: string | null;
+            /** Format: uuid */
+            forwardOf?: string | null;
+            idempotencyKey?: string | null;
+            /** Format: uuid */
+            replyToMessageId?: string | null;
+            subject?: string | null;
+            to?: string[] | null;
+            uploadIds?: string[] | null;
+        };
         Config: {
             allowedDomains: string[];
             clientId: string;
@@ -7948,6 +8144,19 @@ export interface components {
             main: boolean;
             name: string;
             phone?: string | null;
+        };
+        Content: {
+            bcc?: string[] | null;
+            body?: string | null;
+            bodyHtml?: string | null;
+            cc?: string[] | null;
+            /** Format: uuid */
+            forwardOf?: string | null;
+            /** Format: uuid */
+            replyToMessageId?: string | null;
+            subject?: string | null;
+            to?: string[] | null;
+            uploadIds?: string[] | null;
         };
         Contract: {
             /** Format: uuid */
@@ -8389,7 +8598,28 @@ export interface components {
             verifiedAt?: string | null;
         };
         Draft: {
-            graph: components["schemas"]["Graph"];
+            bcc: string[];
+            body: string;
+            bodyHtml?: string | null;
+            cc: string[];
+            /** Format: uuid */
+            forwardOf?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mailboxId: string;
+            /** Format: uuid */
+            replyToMessageId?: string | null;
+            subject: string;
+            /** Format: uuid */
+            threadId?: string | null;
+            to: string[];
+            /** Format: date-time */
+            updatedAt: string;
+            uploads: components["schemas"]["Upload"][];
+        };
+        DraftAsk: {
+            instruction: string;
         };
         DraftRequest: {
             /** @enum {string} */
@@ -8570,6 +8800,9 @@ export interface components {
         ExportLinkSent: {
             /** Format: int32 */
             owners: number;
+        };
+        Features: {
+            ai: boolean;
         };
         Field: {
             /** Format: uuid */
@@ -9267,6 +9500,7 @@ export interface components {
             ownerId?: string | null;
             /** @enum {string} */
             sendVia: "brain" | "own_smtp";
+            signature: string;
             smtpHost?: string | null;
             /** Format: int32 */
             smtpPort?: number | null;
@@ -9492,6 +9726,19 @@ export interface components {
             /** Format: int64 */
             valueCents: number;
         };
+        NewDraft: {
+            bcc: string[];
+            body: string;
+            bodyHtml: string;
+            cc: string[];
+            /** Format: uuid */
+            forwardOf: string;
+            /** Format: uuid */
+            mailboxId: string;
+            subject: string;
+            to: string[];
+            uploadIds: string[];
+        };
         Note: {
             /** Format: uuid */
             authorId: string;
@@ -9656,6 +9903,22 @@ export interface components {
         OwnerInviteSent: {
             email: string;
             mailed: boolean;
+        };
+        PendingSend: {
+            body: string;
+            bodyHtml?: string | null;
+            cc: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            lastError?: string | null;
+            /** Format: date-time */
+            sendAfter: string;
+            /** @enum {string} */
+            status: "queued" | "sending" | "sent" | "failed" | "cancelled";
+            subject: string;
+            to: string[];
         };
         Person: {
             /** Format: uuid */
@@ -9989,19 +10252,6 @@ export interface components {
             freq: string;
             /** Format: int32 */
             interval: number;
-        };
-        ReplyDraft: {
-            body: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            replyToMessageId?: string | null;
-            subject: string;
-            /** Format: uuid */
-            threadId: string;
-            to: string[];
-            /** Format: date-time */
-            updatedAt: string;
         };
         Repo: {
             /** Format: uuid */
@@ -10338,13 +10588,6 @@ export interface components {
             note?: string | null;
             ok: boolean;
         };
-        SaveDraft: {
-            body: string;
-            /** Format: uuid */
-            replyToMessageId: string;
-            subject: string;
-            to: string[];
-        };
         SaveForm: {
             category: string;
             description?: string | null;
@@ -10400,7 +10643,7 @@ export interface components {
             subtitle?: string | null;
             title: string;
             /** @enum {string} */
-            type: "person" | "team" | "department" | "location" | "page" | "project" | "task";
+            type: "person" | "team" | "department" | "location" | "page" | "project" | "task" | "mail";
         };
         SearchResults: {
             query: string;
@@ -10415,15 +10658,6 @@ export interface components {
             name: string;
             /** Format: uuid */
             personId: string;
-        };
-        SendMail: {
-            body: string;
-            cc: string[];
-            idempotencyKey: string;
-            /** Format: uuid */
-            replyToMessageId: string;
-            subject: string;
-            to: string[];
         };
         Sent: {
             result: string;
@@ -10443,6 +10677,9 @@ export interface components {
         SetFlag: {
             flag: string;
             on: boolean;
+        };
+        SetSignature: {
+            signature: string;
         };
         SetStatus: {
             status: string;
@@ -10734,6 +10971,9 @@ export interface components {
             /** Format: date-time */
             to: string;
         };
+        Suggestion: {
+            text: string;
+        };
         Summary: {
             byCostCentre: components["schemas"]["Line"][];
             byDepartment: components["schemas"]["Line"][];
@@ -10846,13 +11086,20 @@ export interface components {
         TextRequest: {
             text: string;
         };
+        ThreadAction: {
+            action: string;
+            threadIds: string[];
+        };
         ThreadDetail: {
             messages: components["schemas"]["MailMessageView"][];
+            outgoing: components["schemas"]["PendingSend"][];
             thread: components["schemas"]["ThreadRow"];
         };
         ThreadRow: {
             /** Format: uuid */
             assigneeId?: string | null;
+            fromName: string;
+            hasAttachments: boolean;
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -10863,6 +11110,7 @@ export interface components {
             messageCount: number;
             participants: string[];
             snippet: string;
+            starred: boolean;
             /** @enum {string} */
             status: "open" | "waiting" | "closed";
             subject: string;
@@ -11120,6 +11368,14 @@ export interface components {
             priority?: number | null;
             status?: string | null;
             title?: string | null;
+        };
+        Upload: {
+            contentType: string;
+            fileName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            sizeBytes: number;
         };
         UsageDay: {
             /** Format: int64 */
@@ -15541,7 +15797,7 @@ export interface operations {
             };
         };
     };
-    upload_1: {
+    upload_2: {
         parameters: {
             query: {
                 name: string;
@@ -16029,7 +16285,7 @@ export interface operations {
             };
         };
     };
-    upload: {
+    upload_1: {
         parameters: {
             query: {
                 name: string;
@@ -16255,7 +16511,7 @@ export interface operations {
             };
         };
     };
-    counts: {
+    counts_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -17080,6 +17336,28 @@ export interface operations {
             };
         };
     };
+    contacts_1: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
     discover: {
         parameters: {
             query?: never;
@@ -17190,6 +17468,94 @@ export interface operations {
             };
         };
     };
+    draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    saveNewDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    discardNewDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    features_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Features"];
+                };
+            };
+        };
+    };
     health_1: {
         parameters: {
             query?: never;
@@ -17294,6 +17660,52 @@ export interface operations {
             };
         };
     };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
+    };
+    drafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Draft"][];
+                };
+            };
+        };
+    };
     mailboxMembers: {
         parameters: {
             query?: never;
@@ -17375,7 +17787,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SendMail"];
+                "application/json": components["schemas"]["Compose"];
             };
         };
         responses: {
@@ -17386,6 +17798,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Queued"];
+                };
+            };
+        };
+    };
+    signature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSignature"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailboxView"];
                 };
             };
         };
@@ -17420,6 +17858,8 @@ export interface operations {
                 status?: string;
                 limit?: number;
                 before?: string;
+                unread?: boolean;
+                attachments?: boolean;
             };
             header?: never;
             path: {
@@ -17436,6 +17876,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ThreadRow"][];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Upload"];
                 };
             };
         };
@@ -17528,6 +17997,30 @@ export interface operations {
             };
         };
     };
+    threadAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActionResult"];
+                };
+            };
+        };
+    };
     thread: {
         parameters: {
             query?: never;
@@ -17546,6 +18039,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ThreadDetail"];
+                };
+            };
+        };
+    };
+    aiDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DraftAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Suggestion"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Suggestion"];
                 };
             };
         };
@@ -17591,7 +18132,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReplyDraft"];
+                    "*/*": components["schemas"]["Draft"];
                 };
             };
         };
@@ -17607,7 +18148,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SaveDraft"];
+                "application/json": components["schemas"]["Content"];
             };
         };
         responses: {
@@ -17617,7 +18158,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReplyDraft"];
+                    "*/*": components["schemas"]["Draft"];
                 };
             };
         };
@@ -17833,6 +18374,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["LinkView"];
                 };
+            };
+        };
+    };
+    removeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -23642,7 +24203,7 @@ export interface operations {
             };
         };
     };
-    draft: {
+    draft_1: {
         parameters: {
             query?: never;
             header?: never;

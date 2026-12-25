@@ -70,7 +70,7 @@ export function SearchPage() {
         <EmptyState
           icon="search"
           title="Search your workspace"
-          description="Find wiki pages by their words, people by name, job title, email or place, and teams by name."
+          description="Find wiki pages by their words, people by name, job title, email or place, teams by name, and mail in the mailboxes you can open."
         />
       ) : !search.loading && count === 0 && !search.error ? (
         <EmptyState icon="search_off" title={`Nothing matches “${q}”`} description="Check the spelling, or try fewer words." />
