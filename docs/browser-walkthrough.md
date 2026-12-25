@@ -54,11 +54,17 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] A posted public https link gets a preview card within a few seconds. Pins and Files and links tabs list what was pinned and shared; Saved lists only your own saves.
 
 ## 5. Operations
-- [ ] `/operations/requests`: submit an HR or IT request as kofi; amara sees it, approves; SLA and escalation show.
+- [ ] `/operations`: the landing page shows decisions waiting on you, requests with you or overdue, reviews to write, one-to-ones this week, and who's out.
+- [ ] `/operations/requests`: submit an HR or IT request as kofi. As amara, the queue views (Mine, Not picked up, Past deadline…) show counts. Take it, reply, add an internal note (kofi must not see it), set it to waiting, and attach a file. The SLA chips and timers show.
 - [ ] `/operations/workflows` and `/admin/workflows`: build a workflow with a trigger, condition and approval; run it; run history lists.
-- [ ] `/operations/people`: onboarding checklist, leave request, review, one-to-one.
-- [ ] `/operations/assets`: asset, licence, budget, expense request and approval.
-- [ ] `/operations/finance`, `/operations/procurement`: vendor, cost centre, purchase order, invoice.
+- [ ] `/operations/people/leave`: the who's-out month, balance cards and team balances. Ask for leave in the side panel, then approve it in the row as the manager.
+- [ ] `/operations/people/reviews`: start a cycle with your own questions and self-reviews, then write a review a question at a time (the draft saves between steps).
+- [ ] `/operations/people/one-on-ones`: plan one, add and tick talking points, write shared notes, and a private note the other person can't see. Plan the next one; unfinished points carry over.
+- [ ] `/operations/people/onboarding`: onboarding checklist.
+- [ ] `/operations/approvals`: one list across leave, expenses, orders and invoices, with each item's approval steps. Approve, or decline with a note.
+- [ ] `/operations/finance`: claim an expense in another currency with tax. Budget cards show meters; a budget page has the monthly chart (with "Show as a table"); an expense page has its receipts and steps.
+- [ ] `/operations/assets`: asset, licence, maintenance; filters by status, category and maintenance.
+- [ ] `/operations/procurement`: vendor, cost centre, a purchase order in EUR with tax (totals as you type), invoice. Settings (finance only): home currency, rates with overrides, approval tiers. Ledger export downloads a CSV.
 - [ ] `/operations/customers`: lead > convert to customer, opportunity, contract, onboarding items.
 
 ## 6. AI and workforce

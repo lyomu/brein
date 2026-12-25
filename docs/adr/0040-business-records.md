@@ -20,3 +20,5 @@ Operations stored records but little about them. There was nowhere to keep a sig
 - `mail` depends on `business`, never the other way round; `business` depends on `work`.
 - A follow-up needs a project the person can edit.
 - Without a virus scanner, files are kept and marked "not scanned".
+
+**Update 2026-12-25 (ADR 0023 update):** multi-currency, tax, approval limits by amount and an accounting (ledger) export are now built. Delivery-note matching is still not built.
