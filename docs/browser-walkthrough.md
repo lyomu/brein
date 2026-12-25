@@ -27,8 +27,13 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project; progress moves; manual override works.
 
 ## 2. Calendar and meetings
-- [ ] `/calendar`: create an event, invite kofi; kofi sees it and can answer.
-- [ ] `/calendar/me`, `/calendar/teams`, `/calendar/rooms`: find-a-time; book a room twice (second must refuse).
+- [ ] `/calendar`: week view opens on a time grid with a red now line. Switch Day / Week / Month / Agenda (also `d` `w` `m` `a`); `t` today, `j`/`k` next and previous; the mini-month jumps to a date.
+- [ ] Drag on empty time: a quick-create popover appears at the slot; save it. Drag the event to another day, drag its bottom edge to resize. In month view, drag an event to another day.
+- [ ] Click an event: the peek shows time, repeat in words, Join for a video link, attendees; answer Going / Maybe / Not going.
+- [ ] Create an event in the full editor (`c` or Create): invite kofi, add an outside guest email, a custom repeat (every Mon and Wed, ends after 5), a reminder, a video link. kofi sees it and can answer; the guest email (Mailpit) has an .ics and a link whose page shows no attendees.
+- [ ] Change one occurrence of the repeating event: choose "This event", then "This and following events"; delete one with "This event".
+- [ ] Settings: week start, working hours, a second time zone, your time zone. Approved leave shows as Out of office. Plan focus time proposes blocks; nothing is added until you accept.
+- [ ] `/calendar/me` shows only your calendar and invitations; `/calendar/teams` shows team calendars and overlays a colleague's busy times (no titles). `/calendar/rooms`: book a room twice (second must refuse); find-a-time in the editor.
 - [ ] Make an event a meeting: agenda, notes (a real wiki page opens), a decision, an action item that becomes a task.
 - [ ] Transcript: paste text, summary appears. Consent rules: a person who hasn't consented is not included.
 

@@ -19,3 +19,17 @@
 ## Consequences
 - Recurring events are expanded in the API for the requested date range, capped at 500 occurrences per request.
 - Overlap checks (availability, rooms) expand series in code, so they stay simple but are linear in the number of events in range. Fine at this scale.
+
+## Update (2026-12-25): the calendar rebuilt in the style of Google Calendar and Outlook
+The "Not built here" list above is now mostly built. What changed (V61, V62):
+- **Time zones.** Each event keeps the zone it was made in, and repeats expand in that zone, so 09:00 stays 09:00 across clock changes. Existing events are in UTC with no new rules, so they behave as before. People can save their own zone on their profile (empty means the browser's zone); the calendar can show a second zone beside the hours.
+- **Richer repeats.** Days of the week ("every Mon and Wed"), monthly on the day or on the nth or last weekday ("last Friday"), and an end after N times. The 500-occurrence cap stays.
+- **Editing one occurrence.** Changing, moving or deleting a repeating event asks: this event (an override row, or an exclusion for a delete), this and following (the old series ends and a new one starts, carrying attendees and guests), or all events.
+- **Reminders.** The organiser sets up to five (minutes before, default 10). A worker runs every minute and notifies attendees who haven't declined, in-app and by email, in their own zone; each reminder is recorded so it is never sent twice. Each attendee can switch reminders off for themselves.
+- **Video links.** An https link on an event, shown as Join. There is no video service of our own.
+- **Outside guests.** Invited by email address (at most 50). They get an email with an .ics file and a link to answer. Only a hash of the link is stored; it stops working when the event ends; answers are rate limited. The public page shows only title, time, place and organiser, never attendees or the description. Guests don't count in availability. Changes resend the invitation; deletes send a cancellation. Nothing is mailed while the workspace's mail is paused.
+- **Leave on the calendar.** Approved leave shows as all-day "Out of office" on the person's own calendar and on their teams' calendars, without the leave type or reason, and counts as busy. The `calendar` module reads it through an `OutOfOffice` interface implemented in `operations`, so it does not depend on that module.
+- **Focus time** (in `work`): code proposes blocks for your open tasks in free working hours (by due date, then priority, by estimate); the AI gateway may reorder and explain when allowed (demo data only until d-06). Nothing is created until you accept; accepted blocks are personal events of kind `focus`.
+- **Screens.** Day, week (a real time grid with a now line), month and agenda views; a mini-month; drag on empty time to create, drag to move, drag the bottom edge to resize; a quick-create popover and a peek popover; a full editor page with a custom repeat dialog and a scheduling assistant; "My calendar" and "Team calendars" now filter, and the team view can overlay colleagues' busy blocks (times only); keyboard shortcuts.
+
+**Still not built:** searching events, room maps, booking pages for outsiders, managing someone else's calendar.
