@@ -37,6 +37,11 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 ## 4. Chat (needs the `chat` container)
 - [ ] `/communication/dms`, `/channels`, `/threads`, `/announcements`: send, reply in a thread, react, attach a file (it goes to MinIO at http://localhost:9001), message appears live in the other window; typing and presence dots show.
 - [ ] Search finds a message in a channel you're in, not one you aren't in.
+- [ ] The sidebar shows channels and direct messages together: unread conversations are bold, direct messages have a count and a presence dot. Browse channels lists ones you haven't joined.
+- [ ] Messages from one person within five minutes group under one name; days have a label; a red New line marks where you stopped reading.
+- [ ] Hover a message: react, reply in a thread, copy its link (opening it in another tab jumps to the message and highlights it), save, and from the menu pin, edit and delete.
+- [ ] In the composer: the formatting buttons, `@` suggestions (the mention shows as a name and notifies the person), emoji, several files by drag and drop or paste, Enter to send, Shift+Enter for a new line, arrow up to edit your last message. A draft survives a reload.
+- [ ] A posted public https link gets a preview card within a few seconds. Pins and Files and links tabs list what was pinned and shared; Saved lists only your own saves.
 
 ## 5. Operations
 - [ ] `/operations/requests`: submit an HR or IT request as kofi; amara sees it, approves; SLA and escalation show.
