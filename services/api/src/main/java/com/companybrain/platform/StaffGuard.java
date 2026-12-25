@@ -2,6 +2,7 @@ package com.companybrain.platform;
 
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
+import com.companybrain.tenancy.Licence;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
@@ -24,9 +25,11 @@ class StaffGuard implements WebMvcConfigurer, HandlerInterceptor {
   private static final String FRESH_AT = "cb.staffCodeAt";
 
   private final StaffAccounts accounts;
+  private final Licence licence;
 
-  StaffGuard(StaffAccounts accounts) {
+  StaffGuard(StaffAccounts accounts, Licence licence) {
     this.accounts = accounts;
+    this.licence = licence;
   }
 
   @Override
@@ -44,6 +47,10 @@ class StaffGuard implements WebMvcConfigurer, HandlerInterceptor {
     if (!me.role().may(needs.value())) throw ApiException.forbidden("Your role doesn't allow that. Ask an Owner.");
     if (needs.freshCode() && !fresh(request)) {
       throw new ApiException(HttpStatus.PRECONDITION_REQUIRED, "fresh_code_required", "Enter a code from your authenticator app to continue.");
+    }
+    var only = method.getMethodAnnotation(DeploymentOnly.class);
+    if (only != null && (only.value() == DeploymentOnly.Deployment.SELF_HOSTED) != licence.selfHosted()) {
+      throw ApiException.notFound("This isn't part of this installation.");
     }
     return true;
   }

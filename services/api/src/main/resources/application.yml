@@ -170,6 +170,13 @@ cb:
     required: ${LICENCE_REQUIRED:false}
     key: ${LICENCE_KEY:}
     public-key: ${LICENCE_PUBLIC_KEY:}
+  # The version this build reports in the console and in a self-hosted check-in.
+  version: ${CB_VERSION:dev}
+  # Self-hosted only, and off unless both are set (ADR 0043): once a day, send our vendor the version and two counts
+  # (workspaces, people), nothing else. The token comes with the licence.
+  install:
+    check-in-url: ${INSTALL_CHECK_IN_URL:}
+    check-in-token: ${INSTALL_CHECK_IN_TOKEN:}
   billing:
     provider-url: ${BILLING_PROVIDER_URL:}
     api-key: ${BILLING_API_KEY:}

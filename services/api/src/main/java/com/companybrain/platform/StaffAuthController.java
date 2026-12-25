@@ -12,6 +12,7 @@ import com.companybrain.shared.CbProperties;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.SessionUser;
+import com.companybrain.tenancy.Licence;
 import com.companybrain.tenancy.RequestHost;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,7 +53,8 @@ class StaffAuthController {
   record StaffAcceptInvitation(@NotBlank String token, @NotBlank String name, @NotBlank String password) {}
 
   record AdminView(UUID id, String name, String email, @Schema(allowableValues = {"owner", "support", "billing", "read_only"}) String role,
-      List<StaffPermission> permissions, boolean twoStep, int recoveryCodesLeft) {}
+      List<StaffPermission> permissions, boolean twoStep, int recoveryCodesLeft,
+      @Schema(description = "True on a self-hosted install: billing, revenue and licence records are hidden.") boolean selfHosted) {}
 
   private final StaffAccounts accounts;
   private final StaffTeam team;
@@ -64,9 +66,10 @@ class StaffAuthController {
   private final SessionAuth sessions;
   private final LoginThrottle throttle;
   private final CbProperties props;
+  private final Licence licence;
 
   StaffAuthController(StaffAccounts accounts, StaffTeam team, StaffRecovery recovery, StaffAudit audit, Passwords passwords, Totp totp, SecretBox secrets,
-      SessionAuth sessions, LoginThrottle throttle, CbProperties props) {
+      SessionAuth sessions, LoginThrottle throttle, CbProperties props, Licence licence) {
     this.accounts = accounts;
     this.team = team;
     this.recovery = recovery;
@@ -77,6 +80,7 @@ class StaffAuthController {
     this.sessions = sessions;
     this.throttle = throttle;
     this.props = props;
+    this.licence = licence;
   }
 
   /**
@@ -172,7 +176,7 @@ class StaffAuthController {
     var me = CurrentUser.get().filter(u -> u.kind() == SessionUser.Kind.PLATFORM_ADMIN)
         .filter(u -> auth.getAuthorities().stream().anyMatch(a -> Authorities.PLATFORM_ADMIN.equals(a.getAuthority())))
         .flatMap(u -> accounts.active(u.id())).orElseThrow(() -> ApiException.unauthorized("Not signed in."));
-    return new AdminView(me.id(), me.name(), me.email(), me.role().key(), List.copyOf(me.role().permissions()), me.mfaEnabled(), recovery.remaining(me.id()));
+    return new AdminView(me.id(), me.name(), me.email(), me.role().key(), List.copyOf(me.role().permissions()), me.mfaEnabled(), recovery.remaining(me.id()), licence.selfHosted());
   }
 
   /** Always answers the same, so it doesn't reveal who has a staff account. */

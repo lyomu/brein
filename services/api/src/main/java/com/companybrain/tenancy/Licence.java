@@ -39,7 +39,7 @@ public class Licence {
   private final String publicKey;
   private final JdbcClient jdbc;
   private final Clock clock;
-  private final JsonMapper json = JsonMapper.builder().build();
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   @Autowired
   Licence(@Value("${cb.licence.required:false}") boolean required, @Value("${cb.licence.key:}") String token, @Value("${cb.licence.public-key:}") String publicKey, JdbcClient jdbc) {
@@ -54,26 +54,44 @@ public class Licence {
     this.clock = clock;
   }
 
-  private record Claims(String customer, int seats, Instant expires) {}
+  /** What a licence says, once its signature has been checked. */
+  public record Claims(String customer, int seats, Instant expires) {}
 
-  /** The claims if the signature checks out, otherwise null. */
+  /** This install is self-hosted: it runs under a licence (ADR 0043). */
+  public boolean selfHosted() {
+    return required;
+  }
+
+  /** The public key this install checks licences with, or blank. */
+  public String publicKey() {
+    return publicKey;
+  }
+
+  /** Reads a licence and checks its signature against a public key; null when it doesn't check out. */
   @Nullable
-  private Claims verified() {
+  public static Claims read(String token, String publicKey) {
     try {
-      int dot = token.indexOf('.');
-      if (dot < 1 || publicKey.isBlank()) return null;
-      byte[] payload = Base64.getUrlDecoder().decode(token.substring(0, dot));
-      byte[] sig = Base64.getUrlDecoder().decode(token.substring(dot + 1));
-      var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKey)));
+      String t = token == null ? "" : token.strip();
+      int dot = t.indexOf('.');
+      if (dot < 1 || publicKey == null || publicKey.isBlank()) return null;
+      byte[] payload = Base64.getUrlDecoder().decode(t.substring(0, dot));
+      byte[] sig = Base64.getUrlDecoder().decode(t.substring(dot + 1));
+      var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKey.strip())));
       var v = Signature.getInstance("Ed25519");
       v.initVerify(key);
       v.update(payload);
       if (!v.verify(sig)) return null;
-      JsonNode n = json.readTree(new String(payload, StandardCharsets.UTF_8));
+      JsonNode n = JSON.readTree(new String(payload, StandardCharsets.UTF_8));
       return new Claims(n.path("customer").asString(""), n.path("seats").asInt(0), Instant.parse(n.path("expires").asString()));
     } catch (RuntimeException | java.security.GeneralSecurityException e) {
       return null;
     }
+  }
+
+  /** The claims if the signature checks out, otherwise null. */
+  @Nullable
+  private Claims verified() {
+    return read(token, publicKey);
   }
 
   public LicenceStatus status() {

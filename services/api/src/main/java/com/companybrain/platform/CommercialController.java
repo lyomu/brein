@@ -134,12 +134,14 @@ class CommercialController {
   }
 
   @GetMapping("/workspaces/{id}/billing")
+  @DeploymentOnly(DeploymentOnly.Deployment.CLOUD)
   @StaffOnly(StaffPermission.VIEW)
   WorkspaceCommercial.WorkspaceBillingView workspaceBilling(@PathVariable UUID id) {
     return workspace.billing(id);
   }
 
   @PostMapping("/workspaces/{id}/credits")
+  @DeploymentOnly(DeploymentOnly.Deployment.CLOUD)
   @StaffOnly(StaffPermission.BILLING_MANAGE)
   @ResponseStatus(HttpStatus.CREATED)
   WorkspaceCommercial.WorkspaceCredit credit(@PathVariable UUID id, @RequestBody WorkspaceCommercial.CreditBody body) {
@@ -147,6 +149,7 @@ class CommercialController {
   }
 
   @PostMapping("/workspaces/{id}/payment/extend")
+  @DeploymentOnly(DeploymentOnly.Deployment.CLOUD)
   @StaffOnly(StaffPermission.BILLING_MANAGE)
   WorkspaceCommercial.PaymentProgress extendPayment(@PathVariable UUID id, @RequestBody WorkspaceCommercial.ExtendBody body) {
     return workspace.extend(id, body);
@@ -155,6 +158,7 @@ class CommercialController {
   // ---- Across workspaces ----------------------------------------------------------------------------
 
   @GetMapping("/billing")
+  @DeploymentOnly(DeploymentOnly.Deployment.CLOUD)
   @StaffOnly(StaffPermission.VIEW)
   BillingOverview.BillingSummary billing() {
     return billing.summary();
