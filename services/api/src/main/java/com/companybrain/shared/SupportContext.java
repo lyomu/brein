@@ -15,9 +15,19 @@ public final class SupportContext {
   public static final String WORK = "work";
   public static final String SETTINGS = "settings";
 
-  public record Session(UUID id, UUID tenantId, UUID staffId, String staffName, Set<String> areas, OffsetDateTime endsAt) {
+  /** The repairs a workspace can let support make (ADR 0045), and the kinds of access. */
+  public static final Set<String> REPAIRS = Set.of("restore", "workflow", "sharing", "integrations");
+  public static final String GRANT = "grant";
+  public static final String BREAK_GLASS = "break_glass";
+
+  public record Session(UUID id, UUID tenantId, UUID staffId, String staffName, Set<String> areas, OffsetDateTime endsAt, Set<String> repairs,
+      String kind) {
     public boolean opens(String area) {
       return areas.contains(area);
+    }
+
+    public boolean mayRepair(String repair) {
+      return repairs.contains(repair);
     }
   }
 

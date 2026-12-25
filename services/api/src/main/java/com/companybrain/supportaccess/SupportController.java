@@ -23,19 +23,22 @@ import org.springframework.web.bind.annotation.RestController;
 class SupportController {
   private final SupportGrants grants;
   private final SupportSessions sessions;
+  private final SupportRepairs repairs;
 
-  SupportController(SupportGrants grants, SupportSessions sessions) {
+  SupportController(SupportGrants grants, SupportSessions sessions, SupportRepairs repairs) {
     this.grants = grants;
     this.sessions = sessions;
+    this.repairs = repairs;
   }
 
-  record SupportApproval(@Nullable List<String> areas, @Nullable Integer hours) {}
+  record SupportApproval(@Nullable List<String> areas, @Nullable Integer hours, @Nullable List<String> repairs) {}
 
-  record SupportOffer(@Nullable List<String> areas, @Nullable Integer hours, @Nullable String reason) {}
+  record SupportOffer(@Nullable List<String> areas, @Nullable Integer hours, @Nullable String reason, @Nullable List<String> repairs) {}
 
   record SupportEnter(@Nullable String token) {}
 
-  record SupportSessionInfo(UUID id, String staffName, List<String> areas, OffsetDateTime endsAt) {}
+  record SupportSessionInfo(UUID id, String staffName, List<String> areas, OffsetDateTime endsAt, List<String> repairs,
+      @io.swagger.v3.oas.annotations.media.Schema(allowableValues = {"grant", "break_glass"}) String kind) {}
 
   // ---- For the workspace's owners and admins ----
 
@@ -49,10 +52,17 @@ class SupportController {
     return grants.views(id);
   }
 
+  /** The repairs a session made, with what they were before and after. */
+  @GetMapping("/support-access/sessions/{id}/changes")
+  List<SupportRepairs.SupportChange> changes(@PathVariable UUID id) {
+    grants.requireAdminForChanges();
+    return repairs.changes(id);
+  }
+
   @PostMapping("/support-access/{id}/approve")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void approve(@PathVariable UUID id, @RequestBody(required = false) @Nullable SupportApproval body) {
-    grants.approve(id, body == null ? null : body.areas(), body == null ? null : body.hours());
+    grants.approve(id, body == null ? null : body.areas(), body == null ? null : body.hours(), body == null ? null : body.repairs());
   }
 
   @PostMapping("/support-access/{id}/decline")
@@ -70,7 +80,8 @@ class SupportController {
   @PostMapping("/support-access/offers")
   @ResponseStatus(HttpStatus.CREATED)
   SupportGrants.SupportGrantView offer(@RequestBody(required = false) @Nullable SupportOffer body) {
-    return grants.offer(body == null ? null : body.areas(), body == null ? null : body.hours(), body == null ? null : body.reason());
+    return grants.offer(body == null ? null : body.areas(), body == null ? null : body.hours(), body == null ? null : body.reason(),
+        body == null ? null : body.repairs());
   }
 
   // ---- For a support session ----
@@ -88,7 +99,7 @@ class SupportController {
   }
 
   private static SupportSessionInfo info(com.companybrain.shared.SupportContext.Session s) {
-    return new SupportSessionInfo(s.id(), s.staffName(), List.copyOf(new TreeSet<>(s.areas())), s.endsAt());
+    return new SupportSessionInfo(s.id(), s.staffName(), List.copyOf(new TreeSet<>(s.areas())), s.endsAt(), List.copyOf(new TreeSet<>(s.repairs())), s.kind());
   }
 
   @PostMapping("/support/leave")

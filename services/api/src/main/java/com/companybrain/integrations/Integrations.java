@@ -457,6 +457,25 @@ public class Integrations {
   }
 
   /**
+   * A repair a workspace let support make (ADR 0045): runs a connection's sync again as the person who connected it, which also starts a
+   * stopped connection again. The support module checks the session's repair first. Returns the status before and after, and what the
+   * sync said. Refused when the person who connected it has left.
+   */
+  public com.companybrain.shared.Repaired syncForSupport(UUID id) {
+    if (!com.companybrain.shared.SupportContext.current().map(s -> s.mayRepair("integrations")).orElse(false)) {
+      throw ApiException.forbidden("The workspace hasn't allowed this repair.");
+    }
+    var c = conn(id);
+    String before = inTx(() -> jdbc.sql("select status from integrations where id = ?").param(id).query(String.class).single());
+    var a = adapter(c.provider());
+    String summary = actingAs.run(c.by(), () -> runSync(conn(id), c.by(), "sync"));
+    if (summary == null) throw ApiException.conflict("connector_left", "The person who connected this has left. An admin needs to connect it again.");
+    String after = inTx(() -> jdbc.sql("select status from integrations where id = ?").param(id).query(String.class).single());
+    return new com.companybrain.shared.Repaired("integration", id, "Ran the " + a.label() + " sync again: " + summary,
+        java.util.Map.of("status", before), java.util.Map.of("status", after));
+  }
+
+  /**
    * The background pass (every 15 minutes): syncs every calendar connection that has calendar access and
    * hasn't stopped, each as the person who connected it. Three failures in a row stop a connection
    * (status error) and tell its owner; connecting again or "Sync now" starts it again.

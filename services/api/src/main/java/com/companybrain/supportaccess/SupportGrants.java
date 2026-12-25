@@ -44,11 +44,13 @@ class SupportGrants {
   public record SupportGrantView(UUID id,
       @Schema(allowableValues = {"requested", "active", "declined", "revoked", "expired"}) String status,
       List<String> areas, @Nullable Integer hours, String reason, @Nullable String requestedBy, boolean offered, @Nullable String decidedBy,
-      OffsetDateTime createdAt, @Nullable OffsetDateTime decidedAt, @Nullable OffsetDateTime expiresAt, @Nullable OffsetDateTime revokedAt) {}
+      OffsetDateTime createdAt, @Nullable OffsetDateTime decidedAt, @Nullable OffsetDateTime expiresAt, @Nullable OffsetDateTime revokedAt,
+      @Schema(allowableValues = {"grant", "break_glass"}) String kind, List<String> repairs) {}
 
   public record SupportSessionView(UUID id, UUID grantId, String staffName, List<String> areas, OffsetDateTime startedAt,
       @Nullable OffsetDateTime enteredAt, OffsetDateTime endsAt, @Nullable OffsetDateTime endedAt,
-      @Nullable @Schema(allowableValues = {"left", "revoked", "expired"}) String endReason, long views) {}
+      @Nullable @Schema(allowableValues = {"left", "revoked", "expired"}) String endReason, long views,
+      @Schema(allowableValues = {"grant", "break_glass"}) String kind, List<String> repairs, long changes) {}
 
   public record SupportAccess(List<SupportGrantView> grants, List<SupportSessionView> sessions, int maxHours) {}
 
@@ -69,26 +71,32 @@ class SupportGrants {
     return tx.execute(s -> new SupportAccess(
         jdbc.sql("""
                 select g.id, case when g.status = 'active' and g.expires_at <= now() then 'expired' else g.status end, g.areas, g.hours,
-                       g.reason, g.requested_by, g.offered, u.name, g.created_at, g.decided_at, g.expires_at, g.revoked_at
+                       g.reason, g.requested_by, g.offered, u.name, g.created_at, g.decided_at, g.expires_at, g.revoked_at, g.kind, g.repairs
                 from support_grants g
                 left join memberships m on m.id = g.granted_by left join users u on u.id = m.user_id
                 order by g.created_at desc limit 50""")
             .query((rs, n) -> new SupportGrantView(rs.getObject(1, UUID.class), rs.getString(2), List.copyOf(new TreeSet<>(SupportSessions.areas(rs.getArray(3)))),
                 (Integer) rs.getObject(4), rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class),
-                rs.getObject(10, OffsetDateTime.class), rs.getObject(11, OffsetDateTime.class), rs.getObject(12, OffsetDateTime.class)))
+                rs.getObject(10, OffsetDateTime.class), rs.getObject(11, OffsetDateTime.class), rs.getObject(12, OffsetDateTime.class), rs.getString(13),
+                List.copyOf(new TreeSet<>(SupportSessions.areas(rs.getArray(14))))))
             .list(),
         jdbc.sql("""
                 select s.id, s.grant_id, s.staff_name, s.areas, s.started_at, s.entered_at, s.ends_at,
                        coalesce(s.ended_at, case when s.ends_at <= now() then s.ends_at end),
                        coalesce(s.end_reason, case when s.ends_at <= now() then 'expired' end),
-                       (select count(*) from support_views v where v.session_id = s.id)
+                       (select count(*) from support_views v where v.session_id = s.id), s.kind, s.repairs,
+                       (select count(*) from support_repairs r where r.session_id = s.id)
                 from support_sessions s order by s.started_at desc limit 50""")
             .query((rs, n) -> new SupportSessionView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
                 List.copyOf(new TreeSet<>(SupportSessions.areas(rs.getArray(4)))), rs.getObject(5, OffsetDateTime.class),
                 rs.getObject(6, OffsetDateTime.class), rs.getObject(7, OffsetDateTime.class), rs.getObject(8, OffsetDateTime.class), rs.getString(9),
-                rs.getLong(10)))
+                rs.getLong(10), rs.getString(11), List.copyOf(new TreeSet<>(SupportSessions.areas(rs.getArray(12)))), rs.getLong(13)))
             .list(),
         MAX_HOURS));
+  }
+
+  void requireAdminForChanges() {
+    requireAdmin();
   }
 
   List<SupportPageView> views(UUID sessionId) {
@@ -100,18 +108,19 @@ class SupportGrants {
   }
 
   /** Approves a staff member's request for some areas and up to 72 hours. */
-  void approve(UUID id, @Nullable List<String> areas, @Nullable Integer hours) {
+  void approve(UUID id, @Nullable List<String> areas, @Nullable Integer hours, @Nullable List<String> repairs) {
     var me = requireAdmin();
     Set<String> chosen = areas(areas);
+    Set<String> fixes = repairs(repairs, chosen);
     int h = hours(hours);
     tx.executeWithoutResult(s -> {
       int n = jdbc.sql("""
               update support_grants set status = 'active', areas = string_to_array(:areas, ','), hours = :hours, granted_by = :me, decided_at = now(),
-                     expires_at = now() + make_interval(hours => :hours)
-              where id = :id and status = 'requested'""")
-          .params(Map.of("areas", String.join(",", chosen), "hours", h, "me", me.membershipId(), "id", id)).update();
+                     expires_at = now() + make_interval(hours => :hours), repairs = string_to_array(:repairs, ',')
+              where id = :id and status = 'requested' and kind = 'grant'""")
+          .params(Map.of("areas", String.join(",", chosen), "hours", h, "me", me.membershipId(), "id", id, "repairs", String.join(",", fixes))).update();
       if (n == 0) throw ApiException.notFound("There's no request waiting for an answer with that id.");
-      audit.record("support.approved", "support_grant", id, Map.of("areas", List.copyOf(chosen), "hours", h));
+      audit.record("support.approved", "support_grant", id, Map.of("areas", List.copyOf(chosen), "hours", h, "repairs", List.copyOf(fixes)));
     });
   }
 
@@ -126,21 +135,23 @@ class SupportGrants {
   }
 
   /** The workspace offers access without being asked, say while reporting a problem. Any support staff member can use it. */
-  SupportGrantView offer(@Nullable List<String> areas, @Nullable Integer hours, @Nullable String reason) {
+  SupportGrantView offer(@Nullable List<String> areas, @Nullable Integer hours, @Nullable String reason, @Nullable List<String> repairs) {
     var me = requireAdmin();
     String why = reason == null ? "" : reason.strip();
     if (why.length() < 5 || why.length() > 500) throw ApiException.badRequest("no_reason", "Say what support should look at, in 5 to 500 characters.");
     Set<String> chosen = areas(areas);
+    Set<String> fixes = repairs(repairs, chosen);
     int h = hours(hours);
     UUID id = UUID.randomUUID();
     tx.executeWithoutResult(s -> {
       jdbc.sql("""
-              insert into support_grants (id, tenant_id, reason, status, areas, hours, offered, granted_by, decided_at, expires_at)
-              values (:id, :tenant, :reason, 'active', string_to_array(:areas, ','), :hours, true, :me, now(), now() + make_interval(hours => :hours))""")
+              insert into support_grants (id, tenant_id, reason, status, areas, hours, offered, granted_by, decided_at, expires_at, repairs)
+              values (:id, :tenant, :reason, 'active', string_to_array(:areas, ','), :hours, true, :me, now(), now() + make_interval(hours => :hours),
+                      string_to_array(:repairs, ','))""")
           .params(Map.of("id", id, "tenant", TenantContext.require(), "reason", why, "areas", String.join(",", chosen), "hours", h,
-              "me", me.membershipId()))
+              "me", me.membershipId(), "repairs", String.join(",", fixes)))
           .update();
-      audit.record("support.offered", "support_grant", id, Map.of("areas", List.copyOf(chosen), "hours", h));
+      audit.record("support.offered", "support_grant", id, Map.of("areas", List.copyOf(chosen), "hours", h, "repairs", List.copyOf(fixes)));
     });
     return list().grants().stream().filter(g -> g.id().equals(id)).findFirst().orElseThrow();
   }
@@ -165,6 +176,19 @@ class SupportGrants {
     if (chosen.isEmpty()) throw ApiException.badRequest("no_areas", "Choose what support can open.");
     if (!Set.of(SupportContext.WORK, SupportContext.SETTINGS).containsAll(chosen)) {
       throw ApiException.badRequest("bad_areas", "Support can open work (projects, tasks and shared wiki pages) and settings, nothing else.");
+    }
+    return chosen;
+  }
+
+  /** Repairs are optional; each needs the area it works in to be open too. */
+  private static Set<String> repairs(@Nullable List<String> repairs, Set<String> areas) {
+    var chosen = new TreeSet<String>(repairs == null ? List.of() : repairs);
+    if (!SupportContext.REPAIRS.containsAll(chosen)) throw ApiException.badRequest("bad_repairs", "Choose from restore, workflow, sharing and integrations.");
+    for (String r : chosen) {
+      if (!areas.contains(SupportRoutes.areaOf(r))) {
+        throw ApiException.badRequest("repair_needs_area", "integrations".equals(r)
+            ? "Running an integration's sync again needs settings to be open too." : "Repairs to projects, tasks and pages need work to be open too.");
+      }
     }
     return chosen;
   }
