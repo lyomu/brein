@@ -1,7 +1,9 @@
-import { PeopleOpsPage } from '@/components/operations/people-ops-page';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'People operations' };
+const SECTIONS: Record<string, string> = { leave: 'leave', reviews: 'reviews', 'one-to-ones': 'one-on-ones', 'one-on-ones': 'one-on-ones', onboarding: 'onboarding' };
 
+/** People operations has a page per section; old links with ?tab= land on the right one. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  return <PeopleOpsPage tab={(await searchParams).tab} />;
+  const { tab } = await searchParams;
+  redirect(`/operations/people/${SECTIONS[tab ?? ''] ?? 'leave'}`);
 }

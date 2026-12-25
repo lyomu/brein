@@ -102,7 +102,7 @@ export const cycles = () => list<Cycle>('/reviews/cycles');
 export const startCycle = (b: Body) => ops('POST', '/reviews/cycles', b);
 export const closeCycle = (id: string) => ops('POST', `/reviews/cycles/${id}/close`, {});
 export const oneOnOnes = () => list<OneOnOne>('/one-on-ones');
-export const scheduleOneOnOne = (b: Body) => ops('POST', '/one-on-ones', b);
+export const scheduleOneOnOne = (b: Body) => ops<OneOnOne>('POST', '/one-on-ones', b);
 export const updateOneOnOne = (id: string, b: { agenda?: string; notes?: string }) => ops<OneOnOne>('PATCH', `/one-on-ones/${id}`, b);
 export const getOneOnOne = (id: string) => preview<OneOnOne | null>(null, () => ops<OneOnOne>('GET', `/one-on-ones/${id}`));
 export const addPoint = (id: string, body: string) => ops<OneOnOne>('POST', `/one-on-ones/${id}/points`, { body });
