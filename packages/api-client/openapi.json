@@ -357,11 +357,15 @@
             "enum" : [ "owner", "support", "billing", "read_only" ],
             "type" : "string"
           },
+          "selfHosted" : {
+            "description" : "True on a self-hosted install: billing, revenue and licence records are hidden.",
+            "type" : "boolean"
+          },
           "twoStep" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "email", "id", "name", "permissions", "recoveryCodesLeft", "role", "twoStep" ],
+        "required" : [ "email", "id", "name", "permissions", "recoveryCodesLeft", "role", "selfHosted", "twoStep" ],
         "type" : "object"
       },
       "AgendaItem" : {
@@ -2222,6 +2226,10 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "lastReadAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "members" : {
             "items" : {
               "$ref" : "#/components/schemas/Person"
@@ -2243,6 +2251,40 @@
           }
         },
         "required" : [ "admin", "announcement", "archived", "canPost", "id", "isPrivate", "joined", "kind", "members", "muted", "name", "topic", "unread" ],
+        "type" : "object"
+      },
+      "CheckIn" : {
+        "properties" : {
+          "installId" : {
+            "type" : [ "string", "null" ]
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CheckInReply" : {
+        "properties" : {
+          "latestVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "ChecklistItem" : {
@@ -2690,6 +2732,18 @@
           }
         },
         "required" : [ "title", "valueCents" ],
+        "type" : "object"
+      },
+      "ConvertRequest" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "opportunity" : {
+            "$ref" : "#/components/schemas/NewDeal"
+          }
+        },
         "type" : "object"
       },
       "CorrectMemory" : {
@@ -3404,6 +3458,9 @@
       },
       "Customer" : {
         "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
           "createdOn" : {
             "format" : "date",
             "type" : "string"
@@ -3449,7 +3506,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdOn", "id", "name", "notes", "onboardingDone", "onboardingTotal", "openCents", "openOpportunities", "ownerId", "ownerName", "website", "wonCents" ],
+        "required" : [ "archived", "createdOn", "id", "name", "notes", "onboardingDone", "onboardingTotal", "openCents", "openOpportunities", "ownerId", "ownerName", "website", "wonCents" ],
         "type" : "object"
       },
       "CustomerRequest" : {
@@ -3891,6 +3948,57 @@
           }
         },
         "required" : [ "pageId", "title" ],
+        "type" : "object"
+      },
+      "DomainBody" : {
+        "properties" : {
+          "domain" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "DomainRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "domain" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastCheckedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "recordName" : {
+            "type" : "string"
+          },
+          "recordValue" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "verifiedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "domain", "id", "recordName", "recordValue", "status" ],
         "type" : "object"
       },
       "DomainView" : {
@@ -5302,6 +5410,70 @@
         "required" : [ "authorName", "channelId", "channelName", "createdAt", "kind", "messageId", "snippet" ],
         "type" : "object"
       },
+      "ImportRequest" : {
+        "properties" : {
+          "csv" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "save" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "csv", "save" ],
+        "type" : "object"
+      },
+      "ImportResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "enum" : [ "leads", "customers", "contacts" ],
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRow"
+            },
+            "type" : "array"
+          },
+          "saved" : {
+            "type" : "boolean"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created", "errors", "kind", "rows", "saved", "skipped" ],
+        "type" : "object"
+      },
+      "ImportRow" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "create", "skip", "error" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "line" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "label", "line", "message" ],
+        "type" : "object"
+      },
       "Inbox" : {
         "properties" : {
           "items" : {
@@ -5469,6 +5641,90 @@
           }
         },
         "required" : [ "id", "name", "slug" ],
+        "type" : "object"
+      },
+      "InstallRow" : {
+        "properties" : {
+          "checkIns" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "customer" : {
+            "type" : "string"
+          },
+          "firstSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "installId" : {
+            "type" : "string"
+          },
+          "lastSeen" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "licenceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "workspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "checkIns", "customer", "firstSeen", "id", "installId", "lastSeen", "licenceId", "people", "version", "workspaces" ],
+        "type" : "object"
+      },
+      "InstallStatus" : {
+        "properties" : {
+          "checkInOn" : {
+            "type" : "boolean"
+          },
+          "checkInTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "installId" : {
+            "type" : "string"
+          },
+          "lastAttemptAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastOkAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "latestNotes" : {
+            "type" : [ "string", "null" ]
+          },
+          "latestVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "licence" : {
+            "$ref" : "#/components/schemas/LicenceStatus"
+          },
+          "upToDate" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "checkInOn", "installId", "licence", "upToDate", "version" ],
         "type" : "object"
       },
       "IntegrationView" : {
@@ -6157,6 +6413,32 @@
         "required" : [ "id", "mine", "name", "notes", "seats", "seatsUsed", "vendor" ],
         "type" : "object"
       },
+      "LicenceBody" : {
+        "properties" : {
+          "licence" : {
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LicenceRecorded" : {
+        "properties" : {
+          "checkInToken" : {
+            "type" : "string"
+          },
+          "licence" : {
+            "$ref" : "#/components/schemas/LicenceRow"
+          }
+        },
+        "required" : [ "checkInToken", "licence" ],
+        "type" : "object"
+      },
       "LicenceRequest" : {
         "properties" : {
           "costCents" : {
@@ -6180,6 +6462,49 @@
           }
         },
         "required" : [ "name", "seats" ],
+        "type" : "object"
+      },
+      "LicenceRow" : {
+        "properties" : {
+          "customer" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "installs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastSeen" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string"
+          },
+          "retiredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "seats" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "customer", "expiresAt", "id", "installs", "notes", "recordedAt", "recordedBy" ],
         "type" : "object"
       },
       "LicenceStatus" : {
@@ -6324,6 +6649,30 @@
         "required" : [ "invoicedCents", "name", "orderedCents", "paidCents" ],
         "type" : "object"
       },
+      "LineInput" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "discountBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : [ "number", "null" ]
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "discountBp", "unitPriceCents" ],
+        "type" : "object"
+      },
       "Link" : {
         "properties" : {
           "id" : {
@@ -6380,7 +6729,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "contact", "deal", "task", "ticket", "page" ],
+            "enum" : [ "contact", "deal", "task", "ticket", "page", "customer" ],
             "type" : "string"
           },
           "visible" : {
@@ -7326,9 +7675,24 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "mentions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          },
           "parentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "previews" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewView"
+            },
+            "type" : "array"
           },
           "reactions" : {
             "items" : {
@@ -7339,9 +7703,18 @@
           "replyCount" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "replyPeople" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          },
+          "saved" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "authorId", "authorName", "body", "canDelete", "canEdit", "channelId", "createdAt", "deleted", "files", "id", "reactions", "replyCount" ],
+        "required" : [ "authorId", "authorName", "body", "canDelete", "canEdit", "channelId", "createdAt", "deleted", "files", "id", "mentions", "pinned", "previews", "reactions", "replyCount", "replyPeople", "saved" ],
         "type" : "object"
       },
       "MfaSetup" : {
@@ -7455,6 +7828,23 @@
           }
         },
         "required" : [ "customerId", "title", "valueCents" ],
+        "type" : "object"
+      },
+      "NewDeal" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expectedClose" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "name" ],
         "type" : "object"
       },
       "NewDraft" : {
@@ -7693,6 +8083,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "closedOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "customerId" : {
             "format" : "uuid",
             "type" : "string"
@@ -7708,8 +8102,18 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "lostReason" : {
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "ownProbability" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "ownerId" : {
             "format" : "uuid",
@@ -7718,12 +8122,16 @@
           "ownerName" : {
             "type" : "string"
           },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "stage" : {
             "enum" : [ "prospecting", "proposal", "negotiation", "won", "lost" ],
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "customerId", "customerName", "id", "name", "ownerId", "ownerName", "stage" ],
+        "required" : [ "amountCents", "customerId", "customerName", "id", "lostReason", "name", "notes", "ownerId", "ownerName", "probability", "stage" ],
         "type" : "object"
       },
       "OpportunityRequest" : {
@@ -7762,9 +8170,16 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
           "ownerId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "probability" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
         "required" : [ "amountCents", "name", "ownerId" ],
@@ -8153,12 +8568,16 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "weightedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "wonCents" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "lostCents", "negotiationCents", "proposalCents", "prospectingCents", "wonCents" ],
+        "required" : [ "lostCents", "negotiationCents", "proposalCents", "prospectingCents", "weightedCents", "wonCents" ],
         "type" : "object"
       },
       "Plan" : {
@@ -8276,6 +8695,31 @@
           }
         },
         "required" : [ "brief" ],
+        "type" : "object"
+      },
+      "PlanRevenue" : {
+        "properties" : {
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "seats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "trials" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "mrrCents", "plan", "seats", "subscriptions", "trials" ],
         "type" : "object"
       },
       "PlanRow" : {
@@ -8728,6 +9172,31 @@
         "required" : [ "email", "existingAccount", "invitedBy", "kind", "tenantName" ],
         "type" : "object"
       },
+      "PreviewView" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "hasImage", "id", "siteName", "title", "url" ],
+        "type" : "object"
+      },
       "Problem" : {
         "properties" : {
           "message" : {
@@ -8774,6 +9243,35 @@
         "required" : [ "id", "items", "kind", "personId", "personName", "startDate", "status" ],
         "type" : "object"
       },
+      "Product" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "used" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "code", "description", "id", "name", "unitPriceCents", "used" ],
+        "type" : "object"
+      },
       "ProductBanner" : {
         "properties" : {
           "dismissible" : {
@@ -8797,6 +9295,29 @@
           }
         },
         "required" : [ "dismissible", "id", "message", "tone" ],
+        "type" : "object"
+      },
+      "ProductRequest" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "name", "unitPriceCents" ],
         "type" : "object"
       },
       "Profile" : {
@@ -8978,6 +9499,216 @@
         "required" : [ "dropped", "id", "sendAfter", "status" ],
         "type" : "object"
       },
+      "Quote" : {
+        "properties" : {
+          "createdByName" : {
+            "type" : "string"
+          },
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "discountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLine"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opportunityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "opportunityName" : {
+            "type" : "string"
+          },
+          "opportunityStage" : {
+            "enum" : [ "prospecting", "proposal", "negotiation", "won", "lost" ],
+            "type" : "string"
+          },
+          "recipient" : {
+            "$ref" : "#/components/schemas/Recipient"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "draft", "sent", "accepted", "declined", "expired" ],
+            "type" : "string"
+          },
+          "subtotalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "taxCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "taxRateBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terms" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdByName", "createdOn", "customerId", "customerName", "discountCents", "id", "lines", "notes", "number", "opportunityId", "opportunityName", "opportunityStage", "status", "subtotalCents", "taxCents", "taxRateBp", "terms", "title", "totalCents" ],
+        "type" : "object"
+      },
+      "QuoteAcceptRequest" : {
+        "properties" : {
+          "markWon" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "markWon" ],
+        "type" : "object"
+      },
+      "QuoteInput" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineInput"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "taxRateBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terms" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "taxRateBp" ],
+        "type" : "object"
+      },
+      "QuoteLine" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "discountBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "discountBp", "id", "quantity", "totalCents", "unitPriceCents" ],
+        "type" : "object"
+      },
+      "QuoteSummary" : {
+        "properties" : {
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opportunityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "opportunityName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "draft", "sent", "accepted", "declined", "expired" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdOn", "customerId", "customerName", "id", "number", "opportunityId", "opportunityName", "status", "title", "totalCents" ],
+        "type" : "object"
+      },
       "React" : {
         "properties" : {
           "emoji" : {
@@ -9013,6 +9744,14 @@
         "required" : [ "count", "emoji", "mine", "names" ],
         "type" : "object"
       },
+      "ReasonBody" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "RecentCredit" : {
         "properties" : {
           "amountCents" : {
@@ -9042,6 +9781,21 @@
           }
         },
         "required" : [ "amountCents", "createdAt", "createdBy", "id", "reason", "workspaceId", "workspaceName" ],
+        "type" : "object"
+      },
+      "Recipient" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "jobTitle", "name" ],
         "type" : "object"
       },
       "RecordFile" : {
@@ -9143,6 +9897,20 @@
         "required" : [ "doneCount", "id", "name", "status", "taskCount" ],
         "type" : "object"
       },
+      "ReleaseBody" : {
+        "properties" : {
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ReleaseRequest" : {
         "properties" : {
           "name" : {
@@ -9155,6 +9923,25 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "ReleaseRow" : {
+        "properties" : {
+          "notes" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "publishedBy" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "notes", "publishedAt", "publishedBy", "version" ],
         "type" : "object"
       },
       "RenameBody" : {
@@ -9574,6 +10361,77 @@
           }
         },
         "required" : [ "groupBy", "measure", "name", "rows" ],
+        "type" : "object"
+      },
+      "RevenueMonth" : {
+        "properties" : {
+          "cancellations" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "churnRate" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "conversionRate" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "converted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "newSubscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newWorkspaces" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cancellations", "converted", "month", "newSubscriptions", "newWorkspaces" ],
+        "type" : "object"
+      },
+      "RevenueView" : {
+        "properties" : {
+          "historySince" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "months" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RevenueMonth"
+            },
+            "type" : "array"
+          },
+          "mrrCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "plans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanRevenue"
+            },
+            "type" : "array"
+          },
+          "subscriptions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "trials" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "months", "mrrCents", "plans", "subscriptions", "trials" ],
         "type" : "object"
       },
       "Review" : {
@@ -10129,6 +10987,25 @@
         "required" : [ "statuses" ],
         "type" : "object"
       },
+      "SavedItem" : {
+        "properties" : {
+          "channelName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "message" : {
+            "$ref" : "#/components/schemas/MessageView"
+          },
+          "savedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "channelName", "kind", "message", "savedAt" ],
+        "type" : "object"
+      },
       "ScanResult" : {
         "properties" : {
           "found" : {
@@ -10200,7 +11077,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "person", "team", "department", "location", "page", "project", "task", "mail" ],
+            "enum" : [ "person", "team", "department", "location", "page", "project", "task", "mail", "customer" ],
             "type" : "string"
           }
         },
@@ -10421,6 +11298,70 @@
           }
         },
         "required" : [ "grants", "workspaceAccess" ],
+        "type" : "object"
+      },
+      "Shared" : {
+        "properties" : {
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SharedFile"
+            },
+            "type" : "array"
+          },
+          "links" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SharedLink"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "files", "links" ],
+        "type" : "object"
+      },
+      "SharedFile" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "file" : {
+            "$ref" : "#/components/schemas/FileView"
+          },
+          "messageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorName", "createdAt", "file", "messageId" ],
+        "type" : "object"
+      },
+      "SharedLink" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "messageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authorName", "createdAt", "messageId", "siteName", "title", "url" ],
         "type" : "object"
       },
       "SignInResult" : {
@@ -10906,6 +11847,19 @@
           }
         },
         "required" : [ "reason", "role" ],
+        "type" : "object"
+      },
+      "StageRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "StalePage" : {
@@ -11852,6 +12806,15 @@
           }
         },
         "required" : [ "projectId", "title" ],
+        "type" : "object"
+      },
+      "Toggle" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ],
         "type" : "object"
       },
       "Token" : {
@@ -14128,7 +15091,7 @@
         "tags" : [ "access-controller" ]
       },
       "post" : {
-        "operationId" : "create_12",
+        "operationId" : "create_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14156,7 +15119,7 @@
     },
     "/api/v1/access/roles/{key}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -14173,7 +15136,7 @@
         "tags" : [ "access-controller" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -14301,7 +15264,7 @@
         "tags" : [ "sso-controller" ]
       },
       "put" : {
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14415,7 +15378,7 @@
         "tags" : [ "agent-controller" ]
       },
       "post" : {
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14537,7 +15500,7 @@
     },
     "/api/v1/agents/{id}" : {
       "delete" : {
-        "operationId" : "delete_9",
+        "operationId" : "delete_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14580,7 +15543,7 @@
         "tags" : [ "agent-controller" ]
       },
       "patch" : {
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15050,7 +16013,7 @@
         "tags" : [ "apps-controller" ]
       },
       "post" : {
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15106,7 +16069,7 @@
     },
     "/api/v1/apps/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15149,7 +16112,7 @@
         "tags" : [ "apps-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15426,7 +16389,7 @@
     },
     "/api/v1/apps/{id}/versions/{version}/restore" : {
       "post" : {
-        "operationId" : "restore_2",
+        "operationId" : "restore_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16141,7 +17104,7 @@
         "tags" : [ "automation-controller" ]
       },
       "post" : {
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16169,7 +17132,7 @@
     },
     "/api/v1/automation/rules/{id}" : {
       "delete" : {
-        "operationId" : "delete_8",
+        "operationId" : "delete_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16212,7 +17175,7 @@
         "tags" : [ "automation-controller" ]
       },
       "patch" : {
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16432,7 +17395,7 @@
     },
     "/api/v1/automation/rules/{id}/versions/{version}/restore" : {
       "post" : {
-        "operationId" : "restore_1",
+        "operationId" : "restore_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16748,6 +17711,34 @@
       }
     },
     "/api/v1/business/crm/contracts/{id}" : {
+      "delete" : {
+        "operationId" : "deleteContract",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contract"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "contract",
         "parameters" : [ {
@@ -16828,6 +17819,15 @@
     "/api/v1/business/crm/customers" : {
       "get" : {
         "operationId" : "customers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "archived",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -16919,6 +17919,33 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -17360,6 +18387,95 @@
         "tags" : [ "customers-controller" ]
       }
     },
+    "/api/v1/business/crm/customers/{id}/restore" : {
+      "post" : {
+        "operationId" : "restore_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/exports/{what}" : {
+      "get" : {
+        "operationId" : "export_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "what",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/import/{kind}" : {
+      "post" : {
+        "operationId" : "importCsv",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
     "/api/v1/business/crm/leads" : {
       "get" : {
         "operationId" : "leads",
@@ -17411,6 +18527,34 @@
       }
     },
     "/api/v1/business/crm/leads/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Lead"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "leadStatus",
         "parameters" : [ {
@@ -17500,6 +18644,15 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConvertRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -17606,6 +18759,34 @@
       }
     },
     "/api/v1/business/crm/opportunities/{id}" : {
+      "delete" : {
+        "operationId" : "deleteOpportunity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Opportunity"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "stage",
         "parameters" : [ {
@@ -17621,7 +18802,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BizStatusRequest"
+                "$ref" : "#/components/schemas/StageRequest"
               }
             }
           },
@@ -17683,6 +18864,42 @@
         "tags" : [ "customers-controller" ]
       }
     },
+    "/api/v1/business/crm/opportunities/{id}/quotes" : {
+      "post" : {
+        "operationId" : "create_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteInput"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
     "/api/v1/business/crm/owners" : {
       "get" : {
         "operationId" : "owners",
@@ -17720,6 +18937,359 @@
           }
         },
         "tags" : [ "business-controller" ]
+      }
+    },
+    "/api/v1/business/crm/products" : {
+      "get" : {
+        "operationId" : "products",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "post" : {
+        "operationId" : "addProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/products/{id}" : {
+      "delete" : {
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes" : {
+      "get" : {
+        "operationId" : "quotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "opportunityId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuoteSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "get" : {
+        "operationId" : "quote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/accept" : {
+      "post" : {
+        "operationId" : "accept_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteAcceptRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/revise" : {
+      "post" : {
+        "operationId" : "revise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/send" : {
+      "post" : {
+        "operationId" : "send_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
       }
     },
     "/api/v1/business/exports/{what}" : {
@@ -18342,7 +19912,7 @@
     },
     "/api/v1/calendar/events/{id}" : {
       "delete" : {
-        "operationId" : "delete_7",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18385,7 +19955,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18676,7 +20246,7 @@
         "tags" : [ "chat-controller" ]
       },
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18868,6 +20438,22 @@
           }
         }, {
           "in" : "query",
+          "name" : "after",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "around",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "limit",
           "required" : false,
           "schema" : {
@@ -18929,6 +20515,36 @@
         "tags" : [ "chat-controller" ]
       }
     },
+    "/api/v1/chat/channels/{id}/pins" : {
+      "get" : {
+        "operationId" : "pins",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MessageView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
     "/api/v1/chat/channels/{id}/read" : {
       "post" : {
         "operationId" : "read",
@@ -18967,6 +20583,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoomToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
+    "/api/v1/chat/channels/{id}/shared" : {
+      "get" : {
+        "operationId" : "shared",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Shared"
                 }
               }
             },
@@ -19062,7 +20705,7 @@
     },
     "/api/v1/chat/messages/{id}" : {
       "delete" : {
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19075,6 +20718,31 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      },
+      "get" : {
+        "operationId" : "message",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "chat-controller" ]
@@ -19095,6 +20763,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/EditMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
+    "/api/v1/chat/messages/{id}/pin" : {
+      "put" : {
+        "operationId" : "pin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Toggle"
               }
             }
           },
@@ -19152,6 +20857,43 @@
         "tags" : [ "chat-controller" ]
       }
     },
+    "/api/v1/chat/messages/{id}/saved" : {
+      "put" : {
+        "operationId" : "save_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Toggle"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
     "/api/v1/chat/messages/{id}/thread" : {
       "get" : {
         "operationId" : "thread_1",
@@ -19171,6 +20913,55 @@
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/MessageView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
+    "/api/v1/chat/previews/{id}/image" : {
+      "get" : {
+        "operationId" : "previewImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "chat-controller" ]
+      }
+    },
+    "/api/v1/chat/saved" : {
+      "get" : {
+        "operationId" : "saved",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SavedItem"
                   },
                   "type" : "array"
                 }
@@ -19413,7 +21204,7 @@
     },
     "/api/v1/files/{id}" : {
       "delete" : {
-        "operationId" : "delete_10",
+        "operationId" : "delete_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19799,7 +21590,7 @@
     },
     "/api/v1/insights/reports/{id}" : {
       "delete" : {
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -20023,7 +21814,7 @@
     },
     "/api/v1/integrations/mcp/{id}" : {
       "delete" : {
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -20653,7 +22444,7 @@
     },
     "/api/v1/mail/domains" : {
       "get" : {
-        "operationId" : "domains",
+        "operationId" : "domains_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -20672,7 +22463,7 @@
         "tags" : [ "mail-controller" ]
       },
       "post" : {
-        "operationId" : "addDomain",
+        "operationId" : "addDomain_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20700,7 +22491,7 @@
     },
     "/api/v1/mail/domains/{id}" : {
       "delete" : {
-        "operationId" : "removeDomain",
+        "operationId" : "removeDomain_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -22919,7 +24710,7 @@
     },
     "/api/v1/memory/{id}" : {
       "delete" : {
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -23946,7 +25737,7 @@
     },
     "/api/v1/operations/licences" : {
       "get" : {
-        "operationId" : "licences",
+        "operationId" : "licences_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -25735,6 +27526,63 @@
         "tags" : [ "platform-operations-controller" ]
       }
     },
+    "/api/v1/platform/install" : {
+      "get" : {
+        "operationId" : "install",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/install/check-in" : {
+      "post" : {
+        "operationId" : "checkInNow",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/installs" : {
+      "get" : {
+        "operationId" : "installs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InstallRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
     "/api/v1/platform/integrations/failing" : {
       "get" : {
         "operationId" : "failingIntegrations",
@@ -25849,6 +27697,83 @@
           }
         },
         "tags" : [ "platform-ops-controller" ]
+      }
+    },
+    "/api/v1/platform/licences" : {
+      "get" : {
+        "operationId" : "licences",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LicenceRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "recordLicence",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LicenceBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LicenceRecorded"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/licences/{id}/retire" : {
+      "post" : {
+        "operationId" : "retireLicence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/logins" : {
@@ -26202,6 +28127,81 @@
         "tags" : [ "commercial-controller" ]
       }
     },
+    "/api/v1/platform/releases" : {
+      "get" : {
+        "operationId" : "releases",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReleaseRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "publishRelease",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/revenue" : {
+      "get" : {
+        "operationId" : "revenue",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "months",
+          "required" : false,
+          "schema" : {
+            "default" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevenueView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
     "/api/v1/platform/settings" : {
       "get" : {
         "operationId" : "settings",
@@ -26524,7 +28524,7 @@
     },
     "/api/v1/platform/tenants/{id}/delete" : {
       "post" : {
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -27055,6 +29055,144 @@
           }
         },
         "tags" : [ "commercial-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains" : {
+      "get" : {
+        "operationId" : "domains",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DomainRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      },
+      "post" : {
+        "operationId" : "addDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DomainBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomainRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check" : {
+      "post" : {
+        "operationId" : "checkDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "domainId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomainRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove" : {
+      "post" : {
+        "operationId" : "removeDomain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "domainId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/workspaces/{id}/entitlements" : {
@@ -28106,7 +30244,7 @@
     },
     "/api/v1/studio/drafts/{rootId}" : {
       "delete" : {
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "rootId",
@@ -28400,6 +30538,42 @@
         "tags" : [ "engineering-controller" ]
       }
     },
+    "/api/v1/webhooks/install-check-in" : {
+      "post" : {
+        "operationId" : "checkIn",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Check-In-Token",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckInReply"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "install-check-in-controller" ]
+      }
+    },
     "/api/v1/webhooks/integrations/{id}" : {
       "post" : {
         "operationId" : "incoming",
@@ -28670,7 +30844,7 @@
     },
     "/api/v1/wiki/pages/{id}" : {
       "delete" : {
-        "operationId" : "archive",
+        "operationId" : "archive_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
