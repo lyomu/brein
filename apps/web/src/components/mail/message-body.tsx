@@ -58,7 +58,6 @@ export function MessageBody({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inlineKey, refs]);
 
   // linked pictures go through the server only after the reader asks for them

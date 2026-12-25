@@ -7,7 +7,7 @@ import { timeAgo } from '@/components/notifications/notification-bell';
 import { decideProposal } from '@/lib/agents';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { deleteDraft } from '@/lib/insights-ai';
-import { discardReplyDraft } from '@/lib/mail';
+import { discardDraft } from '@/lib/mail';
 import { KIND, markMentionRead, workQueue, type QueueView, type WorkItem } from '@/lib/inbox';
 import { shortDate } from '@/lib/dates';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -84,7 +84,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
 function discard(item: WorkItem) {
   if (item.kind === 'studio_draft') return deleteDraft(item.id);
   if (item.kind === 'wiki_draft') return unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: item.id } } }));
-  if (item.kind === 'mail_reply_draft') return discardReplyDraft(new URL(item.link, 'http://x').searchParams.get('thread') ?? '');
+  if (item.kind === 'mail_reply_draft') return discardDraft(item.id);
   return decideProposal(item.id, false);
 }
 

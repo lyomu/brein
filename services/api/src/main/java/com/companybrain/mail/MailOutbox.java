@@ -188,6 +188,8 @@ public class MailOutbox {
       if (!mailboxes.canOpen(box, me)) throw ApiException.notFound("That message doesn't exist.");
       int n = jdbc.sql("update mail_outbound set status = 'cancelled' where id = :id and status = 'queued'").param("id", id).update();
       if (n == 0) throw ApiException.conflict("too_late", "It has already gone, or been cancelled.");
+      // the files go back to the writer, so the message can return to Drafts with them
+      jdbc.sql("update mail_uploads set outbound_id = null where outbound_id = :id").param("id", id).update();
     });
   }
 
