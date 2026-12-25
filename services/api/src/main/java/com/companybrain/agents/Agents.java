@@ -200,6 +200,11 @@ public class Agents {
 
   // ---- Checks ------------------------------------------------------------------------------
 
+  /** Whether the signed-in person is a full member (guests aren't), without failing. */
+  boolean isMember() {
+    return permissions.tenantPermissions(Principal.membership(CurrentUser.require().membershipId())).contains(Permissions.MEMBERS_VIEW);
+  }
+
   private void requireMember() {
     if (!permissions.tenantPermissions(Principal.membership(CurrentUser.require().membershipId())).contains(Permissions.MEMBERS_VIEW)) {
       throw ApiException.forbidden("Agents are for workspace members.");

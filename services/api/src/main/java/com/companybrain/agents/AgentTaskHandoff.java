@@ -33,23 +33,16 @@ class AgentTaskHandoff implements TaskAgents {
 
   @Override
   public List<AssignableAgent> assignable() {
-    if (!flags.enabled(FeatureFlags.AGENTS)) return List.of();
-    try {
-      return agents.list().stream().filter(a -> "active".equals(a.status())).map(a -> new AssignableAgent(a.id(), a.name(), a.role())).toList();
-    } catch (ApiException e) {
-      return List.of();
-    }
+    // Checked first: an error inside the agents' own transaction would spoil the caller's, even if caught.
+    if (!flags.enabled(FeatureFlags.AGENTS) || !agents.isMember()) return List.of();
+    return agents.list().stream().filter(a -> "active".equals(a.status())).map(a -> new AssignableAgent(a.id(), a.name(), a.role())).toList();
   }
 
   @Override
   public String requireAssignable(UUID agentId) {
     if (!flags.enabled(FeatureFlags.AGENTS)) throw ApiException.badRequest("bad_assignee", "AI agents aren't available in this workspace.");
-    Agents.AgentView agent;
-    try {
-      agent = agents.find(agentId).orElse(null);
-    } catch (ApiException e) {
-      agent = null;
-    }
+    if (!agents.isMember()) throw ApiException.badRequest("bad_assignee", "Only workspace members can give tasks to agents.");
+    var agent = agents.find(agentId).orElse(null);
     if (agent == null) throw ApiException.badRequest("bad_assignee", "That agent doesn't exist or isn't shared with you.");
     if (!"active".equals(agent.status())) throw ApiException.badRequest("bad_assignee", agent.name() + " is paused, so it can't take tasks.");
     return agent.name();
