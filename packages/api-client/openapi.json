@@ -2548,6 +2548,18 @@
         "required" : [ "title", "valueCents" ],
         "type" : "object"
       },
+      "ConvertRequest" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "opportunity" : {
+            "$ref" : "#/components/schemas/NewDeal"
+          }
+        },
+        "type" : "object"
+      },
       "CorrectMemory" : {
         "properties" : {
           "body" : {
@@ -3260,6 +3272,9 @@
       },
       "Customer" : {
         "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
           "createdOn" : {
             "format" : "date",
             "type" : "string"
@@ -3305,7 +3320,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdOn", "id", "name", "notes", "onboardingDone", "onboardingTotal", "openCents", "openOpportunities", "ownerId", "ownerName", "website", "wonCents" ],
+        "required" : [ "archived", "createdOn", "id", "name", "notes", "onboardingDone", "onboardingTotal", "openCents", "openOpportunities", "ownerId", "ownerName", "website", "wonCents" ],
         "type" : "object"
       },
       "CustomerRequest" : {
@@ -7167,6 +7182,23 @@
         "required" : [ "customerId", "title", "valueCents" ],
         "type" : "object"
       },
+      "NewDeal" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expectedClose" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "name" ],
+        "type" : "object"
+      },
       "NewDraft" : {
         "properties" : {
           "bcc" : {
@@ -7403,6 +7435,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "closedOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "customerId" : {
             "format" : "uuid",
             "type" : "string"
@@ -7418,8 +7454,18 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "lostReason" : {
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "ownProbability" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "ownerId" : {
             "format" : "uuid",
@@ -7428,12 +7474,16 @@
           "ownerName" : {
             "type" : "string"
           },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "stage" : {
             "enum" : [ "prospecting", "proposal", "negotiation", "won", "lost" ],
             "type" : "string"
           }
         },
-        "required" : [ "amountCents", "customerId", "customerName", "id", "name", "ownerId", "ownerName", "stage" ],
+        "required" : [ "amountCents", "customerId", "customerName", "id", "lostReason", "name", "notes", "ownerId", "ownerName", "probability", "stage" ],
         "type" : "object"
       },
       "OpportunityRequest" : {
@@ -7472,9 +7522,16 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
           "ownerId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "probability" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
         "required" : [ "amountCents", "name", "ownerId" ],
@@ -7800,12 +7857,16 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "weightedCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "wonCents" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "lostCents", "negotiationCents", "proposalCents", "prospectingCents", "wonCents" ],
+        "required" : [ "lostCents", "negotiationCents", "proposalCents", "prospectingCents", "weightedCents", "wonCents" ],
         "type" : "object"
       },
       "Plan" : {
@@ -10563,6 +10624,19 @@
           }
         },
         "required" : [ "reason", "role" ],
+        "type" : "object"
+      },
+      "StageRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "StalePage" : {
@@ -14998,7 +15072,7 @@
     },
     "/api/v1/apps/{id}/versions/{version}/restore" : {
       "post" : {
-        "operationId" : "restore_2",
+        "operationId" : "restore_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15984,7 +16058,7 @@
     },
     "/api/v1/automation/rules/{id}/versions/{version}/restore" : {
       "post" : {
-        "operationId" : "restore_1",
+        "operationId" : "restore_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16279,6 +16353,34 @@
       }
     },
     "/api/v1/business/crm/contracts/{id}" : {
+      "delete" : {
+        "operationId" : "deleteContract",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Contract"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "contract",
         "parameters" : [ {
@@ -16359,6 +16461,15 @@
     "/api/v1/business/crm/customers" : {
       "get" : {
         "operationId" : "customers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "archived",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -16450,6 +16561,33 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/customers/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -16891,6 +17029,33 @@
         "tags" : [ "customers-controller" ]
       }
     },
+    "/api/v1/business/crm/customers/{id}/restore" : {
+      "post" : {
+        "operationId" : "restore_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Customer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
     "/api/v1/business/crm/leads" : {
       "get" : {
         "operationId" : "leads",
@@ -16942,6 +17107,34 @@
       }
     },
     "/api/v1/business/crm/leads/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Lead"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "leadStatus",
         "parameters" : [ {
@@ -17031,6 +17224,15 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConvertRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -17137,6 +17339,34 @@
       }
     },
     "/api/v1/business/crm/opportunities/{id}" : {
+      "delete" : {
+        "operationId" : "deleteOpportunity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Opportunity"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      },
       "patch" : {
         "operationId" : "stage",
         "parameters" : [ {
@@ -17152,7 +17382,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BizStatusRequest"
+                "$ref" : "#/components/schemas/StageRequest"
               }
             }
           },
@@ -27857,7 +28087,7 @@
     },
     "/api/v1/wiki/pages/{id}" : {
       "delete" : {
-        "operationId" : "archive",
+        "operationId" : "archive_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

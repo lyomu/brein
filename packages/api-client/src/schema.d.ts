@@ -621,7 +621,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["restore_2"];
+        post: operations["restore_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1149,7 +1149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["restore_1"];
+        post: operations["restore_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1294,7 +1294,7 @@ export interface paths {
         get?: never;
         put: operations["updateContract"];
         post?: never;
-        delete?: never;
+        delete: operations["deleteContract"];
         options?: never;
         head?: never;
         patch: operations["contract"];
@@ -1326,6 +1326,22 @@ export interface paths {
         get: operations["customer"];
         put: operations["updateCustomer"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/customers/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1444,6 +1460,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/crm/customers/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/crm/leads": {
         parameters: {
             query?: never;
@@ -1470,7 +1502,7 @@ export interface paths {
         get?: never;
         put: operations["updateLead"];
         post?: never;
-        delete?: never;
+        delete: operations["deleteLead"];
         options?: never;
         head?: never;
         patch: operations["leadStatus"];
@@ -1534,7 +1566,7 @@ export interface paths {
         get?: never;
         put: operations["updateOpportunity"];
         post?: never;
-        delete?: never;
+        delete: operations["deleteOpportunity"];
         options?: never;
         head?: never;
         patch: operations["stage"];
@@ -6254,7 +6286,7 @@ export interface paths {
         get: operations["get_4"];
         put?: never;
         post?: never;
-        delete: operations["archive"];
+        delete: operations["archive_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8678,6 +8710,11 @@ export interface components {
             /** Format: int64 */
             valueCents: number;
         };
+        ConvertRequest: {
+            /** Format: uuid */
+            customerId?: string | null;
+            opportunity?: components["schemas"]["NewDeal"];
+        };
         CorrectMemory: {
             body?: string | null;
             clearExpiry?: boolean | null;
@@ -8930,6 +8967,7 @@ export interface components {
             token: string;
         };
         Customer: {
+            archived: boolean;
             /** Format: date */
             createdOn: string;
             /** Format: uuid */
@@ -10415,6 +10453,13 @@ export interface components {
             /** Format: int64 */
             valueCents: number;
         };
+        NewDeal: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: date */
+            expectedClose?: string | null;
+            name: string;
+        };
         NewDraft: {
             bcc: string[];
             body: string;
@@ -10502,6 +10547,8 @@ export interface components {
         Opportunity: {
             /** Format: int64 */
             amountCents: number;
+            /** Format: date */
+            closedOn?: string | null;
             /** Format: uuid */
             customerId: string;
             customerName: string;
@@ -10509,10 +10556,16 @@ export interface components {
             expectedClose?: string | null;
             /** Format: uuid */
             id: string;
+            lostReason: string;
             name: string;
+            notes: string;
+            /** Format: int32 */
+            ownProbability?: number | null;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
+            /** Format: int32 */
+            probability: number;
             /** @enum {string} */
             stage: "prospecting" | "proposal" | "negotiation" | "won" | "lost";
         };
@@ -10531,8 +10584,11 @@ export interface components {
             /** Format: date */
             expectedClose?: string | null;
             name: string;
+            notes?: string | null;
             /** Format: uuid */
             ownerId: string;
+            /** Format: int32 */
+            probability?: number | null;
         };
         OrderRequest: {
             /** Format: int64 */
@@ -10657,6 +10713,8 @@ export interface components {
             proposalCents: number;
             /** Format: int64 */
             prospectingCents: number;
+            /** Format: int64 */
+            weightedCents: number;
             /** Format: int64 */
             wonCents: number;
         };
@@ -11705,6 +11763,10 @@ export interface components {
             reason: string;
             /** @enum {string} */
             role: "owner" | "support" | "billing" | "read_only";
+        };
+        StageRequest: {
+            reason?: string | null;
+            status: string;
         };
         StalePage: {
             canReview: boolean;
@@ -14093,7 +14155,7 @@ export interface operations {
             };
         };
     };
-    restore_2: {
+    restore_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -14958,7 +15020,7 @@ export interface operations {
             };
         };
     };
-    restore_1: {
+    restore_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -15229,6 +15291,28 @@ export interface operations {
             };
         };
     };
+    deleteContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
     contract: {
         parameters: {
             query?: never;
@@ -15257,7 +15341,9 @@ export interface operations {
     };
     customers: {
         parameters: {
-            query?: never;
+            query?: {
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15335,6 +15421,28 @@ export interface operations {
                 "application/json": components["schemas"]["CustomerUpdate"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Customer"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -15635,6 +15743,28 @@ export interface operations {
             };
         };
     };
+    restore_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Customer"];
+                };
+            };
+        };
+    };
     leads: {
         parameters: {
             query?: never;
@@ -15705,6 +15835,28 @@ export interface operations {
             };
         };
     };
+    deleteLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Lead"][];
+                };
+            };
+        };
+    };
     leadStatus: {
         parameters: {
             query?: never;
@@ -15740,7 +15892,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConvertRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -15849,6 +16005,28 @@ export interface operations {
             };
         };
     };
+    deleteOpportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opportunity"][];
+                };
+            };
+        };
+    };
     stage: {
         parameters: {
             query?: never;
@@ -15860,7 +16038,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BizStatusRequest"];
+                "application/json": components["schemas"]["StageRequest"];
             };
         };
         responses: {
@@ -24329,7 +24507,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
