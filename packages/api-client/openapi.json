@@ -5114,6 +5114,70 @@
         "required" : [ "authorName", "channelId", "channelName", "createdAt", "kind", "messageId", "snippet" ],
         "type" : "object"
       },
+      "ImportRequest" : {
+        "properties" : {
+          "csv" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "save" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "csv", "save" ],
+        "type" : "object"
+      },
+      "ImportResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "enum" : [ "leads", "customers", "contacts" ],
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRow"
+            },
+            "type" : "array"
+          },
+          "saved" : {
+            "type" : "boolean"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created", "errors", "kind", "rows", "saved", "skipped" ],
+        "type" : "object"
+      },
+      "ImportRow" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "create", "skip", "error" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "line" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "label", "line", "message" ],
+        "type" : "object"
+      },
       "Inbox" : {
         "properties" : {
           "items" : {
@@ -6102,6 +6166,30 @@
         "required" : [ "invoicedCents", "name", "orderedCents", "paidCents" ],
         "type" : "object"
       },
+      "LineInput" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "discountBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : [ "number", "null" ]
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "discountBp", "unitPriceCents" ],
+        "type" : "object"
+      },
       "Link" : {
         "properties" : {
           "id" : {
@@ -6158,7 +6246,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "contact", "deal", "task", "ticket", "page" ],
+            "enum" : [ "contact", "deal", "task", "ticket", "page", "customer" ],
             "type" : "string"
           },
           "visible" : {
@@ -8478,6 +8566,58 @@
         "required" : [ "id", "items", "kind", "personId", "personName", "startDate", "status" ],
         "type" : "object"
       },
+      "Product" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "used" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "code", "description", "id", "name", "unitPriceCents", "used" ],
+        "type" : "object"
+      },
+      "ProductRequest" : {
+        "properties" : {
+          "active" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "name", "unitPriceCents" ],
+        "type" : "object"
+      },
       "Profile" : {
         "properties" : {
           "departmentId" : {
@@ -8638,6 +8778,216 @@
         "required" : [ "dropped", "id", "sendAfter", "status" ],
         "type" : "object"
       },
+      "Quote" : {
+        "properties" : {
+          "createdByName" : {
+            "type" : "string"
+          },
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "discountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLine"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opportunityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "opportunityName" : {
+            "type" : "string"
+          },
+          "opportunityStage" : {
+            "enum" : [ "prospecting", "proposal", "negotiation", "won", "lost" ],
+            "type" : "string"
+          },
+          "recipient" : {
+            "$ref" : "#/components/schemas/Recipient"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "draft", "sent", "accepted", "declined", "expired" ],
+            "type" : "string"
+          },
+          "subtotalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "taxCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "taxRateBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terms" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdByName", "createdOn", "customerId", "customerName", "discountCents", "id", "lines", "notes", "number", "opportunityId", "opportunityName", "opportunityStage", "status", "subtotalCents", "taxCents", "taxRateBp", "terms", "title", "totalCents" ],
+        "type" : "object"
+      },
+      "QuoteAcceptRequest" : {
+        "properties" : {
+          "markWon" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "markWon" ],
+        "type" : "object"
+      },
+      "QuoteInput" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineInput"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "taxRateBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terms" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "taxRateBp" ],
+        "type" : "object"
+      },
+      "QuoteLine" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "discountBp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unitPriceCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "discountBp", "id", "quantity", "totalCents", "unitPriceCents" ],
+        "type" : "object"
+      },
+      "QuoteSummary" : {
+        "properties" : {
+          "createdOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opportunityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "opportunityName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "draft", "sent", "accepted", "declined", "expired" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdOn", "customerId", "customerName", "id", "number", "opportunityId", "opportunityName", "status", "title", "totalCents" ],
+        "type" : "object"
+      },
       "React" : {
         "properties" : {
           "emoji" : {
@@ -8710,6 +9060,21 @@
           }
         },
         "required" : [ "amountCents", "createdAt", "createdBy", "id", "reason", "workspaceId", "workspaceName" ],
+        "type" : "object"
+      },
+      "Recipient" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "jobTitle", "name" ],
         "type" : "object"
       },
       "RecordFile" : {
@@ -9972,7 +10337,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "person", "team", "department", "location", "page", "project", "task", "mail" ],
+            "enum" : [ "person", "team", "department", "location", "page", "project", "task", "mail", "customer" ],
             "type" : "string"
           }
         },
@@ -13774,7 +14139,7 @@
         "tags" : [ "access-controller" ]
       },
       "post" : {
-        "operationId" : "create_12",
+        "operationId" : "create_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13802,7 +14167,7 @@
     },
     "/api/v1/access/roles/{key}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -13819,7 +14184,7 @@
         "tags" : [ "access-controller" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -14061,7 +14426,7 @@
         "tags" : [ "agent-controller" ]
       },
       "post" : {
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14183,7 +14548,7 @@
     },
     "/api/v1/agents/{id}" : {
       "delete" : {
-        "operationId" : "delete_9",
+        "operationId" : "delete_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14226,7 +14591,7 @@
         "tags" : [ "agent-controller" ]
       },
       "patch" : {
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14696,7 +15061,7 @@
         "tags" : [ "apps-controller" ]
       },
       "post" : {
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14752,7 +15117,7 @@
     },
     "/api/v1/apps/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14795,7 +15160,7 @@
         "tags" : [ "apps-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15767,7 +16132,7 @@
         "tags" : [ "automation-controller" ]
       },
       "post" : {
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15795,7 +16160,7 @@
     },
     "/api/v1/automation/rules/{id}" : {
       "delete" : {
-        "operationId" : "delete_8",
+        "operationId" : "delete_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15838,7 +16203,7 @@
         "tags" : [ "automation-controller" ]
       },
       "patch" : {
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -17056,6 +17421,68 @@
         "tags" : [ "customers-controller" ]
       }
     },
+    "/api/v1/business/crm/exports/{what}" : {
+      "get" : {
+        "operationId" : "export_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "what",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
+    "/api/v1/business/crm/import/{kind}" : {
+      "post" : {
+        "operationId" : "importCsv",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customers-controller" ]
+      }
+    },
     "/api/v1/business/crm/leads" : {
       "get" : {
         "operationId" : "leads",
@@ -17444,6 +17871,42 @@
         "tags" : [ "customers-controller" ]
       }
     },
+    "/api/v1/business/crm/opportunities/{id}/quotes" : {
+      "post" : {
+        "operationId" : "create_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteInput"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
     "/api/v1/business/crm/owners" : {
       "get" : {
         "operationId" : "owners",
@@ -17481,6 +17944,359 @@
           }
         },
         "tags" : [ "business-controller" ]
+      }
+    },
+    "/api/v1/business/crm/products" : {
+      "get" : {
+        "operationId" : "products",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "post" : {
+        "operationId" : "addProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/products/{id}" : {
+      "delete" : {
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes" : {
+      "get" : {
+        "operationId" : "quotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "opportunityId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuoteSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "get" : {
+        "operationId" : "quote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/accept" : {
+      "post" : {
+        "operationId" : "accept_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteAcceptRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/decline" : {
+      "post" : {
+        "operationId" : "decline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/revise" : {
+      "post" : {
+        "operationId" : "revise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
+      }
+    },
+    "/api/v1/business/crm/quotes/{id}/send" : {
+      "post" : {
+        "operationId" : "send_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quotes-controller" ]
       }
     },
     "/api/v1/business/exports/{what}" : {
@@ -18103,7 +18919,7 @@
     },
     "/api/v1/calendar/events/{id}" : {
       "delete" : {
-        "operationId" : "delete_7",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18146,7 +18962,7 @@
         "tags" : [ "calendar-controller" ]
       },
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18437,7 +19253,7 @@
         "tags" : [ "chat-controller" ]
       },
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18823,7 +19639,7 @@
     },
     "/api/v1/chat/messages/{id}" : {
       "delete" : {
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19174,7 +19990,7 @@
     },
     "/api/v1/files/{id}" : {
       "delete" : {
-        "operationId" : "delete_10",
+        "operationId" : "delete_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19560,7 +20376,7 @@
     },
     "/api/v1/insights/reports/{id}" : {
       "delete" : {
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19784,7 +20600,7 @@
     },
     "/api/v1/integrations/mcp/{id}" : {
       "delete" : {
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -22680,7 +23496,7 @@
     },
     "/api/v1/memory/{id}" : {
       "delete" : {
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -25961,7 +26777,7 @@
     },
     "/api/v1/platform/tenants/{id}/delete" : {
       "post" : {
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -27487,7 +28303,7 @@
     },
     "/api/v1/studio/drafts/{rootId}" : {
       "delete" : {
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "rootId",
