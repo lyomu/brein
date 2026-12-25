@@ -41,7 +41,7 @@ public class RateLimits implements WebMvcConfigurer, HandlerInterceptor {
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(assistant|studio|ai/evals|insights/briefings)(/.*)?$"), ai),
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(wiki/pages|work/projects)/[^/]+/ai(/.*)?$"), ai),
         new Kind("ai", "POST", Pattern.compile("^/api/v1/(agents|ai/skills)/.+/run$"), ai),
-        new Kind("ai", "POST", Pattern.compile("^/api/v1/(apps/generate|meetings/[^/]+/transcript/summary)$"), ai),
+        new Kind("ai", "POST", Pattern.compile("^/api/v1/(apps/generate|meetings/[^/]+/transcript/summary|work/focus-plan)$"), ai),
         new Kind("export", "GET", Pattern.compile("^/api/v1/(governance/export/.*|insights/reports/[^/]+/export)$"), export),
         new Kind("export", "POST", Pattern.compile("^/api/v1/governance/retention/run$"), export),
         new Kind("mailimage", "GET", Pattern.compile("^/api/v1/mail/messages/[^/]+/image$"), mailImage),
