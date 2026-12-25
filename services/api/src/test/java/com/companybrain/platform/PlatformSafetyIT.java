@@ -175,7 +175,9 @@ class PlatformSafetyIT extends IntegrationTest {
     for (String call : List.of("cb_delete_tenant(gen_random_uuid())", "cb_erase_tenant(gen_random_uuid())", "cb_tenant_files(gen_random_uuid())",
         "cb_tenant_owners(gen_random_uuid())", "cb_platform_audit(gen_random_uuid(), gen_random_uuid(), 'x', 'x', '{}')",
         "cb_dead_events(1, null)", "cb_retry_events(null, null)", "cb_mail_health(gen_random_uuid())", "cb_integration_health(null)", "cb_mail_send_stats()",
-        "cb_outbox_counts()")) {
+        "cb_outbox_counts()", "cb_support_grants(gen_random_uuid())", "cb_support_sessions(gen_random_uuid())",
+        "cb_support_views(gen_random_uuid(), gen_random_uuid())", "cb_support_request(gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x', 'x')",
+        "cb_support_start(gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x')")) {
       refused(appConnection(), "select * from " + call);
     }
   }
