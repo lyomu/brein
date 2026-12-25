@@ -253,9 +253,20 @@ public class MailOutbox {
       m.setSubject(j.subject(), "UTF-8");
       // Bcc is never written into the message itself: each route gets it as a recipient only.
       String text = j.signature().isBlank() ? j.body() : j.body() + "\n\n-- \n" + j.signature();
-      String html = j.html() == null ? null : htmlDocument(j.html(), j.signature());
+      String html = j.html() == null ? null : htmlDocument(j.html(), j.signature(), "");
       var files = new ArrayList<>(uploads.filesOf(j.id()));
-      if (j.forwardOf() != null) files.addAll(attachments.forwardableFiles(j.forwardOf()));
+      if (j.forwardOf() != null) {
+        // the original goes under the note, formatted; its pictures stay in place, its other clean files are attached
+        var original = tx.execute(st -> original(j.forwardOf()));
+        if (original != null) {
+          var block = MailForward.block(original);
+          text = (text.isBlank() ? "" : text + "\n\n") + block.text();
+          html = htmlDocument(j.html() != null ? j.html() : MailForward.textHtml(j.body()), j.signature(), block.html());
+        }
+        String shown = html;
+        for (var f : attachments.forwardableFiles(j.forwardOf()))
+          files.add(MailForward.shows(shown, f.contentId()) ? f : new MailUploads.FileBytes(f.fileName(), f.contentType(), f.bytes(), null));
+      }
       build(m, text, html, files);
       m.setSentDate(new Date());
       m.setHeader("Message-ID", "<" + j.id() + "@" + domain + ">");
@@ -299,16 +310,32 @@ public class MailOutbox {
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
   }
 
-  /** The formatted part: the composer's HTML in a plain document, with the signature as text. */
-  static String htmlDocument(String body, String signature) {
+  /** The formatted part: the composer's HTML in a plain document, the signature as text, then anything forwarded. */
+  static String htmlDocument(String body, String signature, String after) {
     String sig = signature.isBlank() ? "" : "<br><br>-- <br>" + escape(signature).replace("\n", "<br>");
     return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5\">"
-        + body + sig + "</body></html>";
+        + body + sig + after + "</body></html>";
   }
 
-  /** Text only; or text and HTML as alternatives; with files, both inside a mixed part. */
+  /** The message being forwarded, as the forwarded part needs it. */
+  @Nullable
+  private MailForward.Original original(UUID messageId) {
+    return jdbc.sql("select from_addr, from_name, sent_at, subject, to_addrs, cc_addrs, body_text, body_html from mail_messages where id = :id")
+        .param("id", messageId)
+        .query((rs, n) -> new MailForward.Original(rs.getString(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class), rs.getString(4),
+            List.of((String[]) rs.getArray(5).getArray()), List.of((String[]) rs.getArray(6).getArray()), rs.getString(7), rs.getString(8)))
+        .optional().orElse(null);
+  }
+
+  /**
+   * Text only; or text and HTML as alternatives; pictures the HTML shows by Content-ID sit beside it
+   * in a related part; other files go with both inside a mixed part.
+   */
   static void build(MimeMessage m, String text, @Nullable String html, List<MailUploads.FileBytes> files) throws jakarta.mail.MessagingException {
-    if (html == null && files.isEmpty()) {
+    var inline = new ArrayList<MailUploads.FileBytes>();
+    var attached = new ArrayList<MailUploads.FileBytes>();
+    for (var f : files) (html != null && f.contentId() != null ? inline : attached).add(f);
+    if (html == null && attached.isEmpty()) {
       m.setText(text, "UTF-8");
       return;
     }
@@ -318,8 +345,16 @@ public class MailOutbox {
     if (html != null) {
       var htmlPart = new jakarta.mail.internet.MimeBodyPart();
       htmlPart.setText(html, "UTF-8", "html");
-      var alt = new jakarta.mail.internet.MimeMultipart("alternative", textPart, htmlPart);
-      if (files.isEmpty()) {
+      var rich = htmlPart;
+      if (!inline.isEmpty()) {
+        var related = new jakarta.mail.internet.MimeMultipart("related");
+        related.addBodyPart(htmlPart);
+        for (var f : inline) related.addBodyPart(filePart(f, true));
+        rich = new jakarta.mail.internet.MimeBodyPart();
+        rich.setContent(related);
+      }
+      var alt = new jakarta.mail.internet.MimeMultipart("alternative", textPart, rich);
+      if (attached.isEmpty()) {
         m.setContent(alt);
         return;
       }
@@ -328,18 +363,21 @@ public class MailOutbox {
     }
     var mixed = new jakarta.mail.internet.MimeMultipart("mixed");
     mixed.addBodyPart(body);
-    for (var f : files) {
-      var part = new jakarta.mail.internet.MimeBodyPart();
-      part.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(f.bytes(), f.contentType())));
-      try {
-        part.setFileName(jakarta.mail.internet.MimeUtility.encodeText(f.fileName(), "UTF-8", null));
-      } catch (java.io.UnsupportedEncodingException e) {
-        part.setFileName(f.fileName());
-      }
-      part.setDisposition(jakarta.mail.Part.ATTACHMENT);
-      mixed.addBodyPart(part);
-    }
+    for (var f : attached) mixed.addBodyPart(filePart(f, false));
     m.setContent(mixed);
+  }
+
+  private static jakarta.mail.internet.MimeBodyPart filePart(MailUploads.FileBytes f, boolean inline) throws jakarta.mail.MessagingException {
+    var part = new jakarta.mail.internet.MimeBodyPart();
+    part.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(f.bytes(), f.contentType())));
+    try {
+      part.setFileName(jakarta.mail.internet.MimeUtility.encodeText(f.fileName(), "UTF-8", null));
+    } catch (java.io.UnsupportedEncodingException e) {
+      part.setFileName(f.fileName());
+    }
+    part.setDisposition(inline ? jakarta.mail.Part.INLINE : jakarta.mail.Part.ATTACHMENT);
+    if (inline) part.setContentID("<" + f.contentId() + ">");
+    return part;
   }
 
   private String sendOwn(Job j, MimeMessage m) throws MailRoutes.SendException {

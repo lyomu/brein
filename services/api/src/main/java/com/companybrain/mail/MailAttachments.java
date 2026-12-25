@@ -122,10 +122,10 @@ public class MailAttachments {
   /** The clean, stored attachments of a message, for the sender when it forwards it. Anything not scanned clean is left out. */
   java.util.List<MailUploads.FileBytes> forwardableFiles(UUID messageId) {
     var rows = tx.execute(s -> jdbc.sql("""
-        select file_name, content_type, storage_key from mail_attachments where message_id = :m and scan_status = 'clean' and storage_key is not null order by file_name""")
-        .param("m", messageId).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}).list());
+        select file_name, content_type, storage_key, content_id from mail_attachments where message_id = :m and scan_status = 'clean' and storage_key is not null order by file_name""")
+        .param("m", messageId).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)}).list());
     var out = new java.util.ArrayList<MailUploads.FileBytes>();
-    for (var r : rows) out.add(new MailUploads.FileBytes(r[0], r[1], store.get(r[2])));
+    for (var r : rows) out.add(new MailUploads.FileBytes(r[0], r[1], store.get(r[2]), r[3]));
     return out;
   }
 }

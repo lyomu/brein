@@ -2,6 +2,7 @@ package com.companybrain.mail;
 
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.Nullable;
 import com.companybrain.storage.ObjectStore;
 import com.companybrain.shared.TenantContext;
 import java.util.ArrayList;
@@ -25,7 +26,8 @@ public class MailUploads {
 
   public record Upload(UUID id, String fileName, String contentType, long sizeBytes) {}
 
-  record FileBytes(String fileName, String contentType, byte[] bytes) {}
+  /** A file to send. With a Content-ID, the message's HTML shows it in place and it goes inline. */
+  record FileBytes(String fileName, String contentType, byte[] bytes, @Nullable String contentId) {}
 
   private final JdbcClient jdbc;
   private final Mailboxes mailboxes;
@@ -106,7 +108,7 @@ public class MailUploads {
     var rows = tx.execute(st -> jdbc.sql("select file_name, content_type, storage_key, content from mail_uploads where outbound_id = :o order by created_at")
         .param("o", outboundId).query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getBytes(4)}).list());
     var out = new ArrayList<FileBytes>();
-    for (var r : rows) out.add(new FileBytes((String) r[0], (String) r[1], r[2] != null ? store.get((String) r[2]) : (byte[]) r[3]));
+    for (var r : rows) out.add(new FileBytes((String) r[0], (String) r[1], r[2] != null ? store.get((String) r[2]) : (byte[]) r[3], null));
     return out;
   }
 

@@ -34,7 +34,7 @@ import {
   type ThreadActionName,
   type ThreadDetail,
 } from '@/lib/mail';
-import { escapeHtml, forwardIntro, forwardSubject, fullTime, listTime, quoted, replyRecipients, replySubject, replyTarget, textToHtml } from '@/lib/mail-compose';
+import { escapeHtml, forwardSubject, fullTime, listTime, quoted, replyRecipients, replySubject, replyTarget, textToHtml } from '@/lib/mail-compose';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useData } from '@/lib/use-data';
 
@@ -187,7 +187,8 @@ export function ThreadView({
     if (!target) return;
     onCompose({
       key: crypto.randomUUID(), mode: 'forward', mailboxId: mailbox.id, forwardOf: target.id, forwardFiles: target.attachments,
-      to: [], cc: [], bcc: [], subject: forwardSubject(target.subject || d.thread.subject), html: forwardIntro(target),
+      forwardFrom: target.fromName || target.fromAddr,
+      to: [], cc: [], bcc: [], subject: forwardSubject(target.subject || d.thread.subject), html: '',
     });
   }
 

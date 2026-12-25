@@ -122,6 +122,9 @@ describe('Mail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Forward' }));
     const dialog = await screen.findByRole('dialog', { name: 'Forward' });
     expect(within(dialog).getByRole('textbox', { name: 'Subject' })).toHaveValue('Fwd: Order question');
+    // the original is added by the server under the note, so the editor holds only the note
+    expect(within(dialog).getByText(/The message from Pat Doe is added below your note/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Message' })).not.toHaveTextContent('Where is my order?');
     await userEvent.type(within(dialog).getByRole('combobox', { name: 'To' }), 'lee@partner.test{Enter}');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(sent()).toHaveLength(1));

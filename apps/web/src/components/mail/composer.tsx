@@ -39,6 +39,8 @@ export interface ComposeInit {
   forwardOf?: string | null;
   /** The forwarded message's attachments; the clean ones go with it. */
   forwardFiles?: MailAttachment[];
+  /** Who wrote the message being forwarded, for the note under the editor. */
+  forwardFrom?: string;
   to: string[];
   cc: string[];
   bcc: string[];
@@ -347,6 +349,12 @@ export function Composer({
             {withQuote ? 'The earlier message is included below your reply' : 'The earlier message is left out'}
           </button>
         </div>
+      )}
+      {init.mode === 'forward' && init.forwardOf && (
+        <p className="mx-4 mb-2 flex items-center gap-2 rounded-md bg-secondary px-2 py-1 text-xs text-body">
+          <Icon name="forward" size={16} className="text-muted-foreground" />
+          {init.forwardFrom ? `The message from ${init.forwardFrom} is added below your note, formatted as it was, with its pictures.` : 'The forwarded message is added below your note, formatted as it was, with its pictures.'}
+        </p>
       )}
       {mailbox.signature && (
         <p className="whitespace-pre-line px-4 pb-2 text-xs text-muted-foreground" aria-label="Signature, added when sent">-- {'\n'}{mailbox.signature}</p>

@@ -150,8 +150,12 @@ public final class MailRoutes {
       payload.put("Subject", out.subject());
       payload.put("TextBody", out.text());
       if (out.html() != null) payload.put("HtmlBody", out.html());
-      if (!out.files().isEmpty()) payload.put("Attachments", out.files().stream().map(f -> Map.of("Name", f.fileName(), "ContentType", f.contentType(),
-          "Content", Base64.getEncoder().encodeToString(f.bytes()))).toList());
+      if (!out.files().isEmpty()) payload.put("Attachments", out.files().stream().map(f -> {
+        var a = new java.util.LinkedHashMap<String, Object>(Map.of("Name", f.fileName(), "ContentType", f.contentType(), "Content", Base64.getEncoder().encodeToString(f.bytes())));
+        // a picture the HTML shows in place: Postmark sends it inline under this Content-ID
+        if (f.contentId() != null) a.put("ContentID", "cid:" + f.contentId());
+        return a;
+      }).toList());
       payload.put("MessageStream", "outbound");
       if (out.inReplyTo() != null) payload.put("Headers", List.of(Map.of("Name", "In-Reply-To", "Value", out.inReplyTo()), Map.of("Name", "References", "Value", out.inReplyTo())));
       var req = HttpRequest.newBuilder(URI.create(endpoint + "/email")).timeout(Duration.ofSeconds(20)).header("content-type", "application/json")

@@ -68,19 +68,6 @@ export function quoted(m: MailMessage): { text: string; html: string } {
   };
 }
 
-/** The header and text of a forwarded message, to start the composer with. */
-export function forwardIntro(m: MailMessage): string {
-  const head = [
-    '---------- Forwarded message ---------',
-    `From: ${sender(m)}`,
-    `Date: ${longDate(m.sentAt)}`,
-    `Subject: ${m.subject}`,
-    `To: ${m.to.join(', ')}`,
-    ...(m.cc.length ? [`Cc: ${m.cc.join(', ')}`] : []),
-  ];
-  return `<p></p><p>${head.map(escapeHtml).join('<br>')}</p>${textToHtml(m.body)}`;
-}
-
 /** "1.2 MB", "340 KB", "12 bytes". */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} bytes`;
