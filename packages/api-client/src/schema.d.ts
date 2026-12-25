@@ -3291,7 +3291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_2"];
+        get: operations["features_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4475,7 +4475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_1"];
+        get: operations["features_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5595,7 +5595,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features"];
+        get: operations["features_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7956,6 +7956,22 @@ export interface paths {
         patch: operations["editComment"];
         trace?: never;
     };
+    "/api/v1/work/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["features"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/focus-plan": {
         parameters: {
             query?: never;
@@ -8260,6 +8276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projectAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{id}": {
         parameters: {
             query?: never;
@@ -8274,6 +8322,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/work/projects/{id}/ai/draft": {
@@ -8340,6 +8404,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work/projects/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["commentOnProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteProjectComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/projects/{id}/documents": {
         parameters: {
             query?: never;
@@ -8398,6 +8494,22 @@ export interface paths {
         get: operations["milestones"];
         put?: never;
         post: operations["createMilestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/projects/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projectProgress"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10389,14 +10501,22 @@ export interface components {
             projectIds?: string[] | null;
         };
         CreateProject: {
+            color?: string | null;
             /** Format: uuid */
             departmentId?: string | null;
             description?: string | null;
-            key: string;
+            draft?: boolean | null;
+            goalIds?: string[] | null;
+            icon?: string | null;
+            key?: string | null;
             labels?: string[] | null;
-            name: string;
+            memberIds?: string[] | null;
+            name?: string | null;
+            /** Format: int32 */
+            priority?: number | null;
             /** Format: date */
             startDate?: string | null;
+            summary?: string | null;
             /** Format: date */
             targetDate?: string | null;
             /** @enum {string|null} */
@@ -12308,6 +12428,13 @@ export interface components {
             /** Format: int32 */
             taskCount: number;
         };
+        MilestoneSnapshot: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            percent: number;
+        };
         Month: {
             /** Format: int64 */
             invoicedCents: number;
@@ -12956,6 +13083,118 @@ export interface components {
             locationId?: string | null;
             /** Format: uuid */
             managerId?: string | null;
+        };
+        ProjectActivityEntry: {
+            action: string;
+            /** Format: uuid */
+            actorId?: string | null;
+            actorName: string;
+            /** Format: date-time */
+            at: string;
+            body: string;
+            details: {
+                [key: string]: unknown;
+            };
+            /** @enum {string|null} */
+            health?: "on_track" | "at_risk" | "off_track" | null;
+            id: string;
+            /** @enum {string} */
+            kind: "event" | "update" | "comment";
+            mine: boolean;
+        };
+        ProjectAgentReply: {
+            proposal?: components["schemas"]["ProjectProposal"];
+            question?: string | null;
+        };
+        ProjectAgentRequest: {
+            turns: components["schemas"]["ProjectAgentTurn"][];
+        };
+        ProjectAgentTurn: {
+            /** @enum {string} */
+            role: "person" | "agent";
+            text: string;
+        };
+        ProjectCommentRequest: {
+            body: string;
+        };
+        ProjectGoal: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        ProjectHealthNow: {
+            /** @enum {string} */
+            health: "on_track" | "at_risk" | "off_track";
+            /** Format: date-time */
+            reportedAt: string;
+        };
+        ProjectMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProjectMilestoneNow: {
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProjectProgress: {
+            byAssignee: components["schemas"]["ProjectProgressSlice"][];
+            byLabel: components["schemas"]["ProjectProgressSlice"][];
+            byMilestone: components["schemas"]["ProjectProgressSlice"][];
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            scope: number;
+            series: components["schemas"]["ProjectProgressDay"][];
+            /** Format: int32 */
+            started: number;
+            /** Format: date */
+            targetDate?: string | null;
+        };
+        ProjectProgressDay: {
+            /** Format: int32 */
+            completed: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            scope: number;
+        };
+        ProjectProgressPoint: {
+            /** Format: int32 */
+            completed: number;
+            /** Format: int32 */
+            scope: number;
+            /** Format: date */
+            week: string;
+        };
+        ProjectProgressSlice: {
+            /** Format: int32 */
+            completed: number;
+            id?: string | null;
+            name: string;
+            /** Format: int32 */
+            scope: number;
+        };
+        ProjectProposal: {
+            description: string;
+            milestones: components["schemas"]["ProposedMilestone"][];
+            name: string;
+            /** Format: int32 */
+            priority: number;
+            /** Format: date */
+            startDate?: string | null;
+            summary: string;
+            /** Format: date */
+            targetDate?: string | null;
+        };
+        ProposedMilestone: {
+            description: string;
+            /** Format: date */
+            dueDate?: string | null;
+            name: string;
         };
         ProposedTask: {
             description: string;
@@ -14106,6 +14345,7 @@ export interface components {
             health: "on_track" | "at_risk" | "off_track";
             /** Format: uuid */
             id: string;
+            milestoneProgress: components["schemas"]["MilestoneSnapshot"][];
             /** Format: uuid */
             projectId: string;
             summary: string;
@@ -14654,17 +14894,28 @@ export interface components {
         };
         UpdateProject: {
             clearDepartment?: boolean | null;
+            clearStartDate?: boolean | null;
+            clearTargetDate?: boolean | null;
+            color?: string | null;
             /** Format: uuid */
             departmentId?: string | null;
             description?: string | null;
+            draft?: boolean | null;
+            goalIds?: string[] | null;
+            icon?: string | null;
+            key?: string | null;
             labels?: string[] | null;
+            memberIds?: string[] | null;
             name?: string | null;
             /** Format: uuid */
             ownerId?: string | null;
+            /** Format: int32 */
+            priority?: number | null;
             /** Format: date */
             startDate?: string | null;
             /** @enum {string|null} */
             status?: "planned" | "active" | "paused" | "done" | "cancelled" | null;
+            summary?: string | null;
             /** Format: date */
             targetDate?: string | null;
         };
@@ -15048,6 +15299,9 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        WorkFeatures: {
+            projectAgent: boolean;
+        };
         WorkFollower: {
             /** Format: uuid */
             membershipId: string;
@@ -15093,25 +15347,40 @@ export interface components {
             /** @enum {string} */
             access: "viewer" | "commenter" | "editor" | "owner";
             archived: boolean;
+            /** @enum {string|null} */
+            color?: "gray" | "blue" | "indigo" | "violet" | "pink" | "red" | "orange" | "amber" | "green" | "teal" | null;
             /** Format: date-time */
             createdAt: string;
+            currentMilestone?: components["schemas"]["ProjectMilestoneNow"];
             /** Format: uuid */
             departmentId?: string | null;
             description: string;
             /** Format: int32 */
             doneCount: number;
+            draft: boolean;
+            goals: components["schemas"]["ProjectGoal"][];
+            health?: components["schemas"]["ProjectHealthNow"];
+            icon?: string | null;
             /** Format: uuid */
             id: string;
             key: string;
             labels: string[];
+            members: components["schemas"]["ProjectMember"][];
             name: string;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
+            /**
+             * Format: int32
+             * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low
+             */
+            priority: number;
+            progressSeries: components["schemas"]["ProjectProgressPoint"][];
             /** Format: date */
             startDate?: string | null;
             /** @enum {string} */
             status: "planned" | "active" | "paused" | "done" | "cancelled";
+            summary: string;
             /** Format: date */
             targetDate?: string | null;
             /** Format: int32 */
@@ -21738,7 +22007,7 @@ export interface operations {
             };
         };
     };
-    features_2: {
+    features_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -23945,7 +24214,7 @@ export interface operations {
             };
         };
     };
-    features_1: {
+    features_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -25951,7 +26220,7 @@ export interface operations {
             };
         };
     };
-    features: {
+    features_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -30113,6 +30382,26 @@ export interface operations {
             };
         };
     };
+    features: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkFeatures"];
+                };
+            };
+        };
+    };
     propose: {
         parameters: {
             query?: never;
@@ -30764,6 +31053,50 @@ export interface operations {
             };
         };
     };
+    projectAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectAgentReply"];
+                };
+            };
+        };
+    };
+    projectDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkProject"][];
+                };
+            };
+        };
+    };
     getProject: {
         parameters: {
             query?: never;
@@ -30808,6 +31141,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkProject"];
+                };
+            };
+        };
+    };
+    projectActivity: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectActivityEntry"][];
                 };
             };
         };
@@ -30903,6 +31260,53 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Backlog"];
                 };
+            };
+        };
+    };
+    commentOnProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectActivityEntry"];
+                };
+            };
+        };
+    };
+    deleteProjectComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -31067,6 +31471,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Milestone"];
+                };
+            };
+        };
+    };
+    projectProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectProgress"];
                 };
             };
         };

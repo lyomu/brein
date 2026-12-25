@@ -3440,6 +3440,11 @@
       },
       "CreateProject" : {
         "properties" : {
+          "color" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "departmentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -3449,10 +3454,27 @@
             "minLength" : 0,
             "type" : [ "string", "null" ]
           },
+          "draft" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "goalIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "icon" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "key" : {
             "maxLength" : 6,
-            "minLength" : 2,
-            "type" : "string"
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
           },
           "labels" : {
             "items" : {
@@ -3460,13 +3482,33 @@
             },
             "type" : [ "array", "null" ]
           },
+          "memberIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
           "name" : {
             "maxLength" : 120,
             "minLength" : 0,
-            "type" : "string"
+            "type" : [ "string", "null" ]
+          },
+          "priority" : {
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
           },
           "startDate" : {
             "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : [ "string", "null" ]
           },
           "targetDate" : {
@@ -3478,7 +3520,6 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "key", "name" ],
         "type" : "object"
       },
       "CreateReport" : {
@@ -8528,6 +8569,23 @@
         "required" : [ "description", "doneCount", "id", "name", "overdue", "projectId", "status", "taskCount" ],
         "type" : "object"
       },
+      "MilestoneSnapshot" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "percent" ],
+        "type" : "object"
+      },
       "Month" : {
         "properties" : {
           "invoicedCents" : {
@@ -10255,6 +10313,304 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "ProjectActivityEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "details" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "event", "update", "comment" ],
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "action", "actorName", "at", "body", "details", "id", "kind", "mine" ],
+        "type" : "object"
+      },
+      "ProjectAgentReply" : {
+        "properties" : {
+          "proposal" : {
+            "$ref" : "#/components/schemas/ProjectProposal"
+          },
+          "question" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "ProjectAgentRequest" : {
+        "properties" : {
+          "turns" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectAgentTurn"
+            },
+            "maxItems" : 20,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "turns" ],
+        "type" : "object"
+      },
+      "ProjectAgentTurn" : {
+        "properties" : {
+          "role" : {
+            "enum" : [ "person", "agent" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "role", "text" ],
+        "type" : "object"
+      },
+      "ProjectCommentRequest" : {
+        "properties" : {
+          "body" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "body" ],
+        "type" : "object"
+      },
+      "ProjectGoal" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ],
+        "type" : "object"
+      },
+      "ProjectHealthNow" : {
+        "properties" : {
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : "string"
+          },
+          "reportedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "health", "reportedAt" ],
+        "type" : "object"
+      },
+      "ProjectMember" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "ProjectMilestoneNow" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "ProjectProgress" : {
+        "properties" : {
+          "byAssignee" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectProgressSlice"
+            },
+            "type" : "array"
+          },
+          "byLabel" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectProgressSlice"
+            },
+            "type" : "array"
+          },
+          "byMilestone" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectProgressSlice"
+            },
+            "type" : "array"
+          },
+          "completed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "scope" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "series" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectProgressDay"
+            },
+            "type" : "array"
+          },
+          "started" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "targetDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "byAssignee", "byLabel", "byMilestone", "completed", "scope", "series", "started" ],
+        "type" : "object"
+      },
+      "ProjectProgressDay" : {
+        "properties" : {
+          "completed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "day" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "scope" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "completed", "day", "scope" ],
+        "type" : "object"
+      },
+      "ProjectProgressPoint" : {
+        "properties" : {
+          "completed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "scope" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "week" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "completed", "scope", "week" ],
+        "type" : "object"
+      },
+      "ProjectProgressSlice" : {
+        "properties" : {
+          "completed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "completed", "name", "scope" ],
+        "type" : "object"
+      },
+      "ProjectProposal" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "milestones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProposedMilestone"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "targetDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "description", "milestones", "name", "priority", "summary" ],
+        "type" : "object"
+      },
+      "ProposedMilestone" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "name" ],
         "type" : "object"
       },
       "ProposedTask" : {
@@ -13259,6 +13615,12 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "milestoneProgress" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MilestoneSnapshot"
+            },
+            "type" : "array"
+          },
           "projectId" : {
             "format" : "uuid",
             "type" : "string"
@@ -13267,7 +13629,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "authorId", "authorName", "createdAt", "health", "id", "projectId", "summary" ],
+        "required" : [ "authorId", "authorName", "createdAt", "health", "id", "milestoneProgress", "projectId", "summary" ],
         "type" : "object"
       },
       "StatusRequest" : {
@@ -14743,6 +15105,17 @@
           "clearDepartment" : {
             "type" : [ "boolean", "null" ]
           },
+          "clearStartDate" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "clearTargetDate" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "color" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "departmentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -14752,10 +15125,41 @@
             "minLength" : 0,
             "type" : [ "string", "null" ]
           },
+          "draft" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "goalIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "icon" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "key" : {
+            "maxLength" : 6,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "labels" : {
             "items" : {
               "type" : "string"
             },
+            "type" : [ "array", "null" ]
+          },
+          "memberIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
             "type" : [ "array", "null" ]
           },
           "name" : {
@@ -14767,12 +15171,23 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "priority" : {
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
           "startDate" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           },
           "status" : {
             "enum" : [ "planned", "active", "paused", "done", "cancelled" ],
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : [ "string", "null" ]
           },
           "targetDate" : {
@@ -15790,6 +16205,15 @@
         "required" : [ "authorId", "authorName", "body", "createdAt", "id" ],
         "type" : "object"
       },
+      "WorkFeatures" : {
+        "properties" : {
+          "projectAgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "projectAgent" ],
+        "type" : "object"
+      },
       "WorkFollower" : {
         "properties" : {
           "membershipId" : {
@@ -15901,9 +16325,16 @@
           "archived" : {
             "type" : "boolean"
           },
+          "color" : {
+            "enum" : [ "gray", "blue", "indigo", "violet", "pink", "red", "orange", "amber", "green", "teal" ],
+            "type" : [ "string", "null" ]
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "currentMilestone" : {
+            "$ref" : "#/components/schemas/ProjectMilestoneNow"
           },
           "departmentId" : {
             "format" : "uuid",
@@ -15915,6 +16346,21 @@
           "doneCount" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "goals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectGoal"
+            },
+            "type" : "array"
+          },
+          "health" : {
+            "$ref" : "#/components/schemas/ProjectHealthNow"
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -15929,6 +16375,12 @@
             },
             "type" : "array"
           },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectMember"
+            },
+            "type" : "array"
+          },
           "name" : {
             "type" : "string"
           },
@@ -15939,12 +16391,26 @@
           "ownerName" : {
             "type" : "string"
           },
+          "priority" : {
+            "description" : "0 none, 1 urgent, 2 high, 3 medium, 4 low",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "progressSeries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectProgressPoint"
+            },
+            "type" : "array"
+          },
           "startDate" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           },
           "status" : {
             "enum" : [ "planned", "active", "paused", "done", "cancelled" ],
+            "type" : "string"
+          },
+          "summary" : {
             "type" : "string"
           },
           "targetDate" : {
@@ -15968,7 +16434,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "id", "key", "labels", "name", "ownerId", "ownerName", "status", "taskCount", "updatedAt", "workflowId", "workspaceAccess" ],
+        "required" : [ "access", "archived", "createdAt", "description", "doneCount", "draft", "goals", "id", "key", "labels", "members", "name", "ownerId", "ownerName", "priority", "progressSeries", "status", "summary", "taskCount", "updatedAt", "workflowId", "workspaceAccess" ],
         "type" : "object"
       },
       "WorkProjectSharing" : {
@@ -24482,7 +24948,7 @@
     },
     "/api/v1/mail/features" : {
       "get" : {
-        "operationId" : "features_2",
+        "operationId" : "features_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -27331,7 +27797,7 @@
     },
     "/api/v1/operations/features" : {
       "get" : {
-        "operationId" : "features_1",
+        "operationId" : "features_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -29847,7 +30313,7 @@
     },
     "/api/v1/platform/features" : {
       "get" : {
-        "operationId" : "features",
+        "operationId" : "features_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -35042,6 +35508,24 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/features" : {
+      "get" : {
+        "operationId" : "features",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkFeatures"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/focus-plan" : {
       "post" : {
         "operationId" : "propose",
@@ -35871,6 +36355,55 @@
         "tags" : [ "work-controller" ]
       }
     },
+    "/api/v1/work/projects/agent" : {
+      "post" : {
+        "operationId" : "projectAgent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProjectAgentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectAgentReply"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/drafts" : {
+      "get" : {
+        "operationId" : "projectDrafts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkProject"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
     "/api/v1/work/projects/{id}" : {
       "get" : {
         "operationId" : "getProject",
@@ -35924,6 +36457,45 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WorkProject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/activity" : {
+      "get" : {
+        "operationId" : "projectActivity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectActivityEntry"
+                  },
+                  "type" : "array"
                 }
               }
             },
@@ -36052,6 +36624,71 @@
           }
         },
         "tags" : [ "engineering-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/comments" : {
+      "post" : {
+        "operationId" : "commentOnProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProjectCommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectActivityEntry"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/comments/{commentId}" : {
+      "delete" : {
+        "operationId" : "deleteProjectComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "commentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-controller" ]
       }
     },
     "/api/v1/work/projects/{id}/documents" : {
@@ -36275,6 +36912,33 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "work-controller" ]
+      }
+    },
+    "/api/v1/work/projects/{id}/progress" : {
+      "get" : {
+        "operationId" : "projectProgress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectProgress"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "work-controller" ]
