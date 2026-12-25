@@ -35,7 +35,8 @@ class CustomersController {
 
   record CustomerUpdate(@NotBlank String name, @Nullable String website, @Nullable String notes, @NotNull UUID ownerId) {}
 
-  record OpportunityUpdate(@NotBlank String name, long amountCents, @Nullable LocalDate expectedClose, @NotNull UUID ownerId) {}
+  /** probability: null to use the stage's default. */
+  record OpportunityUpdate(@NotBlank String name, long amountCents, @Nullable LocalDate expectedClose, @NotNull UUID ownerId, @Nullable Integer probability, @Nullable String notes) {}
 
   record NewContract(@NotNull UUID customerId, @NotBlank String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {}
 
@@ -61,7 +62,32 @@ class CustomersController {
 
   @PutMapping("/opportunities/{id}")
   List<Crm.Opportunity> updateOpportunity(@PathVariable UUID id, @Valid @RequestBody OpportunityUpdate r) {
-    return crm.updateOpportunity(id, r.name(), r.amountCents(), r.expectedClose(), r.ownerId());
+    return crm.updateOpportunity(id, r.name(), r.amountCents(), r.expectedClose(), r.ownerId(), r.probability(), r.notes());
+  }
+
+  @DeleteMapping("/opportunities/{id}")
+  List<Crm.Opportunity> deleteOpportunity(@PathVariable UUID id) {
+    return crm.deleteOpportunity(id);
+  }
+
+  @DeleteMapping("/leads/{id}")
+  List<Crm.Lead> deleteLead(@PathVariable UUID id) {
+    return crm.deleteLead(id);
+  }
+
+  @DeleteMapping("/contracts/{id}")
+  List<Crm.Contract> deleteContract(@PathVariable UUID id) {
+    return crm.deleteContract(id);
+  }
+
+  @PostMapping("/customers/{id}/archive")
+  Crm.Customer archive(@PathVariable UUID id) {
+    return crm.archiveCustomer(id, true);
+  }
+
+  @PostMapping("/customers/{id}/restore")
+  Crm.Customer restore(@PathVariable UUID id) {
+    return crm.archiveCustomer(id, false);
   }
 
   @PostMapping("/contracts")

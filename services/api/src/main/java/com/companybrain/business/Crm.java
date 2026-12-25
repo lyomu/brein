@@ -2,6 +2,7 @@ package com.companybrain.business;
 
 import com.companybrain.access.Permissions;
 import com.companybrain.audit.AuditLog;
+import com.companybrain.files.RecordFiles;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
@@ -24,24 +25,34 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class Crm {
   static final List<String> ONBOARDING_STEPS = List.of("Kick-off call", "Send welcome pack", "Set up accounts", "First check-in after 30 days");
+  static final List<String> OPEN_STAGES = List.of("prospecting", "proposal", "negotiation");
+  /** How likely a deal at each stage is to be won, unless someone sets its own figure. */
+  static final String PROBABILITY = "coalesce(case o.stage when 'won' then 100 when 'lost' then 0 end, o.probability, case o.stage when 'prospecting' then 10 when 'proposal' then 30 else 60 end)";
   private final JdbcClient jdbc;
   private final Access access;
   private final AuditLog audit;
+  private final RecordFiles files;
 
-  Crm(JdbcClient jdbc, Access access, AuditLog audit) {
+  Crm(JdbcClient jdbc, Access access, AuditLog audit, RecordFiles files) {
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
+    this.files = files;
   }
 
   public record Lead(UUID id, String name, String company, String email, String source,
       @Schema(allowableValues = {"new", "contacted", "qualified", "lost", "converted"}) String status, UUID ownerId, String ownerName, @Nullable UUID customerId, LocalDate createdOn) {}
 
   public record Customer(UUID id, String name, String website, String notes, UUID ownerId, String ownerName, int openOpportunities, long openCents, long wonCents,
-      int onboardingDone, int onboardingTotal, LocalDate createdOn) {}
+      int onboardingDone, int onboardingTotal, LocalDate createdOn, boolean archived) {}
 
+  /** probability: the figure in use; ownProbability: one set for this deal, or null when the stage's default applies. */
   public record Opportunity(UUID id, UUID customerId, String customerName, String name, long amountCents,
-      @Schema(allowableValues = {"prospecting", "proposal", "negotiation", "won", "lost"}) String stage, @Nullable LocalDate expectedClose, UUID ownerId, String ownerName) {}
+      @Schema(allowableValues = {"prospecting", "proposal", "negotiation", "won", "lost"}) String stage, @Nullable LocalDate expectedClose, UUID ownerId, String ownerName,
+      int probability, @Nullable Integer ownProbability, String lostReason, String notes, @Nullable LocalDate closedOn) {}
+
+  /** A first deal made while converting a lead. */
+  public record NewDeal(String name, long amountCents, @Nullable LocalDate expectedClose) {}
 
   public record Contract(UUID id, UUID customerId, String customerName, String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn,
       @Schema(allowableValues = {"draft", "active", "expired", "terminated"}) String status) {}
@@ -50,7 +61,8 @@ public class Crm {
 
   public record OnboardingItem(UUID id, UUID customerId, String title, boolean done) {}
 
-  public record Pipeline(long prospectingCents, long proposalCents, long negotiationCents, long wonCents, long lostCents) {}
+  /** weightedCents: open deals, each counted at its probability. */
+  public record Pipeline(long prospectingCents, long proposalCents, long negotiationCents, long wonCents, long lostCents, long weightedCents) {}
 
   private UUID guard() {
     UUID me = access.me();
@@ -113,35 +125,92 @@ public class Crm {
     return leads();
   }
 
-  /** Turns a lead into a customer owned by whoever converts it. */
-  public Customer convertLead(UUID id) {
+  /** A lead added by mistake. One that became a customer stays, as the record of where the customer came from. */
+  public List<Lead> deleteLead(UUID id) {
+    guard();
+    String status = jdbc.sql("select status from crm_leads where id = ?").param(id).query(String.class).optional().orElseThrow(() -> ApiException.notFound("That lead doesn't exist."));
+    if ("converted".equals(status)) throw ApiException.conflict("already_converted", "That lead is already a customer, so it stays as a record of where they came from.");
+    jdbc.sql("delete from crm_leads where id = ?").param(id).update();
+    audit.record("lead.deleted", "crm_lead", id, Map.of());
+    return leads();
+  }
+
+  /**
+   * Turns a lead into a customer: a new one owned by whoever converts it, or an existing one (customerId).
+   * The lead becomes a contact there, unless someone with that email already is. A first deal can be made at the same time.
+   */
+  public Customer convertLead(UUID id, @Nullable UUID existing, @Nullable NewDeal deal) {
     UUID me = guard();
     var lead = leads().stream().filter(l -> l.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That lead doesn't exist."));
     if ("converted".equals(lead.status())) throw ApiException.conflict("already_converted", "That lead is already a customer.");
-    String name = lead.company().isBlank() ? lead.name() : lead.company();
-    UUID customerId = createCustomer(name, "", me);
-    jdbc.sql("insert into crm_contacts (id, tenant_id, customer_id, name, email, is_main) values (?, ?, ?, ?, ?, true)")
-        .params(UUID.randomUUID(), TenantContext.require(), customerId, lead.name(), lead.email()).update();
+    UUID customerId;
+    String name;
+    if (existing != null) {
+      var c = customer(existing);
+      requireOpen(c);
+      customerId = c.id();
+      name = c.name();
+    } else {
+      name = lead.company().isBlank() ? lead.name() : lead.company();
+      customerId = createCustomer(name, "", me);
+    }
+    boolean known = !lead.email().isBlank() && jdbc.sql("select count(*) from crm_contacts where customer_id = ? and lower(email) = lower(?)").params(customerId, lead.email()).query(Integer.class).single() > 0;
+    if (!known) {
+      boolean first = jdbc.sql("select count(*) from crm_contacts where customer_id = ? and is_main").param(customerId).query(Integer.class).single() == 0;
+      jdbc.sql("insert into crm_contacts (id, tenant_id, customer_id, name, email, is_main) values (?, ?, ?, ?, ?, ?)")
+          .params(UUID.randomUUID(), TenantContext.require(), customerId, lead.name(), lead.email(), first).update();
+    }
     jdbc.sql("update crm_leads set status = 'converted', customer_id = ? where id = ?").params(customerId, id).update();
-    audit.record("lead.converted", "crm_lead", id, Map.of("customer", name));
+    audit.record("lead.converted", "crm_lead", id, Map.of("customer", name, "existing", existing != null));
+    if (deal != null) addOpportunity(customerId, deal.name(), deal.amountCents(), deal.expectedClose());
     return customer(customerId);
   }
 
   // ---- Customers --------------------------------------------------------------------------------------
 
+  /** Customers in use, or with archived, only the archived ones. */
+  @Transactional(readOnly = true)
+  public List<Customer> customers(boolean archived) {
+    guard();
+    return customerQuery("where (c.archived_at is not null) = ? order by lower(c.name)", archived);
+  }
+
   @Transactional(readOnly = true)
   public List<Customer> customers() {
-    guard();
+    return customers(false);
+  }
+
+  private List<Customer> customerQuery(String where, Object param) {
     return jdbc.sql("""
             select c.id, c.name, c.website, c.notes, c.owner_id, u.name,
                    (select count(*) from crm_opportunities o where o.customer_id = c.id and o.stage in ('prospecting', 'proposal', 'negotiation')),
                    coalesce((select sum(o.amount_cents) from crm_opportunities o where o.customer_id = c.id and o.stage in ('prospecting', 'proposal', 'negotiation')), 0),
                    coalesce((select sum(o.amount_cents) from crm_opportunities o where o.customer_id = c.id and o.stage = 'won'), 0),
                    (select count(*) from crm_onboarding_items i where i.customer_id = c.id and i.done),
-                   (select count(*) from crm_onboarding_items i where i.customer_id = c.id), c.created_at::date
-            from crm_customers c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id order by lower(c.name)""")
+                   (select count(*) from crm_onboarding_items i where i.customer_id = c.id), c.created_at::date, c.archived_at is not null
+            from crm_customers c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id """ + where).param(param)
         .query((rs, n) -> new Customer(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getInt(7), rs.getLong(8), rs.getLong(9),
-            rs.getInt(10), rs.getInt(11), rs.getObject(12, LocalDate.class))).list();
+            rs.getInt(10), rs.getInt(11), rs.getObject(12, LocalDate.class), rs.getBoolean(13))).list();
+  }
+
+  /** Nothing new is sold to or agreed with an archived customer. */
+  static void requireOpen(Customer c) {
+    if (c.archived()) throw ApiException.conflict("customer_archived", c.name() + " is archived. Restore them first.");
+  }
+
+  /** Puts away a customer you no longer work with. Their history, deals and contracts stay. */
+  public Customer archiveCustomer(UUID id, boolean archived) {
+    guard();
+    var c = customer(id);
+    if (c.archived() == archived) return c;
+    if (archived) {
+      if (c.openOpportunities() > 0) throw ApiException.conflict("open_deals", "Close or remove " + c.name() + "'s open opportunities first.");
+      int active = jdbc.sql("select count(*) from crm_contracts where customer_id = ? and status = 'active' and (ends_on is null or ends_on >= current_date)").param(id).query(Integer.class).single();
+      if (active > 0) throw ApiException.conflict("active_contracts", c.name() + " has an active contract. End or terminate it first.");
+    }
+    jdbc.sql("update crm_customers set archived_at = " + (archived ? "now()" : "null") + " where id = ?").param(id).update();
+    audit.record(archived ? "customer.archived" : "customer.restored", "crm_customer", id, Map.of("name", c.name()));
+    return customer(id);
   }
 
   public Customer addCustomer(String name, @Nullable String website) {
@@ -177,7 +246,8 @@ public class Crm {
 
   @Transactional(readOnly = true)
   public Customer customer(UUID id) {
-    return customers().stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That customer doesn't exist."));
+    guard();
+    return customerQuery("where c.id = ?", id).stream().findFirst().orElseThrow(() -> ApiException.notFound("That customer doesn't exist."));
   }
 
   // ---- Opportunities ----------------------------------------------------------------------------------------
@@ -185,37 +255,66 @@ public class Crm {
   @Transactional(readOnly = true)
   public List<Opportunity> opportunities() {
     guard();
-    return jdbc.sql("select o.id, o.customer_id, c.name, o.name, o.amount_cents, o.stage, o.expected_close, o.owner_id, u.name from crm_opportunities o join crm_customers c on c.id = o.customer_id join memberships m on m.id = o.owner_id join users u on u.id = m.user_id order by o.expected_close nulls last, lower(o.name)")
-        .query((rs, n) -> new Opportunity(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getString(6), rs.getObject(7, LocalDate.class), rs.getObject(8, UUID.class), rs.getString(9))).list();
+    return jdbc.sql("select o.id, o.customer_id, c.name, o.name, o.amount_cents, o.stage, o.expected_close, o.owner_id, u.name, " + PROBABILITY + ", o.probability, o.lost_reason, o.notes, o.closed_on"
+            + " from crm_opportunities o join crm_customers c on c.id = o.customer_id join memberships m on m.id = o.owner_id join users u on u.id = m.user_id order by o.expected_close nulls last, lower(o.name)")
+        .query((rs, n) -> new Opportunity(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getString(6), rs.getObject(7, LocalDate.class), rs.getObject(8, UUID.class), rs.getString(9),
+            rs.getInt(10), rs.getObject(11, Integer.class), rs.getString(12), rs.getString(13), rs.getObject(14, LocalDate.class))).list();
+  }
+
+  @Transactional(readOnly = true)
+  public Opportunity opportunity(UUID id) {
+    return opportunities().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That opportunity doesn't exist."));
   }
 
   public List<Opportunity> addOpportunity(UUID customerId, String name, long amountCents, @Nullable LocalDate expectedClose) {
     UUID me = guard();
     if (name == null || name.isBlank() || name.strip().length() > 120 || amountCents < 0) throw ApiException.badRequest("bad_opportunity", "Name the opportunity and give its value.");
-    customer(customerId);
+    requireOpen(customer(customerId));
     jdbc.sql("insert into crm_opportunities (id, tenant_id, customer_id, name, amount_cents, expected_close, owner_id) values (?, ?, ?, ?, ?, ?, ?)")
         .params(UUID.randomUUID(), TenantContext.require(), customerId, name.strip(), amountCents, expectedClose, me).update();
     return opportunities();
   }
 
-  public List<Opportunity> updateOpportunity(UUID id, String name, long amountCents, @Nullable LocalDate expectedClose, UUID ownerId) {
+  /** probability: null to use the stage's default. */
+  public List<Opportunity> updateOpportunity(UUID id, String name, long amountCents, @Nullable LocalDate expectedClose, UUID ownerId, @Nullable Integer probability, @Nullable String notes) {
     guard();
     requireOwner(ownerId);
     if (amountCents < 0) throw ApiException.badRequest("bad_opportunity", "The value can't be negative.");
-    if (jdbc.sql("update crm_opportunities set name = ?, amount_cents = ?, expected_close = ?, owner_id = ? where id = ?")
-        .params(Text.required(name, 120, "bad_opportunity", "Name the opportunity."), amountCents, expectedClose, ownerId, id).update() == 0) throw ApiException.notFound("That opportunity doesn't exist.");
+    if (probability != null && (probability < 0 || probability > 100)) throw ApiException.badRequest("bad_probability", "The chance of winning is between 0 and 100%.");
+    if (jdbc.sql("update crm_opportunities set name = ?, amount_cents = ?, expected_close = ?, owner_id = ?, probability = ?, notes = ? where id = ?")
+        .params(Text.required(name, 120, "bad_opportunity", "Name the opportunity."), amountCents, expectedClose, ownerId, probability,
+            Text.optional(notes, 5000, "Keep the notes under 5,000 characters."), id).update() == 0) throw ApiException.notFound("That opportunity doesn't exist.");
     audit.record("opportunity.updated", "crm_opportunity", id, Map.of("amountCents", amountCents));
     return opportunities();
   }
 
-  public List<Opportunity> setStage(UUID id, String stage) {
+  /** Losing a deal needs a reason, so the team can learn from it. Reopening a closed deal clears its close. */
+  public List<Opportunity> setStage(UUID id, String stage, @Nullable String reason) {
     guard();
     if (!List.of("prospecting", "proposal", "negotiation", "won", "lost").contains(stage)) throw ApiException.badRequest("bad_stage", "Choose a stage from the list.");
-    var o = opportunities().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That opportunity doesn't exist."));
+    var o = opportunity(id);
     if (o.stage().equals(stage)) return opportunities();
-    jdbc.sql("update crm_opportunities set stage = ? where id = ?").params(stage, id).update();
+    boolean closing = "won".equals(stage) || "lost".equals(stage);
+    String why = "lost".equals(stage) ? Text.required(reason, 300, "bad_reason", "Say why the deal was lost, in under 300 characters.") : "";
+    jdbc.sql("update crm_opportunities set stage = ?, lost_reason = ?, closed_on = " + (closing ? "current_date" : "null") + " where id = ?").params(stage, why, id).update();
     audit.record("opportunity." + stage, "crm_opportunity", id, Map.of("name", o.name(), "amountCents", o.amountCents()));
-    if ("won".equals(stage)) onWon(o);
+    if ("won".equals(stage)) onWon(opportunity(id));
+    return opportunities();
+  }
+
+  public List<Opportunity> setStage(UUID id, String stage) {
+    return setStage(id, stage, null);
+  }
+
+  /** A deal entered by mistake. One with a contract stays, since the contract came from it. Its quotes go with it. */
+  public List<Opportunity> deleteOpportunity(UUID id) {
+    guard();
+    var o = opportunity(id);
+    if (jdbc.sql("select count(*) from crm_contracts where opportunity_id = ?").param(id).query(Integer.class).single() > 0) {
+      throw ApiException.conflict("has_contract", "A contract came from this opportunity, so it stays. Mark it lost instead.");
+    }
+    jdbc.sql("delete from crm_opportunities where id = ?").param(id).update();
+    audit.record("opportunity.deleted", "crm_opportunity", id, Map.of("name", o.name(), "amountCents", o.amountCents()));
     return opportunities();
   }
 
@@ -224,6 +323,9 @@ public class Crm {
     if (!has) {
       jdbc.sql("insert into crm_contracts (id, tenant_id, customer_id, opportunity_id, title, value_cents) values (?, ?, ?, ?, ?, ?)")
           .params(UUID.randomUUID(), TenantContext.require(), o.customerId(), o.id(), o.name() + " contract", o.amountCents()).update();
+    } else {
+      // won again after reopening: a contract still in draft follows the deal's value
+      jdbc.sql("update crm_contracts set value_cents = ? where opportunity_id = ? and status = 'draft'").params(o.amountCents(), o.id()).update();
     }
     boolean started = jdbc.sql("select count(*) from crm_onboarding_items where customer_id = ?").param(o.customerId()).query(Integer.class).single() > 0;
     if (!started) {
@@ -237,7 +339,8 @@ public class Crm {
   public Pipeline pipeline() {
     guard();
     var sums = jdbc.sql("select stage, sum(amount_cents) from crm_opportunities group by stage").query((rs, n) -> Map.entry(rs.getString(1), rs.getLong(2))).list().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-    return new Pipeline(sums.getOrDefault("prospecting", 0L), sums.getOrDefault("proposal", 0L), sums.getOrDefault("negotiation", 0L), sums.getOrDefault("won", 0L), sums.getOrDefault("lost", 0L));
+    long weighted = jdbc.sql("select coalesce(round(sum(o.amount_cents * " + PROBABILITY + " / 100.0)), 0)::bigint from crm_opportunities o where o.stage in ('prospecting', 'proposal', 'negotiation')").query(Long.class).single();
+    return new Pipeline(sums.getOrDefault("prospecting", 0L), sums.getOrDefault("proposal", 0L), sums.getOrDefault("negotiation", 0L), sums.getOrDefault("won", 0L), sums.getOrDefault("lost", 0L), weighted);
   }
 
   // ---- Contracts and onboarding -----------------------------------------------------------------------------------
@@ -255,7 +358,7 @@ public class Crm {
   /** A contract that didn't come from a won opportunity. It starts as a draft. */
   public List<Contract> addContract(UUID customerId, String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {
     guard();
-    customer(customerId);
+    requireOpen(customer(customerId));
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into crm_contracts (id, tenant_id, customer_id, title, value_cents, starts_on, ends_on) values (?, ?, ?, ?, ?, ?, ?)")
         .params(id, TenantContext.require(), customerId, contractTitle(title, valueCents, startsOn, endsOn), valueCents, startsOn, endsOn).update();
@@ -294,6 +397,17 @@ public class Crm {
     if ("active".equals(status)) jdbc.sql("update crm_contracts set status = 'active', starts_on = ?, ends_on = ? where id = ?").params(startsOn, endsOn, id).update();
     else jdbc.sql("update crm_contracts set status = 'terminated' where id = ?").param(id).update();
     audit.record("contract." + status, "crm_contract", id, Map.of());
+    return contracts();
+  }
+
+  /** Only a draft can be removed: anything once agreed stays on record. Its files go with it. */
+  public List<Contract> deleteContract(UUID id) {
+    guard();
+    String status = jdbc.sql("select status from crm_contracts where id = ?").param(id).query(String.class).optional().orElseThrow(() -> ApiException.notFound("That contract doesn't exist."));
+    if (!"draft".equals(status)) throw ApiException.conflict("not_draft", "Only a draft contract can be removed. Terminate it instead.");
+    files.deleteAllFor("contract", id);
+    jdbc.sql("delete from crm_contracts where id = ?").param(id).update();
+    audit.record("contract.deleted", "crm_contract", id, Map.of());
     return contracts();
   }
 

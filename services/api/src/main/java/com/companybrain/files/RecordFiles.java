@@ -18,6 +18,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -149,6 +151,26 @@ public class RecordFiles {
       return found;
     });
     if (r.key() != null) quietlyDelete(r.key());
+  }
+
+  /**
+   * Removes every file on a record that is being deleted, inside the caller's transaction. The caller has
+   * already checked the person may delete the record. Stored bytes go once that transaction commits.
+   */
+  public void deleteAllFor(String type, UUID id) {
+    subject(type);
+    var removed = jdbc.sql("delete from record_files where subject_type = ? and subject_id = ? returning coalesce(storage_key, '')").params(type, id).query(String.class).list();
+    if (removed.isEmpty()) return;
+    audit.record("file.removed", type, id, Map.of("files", removed.size()));
+    var keys = removed.stream().filter(k -> !k.isEmpty()).toList();
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          keys.forEach(RecordFiles.this::quietlyDelete);
+        }
+      });
+    } else keys.forEach(this::quietlyDelete);
   }
 
   private void quietlyDelete(String key) {

@@ -63,6 +63,12 @@ class BusinessController {
 
   record TickRequest(boolean done) {}
 
+  /** reason: required when the stage is lost. */
+  record StageRequest(@NotBlank String status, @Nullable String reason) {}
+
+  /** customerId: join an existing customer instead of making one; opportunity: a first deal. */
+  record ConvertRequest(@Nullable UUID customerId, @Nullable @Valid Crm.NewDeal opportunity) {}
+
   // Procurement
   @GetMapping("/cost-centres")
   List<Procurement.CostCentre> costCentres() {
@@ -173,13 +179,14 @@ class BusinessController {
   }
 
   @PostMapping("/crm/leads/{id}/convert")
-  Crm.Customer convert(@PathVariable UUID id) {
-    return crm.convertLead(id);
+  Crm.Customer convert(@PathVariable UUID id, @Valid @RequestBody(required = false) @Nullable ConvertRequest r) {
+    return crm.convertLead(id, r == null ? null : r.customerId(), r == null ? null : r.opportunity());
   }
 
+  /** archived: list only the archived customers instead. */
   @GetMapping("/crm/customers")
-  List<Crm.Customer> customers() {
-    return crm.customers();
+  List<Crm.Customer> customers(@RequestParam(defaultValue = "false") boolean archived) {
+    return crm.customers(archived);
   }
 
   @PostMapping("/crm/customers")
@@ -210,8 +217,8 @@ class BusinessController {
   }
 
   @PatchMapping("/crm/opportunities/{id}")
-  List<Crm.Opportunity> stage(@PathVariable UUID id, @Valid @RequestBody BizStatusRequest r) {
-    return crm.setStage(id, r.status());
+  List<Crm.Opportunity> stage(@PathVariable UUID id, @Valid @RequestBody StageRequest r) {
+    return crm.setStage(id, r.status(), r.reason());
   }
 
   @GetMapping("/crm/pipeline")
