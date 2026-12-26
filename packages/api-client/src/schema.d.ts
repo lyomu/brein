@@ -7565,7 +7565,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["checkIn"];
+        post: operations["checkIn_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8276,6 +8276,22 @@ export interface paths {
         patch: operations["updateGoal"];
         trace?: never;
     };
+    "/api/v1/work/goals/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goalActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/goals/{id}/key-results": {
         parameters: {
             query?: never;
@@ -8286,6 +8302,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addKeyResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/goals/{id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8475,13 +8507,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["template"];
         put?: never;
         post?: never;
         delete: operations["deleteTemplate"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["updateTemplate"];
         trace?: never;
     };
     "/api/v1/work/project-templates/{id}/projects": {
@@ -9010,6 +9042,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateRisk"];
+        trace?: never;
+    };
+    "/api/v1/work/risks/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["riskHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/work/sprints/{id}": {
@@ -10443,6 +10491,11 @@ export interface components {
             /** Format: date-time */
             publishedAt?: string | null;
         };
+        CheckInRequest: {
+            body?: string | null;
+            /** @enum {string} */
+            health: "on_track" | "at_risk" | "off_track";
+        };
         ChecklistItem: {
             done: boolean;
             /** Format: uuid */
@@ -10704,7 +10757,7 @@ export interface components {
             departmentId?: string | null;
             description?: string | null;
             /** @enum {string} */
-            level: "company" | "department" | "team";
+            level: "company" | "department" | "team" | "individual";
             /** Format: uuid */
             ownerId?: string | null;
             /** Format: uuid */
@@ -10751,9 +10804,12 @@ export interface components {
         };
         CreatePortfolio: {
             description?: string | null;
+            goalIds?: string[] | null;
             name: string;
             /** Format: uuid */
             ownerId?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
             projectIds?: string[] | null;
         };
         CreateProject: {
@@ -11643,20 +11699,58 @@ export interface components {
             tone?: string | null;
             useCompanyKnowledge?: boolean | null;
         };
+        GoalActivityEntry: {
+            action: string;
+            /** Format: uuid */
+            actorId?: string | null;
+            actorName: string;
+            /** Format: date-time */
+            at: string;
+            body: string;
+            details: {
+                [key: string]: unknown;
+            };
+            /** @enum {string|null} */
+            health?: "on_track" | "at_risk" | "off_track" | null;
+            id: string;
+            /** @enum {string} */
+            kind: "event" | "update";
+            mine: boolean;
+            /** Format: int32 */
+            progress?: number | null;
+        };
         GoalDetail: {
             canEdit: boolean;
             description: string;
             goal: components["schemas"]["GoalSummary"];
             keyResults: components["schemas"]["KeyResult"][];
+            portfolios: components["schemas"]["GoalPortfolio"][];
+            projects: components["schemas"]["GoalProject"][];
+        };
+        GoalPortfolio: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        GoalProject: {
+            /** Format: uuid */
+            id: string;
+            key?: string | null;
+            name?: string | null;
+            visible: boolean;
         };
         GoalSummary: {
             archived: boolean;
             /** Format: uuid */
             departmentId?: string | null;
+            /** @enum {string|null} */
+            health?: "on_track" | "at_risk" | "off_track" | null;
             /** Format: uuid */
             id: string;
+            /** Format: date-time */
+            lastUpdateAt?: string | null;
             /** @enum {string} */
-            level: "company" | "department" | "team";
+            level: "company" | "department" | "team" | "individual";
             overridden: boolean;
             /** Format: uuid */
             ownerId: string;
@@ -12095,13 +12189,22 @@ export interface components {
             visible: boolean;
         };
         KeyResult: {
+            /** Format: double */
+            currentValue?: number | null;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "percent" | "metric";
             links: components["schemas"]["KeyLink"][];
             overridden: boolean;
             /** Format: int32 */
             progress: number;
+            /** Format: double */
+            startValue?: number | null;
+            /** Format: double */
+            targetValue?: number | null;
             title: string;
+            unit: string;
         };
         KeyResultLinkRequest: {
             /** Format: uuid */
@@ -12110,7 +12213,16 @@ export interface components {
             type: "project" | "task" | "milestone";
         };
         KeyResultRequest: {
+            /** Format: double */
+            currentValue?: number | null;
+            /** @enum {string|null} */
+            kind?: "percent" | "metric" | null;
+            /** Format: double */
+            startValue?: number | null;
+            /** Format: double */
+            targetValue?: number | null;
             title: string;
+            unit?: string | null;
         };
         KillBody: {
             reason?: string | null;
@@ -13427,8 +13539,19 @@ export interface components {
         };
         PortfolioDetail: {
             canEdit: boolean;
+            children: components["schemas"]["PortfolioSummary"][];
+            goals: components["schemas"]["PortfolioGoal"][];
+            parentName?: string | null;
             portfolio: components["schemas"]["PortfolioSummary"];
             projects: components["schemas"]["PortfolioProject"][];
+        };
+        PortfolioGoal: {
+            archived: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            progress: number;
+            title: string;
         };
         PortfolioProject: {
             /** Format: int32 */
@@ -13448,6 +13571,8 @@ export interface components {
             taskCount: number;
         };
         PortfolioSummary: {
+            /** Format: int32 */
+            childCount: number;
             description: string;
             /** Format: int32 */
             doneTasks: number;
@@ -13457,10 +13582,16 @@ export interface components {
             id: string;
             name: string;
             /** Format: int32 */
+            needAttention: number;
+            /** Format: int32 */
+            openRisks: number;
+            /** Format: int32 */
             openTasks: number;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
+            /** Format: uuid */
+            parentId?: string | null;
             /** Format: int32 */
             visibleProjects: number;
         };
@@ -14236,6 +14367,17 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        RiskEvent: {
+            /** @enum {string} */
+            action: "risk.created" | "risk.updated" | "risk.deleted";
+            actorName: string;
+            /** Format: date-time */
+            at: string;
+            details: {
+                [key: string]: unknown;
+            };
+            id: string;
         };
         RoleBody: {
             description: string;
@@ -15100,6 +15242,25 @@ export interface components {
         TeamsWebhook: {
             url: string;
         };
+        TemplateDetail: {
+            authorName: string;
+            canEdit: boolean;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            spec: components["schemas"]["TemplateSpec"];
+        };
+        TemplateMilestone: {
+            description: string;
+            name: string;
+            /** Format: int32 */
+            offsetDays?: number | null;
+        };
+        TemplateSpec: {
+            milestones: components["schemas"]["TemplateMilestone"][];
+            tasks: components["schemas"]["TemplateTask"][];
+        };
         TemplateSummary: {
             description: string;
             /** Format: uuid */
@@ -15109,6 +15270,17 @@ export interface components {
             name: string;
             /** Format: int32 */
             taskCount: number;
+        };
+        TemplateTask: {
+            description: string;
+            labels: string[];
+            /** Format: int32 */
+            offsetDays?: number | null;
+            /** Format: int32 */
+            parent?: number | null;
+            /** Format: int32 */
+            priority: number;
+            title: string;
         };
         TemporaryBody: {
             /** Format: int32 */
@@ -15376,7 +15548,7 @@ export interface components {
             departmentId?: string | null;
             description?: string | null;
             /** @enum {string|null} */
-            level?: "company" | "department" | "team" | null;
+            level?: "company" | "department" | "team" | "individual" | null;
             /** Format: int32 */
             manualProgress?: number | null;
             /** Format: uuid */
@@ -15392,10 +15564,20 @@ export interface components {
             title?: string | null;
         };
         UpdateKeyResult: {
+            clearCurrent?: boolean | null;
             clearManual?: boolean | null;
+            /** Format: double */
+            currentValue?: number | null;
+            /** @enum {string|null} */
+            kind?: "percent" | "metric" | null;
             /** Format: int32 */
             manualProgress?: number | null;
+            /** Format: double */
+            startValue?: number | null;
+            /** Format: double */
+            targetValue?: number | null;
             title?: string | null;
+            unit?: string | null;
         };
         UpdateMilestone: {
             clearDueDate?: boolean | null;
@@ -15407,10 +15589,14 @@ export interface components {
             status?: "open" | "reached" | null;
         };
         UpdatePortfolio: {
+            clearParent?: boolean | null;
             description?: string | null;
+            goalIds?: string[] | null;
             name?: string | null;
             /** Format: uuid */
             ownerId?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
         };
         UpdateProject: {
             clearDepartment?: boolean | null;
@@ -15511,6 +15697,11 @@ export interface components {
             /** Format: uuid */
             leadId?: string | null;
             name: string;
+        };
+        UpdateTemplate: {
+            description?: string | null;
+            name?: string | null;
+            spec?: components["schemas"]["TemplateSpec"];
         };
         Upload: {
             contentType: string;
@@ -30223,7 +30414,7 @@ export interface operations {
             };
         };
     };
-    checkIn: {
+    checkIn_1: {
         parameters: {
             query?: never;
             header?: {
@@ -31621,6 +31812,30 @@ export interface operations {
             };
         };
     };
+    goalActivity: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalActivityEntry"][];
+                };
+            };
+        };
+    };
     addKeyResult: {
         parameters: {
             query?: never;
@@ -31643,6 +31858,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GoalDetail"];
+                };
+            };
+        };
+    };
+    checkIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalActivityEntry"];
                 };
             };
         };
@@ -32016,6 +32257,28 @@ export interface operations {
             };
         };
     };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemplateDetail"];
+                };
+            };
+        };
+    };
     deleteTemplate: {
         parameters: {
             query?: never;
@@ -32033,6 +32296,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemplate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemplateDetail"];
+                };
             };
         };
     };
@@ -33104,6 +33393,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Risk"];
+                };
+            };
+        };
+    };
+    riskHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskEvent"][];
                 };
             };
         };

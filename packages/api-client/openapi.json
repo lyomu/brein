@@ -2546,6 +2546,19 @@
         },
         "type" : "object"
       },
+      "CheckInRequest" : {
+        "properties" : {
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "health" ],
+        "type" : "object"
+      },
       "ChecklistItem" : {
         "properties" : {
           "done" : {
@@ -3281,7 +3294,7 @@
             "type" : [ "string", "null" ]
           },
           "level" : {
-            "enum" : [ "company", "department", "team" ],
+            "enum" : [ "company", "department", "team", "individual" ],
             "type" : "string"
           },
           "ownerId" : {
@@ -3419,11 +3432,22 @@
           "description" : {
             "type" : [ "string", "null" ]
           },
+          "goalIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
           "name" : {
             "minLength" : 1,
             "type" : "string"
           },
           "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "parentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
@@ -5887,6 +5911,51 @@
         "required" : [ "kind", "prompt" ],
         "type" : "object"
       },
+      "GoalActivityEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "details" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "event", "update" ],
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "action", "actorName", "at", "body", "details", "id", "kind", "mine" ],
+        "type" : "object"
+      },
       "GoalDetail" : {
         "properties" : {
           "canEdit" : {
@@ -5903,9 +5972,53 @@
               "$ref" : "#/components/schemas/KeyResult"
             },
             "type" : "array"
+          },
+          "portfolios" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GoalPortfolio"
+            },
+            "type" : "array"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GoalProject"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "canEdit", "description", "goal", "keyResults" ],
+        "required" : [ "canEdit", "description", "goal", "keyResults", "portfolios", "projects" ],
+        "type" : "object"
+      },
+      "GoalPortfolio" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "GoalProject" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "visible" ],
         "type" : "object"
       },
       "GoalSummary" : {
@@ -5917,12 +6030,20 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           },
+          "health" : {
+            "enum" : [ "on_track", "at_risk", "off_track" ],
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
+          "lastUpdateAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "level" : {
-            "enum" : [ "company", "department", "team" ],
+            "enum" : [ "company", "department", "team", "individual" ],
             "type" : "string"
           },
           "overridden" : {
@@ -7041,8 +7162,16 @@
       },
       "KeyResult" : {
         "properties" : {
+          "currentValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
           "id" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "percent", "metric" ],
             "type" : "string"
           },
           "links" : {
@@ -7058,11 +7187,22 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "startValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "targetValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
           "title" : {
+            "type" : "string"
+          },
+          "unit" : {
             "type" : "string"
           }
         },
-        "required" : [ "id", "links", "overridden", "progress", "title" ],
+        "required" : [ "id", "kind", "links", "overridden", "progress", "title", "unit" ],
         "type" : "object"
       },
       "KeyResultLinkRequest" : {
@@ -7081,9 +7221,28 @@
       },
       "KeyResultRequest" : {
         "properties" : {
+          "currentValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "percent", "metric" ],
+            "type" : [ "string", "null" ]
+          },
+          "startValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "targetValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
           "title" : {
             "minLength" : 1,
             "type" : "string"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "title" ],
@@ -10549,6 +10708,21 @@
           "canEdit" : {
             "type" : "boolean"
           },
+          "children" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PortfolioSummary"
+            },
+            "type" : "array"
+          },
+          "goals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PortfolioGoal"
+            },
+            "type" : "array"
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          },
           "portfolio" : {
             "$ref" : "#/components/schemas/PortfolioSummary"
           },
@@ -10559,7 +10733,27 @@
             "type" : "array"
           }
         },
-        "required" : [ "canEdit", "portfolio", "projects" ],
+        "required" : [ "canEdit", "children", "goals", "portfolio", "projects" ],
+        "type" : "object"
+      },
+      "PortfolioGoal" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "id", "progress", "title" ],
         "type" : "object"
       },
       "PortfolioProject" : {
@@ -10603,6 +10797,10 @@
       },
       "PortfolioSummary" : {
         "properties" : {
+          "childCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "description" : {
             "type" : "string"
           },
@@ -10621,6 +10819,14 @@
           "name" : {
             "type" : "string"
           },
+          "needAttention" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openRisks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "openTasks" : {
             "format" : "int32",
             "type" : "integer"
@@ -10632,12 +10838,16 @@
           "ownerName" : {
             "type" : "string"
           },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "visibleProjects" : {
             "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "description", "doneTasks", "hiddenProjects", "id", "name", "openTasks", "ownerId", "ownerName", "visibleProjects" ],
+        "required" : [ "childCount", "description", "doneTasks", "hiddenProjects", "id", "name", "needAttention", "openRisks", "openTasks", "ownerId", "ownerName", "visibleProjects" ],
         "type" : "object"
       },
       "PostMessage" : {
@@ -12635,6 +12845,30 @@
           }
         },
         "required" : [ "description", "id", "impact", "likelihood", "mitigation", "projectId", "score", "status", "title", "updatedAt" ],
+        "type" : "object"
+      },
+      "RiskEvent" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "risk.created", "risk.updated", "risk.deleted" ],
+            "type" : "string"
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "details" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "actorName", "at", "details", "id" ],
         "type" : "object"
       },
       "RoleBody" : {
@@ -14970,6 +15204,65 @@
         "required" : [ "url" ],
         "type" : "object"
       },
+      "TemplateDetail" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "spec" : {
+            "$ref" : "#/components/schemas/TemplateSpec"
+          }
+        },
+        "required" : [ "authorName", "canEdit", "description", "id", "name", "spec" ],
+        "type" : "object"
+      },
+      "TemplateMilestone" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offsetDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "description", "name" ],
+        "type" : "object"
+      },
+      "TemplateSpec" : {
+        "properties" : {
+          "milestones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TemplateMilestone"
+            },
+            "type" : "array"
+          },
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TemplateTask"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "milestones", "tasks" ],
+        "type" : "object"
+      },
       "TemplateSummary" : {
         "properties" : {
           "description" : {
@@ -14992,6 +15285,36 @@
           }
         },
         "required" : [ "description", "id", "milestoneCount", "name", "taskCount" ],
+        "type" : "object"
+      },
+      "TemplateTask" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "labels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "offsetDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "parent" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "priority" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "labels", "priority", "title" ],
         "type" : "object"
       },
       "TemporaryBody" : {
@@ -15733,7 +16056,7 @@
             "type" : [ "string", "null" ]
           },
           "level" : {
-            "enum" : [ "company", "department", "team" ],
+            "enum" : [ "company", "department", "team", "individual" ],
             "type" : [ "string", "null" ]
           },
           "manualProgress" : {
@@ -15768,14 +16091,36 @@
       },
       "UpdateKeyResult" : {
         "properties" : {
+          "clearCurrent" : {
+            "type" : [ "boolean", "null" ]
+          },
           "clearManual" : {
             "type" : [ "boolean", "null" ]
+          },
+          "currentValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "percent", "metric" ],
+            "type" : [ "string", "null" ]
           },
           "manualProgress" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "startValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "targetValue" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
           "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
             "type" : [ "string", "null" ]
           }
         },
@@ -15809,13 +16154,27 @@
       },
       "UpdatePortfolio" : {
         "properties" : {
+          "clearParent" : {
+            "type" : [ "boolean", "null" ]
+          },
           "description" : {
             "type" : [ "string", "null" ]
+          },
+          "goalIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           },
           "name" : {
             "type" : [ "string", "null" ]
           },
           "ownerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "parentId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
           }
@@ -16104,6 +16463,20 @@
           }
         },
         "required" : [ "departmentId", "name" ],
+        "type" : "object"
+      },
+      "UpdateTemplate" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "spec" : {
+            "$ref" : "#/components/schemas/TemplateSpec"
+          }
+        },
         "type" : "object"
       },
       "Upload" : {
@@ -30614,7 +30987,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "person-controller" ]
+        "tags" : [ "people-finder-controller" ]
       }
     },
     "/api/v1/people/features" : {
@@ -30632,7 +31005,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "person-controller" ]
+        "tags" : [ "people-finder-controller" ]
       }
     },
     "/api/v1/people/{membershipId}" : {
@@ -35463,7 +35836,7 @@
     },
     "/api/v1/webhooks/install-check-in" : {
       "post" : {
-        "operationId" : "checkIn",
+        "operationId" : "checkIn_1",
         "parameters" : [ {
           "in" : "header",
           "name" : "X-Check-In-Token",
@@ -37165,6 +37538,45 @@
         "tags" : [ "planning-controller" ]
       }
     },
+    "/api/v1/work/goals/{id}/activity" : {
+      "get" : {
+        "operationId" : "goalActivity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoalActivityEntry"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
     "/api/v1/work/goals/{id}/key-results" : {
       "post" : {
         "operationId" : "addKeyResult",
@@ -37193,6 +37605,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GoalDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/work/goals/{id}/updates" : {
+      "post" : {
+        "operationId" : "checkIn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalActivityEntry"
                 }
               }
             },
@@ -37693,6 +38142,66 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "get" : {
+        "operationId" : "template",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemplateDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateTemplate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateTemplate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TemplateDetail"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "portfolio-controller" ]
@@ -39191,6 +39700,36 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Risk"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "portfolio-controller" ]
+      }
+    },
+    "/api/v1/work/risks/{id}/history" : {
+      "get" : {
+        "operationId" : "riskHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RiskEvent"
+                  },
+                  "type" : "array"
                 }
               }
             },
