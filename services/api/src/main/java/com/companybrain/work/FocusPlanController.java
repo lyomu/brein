@@ -2,6 +2,7 @@ package com.companybrain.work;
 
 import com.companybrain.calendar.Events;
 import com.companybrain.shared.Nullable;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
@@ -28,14 +29,14 @@ class FocusPlanController {
 
   /** Proposes focus blocks for the caller's open tasks. Nothing is written. */
   @PostMapping
-  FocusPlan.FocusProposal propose(@RequestBody FocusProposeRequest req) {
+  FocusPlan.FocusProposal propose(@Valid @RequestBody FocusProposeRequest req) {
     return plans.propose(req.from(), req.to(), req.timeZone(), req.dayStartHour() == null ? 9 : req.dayStartHour(),
         req.dayEndHour() == null ? 17 : req.dayEndHour());
   }
 
   @PostMapping("/accept")
   @ResponseStatus(HttpStatus.CREATED)
-  List<Events.EventDetail> accept(@RequestBody FocusAcceptRequest req) {
+  List<Events.EventDetail> accept(@Valid @RequestBody FocusAcceptRequest req) {
     return plans.accept(req.blocks() == null ? List.of() : req.blocks());
   }
 }
