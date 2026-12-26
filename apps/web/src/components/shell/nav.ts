@@ -114,7 +114,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   people: [{ links: [
     { label: 'Directory', href: '/people/directory', icon: 'badge' },
     { label: 'Org chart', href: '/people/org-chart', icon: 'account_tree' },
-    { label: 'Teams', href: '/people/teams', icon: 'groups' },
+    { label: 'Teams & departments', href: '/people/teams', icon: 'groups' },
     // Leave lives with the rest of people operations.
     { label: 'Leave', href: '/operations/people/leave', icon: 'beach_access' },
   ] }],
