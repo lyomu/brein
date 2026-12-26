@@ -121,7 +121,7 @@ export function SigninForm() {
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
         {sso && (
-          <a href="/api/v1/auth/sso/start" className="inline-flex h-9 w-full items-center justify-center rounded border border-border text-sm font-medium text-foreground">
+          <a href="/api/v1/auth/sso/start" className="inline-flex h-8 w-full items-center justify-center rounded border border-border text-sm font-medium text-foreground">
             Sign in with single sign-on
           </a>
         )}

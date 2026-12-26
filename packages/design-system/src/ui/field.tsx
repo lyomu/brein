@@ -19,7 +19,7 @@ export interface FieldProps extends Omit<React.ComponentProps<'div'>, 'id'> {
  */
 function Field({ id, label, hint, error, layout = 'stack', className, children, ...props }: FieldProps) {
   return (
-    <div data-slot="field" className={cn(layout === 'row' ? 'grid min-h-9 min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-2' : 'flex min-w-0 flex-col gap-2', className)} {...props}>
+    <div data-slot="field" className={cn(layout === 'row' ? 'grid min-h-8 min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-2' : 'flex min-w-0 flex-col gap-2', className)} {...props}>
       <Label htmlFor={id} className={layout === 'row' ? 'font-normal text-muted-foreground' : undefined}>{label}</Label>
       {children}
       {hint && !error && (

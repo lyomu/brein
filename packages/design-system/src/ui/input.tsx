@@ -19,7 +19,7 @@ function Input({ className, type, quiet, ...props }: InputProps) {
       data-slot="input"
       className={cn(
         fieldBase,
-        'h-9 py-1 file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium',
+        'h-8 py-1 file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium',
         quiet && quietField,
         className,
       )}
