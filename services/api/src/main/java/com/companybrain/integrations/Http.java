@@ -68,6 +68,11 @@ final class Http {
     send("DELETE", url, bearer, Map.of(), null, null);
   }
 
+  /** A DELETE that carries a JSON body (GitHub's grant revocation). */
+  static void deleteJson(String url, Map<String, String> headers, Object body) {
+    send("DELETE", url, null, headers, "application/json", json(body));
+  }
+
   private static String json(Object body) {
     return JSON.writeValueAsString(body);
   }

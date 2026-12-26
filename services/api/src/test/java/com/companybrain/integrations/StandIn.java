@@ -22,6 +22,10 @@ final class StandIn {
   /** Every request: "METHOD /path" plus the body. */
   final List<String> requests = new CopyOnWriteArrayList<>();
   final List<String> tokenGrants = new CopyOnWriteArrayList<>();
+  /** The client id each token call came with. */
+  final List<String> tokenClients = new CopyOnWriteArrayList<>();
+  /** Grants withdrawn: "provider:token". */
+  final List<String> revoked = new CopyOnWriteArrayList<>();
   final List<String> slackPosts = new CopyOnWriteArrayList<>();
   final List<String> teamsPosts = new CopyOnWriteArrayList<>();
   /** The outside calendar: id → {summary, start, end, etag}. */
@@ -87,6 +91,7 @@ final class StandIn {
     if (path.endsWith("/token")) {
       var f = form(body);
       tokenGrants.add(f.get("grant_type") + ":" + f.getOrDefault("code", f.getOrDefault("refresh_token", "")) + ":" + (f.containsKey("code_verifier") ? "pkce" : "nopkce"));
+      tokenClients.add(f.getOrDefault("client_id", "") + ":" + f.getOrDefault("client_secret", ""));
       if ("refresh_token".equals(f.get("grant_type"))) {
         send(x, 200, "{\"access_token\":\"at-2\",\"expires_in\":3600}");
       } else if ("bad-code".equals(f.get("code"))) {
@@ -100,6 +105,17 @@ final class StandIn {
       } else {
         send(x, 200, "{\"access_token\":\"at-1\",\"refresh_token\":\"rt-1\",\"expires_in\":3600,\"scope\":\"openid email https://www.googleapis.com/auth/calendar\"}");
       }
+      return;
+    }
+    if (path.equals("/google/revoke")) {
+      revoked.add("google:" + form(body).get("token"));
+      send(x, 200, "{}");
+      return;
+    }
+    if (method.equals("DELETE") && path.startsWith("/github/applications/") && path.endsWith("/grant")) {
+      String pair = auth == null || !auth.startsWith("Basic ") ? "" : new String(java.util.Base64.getDecoder().decode(auth.substring(6)), java.nio.charset.StandardCharsets.UTF_8);
+      revoked.add("github:" + JSON.readTree(body).path("access_token").asString() + ":" + pair);
+      send(x, 204, "");
       return;
     }
     if (path.startsWith("/teams-hook")) {
@@ -149,6 +165,9 @@ final class StandIn {
       send(x, 200, "{\"login\":\"amara-okafor\"}");
     } else if (path.equals("/github/user/repos")) {
       send(x, 200, "[{\"name\":\"site\"},{\"name\":\"api\"}]");
+    } else if (path.equals("/slack/auth.revoke")) {
+      revoked.add("slack:" + auth.substring("Bearer ".length()));
+      send(x, 200, "{\"ok\":true,\"revoked\":true}");
     } else if (path.equals("/slack/auth.test")) {
       send(x, 200, "{\"ok\":true,\"team\":\"Okafor Studio\"}");
     } else if (path.equals("/slack/chat.postMessage")) {

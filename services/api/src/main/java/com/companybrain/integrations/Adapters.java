@@ -47,6 +47,12 @@ final class Adapters {
     public void deleteEvent(IntegrationProperties.ProviderConfig c, String token, String id) {
       Http.delete(c.apiBase() + "/calendar/v3/calendars/primary/events/" + Http.enc(id), token);
     }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      // Revoking the refresh token withdraws the whole grant.
+      Http.postForm(Adapter.revokeUrl(c), Map.of("token", refresh != null ? refresh : access));
+      return true;
+    }
   }
 
   static final class Microsoft implements Adapter {
@@ -96,6 +102,15 @@ final class Adapters {
       var repos = Http.get(c.apiBase() + "/user/repos?per_page=100", token, Map.of("X-GitHub-Api-Version", "2022-11-28"));
       return "Can see " + (repos.isArray() ? repos.size() : 0) + " repositories";
     }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      String pair = c.clientId() + ":" + (c.clientSecret() == null ? "" : c.clientSecret());
+      Http.deleteJson(c.apiBase() + "/applications/" + Http.enc(c.clientId()) + "/grant",
+          Map.of("Authorization", "Basic " + java.util.Base64.getEncoder().encodeToString(pair.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+              "X-GitHub-Api-Version", "2022-11-28"),
+          Map.of("access_token", access));
+      return true;
+    }
   }
 
   static final class Slack implements Adapter {
@@ -114,6 +129,12 @@ final class Adapters {
       if (channel == null || channel.isBlank()) throw new Http.Failure(0, "Choose a Slack channel.");
       var r = Http.postJson(c.apiBase() + "/chat.postMessage", token, Map.of("channel", channel, "text", text));
       if (!r.path("ok").asBoolean(false)) throw new Http.Failure(0, "Slack did not post the message (" + r.path("error").asString("unknown") + ").");
+    }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      var r = Http.postForm(c.apiBase() + "/auth.revoke", Map.of(), Map.of("Authorization", "Bearer " + access));
+      if (!r.path("ok").asBoolean(false)) throw new Http.Failure(0, "Slack did not withdraw the token (" + r.path("error").asString("unknown") + ").");
+      return true;
     }
   }
 
@@ -146,6 +167,12 @@ final class Adapters {
       var r = Http.get(c.apiBase() + "/crm/v3/objects/contacts?limit=1", token, Map.of());
       return "Can read contacts" + (r.path("results").isArray() ? "" : " (none returned)");
     }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      if (refresh == null) return false;
+      Http.delete(c.apiBase() + "/oauth/v1/refresh-tokens/" + Http.enc(refresh), null);
+      return true;
+    }
   }
 
   /** Salesforce (CRM). The login host answers the OpenID user-info call for the signed-in person. */
@@ -157,6 +184,11 @@ final class Adapters {
     public String account(IntegrationProperties.ProviderConfig c, String token) {
       var r = Http.get(c.apiBase() + "/services/oauth2/userinfo", token, Map.of());
       return r.path("organization_id").asString("").isBlank() ? r.path("name").asString("Salesforce user") : r.path("name").asString("Salesforce user") + " (" + r.path("organization_id").asString() + ")";
+    }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      Http.postForm(Adapter.revokeUrl(c), Map.of("token", refresh != null ? refresh : access));
+      return true;
     }
   }
 
@@ -189,6 +221,13 @@ final class Adapters {
       var r = Http.get(c.apiBase() + "/users/me/meetings?type=upcoming&page_size=30", token, Map.of());
       return "Can see " + (r.path("meetings").isArray() ? r.path("meetings").size() : 0) + " upcoming meetings";
     }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      String pair = c.clientId() + ":" + (c.clientSecret() == null ? "" : c.clientSecret());
+      Http.postForm(Adapter.revokeUrl(c), Map.of("token", access),
+          Map.of("Authorization", "Basic " + java.util.Base64.getEncoder().encodeToString(pair.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+      return true;
+    }
   }
 
   /** Dropbox (documents). Its API takes POST with no body for "no arguments". */
@@ -205,6 +244,11 @@ final class Adapters {
     public String check(IntegrationProperties.ProviderConfig c, String token) {
       var r = Http.postJson(c.apiBase() + "/files/list_folder", token, Map.of("path", "", "limit", 20));
       return "Can list " + (r.path("entries").isArray() ? r.path("entries").size() : 0) + " items at the top level";
+    }
+
+    public boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+      Http.postEmpty(c.apiBase() + "/auth/token/revoke", access);
+      return true;
     }
   }
 }

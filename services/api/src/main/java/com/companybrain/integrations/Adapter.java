@@ -73,6 +73,20 @@ interface Adapter {
     return false;
   }
 
+  /**
+   * Withdraws our access at the provider when someone disconnects. Returns true when the provider was told, false when
+   * it has no way to withdraw a grant (the person then removes the app from their account at the provider).
+   */
+  default boolean revoke(IntegrationProperties.ProviderConfig c, String access, @Nullable String refresh) {
+    return false;
+  }
+
+  /** The revocation address beside a provider's token address (RFC 7009 style: Google, Salesforce, Zoom). */
+  static String revokeUrl(IntegrationProperties.ProviderConfig c) {
+    String t = c.tokenUrl() == null ? "" : c.tokenUrl();
+    return t.endsWith("/token") ? t.substring(0, t.length() - "/token".length()) + "/revoke" : t;
+  }
+
   /** How a webhook from this provider proves itself. */
   default String signature() {
     return "secret";

@@ -86,7 +86,17 @@ public class Integrations {
   /** The last sync the background worker ran on its own (every 15 minutes, for calendars). */
   public record AutoSync(Instant at, boolean ok, String detail) {}
 
-  public record ProviderView(String id, String name, boolean configured, boolean workspaceLevel, boolean calendar, boolean canConnect, List<IntegrationView> connections) {}
+  /**
+   * One service. setup says whose app it signs in with: "workspace" (an admin entered it here), "installation" (the server's
+   * settings), "none" (no app yet) or "not_needed" (Teams). Managers also see the client id of the workspace's app, the
+   * redirect address to register with the service and the scopes it asks for.
+   */
+  public record ProviderView(String id, String name, boolean configured, boolean workspaceLevel, boolean calendar, boolean canConnect, List<IntegrationView> connections,
+      @Schema(allowableValues = {"workspace", "installation", "none", "not_needed"}) String setup, boolean canSetUp, @Nullable String clientId,
+      @Nullable String redirectUri, String scopes) {}
+
+  /** A workspace's own app with a service. The secret may be left out on a change to keep the one saved. */
+  public record AppInput(@Nullable String clientId, @Nullable String clientSecret) {}
 
   public record LogEntry(UUID id, String kind, boolean ok, String detail, Instant at) {}
 
@@ -136,7 +146,10 @@ public class Integrations {
   public List<ProviderView> list() {
     UUID me = me();
     boolean manages = manages(me);
+    String base = manages ? cb.tenantUrl(slug()) : null;
     return inTx(() -> {
+      var apps = new java.util.HashMap<String, String>();
+      jdbc.sql("select provider, client_id from integration_apps").query((rs, n) -> apps.put(rs.getString(1), rs.getString(2))).list();
       var rows = jdbc.sql("""
 
               select i.id, i.provider, i.account_label, i.scopes, i.status, i.failures, i.last_sync_at, i.last_webhook_at, i.last_error, u.name,
@@ -160,7 +173,12 @@ public class Integrations {
           conns.add(new IntegrationView((UUID) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4], (int) r[5], (Instant) r[6], (Instant) r[7],
               (String) r[8], (String) r[9], mine, (boolean) r[11], (AutoSync) r[12]));
         }
-        out.add(new ProviderView(a.id(), a.label(), cfg.configured(), a.workspaceLevel(), a.calendarScope() != null, cfg.configured() && (!a.workspaceLevel() || manages), conns));
+        boolean own = apps.containsKey(a.id());
+        boolean configured = own || cfg.configured();
+        String setup = !hasApp(a.id()) ? "not_needed" : own ? "workspace" : cfg.configured() ? "installation" : "none";
+        out.add(new ProviderView(a.id(), a.label(), configured, a.workspaceLevel(), a.calendarScope() != null, configured && (!a.workspaceLevel() || manages), conns,
+            setup, manages && hasApp(a.id()), manages ? apps.get(a.id()) : null,
+            base != null && hasApp(a.id()) ? base + "/api/v1/integrations/callback/" + a.id() : null, cfg.scopes() == null ? "" : cfg.scopes()));
       }
       return out;
     });
@@ -182,6 +200,68 @@ public class Integrations {
     });
   }
 
+  // ---- the workspace's own apps --------------------------------------------------------------
+
+  /** Every service but Teams signs in through an app registered with it; Teams connects with a webhook address. */
+  private static boolean hasApp(String provider) {
+    return !provider.equals("teams");
+  }
+
+  /** The settings to sign in with: the workspace's own app when an admin entered one, else the installation's. */
+  IntegrationProperties.ProviderConfig config(String provider) {
+    var base = props.of(provider);
+    if (!hasApp(provider)) return base;
+    var app = inTx(() -> jdbc.sql("select client_id, client_secret from integration_apps where provider = ?").param(provider)
+        .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional());
+    return app.map(r -> new IntegrationProperties.ProviderConfig(r[0], box.open(r[1]), base.authUrl(), base.tokenUrl(), base.apiBase(), base.scopes(), base.pkce()))
+        .orElse(base);
+  }
+
+  private void requireSetUp(UUID me, String provider) {
+    adapter(provider);
+    if (!manages(me)) throw ApiException.forbidden("Only people who manage the workspace can set up services.");
+    if (!hasApp(provider)) throw ApiException.badRequest("no_app", "Teams connects with an incoming-webhook address, not an app.");
+  }
+
+  /** Saves the workspace's app with a service. The secret is sealed and never shown again. */
+  public List<ProviderView> saveApp(String provider, AppInput in) {
+    UUID me = me();
+    requireSetUp(me, provider);
+    String clientId = in.clientId() == null ? "" : in.clientId().strip();
+    if (clientId.isEmpty() || clientId.length() > 300 || clientId.chars().anyMatch(Character::isWhitespace)) {
+      throw ApiException.badRequest("bad_client_id", "Paste the client ID exactly as the service shows it.");
+    }
+    String secret = in.clientSecret() == null ? "" : in.clientSecret().strip();
+    if (secret.length() > 2000) throw ApiException.badRequest("bad_client_secret", "That client secret is too long.");
+    inTx(() -> {
+      var before = jdbc.sql("select client_id from integration_apps where provider = ?").param(provider).query(String.class).optional();
+      if (before.isEmpty() && secret.isEmpty()) throw ApiException.badRequest("secret_needed", "Paste the client secret too.");
+      if (before.isEmpty()) {
+        jdbc.sql("insert into integration_apps (tenant_id, provider, client_id, client_secret, updated_by) values (?, ?, ?, ?, ?)")
+            .params(TenantContext.require(), provider, clientId, box.seal(secret), me).update();
+      } else {
+        jdbc.sql("update integration_apps set client_id = ?, client_secret = coalesce(?, client_secret), updated_by = ?, updated_at = now() where provider = ?")
+            .params(clientId, secret.isEmpty() ? null : box.seal(secret), me, provider).update();
+      }
+      audit.record("integration.app_saved", "integration_app", provider, Map.of("provider", provider, "newSecret", !secret.isEmpty(),
+          "clientChanged", before.map(b -> !b.equals(clientId)).orElse(true)));
+      return null;
+    });
+    return list();
+  }
+
+  /** Removes the workspace's app; the service falls back to the installation's app, if it has one. */
+  public List<ProviderView> removeApp(String provider) {
+    UUID me = me();
+    requireSetUp(me, provider);
+    inTx(() -> {
+      int gone = jdbc.sql("delete from integration_apps where provider = ?").param(provider).update();
+      if (gone > 0) audit.record("integration.app_removed", "integration_app", provider, Map.of("provider", provider));
+      return null;
+    });
+    return list();
+  }
+
   // ---- connecting ---------------------------------------------------------------------------
 
   private String redirectUri(String provider) {
@@ -192,8 +272,8 @@ public class Integrations {
   public String startConnect(String provider) {
     UUID me = me();
     var a = adapter(provider);
-    var cfg = props.of(provider);
-    if (!cfg.configured() || cfg.authUrl() == null) throw ApiException.conflict("not_configured", a.label() + " isn't set up on this installation yet.");
+    var cfg = config(provider);
+    if (!cfg.configured() || cfg.authUrl() == null) throw ApiException.conflict("not_configured", a.label() + " isn't set up yet. Someone who manages the workspace can add its app in its settings.");
     if (a.workspaceLevel() && !manages(me)) throw ApiException.forbidden("Only people who manage the workspace can connect " + a.label() + ".");
     if (provider.equals("teams")) throw ApiException.badRequest("use_webhook", "Teams connects with an incoming-webhook address.");
     String state = OAuth.random();
@@ -210,7 +290,7 @@ public class Integrations {
   public String callback(String provider, @Nullable String code, @Nullable String state, @Nullable String error) {
     UUID me = me();
     var a = adapter(provider);
-    var cfg = props.of(provider);
+    var cfg = config(provider);
     String back = "/admin/integrations";
     if (error != null || code == null || state == null) return back + "?error=" + Http.enc("The sign-in was cancelled.");
     String verifier = inTx(() -> {
@@ -262,17 +342,35 @@ public class Integrations {
     return view(id);
   }
 
-  public void disconnect(UUID id) {
+  /**
+   * Disconnects: first withdraws our access at the provider where it offers that (outside any transaction, and a failure
+   * there doesn't stop the disconnect), then deletes our copy of the tokens. Returns what happened at the provider.
+   */
+  public String disconnect(UUID id) {
     UUID me = me();
     boolean manages = manages(me);
+    var row = inTx(() -> jdbc.sql("select connected_by, provider from integrations where id = ?").param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
+        .orElseThrow(() -> ApiException.notFound("Connection not found.")));
+    if (!row[0].equals(me) && !manages) throw ApiException.notFound("Connection not found.");
+    String provider = (String) row[1];
+    String atProvider = revokeQuietly(conn(id));
     inTx(() -> {
-      var row = jdbc.sql("select connected_by, provider from integrations where id = ?").param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
-          .orElseThrow(() -> ApiException.notFound("Connection not found."));
-      if (!row[0].equals(me) && !manages) throw ApiException.notFound("Connection not found.");
       jdbc.sql("delete from integrations where id = ?").param(id).update();
-      audit.record("integration.disconnected", "integration", id, Map.of("provider", row[1]));
+      audit.record("integration.disconnected", "integration", id, Map.of("provider", provider, "atProvider", atProvider));
       return null;
     });
+    return atProvider;
+  }
+
+  /** "revoked", "not_offered" (the provider has no way to withdraw a grant) or "failed". */
+  private String revokeQuietly(Conn c) {
+    var a = adapters.get(c.provider());
+    if (a == null || c.provider().equals("teams") || c.access() == null) return "not_offered";
+    try {
+      return a.revoke(config(c.provider()), c.access(), c.refresh()) ? "revoked" : "not_offered";
+    } catch (Http.Failure | IllegalArgumentException e) {
+      return "failed";
+    }
   }
 
   /** A secret the provider will sign webhook calls with. Shown once; stored sealed. Teams has no inbound webhooks. */
@@ -311,7 +409,7 @@ public class Integrations {
     if (c.access() == null) throw new Http.Failure(0, "Not signed in. Reconnect.");
     if (c.expiresAt() != null && c.expiresAt().isBefore(Instant.now().plusSeconds(60))) {
       if (c.refresh() == null) throw new Http.Failure(0, "The sign-in expired. Reconnect.");
-      var t = OAuth.refresh(props.of(c.provider()), c.refresh(), adapters.get(c.provider()).tokenBasicAuth());
+      var t = OAuth.refresh(config(c.provider()), c.refresh(), adapters.get(c.provider()).tokenBasicAuth());
       inTx(() -> jdbc.sql("update integrations set access_token = ?, refresh_token = coalesce(?, refresh_token), expires_at = ? where id = ?")
           .params(box.seal(t.access()), t.refresh() == null ? null : box.seal(t.refresh()), at(t.expiresAt()), c.id()).update());
       return t.access();
@@ -369,7 +467,7 @@ public class Integrations {
     int ran = 0;
     for (var r : rows) {
       var a = adapters.get((String) r[1]);
-      if (a == null || a.calendarScope() == null || !props.of(a.id()).configured() || !((String) r[3]).contains(a.calendarScope())) continue;
+      if (a == null || a.calendarScope() == null || !config(a.id()).configured() || !((String) r[3]).contains(a.calendarScope())) continue;
       UUID id = (UUID) r[0];
       UUID by = (UUID) r[2];
       var result = actingAs.run(by, () -> runSync(conn(id), by, "auto-sync"));
@@ -387,7 +485,7 @@ public class Integrations {
   private String runSync(Conn c, UUID me, String kind) {
     UUID id = c.id();
     var a = adapter(c.provider());
-    var cfg = props.of(c.provider());
+    var cfg = config(c.provider());
     String summary;
     try {
       String token = a.workspaceLevel() ? null : freshToken(c);
@@ -501,7 +599,7 @@ public class Integrations {
   private void deliver(Conn c, @Nullable String channel, String text) {
     var a = adapter(c.provider());
     try {
-      a.post(props.of(c.provider()), c.provider().equals("teams") ? c.secret() : c.access(), channel, text);
+      a.post(config(c.provider()), c.provider().equals("teams") ? c.secret() : c.access(), channel, text);
       health(c.id(), "message", true, "Sent a message" + (channel == null ? "" : " to " + channel));
     } catch (Http.Failure f) {
       health(c.id(), "message", false, f.getMessage());

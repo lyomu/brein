@@ -66,6 +66,8 @@ class IntegrationsIT extends IntegrationTest {
     OUTSIDE.bodies.clear();
     OUTSIDE.requests.clear();
     OUTSIDE.tokenGrants.clear();
+    OUTSIDE.tokenClients.clear();
+    OUTSIDE.revoked.clear();
     OUTSIDE.slackPosts.clear();
     OUTSIDE.teamsPosts.clear();
     OUTSIDE.failCalendar = false;
@@ -141,7 +143,77 @@ class IntegrationsIT extends IntegrationTest {
     assertThat(zed.delete("/api/v1/integrations/" + mine).status()).isEqualTo(404);
     assertThat(ws.owner().get("/api/v1/integrations").body().toString()).contains(mine);
     assertThat(ws.owner().post("/api/v1/integrations/" + mine + "/sync", Map.of()).status()).isEqualTo(404); // a calendar sync is the account owner's
-    assertThat(ws.owner().delete("/api/v1/integrations/" + mine).status()).isEqualTo(204);
+    var gone = ws.owner().delete("/api/v1/integrations/" + mine);
+    assertThat(gone.status()).isEqualTo(200);
+    assertThat(gone.text("atProvider")).isEqualTo("revoked");
+    assertThat(OUTSIDE.revoked).contains("google:rt-1"); // the refresh token, which withdraws the whole grant
+  }
+
+  @Test
+  void aWorkspaceCanSetUpItsOwnAppWhoseSecretIsSealedAndNeverShown() throws Exception {
+    var ws = signUp("int-app");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    var before = provider(ws.owner(), "google");
+    assertThat(before.path("setup").asString()).isEqualTo("installation");
+    assertThat(before.path("canSetUp").asBoolean()).isTrue();
+    assertThat(before.path("redirectUri").asString()).endsWith("/api/v1/integrations/callback/google").contains(ws.slug());
+    assertThat(before.path("scopes").asString()).isNotBlank();
+    // members neither set it up nor see the setup details
+    assertThat(kofi.put("/api/v1/integrations/google/app", Map.of("clientId", "x", "clientSecret", "y")).status()).isEqualTo(403);
+    assertThat(provider(kofi, "google").path("canSetUp").asBoolean()).isFalse();
+    assertThat(provider(kofi, "google").path("redirectUri").isNull()).isTrue();
+    // a client id with spaces, a first save without a secret, and Teams are refused
+    assertThat(ws.owner().put("/api/v1/integrations/google/app", Map.of("clientId", "two words", "clientSecret", "s")).status()).isEqualTo(400);
+    assertThat(ws.owner().put("/api/v1/integrations/google/app", Map.of("clientId", "ws-client")).status()).isEqualTo(400);
+    assertThat(ws.owner().put("/api/v1/integrations/teams/app", Map.of("clientId", "a", "clientSecret", "b")).status()).isEqualTo(400);
+
+    var saved = ws.owner().put("/api/v1/integrations/google/app", Map.of("clientId", "ws-client", "clientSecret", "ws-secret-1"));
+    assertThat(saved.status()).isEqualTo(200);
+    assertThat(saved.body().toString()).contains("ws-client").doesNotContain("ws-secret-1");
+    assertThat(provider(ws.owner(), "google").path("setup").asString()).isEqualTo("workspace");
+    try (var c = ownerConnection(); var st = c.createStatement(); var rs = st.executeQuery("select client_secret from integration_apps where provider = 'google'")) {
+      rs.next();
+      assertThat(rs.getString(1)).isNotBlank().doesNotContain("ws-secret-1");
+    }
+    // sign-in and the token exchange use the workspace's app
+    String url = ws.owner().post("/api/v1/integrations/google/connect", Map.of()).text("url");
+    assertThat(url).contains("client_id=ws-client");
+    String id = connect(ws.owner(), "google", "good-code");
+    assertThat(OUTSIDE.tokenClients).contains("ws-client:ws-secret-1");
+    // a change without a secret keeps the saved one
+    ws.owner().put("/api/v1/integrations/google/app", Map.of("clientId", "ws-client-2"));
+    ws.owner().post("/api/v1/integrations/" + id + "/sync", Map.of());
+    // the token is still fresh, so to see the kept secret, make the next call refresh it
+    try (var c = ownerConnection(); var st = c.createStatement()) {
+      st.executeUpdate("update integrations set expires_at = now() - interval '1 minute' where id = '" + id + "'");
+    }
+    ws.owner().post("/api/v1/integrations/" + id + "/sync", Map.of());
+    assertThat(OUTSIDE.tokenClients).contains("ws-client-2:ws-secret-1");
+    // removing it falls back to the installation's app
+    var removed = ws.owner().delete("/api/v1/integrations/google/app");
+    assertThat(removed.status()).isEqualTo(200);
+    assertThat(provider(ws.owner(), "google").path("setup").asString()).isEqualTo("installation");
+    // Microsoft has no installation app here: once the workspace adds one it can be connected
+    assertThat(provider(ws.owner(), "microsoft").path("setup").asString()).isEqualTo("none");
+    ws.owner().put("/api/v1/integrations/microsoft/app", Map.of("clientId", "ms-client", "clientSecret", "ms-secret"));
+    assertThat(provider(ws.owner(), "microsoft").path("configured").asBoolean()).isTrue();
+    assertThat(ws.owner().post("/api/v1/integrations/microsoft/connect", Map.of()).text("url")).contains("client_id=ms-client");
+  }
+
+  @Test
+  void disconnectingWithdrawsTheGrantAtGitHubAndSlack() {
+    var ws = signUp("int-revoke");
+    String gh = connect(ws.owner(), "github", "good-code");
+    assertThat(ws.owner().delete("/api/v1/integrations/" + gh).text("atProvider")).isEqualTo("revoked");
+    assertThat(OUTSIDE.revoked).contains("github:gh-1:test-client:test-secret");
+    String slack = connect(ws.owner(), "slack", "good-code");
+    assertThat(ws.owner().delete("/api/v1/integrations/" + slack).text("atProvider")).isEqualTo("revoked");
+    assertThat(OUTSIDE.revoked).contains("slack:xoxb-test");
+  }
+
+  private static tools.jackson.databind.JsonNode provider(Browser who, String id) {
+    for (var p : who.get("/api/v1/integrations").body()) if (p.path("id").asString().equals(id)) return p;
+    throw new AssertionError("no provider " + id);
   }
 
   @Test
