@@ -6,7 +6,16 @@ import { asList, makeCall, preview } from './api-call';
 const call = makeCall('/api/v1');
 
 export interface Connection { id: string; provider: string; account: string; scopes: string; status: 'connected' | 'degraded' | 'error'; failures: number; lastSyncAt: string | null; lastWebhookAt: string | null; lastError: string | null; connectedByName: string; mine: boolean; hasWebhookSecret: boolean; lastAutoSync?: { at: string; ok: boolean; detail: string } | null }
-export interface Provider { id: string; name: string; configured: boolean; workspaceLevel: boolean; calendar: boolean; canConnect: boolean; connections: Connection[] }
+/**
+ * setup: whose app the service signs in with. "workspace": entered here by an admin; "installation": the server's settings;
+ * "none": not set up yet; "not_needed": Teams, which connects with a webhook address. Admins (canSetUp) also get the
+ * workspace's client id, the redirect address to register and the scopes asked for.
+ */
+export interface Provider {
+  id: string; name: string; configured: boolean; workspaceLevel: boolean; calendar: boolean; canConnect: boolean; connections: Connection[];
+  setup: 'workspace' | 'installation' | 'none' | 'not_needed'; canSetUp: boolean; clientId?: string | null; redirectUri?: string | null; scopes: string;
+}
+export type AtProvider = 'revoked' | 'not_offered' | 'failed';
 export interface LogEntry { id: string; kind: string; ok: boolean; detail: string; at: string }
 export interface Consent { membershipId: string; name: string; status: 'granted' | 'declined' | 'pending' }
 export interface TranscriptState { consents: Consent[]; allGranted: boolean; isAttendee: boolean; canRecord: boolean; hasTranscript: boolean; text: string | null; summary: string | null }
@@ -20,7 +29,11 @@ export const listProviders = () => preview<Provider[]>([], async () => asList<Pr
 export const startConnect = (provider: string) => call<{ url: string }>('POST', `/integrations/${provider}/connect`, {});
 export const connectTeams = (url: string) => call<Connection>('POST', '/integrations/teams/webhook', { url });
 export const syncNow = (id: string) => call<{ connection: Connection; summary: string }>('POST', `/integrations/${id}/sync`, {});
-export const disconnect = (id: string) => call<void>('DELETE', `/integrations/${id}`);
+export const disconnect = (id: string) => call<{ atProvider: AtProvider }>('DELETE', `/integrations/${id}`);
+/** Saves the workspace's own app with a service. Leave the secret empty to keep the saved one. */
+export const saveApp = (provider: string, clientId: string, clientSecret?: string) =>
+  call<Provider[]>('PUT', `/integrations/${provider}/app`, { clientId, clientSecret: clientSecret || null }).then((l) => asList<Provider>(l));
+export const removeApp = (provider: string) => call<Provider[]>('DELETE', `/integrations/${provider}/app`).then((l) => asList<Provider>(l));
 export const makeWebhook = (id: string, secret?: string) => call<{ url: string; secret: string }>('POST', `/integrations/${id}/webhook`, secret ? { secret } : {});
 export const connectionLog = (id: string) => call<LogEntry[]>('GET', `/integrations/${id}/log`).then((l) => asList<LogEntry>(l));
 export const sendTest = (provider: string, text: string, channel?: string) => call<{ result: string }>('POST', `/integrations/${provider}/test-message`, { text, channel });
