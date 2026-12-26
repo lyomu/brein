@@ -81,7 +81,7 @@ describe('the page menu', () => {
     const { h } = await open();
     await userEvent.type(screen.getByPlaceholderText('Search actions…'), 'export');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
-      expect.arrayContaining([expect.stringContaining('Export as Markdown'), expect.stringContaining('Export as HTML'), expect.stringContaining('Export as PDF')]),
+      expect.arrayContaining([expect.stringContaining('Export as Markdown'), expect.stringContaining('Export as HTML'), expect.stringContaining('Export as PDF'), expect.stringContaining('Export as Word (.docx)')]),
     );
     expect(screen.queryByRole('option', { name: /Duplicate/ })).not.toBeInTheDocument();
     await userEvent.click(option(/Export as HTML/));

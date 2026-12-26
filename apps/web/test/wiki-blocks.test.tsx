@@ -96,7 +96,7 @@ describe('the "/" menu', () => {
   it('filters by name and by keyword', () => {
     expect(filterSlashItems('head').map((i) => i.label)).toEqual(expect.arrayContaining(['Heading 1', 'Toggle heading 1']));
     expect(filterSlashItems('checkbox').map((i) => i.label)).toEqual(['To-do list']);
-    expect(filterSlashItems('math').map((i) => i.label)).toEqual(['Block equation']);
+    expect(filterSlashItems('math').map((i) => i.label)).toEqual(['Block equation', 'Inline equation']);
     expect(filterSlashItems('zzzz')).toEqual([]);
     expect(filterSlashItems('').length).toBeGreaterThan(20);
   });
@@ -112,6 +112,7 @@ describe('the "/" menu', () => {
     const keys = useRef<(e: KeyboardEvent) => boolean>(() => false);
     const props = {
       items,
+      query: 'head',
       command,
       clientRect: () => new DOMRect(40, 40, 0, 20),
     } as unknown as SuggestionProps<SlashItem, SlashItem>;

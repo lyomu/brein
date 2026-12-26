@@ -61,8 +61,8 @@ export function BlockGutter({ editor, actions, pageId }: { editor: Editor; actio
   }, [editor]);
 
   useEffect(() => {
-    if (menuOpen) editor.commands.lockDragHandle();
-    else editor.commands.unlockDragHandle();
+    // the React handle registers only the plugin, not its lock commands: the plugin reads this flag
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta('lockDragHandle', menuOpen).setMeta('addToHistory', false));
   }, [menuOpen, editor]);
 
   const current = () => {
