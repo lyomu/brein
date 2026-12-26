@@ -167,22 +167,34 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
     { label: 'Approvals', href: '/workforce/approvals', icon: 'approval' },
   ] }],
-  admin: [{ links: [
-    { label: 'Members', href: '/admin/members', icon: 'group' },
-    { label: 'Locations', href: '/admin/locations', icon: 'location_on' },
-    { label: 'Workflows', href: '/admin/workflows', icon: 'account_tree' },
-    { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
-    { label: 'Single sign-on', href: '/admin/sso', icon: 'passkey' },
-    { label: 'Data and privacy', href: '/admin/data', icon: 'privacy_tip' },
-    { label: 'Audit log', href: '/admin/audit', icon: 'history' },
-    { label: 'Support access', href: '/admin/support', icon: 'support_agent' },
-    { label: 'Mail setup', href: '/admin/mail', icon: 'mark_email_read' },
-    { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
-    { label: 'AI usage', href: '/admin/ai-usage', icon: 'monitoring' },
-    { label: 'AI skills', href: '/admin/ai-skills', icon: 'construction' },
-    { label: 'AI evaluation', href: '/admin/ai-evaluation', icon: 'rule' },
-    { label: 'Billing', href: '/admin/billing', icon: 'credit_card' },
-  ] }],
+  admin: [
+    { links: [{ label: 'Overview', href: '/admin', icon: 'dashboard' }] },
+    { label: 'Workspace', links: [
+      { label: 'Settings', href: '/admin/settings', icon: 'tune' },
+      { label: 'Members', href: '/admin/members', icon: 'group' },
+      { label: 'Locations', href: '/admin/locations', icon: 'location_on' },
+      { label: 'Task statuses', href: '/admin/workflows', icon: 'view_kanban' },
+    ] },
+    { label: 'Security and access', links: [
+      { label: 'Security policy', href: '/admin/security', icon: 'security' },
+      { label: 'Roles and permissions', href: '/admin/roles', icon: 'shield_person' },
+      { label: 'Single sign-on', href: '/admin/sso', icon: 'passkey' },
+      { label: 'Support access', href: '/admin/support', icon: 'support_agent' },
+      { label: 'Audit log', href: '/admin/audit', icon: 'history' },
+      { label: 'Data and privacy', href: '/admin/data', icon: 'privacy_tip' },
+    ] },
+    { label: 'Communication', links: [
+      { label: 'Mail setup', href: '/admin/mail', icon: 'mark_email_read' },
+      { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
+    ] },
+    { label: 'AI', links: [
+      { label: 'Usage and budget', href: '/admin/ai-usage', icon: 'monitoring' },
+      { label: 'Providers', href: '/admin/ai-providers', icon: 'hub' },
+      { label: 'Skills and tools', href: '/admin/ai-skills', icon: 'construction' },
+      { label: 'Evaluation', href: '/admin/ai-evaluation', icon: 'rule' },
+    ] },
+    { label: 'Billing', links: [{ label: 'Plan and invoices', href: '/admin/billing', icon: 'credit_card' }] },
+  ],
 };
 
 /** Every link in a panel, flattened. */

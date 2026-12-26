@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, EmptyState, Field, Heading, Input, Page, toast } from '@company-brain/design-system';
+import { Badge, Button, Card, EmptyState, Field, Heading, Input, Page, Section, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import {
@@ -18,6 +18,10 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefin
 export function IntegrationsPage() {
   const providers = useData('integrations', () => listProviders(), []);
   const list = Array.isArray(providers.data) ? providers.data : [];
+  const hasConnections = (p: Provider) => Array.isArray(p.connections) && p.connections.length > 0;
+  const connected = list.filter(hasConnections);
+  const available = list.filter((p) => !hasConnections(p) && p.configured);
+  const unconfigured = list.filter((p) => !hasConnections(p) && !p.configured);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -26,18 +30,40 @@ export function IntegrationsPage() {
   }, []);
 
   return (
-    <Page title="Integrations">
+    <Page title="Integrations" description="Connect the services your company already uses, check that they sync, and add outside tool servers for agents.">
         {providers.error && <p role="alert" className="text-sm text-destructive">{providers.error}</p>}
         {list.length === 0 && !providers.error && <EmptyState icon="extension" title="Nothing to connect yet" description="Services you can connect will show here." />}
-        <ul className="grid gap-3 lg:grid-cols-2">
-          {list.map((p) => <ProviderCard key={p.id} provider={p} onChanged={() => void providers.reload()} />)}
-        </ul>
+        {connected.length > 0 && (
+          <Section title={`Connected (${connected.length})`}>
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {connected.map((p) => <ProviderCard key={p.id} provider={p} onChanged={() => void providers.reload()} />)}
+            </ul>
+          </Section>
+        )}
+        {available.length > 0 && (
+          <Section title="Available to connect">
+            <Card padding="none">
+              <ul className="divide-y divide-border">
+                {available.map((p) => <ProviderCard key={p.id} compact provider={p} onChanged={() => void providers.reload()} />)}
+              </ul>
+            </Card>
+          </Section>
+        )}
+        {unconfigured.length > 0 && (
+          <Section title="Needs setting up by an administrator" description="These services need their app credentials added to the installation before anyone can connect them.">
+            <Card padding="none">
+              <ul className="divide-y divide-border">
+                {unconfigured.map((p) => <ProviderCard key={p.id} compact provider={p} onChanged={() => void providers.reload()} />)}
+              </ul>
+            </Card>
+          </Section>
+        )}
         <McpPanel />
       </Page>
   );
 }
 
-function ProviderCard({ provider: p, onChanged }: { provider: Provider; onChanged: () => void }) {
+function ProviderCard({ provider: p, onChanged, compact }: { provider: Provider; onChanged: () => void; compact?: boolean }) {
   const [hook, setHook] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, done?: string) => {
@@ -54,16 +80,29 @@ function ProviderCard({ provider: p, onChanged }: { provider: Provider; onChange
   };
   const connections = Array.isArray(p.connections) ? p.connections : [];
   const isTeams = p.id === 'teams';
+  const scope = `${p.workspaceLevel ? 'For the whole workspace' : 'Your own account'}${p.calendar ? ', calendar sync' : ''}`;
+  if (compact && !(p.canConnect && isTeams)) {
+    return (
+      <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium text-foreground">{p.name}</span>
+          <span className="block text-xs text-muted-foreground">{scope}</span>
+        </span>
+        {!p.configured && <Badge variant="outline">Not set up</Badge>}
+        {p.configured && !p.canConnect && <span className="text-xs text-muted-foreground">An admin connects this</span>}
+        {p.canConnect && <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(async () => { const r = await startConnect(p.id); window.location.assign(r.url); })}>Connect {p.name}</Button>}
+      </li>
+    );
+  }
   return (
-    <li className="space-y-2 rounded-md border border-border p-3">
+    <li className={compact ? 'space-y-2 px-4 py-3' : 'space-y-2 rounded-lg border border-border bg-card p-3'}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <Heading size="section">{p.name}</Heading>
-          <p className="text-xs text-muted-foreground">{p.workspaceLevel ? 'For the whole workspace' : 'Your own account'}{p.calendar ? ', calendar sync' : ''}</p>
+          <p className="text-xs text-muted-foreground">{scope}</p>
         </div>
         {!p.configured && <Badge variant="outline">Not set up</Badge>}
       </div>
-      {!p.configured && <p className="text-xs text-muted-foreground">An admin has to add this service&apos;s app credentials to the installation first.</p>}
       {p.canConnect && !isTeams && connections.length === 0 && (
         <Button size="sm" disabled={busy} onClick={() => void run(async () => { const r = await startConnect(p.id); window.location.assign(r.url); })}>Connect {p.name}</Button>
       )}

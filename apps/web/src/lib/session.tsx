@@ -101,6 +101,12 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
   }, [state.status, router, pathname]);
 
+  // Past the owner's deadline, someone without two-step verification may only set it up (ADR 0033 update).
+  const mfaBlocked = state.status === 'signed-in' && !!state.me.mfaNotice?.blocked;
+  useEffect(() => {
+    if (mfaBlocked && !pathname.startsWith('/account/security')) router.replace('/account/security?required=1');
+  }, [mfaBlocked, pathname, router]);
+
   if (state.status !== 'signed-in') {
     return (
       <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground" role="status">

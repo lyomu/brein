@@ -24,7 +24,7 @@ describe('Billing', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t go through/);
     expect(screen.getByRole('alert')).toHaveTextContent(/read-only/);
     expect(screen.getByText(/Team, January/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Seats'), '5');
+    await userEvent.type(screen.getByLabelText('Seats to pay for'), '5');
     await userEvent.click(screen.getByRole('button', { name: 'Choose Team' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/billing/subscribe') && JSON.stringify(c.body).includes('"seats":5'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);

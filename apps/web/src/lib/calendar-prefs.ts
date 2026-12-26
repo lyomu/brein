@@ -32,6 +32,24 @@ export const DEFAULT_PREFS: CalendarPrefs = {
 };
 const listeners = new Set<() => void>();
 let memory: CalendarPrefs | null = null;
+/** The workspace's working week (ADR 0033 update), used for anything this person hasn't set themselves. */
+let base: CalendarPrefs = DEFAULT_PREFS;
+
+/** Called once the workspace settings are known; a person's own choices still win. */
+export function setWorkspaceCalendarDefaults(w: { weekStart: string; dayStart: string; dayEnd: string }) {
+  const start = Number(w.dayStart.slice(0, 2));
+  const end = Math.ceil(Number(w.dayEnd.slice(0, 2)) + Number(w.dayEnd.slice(3, 5)) / 60);
+  const next: CalendarPrefs = {
+    ...DEFAULT_PREFS,
+    weekStart: w.weekStart === 'mon' ? 1 : 0,
+    dayStart: Number.isInteger(start) && start < end ? start : DEFAULT_PREFS.dayStart,
+    dayEnd: Number.isInteger(end) && end <= 24 && start < end ? end : DEFAULT_PREFS.dayEnd,
+  };
+  if (next.weekStart === base.weekStart && next.dayStart === base.dayStart && next.dayEnd === base.dayEnd) return;
+  base = next;
+  cache = { raw: null, value: base };
+  listeners.forEach((l) => l());
+}
 let cache: { raw: string | null; value: CalendarPrefs } = { raw: null, value: DEFAULT_PREFS };
 
 const hour = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 24 ? v : fallback);
@@ -45,16 +63,16 @@ function read(): CalendarPrefs {
   } catch {
     /* storage can be blocked; the defaults are fine */
   }
-  if (raw === cache.raw) return cache.value;
-  let value = DEFAULT_PREFS;
+  if (raw === cache.raw && (raw !== null || cache.value === base)) return cache.value;
+  let value = base;
   try {
     const p = raw ? (JSON.parse(raw) as Partial<CalendarPrefs>) : {};
-    const dayStart = hour(p.dayStart, DEFAULT_PREFS.dayStart);
-    const dayEnd = hour(p.dayEnd, DEFAULT_PREFS.dayEnd);
+    const dayStart = hour(p.dayStart, base.dayStart);
+    const dayEnd = hour(p.dayEnd, base.dayEnd);
     value = {
-      weekStart: p.weekStart === 0 ? 0 : 1,
-      dayStart: dayEnd > dayStart ? dayStart : DEFAULT_PREFS.dayStart,
-      dayEnd: dayEnd > dayStart ? dayEnd : DEFAULT_PREFS.dayEnd,
+      weekStart: p.weekStart === 0 ? 0 : p.weekStart === 1 ? 1 : base.weekStart,
+      dayStart: dayEnd > dayStart ? dayStart : base.dayStart,
+      dayEnd: dayEnd > dayStart ? dayEnd : base.dayEnd,
       showWeekends: p.showWeekends !== false,
       secondZone: typeof p.secondZone === 'string' ? p.secondZone : '',
       hidden: strings(p.hidden),

@@ -33,7 +33,8 @@ import {
   type Scope,
 } from '@/lib/calendar';
 import { isoWeek } from '@/lib/calendar-load';
-import { useCalendarPrefs } from '@/lib/calendar-prefs';
+import { setWorkspaceCalendarDefaults, useCalendarPrefs } from '@/lib/calendar-prefs';
+import { getWorkspaceSettings } from '@/lib/workspace';
 import { browserZone, dayLabel, instantOf, keyAdd, monthKeys, todayKey, validZone, wall, weekStartKey } from '@/lib/calendar-time';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { sampleMembers } from '@/lib/sample-data';
@@ -77,6 +78,10 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
   const [prefs, setPrefs] = useCalendarPrefs();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // The workspace's working week is the default for anyone who hasn't set their own (ADR 0033 update).
+  useEffect(() => {
+    getWorkspaceSettings().then(setWorkspaceCalendarDefaults).catch(() => undefined);
+  }, []);
   const profileZone = (me.user as { timeZone?: string | null }).timeZone;
   const zone = profileZone && validZone(profileZone) ? profileZone : browserZone();
   const today = todayKey(zone);

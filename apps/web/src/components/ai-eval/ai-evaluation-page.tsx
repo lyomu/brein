@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Heading, Page, toast } from '@company-brain/design-system';
+import { Badge, Button, Card, Heading, Page, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
 import { getEvals, runEvals, type EvalRun } from '@/lib/maintenance';
@@ -35,7 +35,26 @@ export function AiEvaluationPage() {
       actions={<Button size="sm" disabled={busy} onClick={() => void run()}>{busy ? 'Running…' : 'Run evaluation'}</Button>}>
         {overview.error && <p role="alert" className="text-sm text-destructive">{overview.error}</p>}
         <p className="text-xs text-muted-foreground">{cases.length} fixed cases with made-up sources, so no company data is sent to a model. A run makes about 15 model calls and counts against your AI budget. Scores come from word matching, so a low score is a prompt to look, not a verdict.</p>
-        {!current && <p className="text-xs text-muted-foreground">No evaluation has been run yet.</p>}
+        {!current && (
+          <Card>
+            <section aria-label="Cases to run" className="space-y-3">
+              <div>
+                <Heading size="section">No evaluation has been run yet.</Heading>
+                <p className="text-sm text-muted-foreground">Run evaluation tries the configured model on these cases and scores each answer.</p>
+              </div>
+              {cases.length > 0 && (
+                <ul aria-label="Cases" className="divide-y divide-border rounded-md border border-border">
+                  {cases.map((c) => (
+                    <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                      <Badge variant="neutral">{c.kind === 'tools' ? 'Tool use' : 'Grounded answer'}</Badge>
+                      <span className="text-foreground">{c.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </Card>
+        )}
         {current && (
           <section aria-label="Latest result" className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-4">

@@ -54,7 +54,9 @@ describe('memory and AI usage', () => {
 
   it('shows usage, and saves a new budget in dollars', async () => {
     const { container } = render(<AiUsagePage />);
-    expect(await screen.findByText(/Spent this month: \$1\.44 of \$2\.00/)).toBeInTheDocument();
+    expect(await screen.findByRole('meter', { name: 'Budget used' })).toBeInTheDocument();
+    expect(screen.getByText(/of \$2\.00/)).toBeInTheDocument();
+    expect(screen.getByText('Work summaries')).toBeInTheDocument();
     expect(screen.getByText('work.summary')).toBeInTheDocument();
     expect(screen.getByText(/3 requests used a model with no price/)).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Limit in US dollars'));

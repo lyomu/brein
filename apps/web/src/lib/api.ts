@@ -40,6 +40,10 @@ export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; respo
   if (result.response.ok) return result.data as T;
   const problem = (result.error ?? {}) as { code?: string; detail?: string; message?: string; location?: string };
   followMove(problem);
+  // The workspace now requires two-step verification and this person hasn't turned it on (ADR 0033 update).
+  if (problem.code === 'mfa_required' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/account/security')) {
+    window.location.assign('/account/security?required=1');
+  }
   throw new ApiError(
     result.response.status,
     problem.code ?? 'error',

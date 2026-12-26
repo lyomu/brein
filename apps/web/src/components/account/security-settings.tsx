@@ -39,6 +39,13 @@ export function SecuritySettings() {
         <CardDescription>
           Asks for a code from an authenticator app after your password. It applies to every workspace you belong to.
         </CardDescription>
+        {!on && me.mfaNotice && (
+          <p role="alert" className="mt-2 rounded-md bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
+            {me.mfaNotice.blocked
+              ? 'Your workspace requires two-step verification. Turn it on to keep using the workspace.'
+              : 'Your workspace requires two-step verification. Turn it on before the deadline to keep using it.'}
+          </p>
+        )}
       </CardHeader>
       <div>
         {codes ? (

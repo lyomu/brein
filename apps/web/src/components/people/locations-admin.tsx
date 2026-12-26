@@ -1,7 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, EmptyState, Field, Icon, Input, toast } from '@company-brain/design-system';
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Field,
+  Icon,
+  Input,
+  toast,
+} from '@company-brain/design-system';
 
 import { FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
@@ -19,9 +32,24 @@ export function LocationsAdmin() {
   const [timezone, setTimezone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; name: string; timezone: string } | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    setEditError(null);
+    try {
+      await unwrap(client.PUT('/api/v1/locations/{id}', { params: { path: { id: editing.id } }, body: { name: editing.name, timezone: editing.timezone.trim() || null } }));
+      toast.success('Location saved.');
+      setEditing(null);
+      void locations.reload();
+    } catch (e) {
+      setEditError(errorMessage(e));
+    }
+  };
 
   return (
-    <PageContainer className="max-w-2xl">
+    <PageContainer>
       <PageHeader title="Locations" description="Offices and places people are based. Each person picks one on their profile." />
       {mayManage && (
         <Card>
@@ -79,9 +107,15 @@ export function LocationsAdmin() {
                   </p>
                 </div>
                 {mayManage && (
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${l.name}`} onClick={() => { setEditError(null); setEditing({ id: l.id, name: l.name, timezone: l.timezone ?? '' }); }}>
+                    Edit
+                  </Button>
+                )}
+                {mayManage && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`Remove ${l.name}`}
                     onClick={async () => {
                       try {
                         await unwrap(client.DELETE('/api/v1/locations/{id}', { params: { path: { id: l.id } } }));
@@ -100,6 +134,28 @@ export function LocationsAdmin() {
           </ul>
         </Card>
       )}
+      <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit location</DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <form id="edit-location" className="space-y-4" onSubmit={(e) => { e.preventDefault(); void saveEdit(); }}>
+              <Field id="edit-location-name" label="Name">
+                <Input id="edit-location-name" required maxLength={120} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              </Field>
+              <Field id="edit-location-tz" label="Time zone (optional)" hint="For example Africa/Nairobi.">
+                <Input id="edit-location-tz" value={editing.timezone} onChange={(e) => setEditing({ ...editing, timezone: e.target.value })} />
+              </Field>
+              <FormError message={editError} />
+            </form>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button type="submit" form="edit-location" disabled={!editing?.name.trim()}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

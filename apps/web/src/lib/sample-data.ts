@@ -32,6 +32,7 @@ const person = (
   departmentId: null,
   managerId: null,
   locationId: null,
+  teamIds: [],
   roles,
   ...extra,
 });

@@ -41,6 +41,7 @@ const person = (id: string, name: string, extra: Partial<Member> = {}): Member =
   departmentId: null,
   managerId: null,
   locationId: null,
+  teamIds: [],
   roles: ['member'],
   ...extra,
 });
@@ -128,7 +129,10 @@ describe('members actions', () => {
     );
     await screen.findByText('Kofi Mensah');
     expect(screen.queryByRole('button', { name: 'Actions for Alex Morgan' })).not.toBeInTheDocument();
-    expect(screen.getByText('Deactivated')).toBeInTheDocument();
+    expect(screen.queryByText('Deactivated')).not.toBeInTheDocument(); // active people only, until the filter says otherwise
+    await userEvent.click(screen.getByLabelText('Status'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Everyone' }));
+    expect(await screen.findByText('Deactivated')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
 
     const user = userEvent.setup();

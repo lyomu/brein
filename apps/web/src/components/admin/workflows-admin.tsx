@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -46,6 +47,7 @@ export function WorkflowsAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState<Record<string, string> | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
   useRealtimeEvent((e) => {
     if (e.type === 'work.workflow_changed') void workflows.reload();
   });
@@ -122,8 +124,17 @@ export function WorkflowsAdmin() {
 
   return (
     <Page
-      title="Workflows"
-      description="A workflow is the list of statuses a task moves through. Projects use their department's workflow, or the default one."
+      title="Task statuses"
+      description={
+        <>
+          The statuses a task moves through. Projects use their department&apos;s list, or the default one. For automated steps and
+          approvals, use{' '}
+          <a href="/operations/workflows" className="underline underline-offset-2">
+            Operations → Workflows
+          </a>
+          .
+        </>
+      }
     >
         <Field id="wf-for" label="Workflow for" className="max-w-xs"><Select value={selected} onValueChange={setSelected}>
             <SelectTrigger id="wf-for">
@@ -155,10 +166,32 @@ export function WorkflowsAdmin() {
           <section aria-label="Statuses" className="max-w-2xl">
             <ul className="space-y-2">
               {rows.map((r, i) => (
-                <li key={r.key ?? `new-${i}`} className="flex items-center gap-2">
+                <li
+                  key={r.key ?? `new-${i}`}
+                  className={cn('grid grid-cols-[auto_minmax(0,1fr)_10rem_auto_auto_auto] items-center gap-2 rounded-md', dragging === i && 'opacity-50')}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragging(i);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(e) => {
+                    if (dragging === null || dragging === i) return;
+                    e.preventDefault();
+                    move(dragging, i - dragging);
+                    setDragging(i);
+                  }}
+                  onDragEnd={() => setDragging(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(null);
+                  }}
+                >
+                  <span className="cursor-grab text-muted-foreground" aria-hidden title="Drag to reorder">
+                    <Icon name="drag_indicator" size={18} />
+                  </span>
                   <Input aria-label={`Status ${i + 1} name`} value={r.name} maxLength={40} onChange={(e) => update(i, { name: e.target.value })} />
                   <Select value={r.kind} onValueChange={(v) => update(i, { kind: v as Kind })}>
-                    <SelectTrigger aria-label={`Status ${i + 1} kind`} className="w-40">
+                    <SelectTrigger aria-label={`Status ${i + 1} kind`} className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

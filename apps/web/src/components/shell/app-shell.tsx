@@ -7,6 +7,7 @@ import { ClassicTopBar } from './classic-top-bar';
 import { CommandCentre } from './command-centre';
 import { CreateProvider } from './create';
 import { NAV_LAYOUT_KEY, NavLayoutContext, type NavLayout } from './nav-layout';
+import { MfaBanner } from './mfa-banner';
 import { PlatformBanner } from './platform-banner';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           {layout === 'rail' ? <TopBar onOpenCommand={openCommand} /> : <ClassicTopBar onOpenCommand={openCommand} />}
           <PlatformBanner />
+          <MfaBanner />
           <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
             {children}
           </main>

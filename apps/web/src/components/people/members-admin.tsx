@@ -6,6 +6,8 @@ import {
   Button,
   Card,
   Dialog,
+  Dropdown,
+  Input,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -35,6 +37,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { useTeams } from '@/components/records/parts';
 import { useCreate } from '@/components/shell/create';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap, type Invitation, type Member } from '@/lib/api';
@@ -48,6 +51,18 @@ import { PersonAvatar } from './person-avatar';
 import { EditProfileDialog } from './profile-dialog';
 
 const roleLabels: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager: 'Manager', member: 'Member' };
+
+/** "Today", "Yesterday", "3 days ago" or a date: the last day the person used the workspace. */
+function lastActiveText(day: string | null | undefined) {
+  if (!day) return 'Never';
+  const then = new Date(`${day}T00:00:00Z`).getTime();
+  const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime();
+  const days = Math.round((today - then) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days} days ago`;
+  return shortDate(day);
+}
 
 function PendingInvitations({ invitations, onChanged }: { invitations: Invitation[]; onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -263,6 +278,22 @@ export function MembersAdmin() {
   const create = useCreate();
   const [editing, setEditing] = useState<Member | null>(null);
   const [deactivating, setDeactivating] = useState<Member | null>(null);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('active');
+  const teams = useTeams();
+  const teamName = (id: string) => teams.find((t) => t.value === id)?.label;
+  const locationName = (id: string | null | undefined) => (id ? (locations.data ?? []).find((l) => l.id === id)?.name : undefined);
+  const all = members.data ?? [];
+  const roleKeys = [...new Set(all.flatMap((m) => (m.kind === 'guest' ? ['guest'] : m.roles)))];
+  const q = search.trim().toLowerCase();
+  const shown = all.filter(
+    (m) =>
+      (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.jobTitle ?? '').toLowerCase().includes(q)) &&
+      (!roleFilter || (roleFilter === 'guest' ? m.kind === 'guest' : m.roles.includes(roleFilter))) &&
+      (!statusFilter || m.status === statusFilter),
+  );
+  const showActivity = mayManage && all.some((m) => m.lastActive !== undefined);
   const pending = mayInvite ? (invitations.data ?? []) : [];
   const reloadInvitations = invitations.reload;
   useEffect(() => {
@@ -288,27 +319,77 @@ export function MembersAdmin() {
         </p>
       )}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search people"
+          placeholder="Search by name, email or job"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-64"
+        />
+        <Dropdown
+          aria-label="Role"
+          size="sm"
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={[{ value: '', label: 'Every role' }, ...roleKeys.map((r) => ({ value: r, label: r === 'guest' ? 'Guests' : (roleLabels[r] ?? r) }))]}
+        />
+        <Dropdown
+          aria-label="Status"
+          size="sm"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'deactivated', label: 'Deactivated' },
+            { value: '', label: 'Everyone' },
+          ]}
+        />
+        <span className="text-sm text-muted-foreground">
+          {shown.length} of {all.length} {all.length === 1 ? 'person' : 'people'}
+          {pending.length > 0 && ` · ${pending.length} invited`}
+        </span>
+      </div>
+
       <Card padding="none">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
+              <TableHead className="hidden lg:table-cell">Team</TableHead>
+              <TableHead className="hidden lg:table-cell">Location</TableHead>
+              {showActivity && <TableHead className="hidden md:table-cell">Last active</TableHead>}
               <TableHead>Access</TableHead>
               {mayManage && <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(members.data ?? []).map((m) => (
+            {shown.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">Nobody matches.</TableCell>
+              </TableRow>
+            )}
+            {shown.map((m) => (
               <TableRow key={m.membershipId} className={m.status === 'deactivated' ? 'text-muted-foreground' : undefined}>
                 <TableCell>
                   <span className="flex items-center gap-2">
                     <PersonAvatar membershipId={m.membershipId} name={m.name} size="sm" />
-                    <span className="font-medium text-foreground">{m.name}</span>
-                    {m.membershipId === me.user.membershipId && <span className="text-muted-foreground">(you)</span>}
+                    <span className="min-w-0">
+                      <span className="block font-medium text-foreground">
+                        {m.name}
+                        {m.membershipId === me.user.membershipId && <span className="font-normal text-muted-foreground"> (you)</span>}
+                      </span>
+                      {m.jobTitle && <span className="block text-xs text-muted-foreground">{m.jobTitle}</span>}
+                    </span>
                   </span>
                 </TableCell>
                 <TableCell>{m.email}</TableCell>
+                <TableCell className="hidden lg:table-cell">
+                  {(m.teamIds ?? []).map(teamName).filter(Boolean).join(', ') || <span className="text-muted-foreground">—</span>}
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">{locationName(m.locationId) ?? <span className="text-muted-foreground">—</span>}</TableCell>
+                {showActivity && <TableCell className="hidden whitespace-nowrap md:table-cell">{lastActiveText(m.lastActive)}</TableCell>}
                 <TableCell>
                   {m.kind === 'guest' ? (
                     <Badge variant="neutral">Guest</Badge>

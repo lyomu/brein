@@ -16,7 +16,8 @@ export const PERMISSIONS: { key: string; label: string }[] = [
   { key: 'people.records', label: 'See and change employee records' },
 ];
 
-export interface RoleView { key: string; name: string; description: string; system: boolean; permissions: string[]; people: number }
+export interface RoleHolder { membershipId: string; name: string }
+export interface RoleView { key: string; name: string; description: string; system: boolean; permissions: string[]; people: number; holders?: RoleHolder[] }
 export interface TemporaryGrant { id: string; membershipId: string; memberName: string; roleKey: string; roleName: string; expiresAt: string; grantedByName: string }
 export interface AccessRequest {
   id: string; requesterId: string; requesterName: string; roleKey: string; roleName: string; days: number; reason: string;

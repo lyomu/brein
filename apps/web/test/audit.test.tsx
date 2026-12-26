@@ -11,6 +11,8 @@ vi.hoisted(() => {
     const url = input instanceof Request ? input.url : String(input);
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
+    if (url.includes('/api/v1/audit/filters')) return json({ areas: [{ key: 'expense', count: 1 }], targetTypes: ['expense'] });
+    if (url.includes('/api/v1/teams') || url.includes('/api/v1/members')) return json([]);
     if (url.includes('/api/v1/audit')) {
       state.urls.push(url);
       if (state.denied) return json({ code: 'forbidden', detail: 'No' }, 403);
@@ -21,13 +23,16 @@ vi.hoisted(() => {
 });
 
 describe('Audit log', () => {
-  it('lists entries, filters by action, with no accessibility problems', async () => {
+  it('lists entries in words, filters by area, with no accessibility problems', async () => {
     state.denied = false;
     const { container } = render(<AuditPage />);
-    expect(await screen.findByText('expense approved')).toBeInTheDocument();
-    expect(screen.getByText(/amountCents: 4000/)).toBeInTheDocument();
+    expect(await screen.findByText('approved')).toBeInTheDocument();
+    expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
+    expect(screen.getByText(/amount cents: 4000/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Export CSV/ })).toHaveAttribute('href', expect.stringContaining('/audit/export.csv'));
     expect(await axeViolations(container)).toEqual([]);
-    await userEvent.type(screen.getByLabelText('Action starts with'), 'expense.');
+    await userEvent.click(screen.getByLabelText('Area'));
+    await userEvent.click(await screen.findByRole('option', { name: /Expense/ }));
     await waitFor(() => expect(state.urls.some((u) => u.includes('action=expense.'))).toBe(true));
   });
 

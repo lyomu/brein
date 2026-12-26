@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   Badge,
   Button,
+  Card,
   Checkbox,
   CheckField,
   Field,
@@ -47,7 +48,22 @@ export function SsoPage() {
     <Page title="Single sign-on">
         {!c && <p className="text-muted-foreground">Only owners can see these settings.</p>}
         {c && (
-          <section aria-label="Provider" className="space-y-5">
+          <Card>
+            <div role="status" aria-label="Single sign-on status" className="flex flex-wrap items-center gap-3">
+              <span className={c.enabled ? 'size-2.5 rounded-full bg-success' : 'size-2.5 rounded-full bg-muted-foreground/50'} aria-hidden />
+              <span className="font-medium text-foreground">{c.enabled ? 'Single sign-on is on' : c.hasSecret ? 'Set up, but switched off' : 'Not set up'}</span>
+              {c.enabled && <Badge variant={c.enforced ? 'info' : 'neutral'}>{c.enforced ? 'Required for everyone but owners' : 'Optional: passwords still work'}</Badge>}
+              {c.provisionNewPeople && c.enabled && <Badge variant="neutral">Creates people on first sign-in</Badge>}
+              <span className="text-sm text-muted-foreground">
+                {c.issuer ? c.issuer : 'No provider yet'}
+                {' · '}
+                {list.filter((t) => !t.revoked).length} SCIM {list.filter((t) => !t.revoked).length === 1 ? 'token' : 'tokens'} in use
+              </span>
+            </div>
+          </Card>
+        )}
+        {c && (
+          <Card><section aria-label="Provider" className="space-y-5">
             <Heading size="section">Identity provider (OpenID Connect)</Heading>
             <p className="text-muted-foreground">Works with Okta, Microsoft Entra, Google and any provider that supports OpenID Connect. In the provider, register this address as the redirect: <code className="text-foreground">{c.redirectUri}</code></p>
             <div className="grid gap-4 md:grid-cols-3">
@@ -66,26 +82,28 @@ export function SsoPage() {
               {c.hasSecret && <Button size="sm" variant="ghost" onClick={() => void run(removeSso, 'Single sign-on removed.')}>Remove</Button>}
             </div>
             <p className="text-muted-foreground">SAML is not supported yet. Owners can always sign in with a password, so a wrong setting cannot lock everyone out.</p>
-          </section>
+          </section></Card>
         )}
         {c && (
-          <section aria-label="Provisioning" className="space-y-5">
+          <Card><section aria-label="Provisioning" className="space-y-5">
             <Heading size="section">Automatic provisioning (SCIM)</Heading>
             <p className="text-muted-foreground">Lets your provider add, rename and switch off people. Give it this address: <code className="text-foreground">{c.scimBaseUrl}</code> and a token below. A token can do nothing except manage people.</p>
-            <div className="flex items-end gap-4">
-              <Field id="scim-label" label="Token name" className="grow"><Input id="scim-label" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
-              <Button size="sm" disabled={!label.trim()} onClick={() => void run(async () => { const t = await makeToken(label); setFresh(t.token); setLabel(''); }, 'Token made.')}>Make token</Button>
-            </div>
-            {fresh && <p role="status" className="rounded-md border border-border p-2 text-foreground">Copy this token now, it is shown only once: <code>{fresh}</code></p>}
-            <ul className="space-y-1">
+            {list.length === 0 ? <p className="text-sm text-muted-foreground">No tokens yet.</p> : (
+            <ul aria-label="SCIM tokens" className="divide-y divide-border rounded-md border border-border">
               {list.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2">
+                <li key={t.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span className="text-foreground">{t.label} {t.revoked ? <Badge variant="neutral">revoked</Badge> : <span className="text-muted-foreground">last used {t.lastUsed ? new Date(t.lastUsed).toLocaleDateString() : 'never'}</span>}</span>
                   {!t.revoked && <Button size="sm" variant="ghost" onClick={() => void run(() => revokeToken(t.id), 'Token revoked.')} aria-label={`Revoke ${t.label}`}>Revoke</Button>}
                 </li>
               ))}
             </ul>
-          </section>
+            )}
+            <div className="flex items-end gap-4">
+              <Field id="scim-label" label="Token name" className="grow"><Input id="scim-label" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
+              <Button size="sm" disabled={!label.trim()} onClick={() => void run(async () => { const t = await makeToken(label); setFresh(t.token); setLabel(''); }, 'Token made.')}>Make token</Button>
+            </div>
+            {fresh && <p role="status" className="rounded-md border border-border p-2 text-foreground">Copy this token now, it is shown only once: <code>{fresh}</code></p>}
+          </section></Card>
         )}
       </Page>
   );

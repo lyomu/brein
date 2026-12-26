@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, Input, List, ListRow, Page, PasswordInput, Section, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, Icon, Input, List, ListRow, Page, PasswordInput, Section, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
 
 import { PeoplePicker } from '@/components/people/people-picker';
 import { plural, StatusBadge, usePeople } from '@/components/records/parts';
@@ -102,7 +102,7 @@ export function MailAdminPage() {
               <ListRow
                 key={b.id}
                 title={b.address}
-                detail={b.kind === 'shared' ? `Shared · ${plural(b.memberCount, 'member')}` : 'Personal'}
+                detail={[b.kind === 'shared' ? `Shared · ${plural(b.memberCount, 'member')}` : 'Personal', boxHealth(health.data, b.id)].filter(Boolean).join(' · ')}
                 meta={<StatusBadge status={b.health === 'ok' ? 'done' : b.health === 'new' ? 'new' : 'overdue'} label={b.health === 'ok' ? 'Healthy' : b.health === 'new' ? 'Not synced yet' : `Needs attention: ${b.healthDetail}`} />}
                 actions={b.canManage && (
                   <>
@@ -211,9 +211,10 @@ function HealthSection({ h }: { h: import('@/lib/mail').MailHealthView }) {
   return (
     <Section title="Mail health">
       {notes.length > 0 && (
-        <div role="status" className="rounded border border-border bg-muted px-3 py-2">
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning-subtle px-3 py-2 text-warning-subtle-foreground">
+          <Icon name="warning" className="mt-0.5 size-4 shrink-0" aria-hidden />
           <ul className="space-y-1">
-            {notes.map((n) => <li key={n} className="text-sm text-foreground">{n}</li>)}
+            {notes.map((n) => <li key={n} className="text-sm">{n}</li>)}
           </ul>
         </div>
       )}
@@ -221,23 +222,18 @@ function HealthSection({ h }: { h: import('@/lib/mail').MailHealthView }) {
         {h.suppressedAddresses} address{h.suppressedAddresses === 1 ? '' : 'es'} blocked after bounces ({h.bouncesLastWeek} in the last week).
         {h.oldestQueuedSeconds !== null && ` Oldest message waiting to send: ${ago(h.oldestQueuedSeconds).replace(' ago', '')}.`}
       </p>
-      {h.mailboxes.length > 0 && (
-        <Table aria-label="Health of each mailbox">
-          <TableHeader><TableRow>{['Mailbox', 'State', 'Last sync', 'Live', 'Sending (24 h)', 'Attachments'].map((t) => <TableHead key={t} scope="col">{t}</TableHead>)}</TableRow></TableHeader>
-          <TableBody>
-            {h.mailboxes.map((m) => (
-              <TableRow key={m.id} className="align-top">
-                <TableCell>{m.address}</TableCell>
-                <TableCell className="whitespace-normal">{m.health === 'needs_attention' ? `Needs attention: ${m.healthDetail}` : m.behind ? 'Behind' : m.health === 'new' ? 'Not synced yet' : 'Healthy'}</TableCell>
-                <TableCell>{ago(m.lagSeconds)}</TableCell>
-                <TableCell>{m.live ? 'Yes' : 'No'}</TableCell>
-                <TableCell>{m.sentLastDay} sent, {m.queued} waiting, {m.failedLastDay} failed</TableCell>
-                <TableCell>{m.attachmentsWaiting} waiting for scan, {m.attachmentsBlocked} blocked</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      {notes.length === 0 && <p className="text-sm text-foreground">Mail is set up and flowing.</p>}
+      {h.mailboxes.length > 0 && <p className="text-xs text-muted-foreground">Each mailbox's sync, sending and attachments are shown under Mailboxes below.</p>}
     </Section>
   );
+}
+
+/** One line of a mailbox's health for its row in Mailboxes: last sync, live, sending and attachments. */
+function boxHealth(h: import('@/lib/mail').MailHealthView | null | undefined, id: string): string {
+  const m = h && 'mailboxes' in h ? h.mailboxes.find((x) => x.id === id) : undefined;
+  if (!m) return '';
+  const parts = [`last sync ${ago(m.lagSeconds)}`, m.live ? 'live' : 'checked each minute', `24 h: ${m.sentLastDay} sent, ${m.queued} waiting, ${m.failedLastDay} failed`];
+  if (m.attachmentsWaiting || m.attachmentsBlocked) parts.push(`attachments: ${m.attachmentsWaiting} waiting for scan, ${m.attachmentsBlocked} blocked`);
+  if (m.behind) parts.push('behind');
+  return parts.join(' · ');
 }

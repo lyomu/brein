@@ -160,7 +160,7 @@ describe('Mail setup', () => {
     expect(await screen.findAllByText('support@demo.example.com')).not.toHaveLength(0);
     expect(await screen.findByText(/own mail domain is not set yet/)).toBeInTheDocument();
     expect(screen.getByText(/Virus scanning is not set up/)).toBeInTheDocument();
-    expect(screen.getByText('2 waiting for scan, 1 blocked')).toBeInTheDocument();
+    expect(screen.getByText(/attachments: 2 waiting for scan, 1 blocked/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
 });
