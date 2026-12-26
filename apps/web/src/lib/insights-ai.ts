@@ -1,4 +1,6 @@
 /* Alerts, executive briefings and the AI writer studio. Shapes mirror services/api work/Alerts, insights/Briefings and studio/Studio. */
+import type { Schema } from '@company-brain/api-client';
+
 import { asList, makeCall, preview } from './api-call';
 
 const alerts = makeCall('/api/v1/alerts');
@@ -13,9 +15,25 @@ export const getAlerts = () => preview<AlertItem[]>([], async () => asList<Alert
 export const dismissAlert = (id: string) => alerts<void>('POST', `/${id}/dismiss`);
 export const scanAlerts = () => alerts<unknown>('POST', '/scan');
 
-export interface Briefing { id: string; period: 'daily' | 'weekly'; body: string; facts: string; ai: boolean; createdAt: string }
+export type Briefing = Schema<'BriefingView'>;
+export type BriefingFact = Schema<'BriefingFact'>;
+export type BriefingSchedule = Schema<'BriefingSchedule'>;
+export type BriefingScope = 'company' | 'team' | 'project';
+export interface ScheduleInput {
+  period: 'daily' | 'weekly'; scopeKind: BriefingScope; scopeId?: string | null; weekday?: number | null; atHour: number; timezone: string;
+  recipients: string[]; channelId?: string | null; paused?: boolean;
+}
 export const getBriefings = () => preview<Briefing[]>([], async () => asList<Briefing>(await briefings('GET', '')));
-export const createBriefing = (period: 'daily' | 'weekly') => briefings<Briefing>('POST', '', { period });
+export const getSharedBriefings = () => preview<Briefing[]>([], async () => asList<Briefing>(await briefings('GET', '/shared')));
+export const getBriefing = (id: string) => briefings<Briefing>('GET', `/${id}`);
+export const createBriefing = (period: 'daily' | 'weekly', scopeKind: BriefingScope = 'company', scopeId?: string | null) =>
+  briefings<Briefing>('POST', '', { period, scopeKind, scopeId: scopeId || null });
+export const shareBriefing = (id: string, memberIds: string[], channelId?: string | null) => briefings<Briefing>('POST', `/${id}/share`, { memberIds, channelId: channelId || null });
+export const unshareBriefing = (id: string, memberId: string) => briefings<Briefing>('DELETE', `/${id}/share/${memberId}`);
+export const getSchedules = () => preview<BriefingSchedule[]>([], async () => asList<BriefingSchedule>(await briefings('GET', '/schedules')));
+export const createSchedule = (s: ScheduleInput) => briefings<BriefingSchedule[]>('POST', '/schedules', s);
+export const updateSchedule = (id: string, s: ScheduleInput) => briefings<BriefingSchedule[]>('PUT', `/schedules/${id}`, s);
+export const deleteSchedule = (id: string) => briefings<BriefingSchedule[]>('DELETE', `/schedules/${id}`);
 
 export const DRAFT_KINDS = ['sop', 'policy', 'brief', 'email', 'announcement', 'agenda', 'report', 'rewrite', 'translate', 'deck', 'tracker'] as const;
 export type DraftKind = (typeof DRAFT_KINDS)[number];
