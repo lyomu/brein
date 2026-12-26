@@ -11,6 +11,7 @@ import {
   contracts,
   createQuote,
   crmExportUrl,
+  crmInvoices,
   customers,
   deleteLead,
   deleteOpportunity,
@@ -27,17 +28,18 @@ import {
   type Product,
 } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
-import { money } from '@/lib/money';
+import { money, percentFromBp } from '@/lib/money';
 import { useData } from '@/lib/use-data';
 
 import { ContractsTable } from './contracts-table';
 import { CrmImport } from './crm-import';
+import { CrmInvoicesTable, NewCrmInvoiceForm } from './crm-invoices';
 import { ContractForm, ConvertLeadForm, CustomerForm, LeadForm, LostForm, OpportunityForm, ProductForm } from './crm-forms';
 import { PipelineBoard } from './pipeline-board';
 import { quoteHref, QuotesTable } from './quotes-table';
 
-const TABS = ['customers', 'leads', 'opportunities', 'quotes', 'contracts', 'products'] as const;
-const ADD = { customers: 'New customer', leads: 'New lead', opportunities: 'New opportunity', quotes: 'New quote', contracts: 'New contract', products: 'New product' };
+const TABS = ['customers', 'leads', 'opportunities', 'quotes', 'invoices', 'contracts', 'products'] as const;
+const ADD = { customers: 'New customer', leads: 'New lead', opportunities: 'New opportunity', quotes: 'New quote', invoices: 'New invoice', contracts: 'New contract', products: 'New product' };
 const IMPORTS: Partial<Record<(typeof TABS)[number], CrmImportKind>> = { customers: 'customers', leads: 'leads' };
 const OPEN_STAGES = ['prospecting', 'proposal', 'negotiation'];
 const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'lost', 'converted'].map((s) => ({ value: s, label: words(s) }));
@@ -51,7 +53,7 @@ type Form =
   | { what: 'product'; product: Product }
   | { what: 'import' };
 
-/** Operations → Customers: customers, leads, the pipeline, quotes, contracts and products. Needs the crm.manage permission. */
+/** Operations → CRM: customers, leads, the pipeline, quotes, invoices, contracts and products. Needs the crm.manage permission. */
 export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead?: string } = {}) {
   const router = useRouter();
   const [tab, setTab] = useTab(TABS, initial ?? (linkedLead ? 'leads' : undefined));
@@ -63,8 +65,9 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
   const k = useData('crm-contracts', () => contracts(), []);
   const q = useData(tab === 'quotes' ? 'crm-quotes' : null, () => quotes(), []);
   const p = useData(tab === 'products' ? 'crm-products' : null, () => products(), []);
+  const inv = useData(tab === 'invoices' ? 'crm-invoices' : null, () => crmInvoices(), []);
   const [form, setForm] = useState<Form | null>(null);
-  const reload = async () => { await Promise.all([l.reload(), c.reload(), o.reload(), k.reload(), ...(archived ? [gone.reload()] : []), ...(tab === 'quotes' ? [q.reload()] : []), ...(tab === 'products' ? [p.reload()] : [])]); };
+  const reload = async () => { await Promise.all([l.reload(), c.reload(), o.reload(), k.reload(), ...(archived ? [gone.reload()] : []), ...(tab === 'quotes' ? [q.reload()] : []), ...(tab === 'products' ? [p.reload()] : []), ...(tab === 'invoices' ? [inv.reload()] : [])]); };
   const act = useAct(reload);
 
   // A lead found in search opens straight away, once.
@@ -90,7 +93,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
     else void act(() => setStage(x.id, stage), stage === 'won' ? 'Won. Its contract is drafted and onboarding is ready.' : undefined);
   };
   const removeDeal = (x: Opportunity) => { if (window.confirm(`Remove “${x.name}” and its quotes?`)) void act(() => deleteOpportunity(x.id), 'Opportunity removed.'); };
-  const needsCustomer = (tab === 'opportunities' || tab === 'contracts') && all.customers.length === 0;
+  const needsCustomer = (tab === 'opportunities' || tab === 'contracts' || tab === 'invoices') && all.customers.length === 0;
   const needsDeal = tab === 'quotes' && open.length === 0;
   const importKind = IMPORTS[tab];
 
@@ -101,7 +104,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
       actions={
         <>
           {importKind && <Button size="sm" variant="outline" onClick={() => setForm({ what: 'import' })}><Icon name="upload" size={16} /> Import</Button>}
-          <Button asChild size="sm" variant="outline"><a href={crmExportUrl(tab)} download><Icon name="download" size={16} /> Export</a></Button>
+          {tab !== 'invoices' && <Button asChild size="sm" variant="outline"><a href={crmExportUrl(tab)} download><Icon name="download" size={16} /> Export</a></Button>}
           <Button size="sm" disabled={needsCustomer || needsDeal} title={needsCustomer ? 'Add a customer first' : needsDeal ? 'Add an open opportunity first' : undefined} onClick={() => setForm({ what: 'add' })}>
             <Icon name="add" size={16} /> {ADD[tab]}
           </Button>
@@ -123,6 +126,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
           <TabsTrigger value="leads">Leads</TabsTrigger>
           <TabsTrigger value="opportunities">Opportunities</TabsTrigger>
           <TabsTrigger value="quotes">Quotes</TabsTrigger>
+          <TabsTrigger value="invoices">Invoices</TabsTrigger>
           <TabsTrigger value="contracts">Contracts</TabsTrigger>
           <TabsTrigger value="products">Products</TabsTrigger>
         </TabsList>
@@ -136,13 +140,14 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
             label={archived ? 'Archived customers' : 'Customers'}
             rows={archived ? rows(gone.data) : all.customers}
             rowKey={(x) => x.id}
-            search={(x) => `${x.name} ${x.website} ${x.ownerName}`}
+            search={(x) => `${x.name} ${x.website} ${x.ownerName} ${x.industry} ${x.email}`}
             initialSort={{ key: 'name' }}
             columns={[
               { key: 'name', header: 'Customer', sort: (x) => x.name.toLowerCase(), cell: (x) => <Link href={`/operations/crm/${x.id}`} className="font-medium text-foreground hover:underline">{x.name}</Link> },
               { key: 'owner', header: 'Owner', sort: (x) => x.ownerName, cell: (x) => x.ownerName },
               { key: 'open', header: 'In the pipeline', align: 'right', sort: (x) => x.openCents, cell: (x) => (x.openOpportunities ? `${money(x.openCents)} (${x.openOpportunities})` : '–') },
               { key: 'won', header: 'Won', align: 'right', sort: (x) => x.wonCents, cell: (x) => (x.wonCents ? money(x.wonCents) : '–') },
+              { key: 'owed', header: 'Outstanding', align: 'right', sort: (x) => x.outstandingCents, cell: (x) => (x.outstandingCents ? money(x.outstandingCents) : '–') },
               { key: 'onboarding', header: 'Onboarding', sort: (x) => (x.onboardingTotal ? x.onboardingDone / x.onboardingTotal : null), cell: (x) => (x.onboardingTotal ? `${x.onboardingDone} of ${x.onboardingTotal} done` : '–') },
             ]}
             empty={archived
@@ -158,7 +163,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
             search={(x) => `${x.name} ${x.company} ${x.email} ${x.source}`}
             filters={[{ key: 'status', label: 'Status', options: LEAD_STATUSES, matches: (x, v) => x.status === v }]}
             columns={[
-              { key: 'name', header: 'Lead', sort: (x) => x.name.toLowerCase(), cell: (x) => <><span className="block font-medium text-foreground">{x.name}</span>{x.company && <span className="block text-xs text-muted-foreground">{x.company}</span>}</> },
+              { key: 'name', header: 'Lead', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/crm/leads/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link>{x.company && <span className="block text-xs text-muted-foreground">{x.company}</span>}</> },
               { key: 'email', header: 'Email', cell: (x) => x.email || '–' },
               { key: 'source', header: 'Came from', sort: (x) => x.source || null, cell: (x) => x.source || '–' },
               { key: 'status', header: 'Status', sort: (x) => x.status, cell: (x) => <StatusBadge status={x.status} /> },
@@ -199,6 +204,9 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
         <TabsContent value="quotes">
           <QuotesTable quotes={all.quotes} showCustomer empty={q.data && <EmptyState icon="request_quote" title="No quotes yet" description={needsDeal ? 'Quotes belong to an open opportunity. Add one first.' : 'Write one for an open opportunity.'} cta={needsDeal ? undefined : { label: 'Write your first quote', onClick: () => setForm({ what: 'add' }) }} />} />
         </TabsContent>
+        <TabsContent value="invoices">
+          <CrmInvoicesTable invoices={rows(inv.data)} showCustomer empty={inv.data && <EmptyState icon="receipt_long" title="No invoices yet" description={needsCustomer ? 'Add a customer first.' : 'Invoice an accepted quote or a contract from its page, or write one here.'} cta={needsCustomer ? undefined : { label: 'Write your first invoice', onClick: () => setForm({ what: 'add' }) }} />} />
+        </TabsContent>
         <TabsContent value="contracts">
           <ContractsTable contracts={all.contracts} reload={k.reload} showCustomer empty={k.data && <EmptyState icon="description" title="No contracts yet" description="Winning an opportunity drafts its contract, or add one yourself." />} />
         </TabsContent>
@@ -213,7 +221,8 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
               { key: 'name', header: 'Product', sort: (x) => x.name.toLowerCase(), cell: (x) => <><span className="block font-medium text-foreground">{x.name}</span>{x.description && <span className="block truncate text-xs text-muted-foreground">{x.description}</span>}</> },
               { key: 'code', header: 'Code', sort: (x) => x.code || null, cell: (x) => x.code || '–' },
               { key: 'status', header: 'Status', sort: (x) => (x.active ? 0 : 1), cell: (x) => <StatusBadge status={x.active ? 'active' : 'lost'} label={x.active ? 'Available' : 'Retired'} /> },
-              { key: 'price', header: 'Unit price', align: 'right', sort: (x) => x.unitPriceCents, cell: (x) => money(x.unitPriceCents) },
+              { key: 'price', header: 'Unit price', align: 'right', sort: (x) => x.unitPriceCents, cell: (x) => `${money(x.unitPriceCents)}${x.unit ? ` / ${x.unit}` : ''}` },
+              { key: 'tax', header: 'Tax', align: 'right', sort: (x) => x.taxRateBp, cell: (x) => (x.taxRateBp ? `${percentFromBp(x.taxRateBp)}%` : '–') },
               {
                 key: 'actions',
                 header: '',
@@ -248,6 +257,8 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
           onSubmit={async (v) => router.push(quoteHref((await createQuote(v.opportunityId!)).id))}
           onClose={() => setForm(null)}
         />
+      ) : tab === 'invoices' ? (
+        <NewCrmInvoiceForm customers={all.customers} onClose={() => setForm(null)} />
       ) : tab === 'products' ? (
         <ProductForm onClose={() => setForm(null)} onSaved={() => void p.reload()} />
       ) : (

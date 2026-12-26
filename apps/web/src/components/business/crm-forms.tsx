@@ -25,7 +25,7 @@ import {
   type Opportunity,
   type Product,
 } from '@/lib/business';
-import { fromCents, money, toCents } from '@/lib/money';
+import { fromCents, money, percentFromBp, toBp, toCents } from '@/lib/money';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
@@ -62,16 +62,27 @@ export function LeadForm({ lead, onClose, onSaved }: Close & { lead?: Lead }) {
 }
 
 export function CustomerForm({ customer, onClose, onSaved }: { customer?: Customer; onClose: () => void; onSaved: (id: string) => void }) {
+  const me = useMe();
   const owners = useOwners();
   return (
     <RecordForm
       title={customer ? 'Edit customer' : 'New customer'}
+      description={customer ? undefined : 'A company you sell to. Invoices are addressed with these details.'}
       submitLabel={customer ? 'Save' : 'Add customer'}
-      initial={customer && { name: customer.name, website: customer.website, notes: customer.notes, ownerId: customer.ownerId }}
+      initial={
+        customer
+          ? { name: customer.name, ownerId: customer.ownerId, website: customer.website, email: customer.email, phone: customer.phone, industry: customer.industry, address: customer.address, notes: customer.notes }
+          : { ownerId: me.user.membershipId }
+      }
       fields={[
         { key: 'name', label: 'Name', required: true, maxLength: 120 },
-        { key: 'website', label: 'Website', maxLength: 200, placeholder: 'example.com' },
-        ...(customer ? [ownerField(owners), { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 5000 } as FormFieldSpec] : []),
+        ownerField(owners),
+        { key: 'website', label: 'Website', maxLength: 200, placeholder: 'example.com', half: true },
+        { key: 'industry', label: 'Industry', maxLength: 80, placeholder: 'Retail, healthcare', half: true },
+        { key: 'email', label: 'Billing email', type: 'email', maxLength: 254, half: true },
+        { key: 'phone', label: 'Phone', maxLength: 40, half: true },
+        { key: 'address', label: 'Address', type: 'textarea', maxLength: 500 },
+        { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 5000 },
       ]}
       onSubmit={async (v) => {
         if (customer) {
@@ -131,18 +142,33 @@ export function ContractForm({ contract, customerId, customers = [], onClose, on
   return (
     <RecordForm
       title={contract ? 'Edit contract' : 'New contract'}
-      description={contract ? undefined : 'It starts as a draft. The owner of the customer is reminded 30 days before an active contract ends.'}
+      description={contract ? undefined : "It starts as a draft. The customer's owner is reminded before an active contract ends."}
       submitLabel={contract ? 'Save' : 'Add contract'}
-      initial={contract && { title: contract.title, value: fromCents(contract.valueCents), startsOn: contract.startsOn ?? '', endsOn: contract.endsOn ?? '' }}
+      initial={
+        contract
+          ? { title: contract.title, value: fromCents(contract.valueCents), startsOn: contract.startsOn ?? '', endsOn: contract.endsOn ?? '', autoRenew: contract.autoRenew ? 'yes' : 'no', noticeDays: String(contract.noticeDays), notes: contract.notes }
+          : { autoRenew: 'no', noticeDays: '30' }
+      }
       fields={[
         ...(contract || customerId ? [] : [{ key: 'customerId', label: 'Customer', type: 'select', required: true, options: customers.map((c) => ({ value: c.id, label: c.name })) } as FormFieldSpec]),
         { key: 'title', label: 'Title', required: true, maxLength: 160 },
         { key: 'value', label: 'Value', type: 'money', required: true },
         { key: 'startsOn', label: 'Starts', type: 'date', half: true },
         { key: 'endsOn', label: 'Ends', type: 'date', half: true },
+        { key: 'autoRenew', label: 'Renews by itself', type: 'select', required: true, half: true, options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes, unless notice is given' }] },
+        { key: 'noticeDays', label: 'Notice, days', type: 'number', min: 0, max: 365, half: true, hint: 'How long before the end either side must say it stops.' },
+        { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 5000 },
       ]}
       onSubmit={async (v) => {
-        const body = { title: v.title, valueCents: toCents(v.value) ?? 0, startsOn: v.startsOn || null, endsOn: v.endsOn || null };
+        const body = {
+          title: v.title,
+          valueCents: toCents(v.value) ?? 0,
+          startsOn: v.startsOn || null,
+          endsOn: v.endsOn || null,
+          autoRenew: v.autoRenew === 'yes',
+          noticeDays: v.noticeDays ? Number(v.noticeDays) : 0,
+          notes: v.notes ?? '',
+        };
         await (contract ? updateContract(contract.id, body) : addContract({ ...body, customerId: customerId ?? v.customerId }));
         onSaved();
       }}
@@ -151,14 +177,14 @@ export function ContractForm({ contract, customerId, customers = [], onClose, on
   );
 }
 
-/** Making a contract active needs its dates, so they are asked for here. Also used to renew one that has ended. */
+/** Making a contract active needs its dates, so they are asked for here. */
 export function ActivateContract({ contract, onClose, onSaved }: Close & { contract: Contract }) {
   return (
     <RecordForm
-      title={contract.status === 'draft' ? 'Start contract' : 'Renew contract'}
+      title="Start contract"
       description={contract.title}
-      submitLabel={contract.status === 'draft' ? 'Start' : 'Renew'}
-      initial={contract.status === 'draft' ? { startsOn: contract.startsOn ?? '', endsOn: contract.endsOn ?? '' } : { startsOn: contract.endsOn ?? '' }}
+      submitLabel="Start"
+      initial={{ startsOn: contract.startsOn ?? '', endsOn: contract.endsOn ?? '' }}
       fields={[
         { key: 'startsOn', label: 'Starts', type: 'date', required: true, half: true },
         { key: 'endsOn', label: 'Ends', type: 'date', required: true, half: true },
@@ -219,23 +245,29 @@ export function ConvertLeadForm({ lead, customers, onClose, onSaved }: { lead: L
   );
 }
 
-/** Something you sell, with its usual price. Quotes copy the price when a line is added. */
+/** Something you sell, with its usual price, unit and tax. Quotes copy the price when a line is added. */
 export function ProductForm({ product, onClose, onSaved }: Close & { product?: Product }) {
   return (
     <RecordForm
       title={product ? 'Edit product' : 'New product'}
-      description={product ? 'Changing the price does not change quotes already written.' : 'Something you sell, to pick when writing a quote.'}
+      description={product ? 'Changing the price does not change quotes already written.' : 'Something you sell, to pick when writing a quote or an invoice.'}
       submitLabel={product ? 'Save' : 'Add product'}
-      initial={product ? { name: product.name, code: product.code, price: fromCents(product.unitPriceCents), description: product.description, active: product.active ? 'yes' : 'no' } : { active: 'yes' }}
+      initial={
+        product
+          ? { name: product.name, code: product.code, price: fromCents(product.unitPriceCents), unit: product.unit, tax: percentFromBp(product.taxRateBp), description: product.description, active: product.active ? 'yes' : 'no' }
+          : { active: 'yes' }
+      }
       fields={[
         { key: 'name', label: 'Name', required: true, maxLength: 120 },
         { key: 'code', label: 'Code', maxLength: 40, half: true, placeholder: 'SKU or plan code' },
         { key: 'price', label: 'Unit price', type: 'money', required: true, half: true },
+        { key: 'unit', label: 'Sold by the', maxLength: 30, half: true, placeholder: 'seat, hour, month' },
+        { key: 'tax', label: 'Usual tax rate, %', type: 'number', min: 0, max: 100, half: true, hint: 'A quote or invoice with no tax rate yet takes this one.' },
         { key: 'description', label: 'Description', type: 'textarea', maxLength: 1000 },
         ...(product ? [{ key: 'active', label: 'Available on new quotes', type: 'select', required: true, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, retired' }] } as FormFieldSpec] : []),
       ]}
       onSubmit={async (v) => {
-        await saveProduct(product?.id ?? null, { name: v.name, code: v.code, description: v.description, unitPriceCents: toCents(v.price) ?? 0, active: v.active !== 'no' });
+        await saveProduct(product?.id ?? null, { name: v.name, code: v.code, description: v.description, unitPriceCents: toCents(v.price) ?? 0, unit: v.unit ?? '', taxRateBp: toBp(v.tax) ?? 0, active: v.active !== 'no' });
         onSaved();
       }}
       onClose={onClose}

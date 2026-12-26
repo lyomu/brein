@@ -59,7 +59,7 @@ export function PipelineBoard({ opportunities, onMove, onEdit, onDelete }: {
                   className={cn('cursor-grab space-y-1 rounded-md border border-border bg-card p-3 text-sm shadow-card', dragged === o.id && 'opacity-50')}
                 >
                   <div className="flex items-start gap-1">
-                    <p className="min-w-0 flex-1 break-words font-medium text-foreground">{o.name}</p>
+                    <Link href={`/operations/crm/opportunities/${o.id}`} draggable={false} className="min-w-0 flex-1 break-words font-medium text-foreground hover:underline">{o.name}</Link>
                     <ActionMenu
                       label={`Actions for ${o.name}`}
                       actions={[

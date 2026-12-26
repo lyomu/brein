@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Badge, Button, Checkbox, cn, DataList, Dropdown, EmptyState, Field, FormRow, Icon, Input, List, ListRow, Page, Section, StatGroup, Textarea } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';
-import { ActionMenu, plural, RecordLayout, rows, useAct, usePeople, words } from '@/components/records/parts';
+import { ActionMenu, Facts, plural, RecordLayout, rows, useAct, usePeople, words } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
 import { RecordForm } from '@/components/records/record-form';
 import {
@@ -17,6 +17,7 @@ import {
   contacts,
   createQuote,
   contracts,
+  crmInvoices,
   customer,
   deleteContact,
   deleteHistory,
@@ -42,6 +43,7 @@ import { useData } from '@/lib/use-data';
 import { canEdit, listProjects } from '@/lib/work';
 
 import { ContractsTable } from './contracts-table';
+import { CrmInvoicesTable, NewCrmInvoiceForm } from './crm-invoices';
 import { ContractForm, CustomerForm, LostForm, OpportunityForm } from './crm-forms';
 import { STAGES } from './pipeline-board';
 import { quoteHref, QuotesTable } from './quotes-table';
@@ -65,8 +67,9 @@ export function CustomerPage({ id }: { id: string }) {
   const deals = useData('crm-contracts', () => contracts(), []);
   const steps = useData(`customer-${id}-onboarding`, () => onboarding(id), []);
   const offers = useData(`customer-${id}-quotes`, () => quotes({ customerId: id }), []);
-  const [form, setForm] = useState<{ what: 'customer' | 'opportunity' | 'contract' | 'contact' | 'lost'; opportunity?: Opportunity; contact?: Contact } | null>(null);
-  const act = useAct(c.reload, people.reload, opps.reload, deals.reload, steps.reload, offers.reload);
+  const bills = useData(`crm-invoices-${id}`, () => crmInvoices({ customerId: id }), []);
+  const [form, setForm] = useState<{ what: 'customer' | 'opportunity' | 'contract' | 'contact' | 'lost' | 'invoice'; opportunity?: Opportunity; contact?: Contact } | null>(null);
+  const act = useAct(c.reload, people.reload, opps.reload, deals.reload, steps.reload, offers.reload, bills.reload);
   const close = () => setForm(null);
   const mine = rows(opps.data).filter((o) => o.customerId === id);
   const d = c.data;
@@ -98,13 +101,24 @@ export function CustomerPage({ id }: { id: string }) {
         stats={[
           { label: 'In the pipeline', value: money(d.openCents), sub: plural(d.openOpportunities, 'open opportunity', 'open opportunities') },
           { label: 'Won', value: money(d.wonCents) },
-          { label: 'Onboarding', value: d.onboardingTotal ? `${d.onboardingDone} of ${d.onboardingTotal}` : '–' },
-          { label: 'Customer since', value: shortDate(d.createdOn) },
+          { label: 'Invoiced', value: money(d.invoicedCents), sub: `${money(d.paidCents)} paid` },
+          { label: 'Outstanding', value: money(d.outstandingCents) },
+          { label: 'Onboarding', value: d.onboardingTotal ? `${d.onboardingDone} of ${d.onboardingTotal}` : '–', sub: `Customer since ${shortDate(d.createdOn)}` },
         ]}
       />
       <RecordLayout
         aside={
           <>
+            <Section title="Details" size="card">
+              <Facts
+                items={[
+                  { label: 'Industry', value: d.industry },
+                  { label: 'Billing email', value: d.email && <a href={`mailto:${d.email}`} className="text-primary hover:underline">{d.email}</a> },
+                  { label: 'Phone', value: d.phone && <a href={`tel:${d.phone.replace(/\s/g, '')}`} className="hover:underline">{d.phone}</a> },
+                  { label: 'Address', value: d.address && <span className="whitespace-pre-line">{d.address}</span> },
+                ]}
+              />
+            </Section>
             {d.notes && <Section title="Notes" size="card"><FormattedText text={d.notes} /></Section>}
             <Section title="Contacts" size="card" actions={<Button size="sm" variant="ghost" onClick={() => setForm({ what: 'contact' })}><Icon name="add" size={16} /> Add contact</Button>}>
               {people.data && rows(people.data).length === 0 && <p className="text-sm text-muted-foreground">Add the people you talk to. Mail with them then shows in the history.</p>}
@@ -142,7 +156,7 @@ export function CustomerPage({ id }: { id: string }) {
             rows={mine}
             rowKey={(o) => o.id}
             columns={[
-              { key: 'name', header: 'Name', cell: (o) => <span className="font-medium text-foreground">{o.name}</span> },
+              { key: 'name', header: 'Name', cell: (o) => <Link href={`/operations/crm/opportunities/${o.id}`} className="font-medium text-foreground hover:underline">{o.name}</Link> },
               {
                 key: 'stage',
                 header: 'Stage',
@@ -185,12 +199,16 @@ export function CustomerPage({ id }: { id: string }) {
         <Section title="Quotes" description="Write one from an opportunity's menu.">
           <QuotesTable quotes={rows(offers.data)} empty={offers.data && <p className="text-sm text-muted-foreground">No quotes for {d.name} yet.</p>} />
         </Section>
+        <Section title="Invoices" actions={<Button size="sm" variant="outline" disabled={d.archived} onClick={() => setForm({ what: 'invoice' })}><Icon name="add" size={16} /> New invoice</Button>}>
+          <CrmInvoicesTable invoices={rows(bills.data)} empty={bills.data && <p className="text-sm text-muted-foreground">No invoices for {d.name} yet. Invoice an accepted quote or a contract from its page.</p>} />
+        </Section>
         <Section title="Contracts" actions={<Button size="sm" variant="outline" disabled={d.archived} onClick={() => setForm({ what: 'contract' })}><Icon name="add" size={16} /> New contract</Button>}>
           <ContractsTable contracts={rows(deals.data).filter((k) => k.customerId === id)} reload={deals.reload} empty={deals.data && <p className="text-sm text-muted-foreground">No contracts yet. Winning an opportunity drafts one.</p>} />
         </Section>
       </RecordLayout>
       {form?.what === 'customer' && <CustomerForm customer={d} onClose={close} onSaved={() => void c.reload()} />}
       {form?.what === 'opportunity' && <OpportunityForm customerId={id} opportunity={form.opportunity} onClose={close} onSaved={() => { void opps.reload(); void c.reload(); }} />}
+      {form?.what === 'invoice' && <NewCrmInvoiceForm customers={[]} customerId={id} onClose={close} />}
       {form?.what === 'contract' && <ContractForm customerId={id} onClose={close} onSaved={() => void deals.reload()} />}
       {form?.what === 'lost' && form.opportunity && <LostForm opportunity={form.opportunity} onClose={close} onSaved={() => { void opps.reload(); void c.reload(); }} />}
       {form?.what === 'contact' && (
