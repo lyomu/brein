@@ -142,10 +142,10 @@ class OperationsFiles implements FileSubjects {
       return;
     }
     if (staff.manages(me)) return;
-    // A receipt can be added or removed by the person claiming, until someone has decided.
+    // A receipt can be added or removed by the person claiming while it waits, and after a decline so it can be fixed and sent again.
     if ("expense".equals(type)) {
       var e = finance.visibleExpense(id);
-      if (e.requesterId().equals(me) && "pending".equals(e.status())) return;
+      if (e.requesterId().equals(me) && ("pending".equals(e.status()) || "rejected".equals(e.status()))) return;
     }
     throw ApiException.forbidden("You can look at these files but not change them.");
   }
