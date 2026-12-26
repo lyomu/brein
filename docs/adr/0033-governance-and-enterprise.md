@@ -32,6 +32,17 @@ Status: proposed, for the owner to review. Covers p5-01 to p5-06 as they are bui
 - **Not built:** SAML, SCIM groups, IdP-initiated sign-in, a per-domain "home realm" for several providers, session lifetime rules per workspace.
 - **Tested against** a stand-in provider (a local server that signs real RS256 tokens), not against Okta, Entra or Google.
 
+## p5-21 Workspace settings and security policy
+
+- **One row per workspace** (`tenant_settings`, V77, row-level security) holds the time zone, week start, working days and hours, defaults for new people, the logo (at most 256 KB, PNG, JPEG or WebP, checked by its first bytes) and the security policy. The name stays on `tenants`; a security-definer function lets a workspace rename only itself.
+- **Who changes what.** Any member reads the general settings (the calendar and day-load bars use them); people with org.manage change them. The security policy is read by org.manage and changed only by an owner. Every change is audited with before and after.
+- **Enforced per request.** A filter ends sessions older than the session length, idle past the idle limit, or started before "sign out everyone" (the caller is signed in again). It refuses addresses outside the IP allow list (403 `ip_not_allowed`); the client address is read from X-Forwarded-For only when the installation trusts its proxy. When two-step verification is required and the grace date has passed, a person without it can reach only the sign-in and set-up routes (403 `mfa_required`) and the web sends them to set it up; single sign-on counts as done, because the provider owns that step.
+- **No self-lockout.** Saving an allow list that excludes your own address is refused (409 `would_lock_you_out`). If an owner is locked out anyway, platform staff can clear the allow list and the requirement (`POST /platform/workspaces/{id}/security/reset`, with a reason, recorded in the staff audit and told to the workspace).
+- **The policy is cached** for 30 seconds on each server and evicted everywhere through Redis when it changes.
+- **Audit log in words.** Entries name the person and the record (with a link) and replace ids in the details with names; filters by date, person, area and record kind; CSV export of the filtered rows, itself audited.
+- **Not built:** per-role policies (one policy for the whole workspace), passkeys as the required second step, a stored time of the last retention run, the last single sign-on sign-in on its page.
+- **Tested** against a real database (`WorkspaceSettingsIT`, `TenantIsolationIT`, `AuditCoverageIT`, `PeopleAndPlacesIT`) and in web tests with an accessibility check (`admin-workspace.test.tsx` and the admin screen tests). Not tried in a browser.
+
 ## p5-04 Platform operations
 
 - **Counts, never content.** Platform admins see per-workspace numbers (people, tasks, AI calls and cost, failed events, failing integrations) through three security-definer database functions that return only aggregates. They still cannot open a workspace's pages, chats or tasks.

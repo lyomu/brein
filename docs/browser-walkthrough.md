@@ -118,6 +118,12 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/admin/ai-usage`, `/admin/ai-skills`, `/admin/ai-evaluation`: usage and budget, skills list, evaluation run.
 
 ## 7. Administration (as amara)
+- [ ] `/admin`: status tiles link to their screens; recent changes listed. The menu shows groups.
+- [ ] `/admin/settings`: rename the workspace, upload and remove a logo, change the week start and working hours (the calendar follows), set the default role for new people.
+- [ ] `/admin/security`: require two-step verification with a grace date, then sign in as kofi (no two-step) after it: sent to set it up. Change session length; "Sign out everyone" keeps amara signed in and signs kofi out. An allow list without your address is refused; "Add my address" fixes it. Reset everything afterwards.
+- [ ] `/admin/audit`: rows read as sentences with links; filter by date, person, area and record; Load older; Export CSV opens a file with the same rows.
+- [ ] `/admin/ai-providers`, `/admin/ai-usage` (budget bar, daily chart), `/admin/ai-evaluation` (cases listed before the first run).
+- [ ] `/admin/locations`: edit a name and time zone. `/admin/members`: search, role and status filters, Team, Location and Last active.
 - [ ] `/admin/members`, `/admin/roles` (make a custom role, give temporary access, request access as kofi), `/admin/locations`.
 - [ ] `/admin/sso`: shows the settings form (no real identity provider to test).
 - [ ] `/admin/data`: retention rules, export, erasure request.
