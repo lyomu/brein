@@ -164,12 +164,14 @@ export function PageMenu({
       ['markdown', 'Export as Markdown', 'article'],
       ['html', 'Export as HTML', 'html'],
       ['pdf', 'Export as PDF', 'picture_as_pdf'],
+      ['docx', 'Export as Word (.docx)', 'description'],
+      ['print', 'Print', 'print'],
     ] as const
   ).map(([format, label, icon]) => ({
     id: `export-${format}`,
     label,
     icon,
-    keywords: 'download save file',
+    keywords: format === 'print' ? 'paper printer' : 'download save file document',
     run: () => handlers.exportAs(format),
   }));
   const imports: Item[] = flags.canEdit

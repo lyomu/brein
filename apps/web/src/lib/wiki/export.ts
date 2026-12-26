@@ -22,7 +22,7 @@ export const WIKI_LIGHT: Record<string, string> = {
   '--wiki-pink-bg': '#fce7f3',
 };
 
-export type ExportFormat = 'markdown' | 'html' | 'pdf';
+export type ExportFormat = 'markdown' | 'html' | 'pdf' | 'docx' | 'print';
 
 /** A safe file name from a page title. */
 export function fileName(title: string, extension: string): string {
@@ -56,7 +56,6 @@ ul[data-type=taskList]{list-style:none;padding-left:0}ul[data-type=taskList] li{
 [data-type=callout][data-color=pink]{background:var(--wiki-pink-bg)}
 .callout-body{flex:1}[data-type=columns]{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}
 details{margin:8px 0}summary{cursor:pointer;font-weight:600}summary[data-level="1"]{font-size:24px}summary[data-level="2"]{font-size:20px}summary[data-level="3"]{font-size:16px}summary[data-level="4"]{font-size:14px}
-@media print{body{margin:0;max-width:none}}
 `;
 
 /** Turns the editor's HTML into a page that stands on its own (no scripts, no app styles). */
@@ -99,30 +98,62 @@ export function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Opens the browser's print dialog on a clean copy of the page: choose "Save as PDF". */
-export function printPage(html: string) {
-  const frame = document.createElement('iframe');
-  frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-  frame.srcdoc = html;
-  frame.onload = () => {
-    const win = frame.contentWindow;
-    if (!win) return frame.remove();
-    win.onafterprint = () => frame.remove();
-    win.focus();
-    win.print();
-    // Some browsers never report the print finishing.
-    setTimeout(() => frame.remove(), 120_000);
-  };
-  document.body.appendChild(frame);
-}
+/** Who wrote the page and when, for the byline of a PDF or Word file. */
+export type ExportDetails = { author?: string | null; editedAt?: string | null };
 
-export function exportPage(editor: Editor, title: string, format: ExportFormat) {
+/**
+ * Markdown and HTML are written here. PDF and Word are built as real documents (lib/wiki/document.ts):
+ * a file downloads, with paper margins, the title, a byline and our own "page n of m" footer, never the
+ * browser's print stamps. Print opens that same PDF in a new tab, ready to print.
+ */
+export async function exportPage(editor: Editor, title: string, format: ExportFormat, details: ExportDetails = {}) {
   if (format === 'markdown') {
     download(fileName(title, 'md'), pageMarkdown(editor, title), 'text/markdown;charset=utf-8');
     return;
   }
-  const html = standaloneHtml(title, editor.getHTML());
-  if (format === 'html') download(fileName(title, 'html'), html, 'text/html;charset=utf-8');
-  else printPage(html);
+  if (format === 'html') {
+    download(fileName(title, 'html'), standaloneHtml(title, editor.getHTML()), 'text/html;charset=utf-8');
+    return;
+  }
+  // the tab has to open during the click, before anything is awaited, or the browser blocks it
+  const tab = format === 'print' ? window.open('', '_blank') : null;
+  try {
+    const { buildDocument, loadImageAsPng } = await import('./document');
+    const doc = await buildDocument(editor.getJSON(), {
+      title,
+      author: details.author,
+      editedAt: details.editedAt,
+      origin: window.location.origin,
+      loadImage: loadImageAsPng,
+      fetchBlock: fetchSyncedBlock,
+    });
+    if (format === 'docx') {
+      const { downloadDocx } = await import('./document-docx');
+      await downloadDocx(doc, fileName(title, 'docx'));
+    } else if (format === 'pdf') {
+      const { downloadPdf } = await import('./document-pdf');
+      await downloadPdf(doc, fileName(title, 'pdf'));
+    } else {
+      const { pdfBlob } = await import('./document-pdf');
+      const url = URL.createObjectURL(await pdfBlob(doc));
+      if (tab) tab.location.href = url;
+      else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
+/** A synced block's original, read as whoever exports; null when they can't open it. */
+async function fetchSyncedBlock(pageId: string, blockId: string) {
+  const res = await fetch(`/api/v1/wiki/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}`, { credentials: 'same-origin' });
+  if (!res.ok) return null;
+  const body = (await res.json()) as { content?: string };
+  try {
+    return body.content ? (JSON.parse(body.content) as import('@tiptap/core').JSONContent) : null;
+  } catch {
+    return null;
+  }
 }

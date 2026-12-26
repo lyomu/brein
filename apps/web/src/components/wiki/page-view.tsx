@@ -435,7 +435,9 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
                 trash: () => void remove(),
                 exportAs: (format) => {
                   const e = editorRef.current;
-                  if (e) exportPage(e, title, format);
+                  if (!e) return;
+                  if (format === 'pdf' || format === 'docx') toast.message(format === 'pdf' ? 'Making the PDF…' : 'Making the Word file…');
+                  exportPage(e, title, format, { author: page.updatedBy ?? page.createdBy, editedAt: page.updatedAt }).catch((err: unknown) => toast.error(errorMessage(err)));
                 },
                 importFile: (file) =>
                   void attempt(
