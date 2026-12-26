@@ -49,3 +49,10 @@ The asset register now covers the blueprint's "Assets and licences" (migration V
 ### Consequences
 - The New asset form's "Fill in from an order" copies the supplier, day and cost but doesn't link the asset to the order. Only Add as assets on the order links them, so operations never reads procurement's tables.
 - A person who is in a team sees that team's assets in their list, not only their own.
+
+## Update · 2026-12-26: itemised expense claims (ADR 0047)
+
+- A claim has a date, a merchant and lines (category, description, amount with tax included, the tax within it). The claim's category is the lines' shared one, or "Several".
+- The claimant edits or withdraws a claim while it waits, and changes and sends it again after a decline. New steps are made, and the earlier decision stays in the audit log. They can also change its receipts while it is declined.
+- Finance marks it paid with a date and a reference.
+- New expense is a dialog that uploads the receipt with the claim.

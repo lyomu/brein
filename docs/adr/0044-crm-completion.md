@@ -65,3 +65,14 @@ The CRM stored leads, customers, contacts, deals, contracts and their history, b
   - lead detail pages
   - two-way sync with HubSpot or Salesforce
 - Tests: `CrmIT`, a new case in `MailSharedIT`, and web tests in `business.test.tsx`. Not run against real customer data or a real mail provider.
+
+## Update · 2026-12-26 (ADR 0047)
+
+- Quotes print as real PDFs (Download PDF and Print), not the web page.
+- Built from the "Not built" list: lead detail pages.
+- Added:
+  - invoices to customers, made from accepted quotes or contracts
+  - contract pages with Renew
+  - opportunity pages
+  - products with a unit and a usual tax rate
+- The module is called CRM, at `/operations/crm`. Old links redirect.

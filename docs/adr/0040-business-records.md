@@ -22,3 +22,8 @@ Operations stored records but little about them. There was nowhere to keep a sig
 - Without a virus scanner, files are kept and marked "not scanned".
 
 **Update 2026-12-25 (ADR 0023 update):** multi-currency, tax, approval limits by amount and an accounting (ledger) export are now built. Delivery-note matching is still not built.
+
+## Update · 2026-12-26: fuller records (ADR 0047)
+
+- Vendors hold a phone, website, address, tax number, payment terms and a usual currency. Customers hold a billing email, phone, address and industry, and show what was invoiced, paid and is outstanding.
+- Order and invoice pages show their lines. Contracts, leads and opportunities have their own pages.

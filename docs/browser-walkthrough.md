@@ -89,6 +89,7 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/operations/people/onboarding`: onboarding checklist.
 - [ ] `/operations/approvals`: one list across leave, expenses, orders and invoices, with each item's approval steps. Approve, or decline with a note.
 - [ ] `/operations/finance`: claim an expense in another currency with tax. Budget cards show meters; a budget page has the monthly chart (with "Show as a table"); an expense page has its receipts and steps.
+- [ ] `/operations/finance`, New expense (a dialog): two lines with categories and tax, a merchant and a receipt. Decline it as a budget owner, then as the claimant change it and send it again; finance marks it paid with a reference (ADR 0047).
 - [ ] `/operations/assets`: asset, licence, maintenance; filters by status, category, condition, location and maintenance.
 - [ ] New asset: the form is in sections and the tag is suggested. Add one with a photo, give it to a team, then open it: the photo, make and model, warranty days left and cost to own show. Change condition with a note and see it in the history.
 - [ ] Import: download the template, import a file with one bad line (nothing is added and the line is named), fix it, Check, then Import.
@@ -96,7 +97,11 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] A person's profile, Job tab: their equipment. Start a leaving checklist for them and use Take everything back: the assets go to stock, the seats are freed and "Return devices and badges" is ticked.
 - [ ] A received purchase order: Add as assets (2 of them); they link back to PO-n.
 - [ ] `/operations/procurement`: vendor, cost centre, a purchase order in EUR with tax (totals as you type), invoice. Settings (finance only): home currency, rates with overrides, approval tiers. Ledger export downloads a CSV.
-- [ ] `/operations/customers`: lead > convert to customer, opportunity, contract, onboarding items.
+- [ ] `/operations/crm`: lead > convert to customer, opportunity, contract, onboarding items.
+- [ ] `/operations/customers` lands on `/operations/crm`; the nav says CRM (ADR 0047).
+- [ ] A purchase order with two lines: approve it, receive one line then the other, add the vendor invoice from the order (an over-quantity line is refused), mark it paid with a method and reference, download the PO's PDF.
+- [ ] An accepted quote: Download PDF (no browser date or address; footer "Q-… · page 1 of 1"), Print, Create invoice, issue it, record a payment. The customer shows invoiced, paid and outstanding.
+- [ ] A contract page: renewal terms, files, Renew (makes the next draft), Download PDF. A lead page shows its mail; an opportunity page its quotes and invoices.
 
 ## 6. AI and workforce
 - [ ] `/ai`: ask a question; answer cites sources and only ones you may read. (Demo data only until you settle d-06.)

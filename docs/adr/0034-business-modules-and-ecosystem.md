@@ -67,3 +67,8 @@ Status: proposed, for the owner's review. Sections are added as each item is bui
 - **p5-13 Desktop and voice companion** needs: which operating systems, whether voice means speech-to-text only or a spoken assistant, where audio is processed (self-hosted Whisper exists for meeting audio; a spoken assistant also needs text-to-speech), and the privacy rules for an always-listening feature (consent, what is stored). Those are product and privacy decisions, so I built nothing.
 
 **Update 2026-12-25 (ADR 0023 update):** procurement now has currencies (ECB rates with finance overrides), tax on orders and invoices, approval tiers by amount through `operations.ApprovalChain`, and a ledger export. `business` depends on `operations` for this, never the reverse.
+
+## Update · 2026-12-26: business documents (ADR 0047)
+
+- Orders and vendor invoices are made of lines. Goods are received line by line, and invoice lines are matched against order lines. Orders can be edited while they wait and cancelled before they are invoiced.
+- Customers is now CRM at `/operations/crm`, with invoices to customers.
