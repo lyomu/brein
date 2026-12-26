@@ -26,3 +26,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0043](0043-platform-admin-extensions.md) | Platform admin extensions: revenue, licences and check-ins, custom domains, self-hosted console | Accepted |
 | [0044](0044-crm-completion.md) | Finishing the CRM: removing and archiving, quotes and products, CSV, search and mail | Accepted |
 | [0045](0045-people-and-organisation.md) | People and organisation: profiles, job history, skills and structure | Accepted |
+| [0046](0046-wiki-blocks-and-insert-menu.md) | Wiki blocks, the insert menu and document export | Accepted |

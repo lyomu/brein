@@ -57,6 +57,14 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 
 ## 3. Knowledge
 - [ ] `/knowledge/wiki`: page tree, drag to reorder, edit with two people at once (live cursors).
+- [ ] On a scratch page, hover a line: "+" and ⋮⋮ appear on its left. "+" opens the insert menu below (Alt-click: above), with sections, shortcut hints, a preview card beside the highlighted item and "Close menu · esc". An empty line says "Press “/” to insert blocks".
+- [ ] Click ⋮⋮: Turn into, Colour, Duplicate, Copy link to block (open the link in a new tab: the block flashes), Copy and sync, Move to page…, Comment, Delete. Drag ⋮⋮ to move a block. Ctrl/Cmd+/ opens the same menu.
+- [ ] Insert a table (Tab moves between cells; the bar above it adds and removes rows and columns), an image upload (resize it from the right edge, add a caption), a file, a bookmark, and a YouTube embed. A link from a site not on the list becomes a bookmark.
+- [ ] Type `@` and pick kofi: as kofi, a "mentioned you" notification links to the block. Mention someone the page isn't shared with: a toast offers Share.
+- [ ] Insert a date, tick "Remind me" a minute ahead: the reminder notification arrives within about a minute.
+- [ ] Table of contents, breadcrumb, button, Mermaid diagram, 2 to 5 columns, a projects table, a goals list, and a chart pointing at the table. Make a synced block, choose "Paste synced copy" on another page: the copy updates when the original changes.
+- [ ] Page menu → Export as PDF and Export as Word (.docx): the files download with no print dialog, show the title, author and date, and have a "Title · page n of m" footer and no web address. Print opens the same PDF in a new tab.
+- [ ] Import a CSV (becomes a table) and a Notion export zip (becomes pages).
 - [ ] `/knowledge/decisions`: add a decision linked to a meeting and a task.
 - [ ] `/knowledge/memory`: add a workspace memory (amara only; kofi should not be able to).
 - [ ] `/knowledge/maintenance`: stale and duplicate pages listed.
