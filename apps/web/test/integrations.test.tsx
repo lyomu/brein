@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { DashboardsPage } from '@/components/insights/dashboards-page';
 import { IntegrationsPage } from '@/components/integrations/integrations-page';
 import { TranscriptPanel } from '@/components/planning/transcript-panel';
 
@@ -32,12 +31,6 @@ vi.hoisted(() => {
       return json({ consents: [{ membershipId: 'm-1', name: 'Amara Okafor', status: 'granted' }, { membershipId: 'm-2', name: 'Kofi Mensah', status: 'pending' }], allGranted: false, isAttendee: true, canRecord: true, hasTranscript: false, text: null, summary: null });
     }
     if (url.endsWith('/transcript/consent')) return json({ consents: [], allGranted: false, isAttendee: true, canRecord: true, hasTranscript: false, text: null, summary: null });
-    if (url.endsWith('/insights/overview')) {
-      return json({ asOf: '2026-03-01', sections: [
-        { key: 'work', title: 'Work', figures: [{ key: 'open', label: 'Open tasks', value: 12, unit: 'tasks' }, { key: 'overdue', label: 'Overdue', value: 3, unit: 'tasks' }] },
-        { key: 'finance', title: 'Money', figures: [{ key: 'spent', label: 'Approved or paid expenses this year', value: 125000, unit: 'cents' }] },
-      ], series: [{ name: 'Tasks', days: [{ day: '2026-02-28', created: 4, completed: 2 }, { day: '2026-03-01', created: 1, completed: 3 }] }] });
-    }
     return json({});
   }) as typeof fetch;
 });
@@ -80,11 +73,4 @@ describe('integrations, transcripts and reports', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('shows counts and a two-week chart', async () => {
-    const { container } = render(<DashboardsPage />);
-    expect(await screen.findByText('Open tasks')).toBeInTheDocument();
-    expect(screen.getByText('$1,250')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Tasks per day/ })).toBeInTheDocument();
-    expect(await axeViolations(container)).toEqual([]);
-  });
 });

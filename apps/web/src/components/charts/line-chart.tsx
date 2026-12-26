@@ -48,6 +48,19 @@ export function LineChart({ rows, series, summary, reference, marker, height = 2
   const shownLabels = labelIndexes(n, Math.max(2, Math.floor(plotW / 70)));
 
   const line = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  /** A line through the positions that have a value; a missing value (a future day) leaves a gap. */
+  const gappy = (vals: (number | undefined)[]) => {
+    let pen = false;
+    return vals.map((v, i) => {
+      if (v === undefined) {
+        pen = false;
+        return '';
+      }
+      const cmd = pen ? 'L' : 'M';
+      pen = true;
+      return `${cmd}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    }).join(' ');
+  };
   // Stacked: each band runs from the running total below it to the total including it.
   const bands = stacked
     ? series.map((s, si) => {
@@ -119,12 +132,15 @@ export function LineChart({ rows, series, summary, reference, marker, height = 2
           )}
           {!stacked &&
             series.map((s) => {
-              const vals = rows.map((r) => r.values[s.key] ?? 0);
+              const vals = rows.map((r) => r.values[s.key]);
+              const known = vals.map((v, i) => (v === undefined ? -1 : i)).filter((i) => i >= 0);
+              const complete = known.length === n;
+              const lastI = known[known.length - 1] ?? 0;
               return (
                 <g key={s.key}>
-                  {series.length === 1 && n > 1 && <path d={`${line(vals)} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={seriesColor(s.slot)} fillOpacity={0.1} />}
-                  <path d={line(vals)} fill="none" stroke={seriesColor(s.slot)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                  {n === 1 && <circle cx={x(0)} cy={y(vals[0]!)} r={4} fill={seriesColor(s.slot)} stroke="var(--color-card)" strokeWidth={2} />}
+                  {series.length === 1 && complete && n > 1 && <path d={`${gappy(vals)} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={seriesColor(s.slot)} fillOpacity={0.1} />}
+                  <path d={gappy(vals)} fill="none" stroke={seriesColor(s.slot)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  {(n === 1 || !complete) && known.length > 0 && <circle cx={x(lastI)} cy={y(vals[lastI]!)} r={4} fill={seriesColor(s.slot)} stroke="var(--color-card)" strokeWidth={2} />}
                 </g>
               );
             })}
@@ -132,7 +148,8 @@ export function LineChart({ rows, series, summary, reference, marker, height = 2
             <g pointerEvents="none">
               <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={PAD.t + plotH} stroke="var(--color-muted-foreground)" strokeOpacity={0.5} strokeWidth={1} />
               {series.map((s, si) => {
-                const v = stacked ? bands[si]!.top[hover]! : rows[hover]!.values[s.key] ?? 0;
+                const v = stacked ? bands[si]!.top[hover]! : rows[hover]!.values[s.key];
+                if (v === undefined) return null;
                 return <circle key={s.key} cx={x(hover)} cy={y(v)} r={4} fill={seriesColor(s.slot)} stroke="var(--color-card)" strokeWidth={2} />;
               })}
             </g>
@@ -145,7 +162,7 @@ export function LineChart({ rows, series, summary, reference, marker, height = 2
             style={x(hover!) > w / 2 ? { right: w - x(hover!) + 8 } : { left: x(hover!) + 8 }}
           >
             <p className="mb-1 text-muted-foreground">{shown.label}</p>
-            {[...series].reverse().map((s) => (
+            {[...series].reverse().filter((s) => stacked || shown.values[s.key] !== undefined).map((s) => (
               <p key={s.key} className="flex items-center gap-2">
                 <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: seriesColor(s.slot) }} />
                 <strong className="tabular-nums">{compact(shown.values[s.key] ?? 0)}{unit ? ` ${unit}` : ''}</strong>
