@@ -3428,6 +3428,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/{provider}/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveApp"];
+        post?: never;
+        delete: operations["removeApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/{provider}/connect": {
         parameters: {
             query?: never;
@@ -10547,6 +10563,10 @@ export interface components {
             kind: string;
             prompt: string;
         };
+        AppInput: {
+            clientId?: string | null;
+            clientSecret?: string | null;
+        };
         AppRow: {
             createdByName: string;
             data: {
@@ -12143,6 +12163,10 @@ export interface components {
             kind?: "created" | "status" | "assignee" | "priority" | "escalated" | "warned" | null;
             /** @enum {string} */
             type: "reply" | "note" | "event";
+        };
+        Disconnected: {
+            /** @enum {string} */
+            atProvider: "revoked" | "not_offered" | "failed";
         };
         Discover: {
             address: string;
@@ -15148,10 +15172,16 @@ export interface components {
         ProviderView: {
             calendar: boolean;
             canConnect: boolean;
+            canSetUp: boolean;
+            clientId?: string | null;
             configured: boolean;
             connections: components["schemas"]["IntegrationView"][];
             id: string;
             name: string;
+            redirectUri?: string | null;
+            scopes: string;
+            /** @enum {string} */
+            setup: "workspace" | "installation" | "none" | "not_needed";
             workspaceLevel: boolean;
         };
         PublicEvent: {
@@ -24686,12 +24716,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["Disconnected"];
+                };
             };
         };
     };
@@ -24761,6 +24793,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WebhookSetup"];
+                };
+            };
+        };
+    };
+    saveApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProviderView"][];
+                };
+            };
+        };
+    };
+    removeApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProviderView"][];
                 };
             };
         };

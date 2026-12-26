@@ -1003,6 +1003,17 @@
         "required" : [ "kind", "prompt" ],
         "type" : "object"
       },
+      "AppInput" : {
+        "properties" : {
+          "clientId" : {
+            "type" : [ "string", "null" ]
+          },
+          "clientSecret" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "AppRow" : {
         "properties" : {
           "createdByName" : {
@@ -5265,6 +5276,16 @@
           }
         },
         "required" : [ "at", "body", "id", "type" ],
+        "type" : "object"
+      },
+      "Disconnected" : {
+        "properties" : {
+          "atProvider" : {
+            "enum" : [ "revoked", "not_offered", "failed" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "atProvider" ],
         "type" : "object"
       },
       "Discover" : {
@@ -13227,6 +13248,12 @@
           "canConnect" : {
             "type" : "boolean"
           },
+          "canSetUp" : {
+            "type" : "boolean"
+          },
+          "clientId" : {
+            "type" : [ "string", "null" ]
+          },
           "configured" : {
             "type" : "boolean"
           },
@@ -13242,11 +13269,21 @@
           "name" : {
             "type" : "string"
           },
+          "redirectUri" : {
+            "type" : [ "string", "null" ]
+          },
+          "scopes" : {
+            "type" : "string"
+          },
+          "setup" : {
+            "enum" : [ "workspace", "installation", "none", "not_needed" ],
+            "type" : "string"
+          },
           "workspaceLevel" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "calendar", "canConnect", "configured", "connections", "id", "name", "workspaceLevel" ],
+        "required" : [ "calendar", "canConnect", "canSetUp", "configured", "connections", "id", "name", "scopes", "setup", "workspaceLevel" ],
         "type" : "object"
       },
       "PublicEvent" : {
@@ -29234,8 +29271,15 @@
           }
         } ],
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Disconnected"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "integrations-controller" ]
@@ -29325,6 +29369,72 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WebhookSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integrations-controller" ]
+      }
+    },
+    "/api/v1/integrations/{provider}/app" : {
+      "delete" : {
+        "operationId" : "removeApp",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "provider",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProviderView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integrations-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveApp",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "provider",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProviderView"
+                  },
+                  "type" : "array"
                 }
               }
             },
