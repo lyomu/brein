@@ -426,6 +426,7 @@ public class Tasks {
             me.membershipId(), "completed".equals(resolved.kind()) ? OffsetDateTime.now() : null, resolved.kind()).update();
     jdbc.sql("update tasks set kind = coalesce(?, kind), start_date = ?, milestone_id = ?, sprint_id = ? where id = ?")
         .params(x.kind(), x.startDate(), x.milestoneId(), x.sprintId(), id).update();
+    SprintLog.moved(jdbc, id, null, x.sprintId());
     idempotency.remember(idempotencyKey, hash, id);
     event(id, "created", null, name);
     followers.add(id, me.membershipId());
@@ -525,10 +526,12 @@ public class Tasks {
     }
     if (p.clearSprint() && before.sprintId() != null) {
       jdbc.sql("update tasks set sprint_id = null where id = ?").param(taskId).update();
+      SprintLog.moved(jdbc, taskId, before.sprintId(), null);
       event(taskId, "sprint", before.sprintName(), null);
     } else if (p.sprintId() != null && !p.sprintId().equals(before.sprintId())) {
       String name = requireSprint(projectId, p.sprintId());
       jdbc.sql("update tasks set sprint_id = ? where id = ?").params(p.sprintId(), taskId).update();
+      SprintLog.moved(jdbc, taskId, before.sprintId(), p.sprintId());
       event(taskId, "sprint", before.sprintName(), name);
     }
     if (p.clearMilestone() && before.milestoneId() != null) {

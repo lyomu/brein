@@ -192,7 +192,11 @@ public class TaskExtras {
         var labels = addLabel == null ? null : new ArrayList<>(tasks.get(id).labels());
         if (labels != null && !labels.contains(addLabel)) labels.add(addLabel);
         tasks.update(id, new Tasks.Patch(null, null, status, priority, assigneeId, false, null, false, labels, null, false));
-        if (sprintId != null) jdbc.sql("update tasks set sprint_id = ? where id = ? and project_id = (select project_id from sprints where id = ?)").params(sprintId, id, sprintId).update();
+        if (sprintId != null) {
+          UUID was = SprintLog.current(jdbc, id);
+          int moved = jdbc.sql("update tasks set sprint_id = ? where id = ? and project_id = (select project_id from sprints where id = ?)").params(sprintId, id, sprintId).update();
+          if (moved > 0) SprintLog.moved(jdbc, id, was, sprintId);
+        }
       }
       changed++;
     }

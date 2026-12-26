@@ -122,6 +122,7 @@ public class Engineering {
     jdbc.sql("update sprints set status = ? where id = ?").params(status, sprintId).update();
     if ("completed".equals(status)) {
       // unfinished work goes back to the backlog
+      SprintLog.leaveUnfinished(jdbc, sprintId);
       jdbc.sql("update tasks set sprint_id = null where sprint_id = ? and status_kind not in ('completed', 'canceled')").param(sprintId).update();
     }
     return backlog(project);
@@ -134,7 +135,9 @@ public class Engineering {
       int ok = jdbc.sql("select count(*) from sprints where id = ? and project_id = ?").params(sprintId, project).query(Integer.class).single();
       if (ok == 0) throw ApiException.badRequest("bad_sprint", "Choose a sprint in this project.");
     }
+    UUID was = SprintLog.current(jdbc, taskId);
     jdbc.sql("update tasks set sprint_id = ?, updated_at = now() where id = ?").params(sprintId, taskId).update();
+    SprintLog.moved(jdbc, taskId, was, sprintId);
     return backlog(project);
   }
 
