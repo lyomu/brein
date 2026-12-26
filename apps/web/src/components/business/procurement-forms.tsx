@@ -200,13 +200,16 @@ const Optional = () => <span className="font-normal text-muted-foreground">(opti
 const leftOn = (l: OrderLine) => Math.max(0, Math.round((l.quantity - l.invoicedQuantity) * 100) / 100);
 
 /** Lines for what is still to be invoiced on an order, each tied to its order line. */
+/** An order can be invoiced once it is approved, as the API requires. */
+export const canInvoice = (o: PurchaseOrder) => o.status === 'approved' || o.status === 'received' || o.status === 'closed';
+
 export const remainingLines = (o: PurchaseOrder) =>
   o.lines.filter((l) => leftOn(l) > 0).map((l) => newLine({ poLineId: l.id, description: l.description, quantity: String(leftOn(l)), price: fromCents(l.unitPriceCents), tax: percentFromBp(l.taxRateBp) }));
 
 /** An invoice from a vendor, line by line, optionally against one of its orders. order: start from what is left to invoice on it. */
 export function InvoiceForm({ invoice, vendorId: fixedVendor, order, onClose, onSaved }: Close & { invoice?: Invoice; vendorId?: string; order?: PurchaseOrder }) {
   const allVendors = rows(useData('vendors', () => vendors(), []).data);
-  const po = rows(useData('orders', () => orders(), []).data).filter((o) => o.status !== 'rejected' && o.status !== 'cancelled');
+  const po = rows(useData('orders', () => orders(), []).data).filter((o) => canInvoice(o) || o.id === invoice?.poId);
   const m = useMoney();
   const [vendorId, setVendorId] = useState(invoice?.vendorId ?? fixedVendor ?? order?.vendorId ?? '');
   const [number, setNumber] = useState(invoice?.number ?? '');

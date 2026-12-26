@@ -17,7 +17,7 @@ import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { DocumentButtons } from './document-buttons';
-import { CancelOrder, DecideOrder, InvoiceForm, OrderForm, PAYMENT_METHODS, ReceiveOrder, VendorForm } from './procurement-forms';
+import { CancelOrder, canInvoice, DecideOrder, InvoiceForm, OrderForm, PAYMENT_METHODS, ReceiveOrder, VendorForm } from './procurement-forms';
 import { InvoicesTable, isLate, ORDER_STATUS, OrdersTable, useInvoiceActions } from './procurement-tables';
 
 const crumb = (tab: string, label: string) => <Link href={`/operations/procurement?tab=${tab}`} className="hover:underline">{label}</Link>;
@@ -95,7 +95,7 @@ export function OrderPage({ id }: { id: string }) {
         {o.notes && <Section title="Notes"><FormattedText text={o.notes} /></Section>}
         {o.decisionNote && <Section title={`Note from ${o.decidedByName ?? 'the decision'}`}><FormattedText text={o.decisionNote} /></Section>}
         {finance && (
-          <Section title="Invoices" actions={o.status !== 'rejected' && o.status !== 'cancelled' && <Button size="sm" variant="outline" onClick={() => setOpen('invoice')}><Icon name="add" size={16} /> New invoice</Button>}>
+          <Section title="Invoices" actions={canInvoice(o) && <Button size="sm" variant="outline" onClick={() => setOpen('invoice')}><Icon name="add" size={16} /> New invoice</Button>}>
             <InvoicesTable invoices={rows(inv.data).filter((i) => i.poId === o.id)} reload={reload} showVendor={false} empty={<p className="text-sm text-muted-foreground">No invoices for this order yet.</p>} />
           </Section>
         )}

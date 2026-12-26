@@ -34,6 +34,7 @@ The owner chose to:
    - The requester or finance can cancel an order until it has an invoice. Cancelling drops the steps still waiting.
    - Orders also hold a vendor's reference, a needed-by date, a delivery address and notes.
 4. **Matching vendor invoices.**
+   - An invoice can be held against an order only once the order is approved (approved, received or closed): otherwise the API answers 409 `order_not_approved` when the invoice is added or changed, the same rule its approval applies. The invoice form offers only those orders, and an order page shows "New invoice" only then.
    - A vendor invoice line can be tied to an order line. The invoice can't then bill more against that line than was ordered: the API answers 409 `over_order`, naming the line and the amounts.
    - An invoice is dated. Its due date defaults to the issue date plus the vendor's payment terms (`payment_terms_days`, default 30).
    - Marking it paid records the date, the method and a reference.

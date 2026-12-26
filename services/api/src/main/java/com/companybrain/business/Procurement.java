@@ -675,11 +675,16 @@ public class Procurement {
     return invoices();
   }
 
+  /** Orders an invoice may be held against: the same statuses an invoice's approval accepts. */
+  static final List<String> INVOICEABLE = List.of("approved", "received", "closed");
+
   private void requireVendorsOrder(UUID vendorId, @Nullable UUID poId) {
     if (poId == null) return;
-    UUID orderVendor = jdbc.sql("select vendor_id from purchase_orders where id = ?").param(poId).query(UUID.class).optional()
+    var order = jdbc.sql("select vendor_id, status from purchase_orders where id = ?").param(poId)
+        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getString(2)}).optional()
         .orElseThrow(() -> ApiException.badRequest("bad_order", "That purchase order doesn't exist."));
-    if (!vendorId.equals(orderVendor)) throw ApiException.badRequest("vendor_mismatch", "That order is with a different vendor.");
+    if (!vendorId.equals(order[0])) throw ApiException.badRequest("vendor_mismatch", "That order is with a different vendor.");
+    if (!INVOICEABLE.contains((String) order[1])) throw ApiException.conflict("order_not_approved", "An invoice can be added once its order is approved.");
   }
 
   /** One invoice, for finance. */
@@ -737,7 +742,7 @@ public class Procurement {
         if (!"received".equals(inv.status()) && !"disputed".equals(inv.status())) throw ApiException.conflict("bad_transition", "Only a received or disputed invoice can be approved.");
         if (inv.poId() != null) {
           String poStatus = jdbc.sql("select status from purchase_orders where id = ?").param(inv.poId()).query(String.class).single();
-          if (!List.of("approved", "received", "closed").contains(poStatus)) throw ApiException.conflict("order_not_approved", "The purchase order hasn't been approved.");
+          if (!INVOICEABLE.contains(poStatus)) throw ApiException.conflict("order_not_approved", "The purchase order hasn't been approved.");
           if (inv.overOrder()) throw ApiException.conflict("over_order", "The invoices for this order add up to more than the order.");
         }
       }

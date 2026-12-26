@@ -104,8 +104,11 @@ class BusinessIT extends IntegrationTest {
     ws.owner().post(B + "/cost-centres", Map.of("code", "OPS", "name", "Ops", "ownerId", membershipOf(ws.owner())));
     String centre = ws.owner().get(B + "/cost-centres").body().get(0).path("id").asString();
     String po = kofi.post(B + "/orders", Map.of("vendorId", vendor, "costCentreId", centre, "description", "Chairs", "amountCents", 1000)).text("id");
-    String inv = ws.owner().post(B + "/invoices", Map.of("vendorId", vendor, "poId", po, "number", "Z-1", "amountCents", 1000)).body().get(0).path("id").asString();
-    assertThat(ws.owner().patch(B + "/invoices/" + inv, Map.of("status", "approved")).status()).isEqualTo(409);
+    // An invoice can't be held against it until it is approved.
+    var early = ws.owner().post(B + "/invoices", Map.of("vendorId", vendor, "poId", po, "number", "Z-1", "amountCents", 1000));
+    assertThat(early.status()).isEqualTo(409);
+    assertThat(early.text("code")).isEqualTo("order_not_approved");
+    assertThat(ws.owner().get(B + "/invoices").body()).isEmpty();
     ws.owner().patch(B + "/vendors/" + vendor, Map.of("status", "blocked"));
     assertThat(kofi.post(B + "/orders", Map.of("vendorId", vendor, "costCentreId", centre, "description", "More", "amountCents", 5)).status()).isEqualTo(409);
   }
