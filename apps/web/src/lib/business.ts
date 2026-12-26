@@ -10,6 +10,11 @@ export type CostCentre = Schema<'CostCentre'>;
 export type Vendor = Schema<'Vendor'>;
 export type PurchaseOrder = Schema<'PurchaseOrder'>;
 export type Invoice = Schema<'Invoice'>;
+export type OrderLine = Schema<'OrderLine'>;
+export type InvoiceLine = Schema<'InvoiceLine'>;
+export type CrmInvoice = Schema<'CrmInvoice'>;
+export type CrmInvoiceSummary = Schema<'CrmInvoiceSummary'>;
+export type LeadDetail = Schema<'LeadDetail'>;
 export type Lead = Schema<'Lead'>;
 export type Customer = Schema<'Customer'>;
 export type Opportunity = Schema<'Opportunity'>;
@@ -39,12 +44,20 @@ export const orders = () => list<PurchaseOrder>('/orders');
 export const requestOrder = (b: Body) => biz('POST', '/orders', b);
 export const decideOrder = (id: string, approve: boolean, note?: string) => biz('POST', `/orders/${id}/decision`, { approve, note });
 export const setOrderStatus = (id: string, status: string) => biz('PATCH', `/orders/${id}`, { status });
+export const order = (id: string) => preview<PurchaseOrder | null>(null, () => biz<PurchaseOrder>('GET', `/orders/${id}`));
+export const updateOrder = (id: string, b: Body) => biz<PurchaseOrder>('PUT', `/orders/${id}`, b);
+/** quantity: how many more of each line arrived now. */
+export const receiveOrder = (id: string, lines: { lineId: string; quantity: number }[]) => biz<PurchaseOrder>('POST', `/orders/${id}/receive`, { lines });
+export const cancelOrder = (id: string, note?: string) => biz<PurchaseOrder>('POST', `/orders/${id}/cancel`, { note: note ?? null });
+export const orderNumber = (n: number) => `PO-${n}`;
 export const orderAssets = (id: string) => list<Schema<'Asset'>>(`/orders/${id}/assets`);
 export const addOrderAssets = (id: string, b: { count: number; name: string; category?: string }) => biz('POST', `/orders/${id}/assets`, b);
 export const invoices = () => list<Invoice>('/invoices');
 export const addInvoice = (b: Body) => biz('POST', '/invoices', b);
 export const updateInvoice = (id: string, b: Body) => biz('PUT', `/invoices/${id}`, b);
 export const setInvoiceStatus = (id: string, status: string, note?: string) => biz('PATCH', `/invoices/${id}`, { status, note });
+export const invoice = (id: string) => preview<Invoice | null>(null, () => biz<Invoice>('GET', `/invoices/${id}`));
+export const payInvoice = (id: string, b: { paidOn: string | null; paymentMethod: string; paymentReference: string }) => biz<Invoice>('PATCH', `/invoices/${id}`, { status: 'paid', ...b });
 export const spending = (year: number) => preview<Spending | null>(null, () => biz<Spending>('GET', `/spending?year=${year}`));
 export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => `/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`;
 /** Invoices received and expenses paid between two days, as one CSV for accounting tools. */
@@ -74,6 +87,10 @@ export const contracts = () => list<Contract>('/crm/contracts');
 export const addContract = (b: Body) => biz('POST', '/crm/contracts', b);
 export const updateContract = (id: string, b: Body) => biz('PUT', `/crm/contracts/${id}`, b);
 export const deleteContract = (id: string) => biz('DELETE', `/crm/contracts/${id}`);
+export const contract = (id: string) => preview<Contract | null>(null, () => biz<Contract>('GET', `/crm/contracts/${id}`));
+export const renewContract = (id: string) => biz<Contract>('POST', `/crm/contracts/${id}/renew`);
+export const lead = (id: string) => preview<LeadDetail | null>(null, () => biz<LeadDetail>('GET', `/crm/leads/${id}`));
+export const opportunity = (id: string) => preview<Opportunity | null>(null, () => biz<Opportunity>('GET', `/crm/opportunities/${id}`));
 export const setContract = (id: string, b: { status: 'active' | 'terminated'; startsOn?: string | null; endsOn?: string | null }) => biz('PATCH', `/crm/contracts/${id}`, b);
 
 const at = (customerId: string, rest: string) => `/crm/customers/${customerId}/${rest}`;
@@ -127,6 +144,20 @@ export function quoteTotals(lines: { quantity: number; unitPriceCents: number; d
   const tax = Math.round((net * taxRateBp) / 10_000);
   return { subtotal, discount, tax, total: net + tax };
 }
+
+// ---- Invoices to customers
+export const crmInvoices = (filter: { customerId?: string; opportunityId?: string } = {}) =>
+  list<CrmInvoiceSummary>(`/crm/invoices${filter.customerId ? `?customerId=${filter.customerId}` : filter.opportunityId ? `?opportunityId=${filter.opportunityId}` : ''}`);
+export const crmInvoice = (id: string) => preview<CrmInvoice | null>(null, () => biz<CrmInvoice>('GET', `/crm/invoices/${id}`));
+/** A draft from an accepted quote (its lines), a contract (one line for its value), or blank for a customer. */
+export const createCrmInvoice = (from: { customerId?: string; quoteId?: string; contractId?: string }) => biz<CrmInvoice>('POST', '/crm/invoices', from);
+export const updateCrmInvoice = (id: string, b: Body) => biz<CrmInvoice>('PUT', `/crm/invoices/${id}`, b);
+export const issueCrmInvoice = (id: string) => biz<CrmInvoice>('POST', `/crm/invoices/${id}/issue`);
+export const payCrmInvoice = (id: string, b: { paidOn: string | null; reference: string }) => biz<CrmInvoice>('POST', `/crm/invoices/${id}/pay`, b);
+export const voidCrmInvoice = (id: string) => biz<CrmInvoice>('POST', `/crm/invoices/${id}/void`);
+export const deleteCrmInvoice = (id: string) => biz('DELETE', `/crm/invoices/${id}`);
+export const crmInvoiceNumber = (n: number) => `INV-${String(n).padStart(4, '0')}`;
+export const crmInvoiceHref = (id: string) => `/operations/crm/invoices/${id}`;
 
 // ---- Import and export
 export type CrmImportKind = 'leads' | 'customers' | 'contacts';

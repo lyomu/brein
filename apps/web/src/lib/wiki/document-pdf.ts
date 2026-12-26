@@ -15,7 +15,7 @@ const MUTED = '#666666';
 const RULE = '#d4d4d4';
 
 /** Roboto has no emoji, which would print as empty boxes. */
-const noEmoji = (s: string) => s.replace(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, '').replace(/[\uFE0F\u200D]/g, '');
+export const noEmoji = (s: string) => s.replace(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, '').replace(/[\uFE0F\u200D]/g, '');
 
 function runs(inlines: Inline[]): Content[] {
   const out: Content[] = [];
@@ -142,10 +142,15 @@ export function pdfDefinition(doc: WikiDocument, locale?: string) {
   };
 }
 
-async function create(doc: WikiDocument) {
+/** pdfmake with its bundled fonts, loaded only when a PDF is made. Shared with business documents. */
+export async function loadPdfMake() {
   const [{ default: pdfMake }, { default: vfs }] = await Promise.all([import('pdfmake/build/pdfmake'), import('pdfmake/build/vfs_fonts')]);
   pdfMake.addVirtualFileSystem(vfs);
-  return pdfMake.createPdf(pdfDefinition(doc));
+  return pdfMake;
+}
+
+async function create(doc: WikiDocument) {
+  return (await loadPdfMake()).createPdf(pdfDefinition(doc));
 }
 
 /** Builds the PDF with pdfmake, loaded only now, and downloads it. */
