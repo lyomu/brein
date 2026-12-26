@@ -36,19 +36,22 @@ class PlanningController {
 
   record LogTimeRequest(int minutes, @Nullable LocalDate workedOn, @Nullable String note) {}
 
-  record CreateGoal(@NotNull @Schema(allowableValues = {"company", "department", "team"}) String level, @NotBlank String title,
+  record CreateGoal(@NotNull @Schema(allowableValues = {"company", "department", "team", "individual"}) String level, @NotBlank String title,
       @Nullable String description, @Nullable UUID parentId, @Nullable UUID departmentId, @Nullable UUID teamId,
       @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd, @Nullable UUID ownerId) {}
 
   record UpdateGoal(@Nullable String title, @Nullable String description, @Nullable Integer manualProgress, @Nullable Boolean clearManual,
       @Nullable Boolean archived, @Nullable UUID parentId, @Nullable Boolean clearParent,
-      @Nullable @Schema(allowableValues = {"company", "department", "team"}) String level, @Nullable UUID departmentId, @Nullable UUID teamId,
+      @Nullable @Schema(allowableValues = {"company", "department", "team", "individual"}) String level, @Nullable UUID departmentId, @Nullable UUID teamId,
       @Nullable UUID ownerId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd, @Nullable Boolean clearPeriodStart,
       @Nullable Boolean clearPeriodEnd) {}
 
-  record KeyResultRequest(@NotBlank String title) {}
+  record KeyResultRequest(@NotBlank String title, @Nullable @Schema(allowableValues = {"percent", "metric"}) String kind, @Nullable Double startValue,
+      @Nullable Double targetValue, @Nullable Double currentValue, @Nullable String unit) {}
 
-  record UpdateKeyResult(@Nullable String title, @Nullable Integer manualProgress, @Nullable Boolean clearManual) {}
+  record UpdateKeyResult(@Nullable String title, @Nullable Integer manualProgress, @Nullable Boolean clearManual,
+      @Nullable @Schema(allowableValues = {"percent", "metric"}) String kind, @Nullable Double startValue, @Nullable Double targetValue,
+      @Nullable Double currentValue, @Nullable Boolean clearCurrent, @Nullable String unit) {}
 
   record KeyResultLinkRequest(@NotNull @Schema(allowableValues = {"project", "task", "milestone"}) String type, @NotNull UUID id) {}
 
@@ -119,12 +122,13 @@ class PlanningController {
   @PostMapping("/goals/{id}/key-results")
   @ResponseStatus(HttpStatus.CREATED)
   Goals.GoalDetail addKeyResult(@PathVariable UUID id, @Valid @RequestBody KeyResultRequest req) {
-    return goals.addKeyResult(id, req.title());
+    return goals.addKeyResult(id, req.title(), new Goals.Measure(req.kind(), req.startValue(), req.targetValue(), req.currentValue(), req.unit(), false));
   }
 
   @PatchMapping("/key-results/{id}")
   Goals.GoalDetail updateKeyResult(@PathVariable UUID id, @Valid @RequestBody UpdateKeyResult req) {
-    return goals.updateKeyResult(id, req.title(), req.manualProgress(), Boolean.TRUE.equals(req.clearManual()));
+    return goals.updateKeyResult(id, req.title(), req.manualProgress(), Boolean.TRUE.equals(req.clearManual()),
+        new Goals.Measure(req.kind(), req.startValue(), req.targetValue(), req.currentValue(), req.unit(), Boolean.TRUE.equals(req.clearCurrent())));
   }
 
   @DeleteMapping("/key-results/{id}")

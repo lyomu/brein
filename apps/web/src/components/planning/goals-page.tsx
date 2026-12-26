@@ -50,8 +50,9 @@ import { useSearch } from '@/lib/search';
 import { useData } from '@/lib/use-data';
 import { listMilestones, type Milestone } from '@/lib/work';
 import { GoalForm } from './goal-form';
+import { KeyResultDialog, measureText, type KeyResultBody } from './key-result-dialog';
 
-const LEVEL = { company: 'Company', department: 'Department', team: 'Team' };
+const LEVEL = { company: 'Company', department: 'Department', team: 'Team', individual: 'Personal' };
 
 const Bar = ({ value, label }: { value: number; label: string }) => (
   <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-secondary">
@@ -201,6 +202,8 @@ export function GoalsPage() {
   const [kr, setKr] = useState('');
   const [progress, setProgress] = useState<KeyResult | 'goal' | null>(null);
   const [linking, setLinking] = useState<KeyResult | null>(null);
+  // which key result dialog is open: a new one (with the title typed so far), an edit, or a new value
+  const [krDialog, setKrDialog] = useState<{ mode: 'add' | 'edit' | 'value'; result?: KeyResult } | null>(null);
   const d = open && detail.data?.goal?.id === open ? detail.data : null;
 
   async function run(p: Promise<unknown>): Promise<boolean> {
@@ -265,11 +268,16 @@ export function GoalsPage() {
                       {d.keyResults.map((k) => (
                         <li key={k.id} className="space-y-2 px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <span className="min-w-0 flex-1 text-sm text-foreground">{k.title}</span>
+                            <span className="min-w-0 flex-1 text-sm text-foreground">
+                              {k.title}
+                              {k.kind === 'metric' && <span className="block text-xs text-muted-foreground">{measureText(k)}</span>}
+                            </span>
                             <Bar value={k.progress} label={`${k.title} progress`} />
                             <span className="w-9 text-right text-sm tabular-nums">{k.progress}%</span>
                             {d.canEdit && (
                               <Actions label={`Actions for ${k.title}`}>
+                                {k.kind === 'metric' && <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'value', result: k })}><Icon name="trending_up" size={16} /> Update value</DropdownMenuItem>}
+                                <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'edit', result: k })}><Icon name="edit" size={16} /> Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setLinking(k)}><Icon name="link" size={16} /> Link work</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setProgress(k)}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => window.confirm(`Delete “${k.title}”?`) && void run(deleteKeyResult(k.id))}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
@@ -296,6 +304,7 @@ export function GoalsPage() {
                     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(addKeyResult(d.goal.id, kr.trim())).then((ok) => ok && setKr('')); }}>
                       <Input aria-label="New key result" placeholder="Add a key result" value={kr} maxLength={200} onChange={(e) => setKr(e.target.value)} />
                       <Button type="submit" variant="secondary" disabled={!kr.trim()}>Add</Button>
+                      <Button type="button" variant="ghost" onClick={() => setKrDialog({ mode: 'add' })}>With a target…</Button>
                     </form>
                   )}
                 </Section>
@@ -333,6 +342,24 @@ export function GoalsPage() {
           overridden={progress === 'goal' ? d.goal.overridden : progress.overridden}
           onClose={() => setProgress(null)}
           onSave={(body) => void run(progress === 'goal' ? updateGoal(d.goal.id, body) : updateKeyResult(progress.id, body)).then((ok) => ok && setProgress(null))}
+        />
+      )}
+      {krDialog && d && (
+        <KeyResultDialog
+          goalTitle={d.goal.title}
+          result={krDialog.result}
+          initialTitle={kr.trim()}
+          valueOnly={krDialog.mode === 'value'}
+          onClose={() => setKrDialog(null)}
+          onSave={(body: KeyResultBody) => {
+            const { title = '', ...measure } = body;
+            const call = krDialog.result ? updateKeyResult(krDialog.result.id, body) : addKeyResult(d.goal.id, title, measure);
+            void run(call).then((ok) => {
+              if (!ok) return;
+              setKrDialog(null);
+              if (!krDialog.result) setKr('');
+            });
+          }}
         />
       )}
       {linking && <LinkDialog result={linking} onClose={() => setLinking(null)} onPick={(type, id) => void run(linkKeyResult(linking.id, type, id)).then((ok) => ok && setLinking(null))} />}

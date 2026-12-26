@@ -83,7 +83,9 @@ export function GoalForm({ open, goal, parentId, goals, onClose, onSaved }: {
   const banned = goal ? below(goals, goal.goal.id) : new Set<string>();
   const people = list(members.data).filter((m) => m.kind === 'member' && m.status === 'active').map((m) => ({ value: m.membershipId, label: m.name }));
   if (form.owner && !people.some((p) => p.value === form.owner)) people.unshift({ value: form.owner, label: goal?.goal.ownerName ?? me.user.name });
-  const needsGroup = form.level !== 'company';
+  const needsGroup = form.level === 'department' || form.level === 'team';
+  // a personal goal is the person's own, so only a manager may pick someone else as its owner
+  const ownerLocked = form.level === 'individual' && !manage;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -143,8 +145,8 @@ export function GoalForm({ open, goal, parentId, goals, onClose, onSaved }: {
             <FormRow>
               <Field id="goal-level" label="For" className="flex-1">
                 <Dropdown
-                  id="goal-level" value={form.level} onChange={(v) => set({ level: v as Level, group: '' })}
-                  options={[{ value: 'company', label: 'The company', disabled: !manage && goal?.goal.level !== 'company' }, { value: 'department', label: 'A department' }, { value: 'team', label: 'A team' }]}
+                  id="goal-level" value={form.level} onChange={(v) => set({ level: v as Level, group: '', ...(v === 'individual' && !manage ? { owner: me.user.membershipId } : {}) })}
+                  options={[{ value: 'company', label: 'The company', disabled: !manage && goal?.goal.level !== 'company' }, { value: 'department', label: 'A department' }, { value: 'team', label: 'A team' }, { value: 'individual', label: 'Just me (personal)' }]}
                 />
               </Field>
               {needsGroup && (
@@ -157,8 +159,8 @@ export function GoalForm({ open, goal, parentId, goals, onClose, onSaved }: {
               <Field id="goal-parent" label="Part of" className="flex-1">
                 <Dropdown id="goal-parent" value={form.parent} onChange={(parent) => set({ parent })} options={[{ value: '', label: 'No parent goal' }, ...goals.filter((g) => !banned.has(g.id)).map((g) => ({ value: g.id, label: g.title }))]} />
               </Field>
-              <Field id="goal-owner" label="Owner" className="flex-1">
-                <Dropdown id="goal-owner" value={form.owner} onChange={(owner) => set({ owner })} options={people} />
+              <Field id="goal-owner" label="Owner" className="flex-1" hint={ownerLocked ? 'A personal goal is yours.' : undefined}>
+                <Dropdown id="goal-owner" value={form.owner} onChange={(owner) => set({ owner })} options={people} disabled={ownerLocked} />
               </Field>
             </FormRow>
             <FormRow>

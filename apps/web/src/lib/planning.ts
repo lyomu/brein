@@ -10,9 +10,9 @@ export interface TimelineTask { id: string; key: string; title: string; parentId
 export interface Timeline { tasks: TimelineTask[]; edges: { blockerId: string; blockedId: string }[]; criticalDays: number }
 export interface PersonLoad { membershipId: string; name: string; estimatedMinutes: number; unestimatedTasks: number; loggedMinutes: number; busyMinutes: number; capacityMinutes: number; availableMinutes: number; overloaded: boolean }
 export interface WeekLoad { weekStart: string; people: PersonLoad[] }
-export interface GoalSummary { id: string; parentId: string | null; level: 'company' | 'department' | 'team'; title: string; ownerId: string; ownerName: string; progress: number; overridden: boolean; archived: boolean; departmentId?: string | null; teamId?: string | null; periodStart: string | null; periodEnd: string | null }
+export interface GoalSummary { id: string; parentId: string | null; level: 'company' | 'department' | 'team' | 'individual'; title: string; ownerId: string; ownerName: string; progress: number; overridden: boolean; archived: boolean; departmentId?: string | null; teamId?: string | null; periodStart: string | null; periodEnd: string | null }
 export interface KeyLink { type: 'project' | 'task' | 'milestone'; id: string; visible: boolean; label: string | null; progress: number }
-export interface KeyResult { id: string; title: string; progress: number; overridden: boolean; links: KeyLink[] }
+export interface KeyResult { id: string; title: string; progress: number; overridden: boolean; links: KeyLink[]; kind?: 'percent' | 'metric'; startValue?: number | null; targetValue?: number | null; currentValue?: number | null; unit?: string }
 export interface GoalProject { id: string; visible: boolean; key: string | null; name: string | null }
 export interface GoalDetail { goal: GoalSummary; description: string; keyResults: KeyResult[]; projects?: GoalProject[]; canEdit: boolean }
 export interface AgendaItem { id: string; title: string; minutes: number | null; ownerName: string | null; done: boolean }
@@ -34,7 +34,7 @@ export const updateGoal = (id: string, b: Record<string, unknown>) => work<GoalD
 export const deleteGoal = (id: string) => work<void>('DELETE', `/goals/${id}`);
 export const deleteKeyResult = (id: string) => work<GoalDetail>('DELETE', `/key-results/${id}`);
 export const unlinkKeyResult = (id: string, type: string, linkId: string) => work<GoalDetail>('DELETE', `/key-results/${id}/links/${type}/${linkId}`);
-export const addKeyResult = (goalId: string, title: string) => work<GoalDetail>('POST', `/goals/${goalId}/key-results`, { title });
+export const addKeyResult = (goalId: string, title: string, measure: Record<string, unknown> = {}) => work<GoalDetail>('POST', `/goals/${goalId}/key-results`, { title, ...measure });
 export const updateKeyResult = (id: string, b: Record<string, unknown>) => work<GoalDetail>('PATCH', `/key-results/${id}`, b);
 export const linkKeyResult = (id: string, type: string, linkId: string) => work<GoalDetail>('POST', `/key-results/${id}/links`, { type, id: linkId });
 

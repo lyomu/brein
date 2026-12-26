@@ -39,14 +39,26 @@ public class Goals {
     this.audit = audit;
   }
 
-  public record GoalSummary(UUID id, @Nullable UUID parentId, @Schema(allowableValues = {"company", "department", "team"}) String level,
+  public record GoalSummary(UUID id, @Nullable UUID parentId, @Schema(allowableValues = {"company", "department", "team", "individual"}) String level,
       String title, UUID ownerId, String ownerName, @Nullable UUID departmentId, @Nullable UUID teamId, @Nullable LocalDate periodStart,
       @Nullable LocalDate periodEnd, int progress, boolean overridden, boolean archived) {}
 
   public record KeyLink(@Schema(allowableValues = {"project", "task", "milestone"}) String type, UUID id, boolean visible, @Nullable String label,
       int progress) {}
 
-  public record KeyResult(UUID id, String title, int progress, boolean overridden, List<KeyLink> links) {}
+  /**
+   * A key result. A "percent" one takes its progress from linked work (or a figure set by hand); a "metric" one is
+   * measured by a number moving from `startValue` to `targetValue` (which may be lower, for "bring X down to Y").
+   */
+  public record KeyResult(UUID id, String title, int progress, boolean overridden, List<KeyLink> links,
+      @Schema(allowableValues = {"percent", "metric"}) String kind, @Nullable Double startValue, @Nullable Double targetValue,
+      @Nullable Double currentValue, String unit) {}
+
+  /** How a key result is measured, as asked for; absent numbers stay as they are on an update. */
+  public record Measure(@Nullable String kind, @Nullable Double startValue, @Nullable Double targetValue, @Nullable Double currentValue,
+      @Nullable String unit, boolean clearCurrent) {
+    public static final Measure NONE = new Measure(null, null, null, null, null, false);
+  }
 
   /** A project that names this goal as one it serves (an initiative). Shown only; it doesn't count toward progress. */
   public record GoalProject(UUID id, boolean visible, @Nullable String key, @Nullable String name) {}
@@ -132,18 +144,35 @@ public class Goals {
 
   private List<KeyResult> keyResults(UUID goalId) {
     var me = CurrentUser.require().membershipId();
-    record K(UUID id, String title, @Nullable Integer manual) {}
-    var ks = jdbc.sql("select id, title, manual_progress from key_results where goal_id = ? order by position, title").param(goalId)
-        .query((rs, n) -> new K(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class))).list();
+    record K(UUID id, String title, @Nullable Integer manual, String kind, @Nullable Double start, @Nullable Double target, @Nullable Double current,
+        String unit) {}
+    var ks = jdbc.sql("""
+            select id, title, manual_progress, kind, start_value, target_value, current_value, unit
+            from key_results where goal_id = ? order by position, title""").param(goalId)
+        .query((rs, n) -> new K(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class), rs.getString(4),
+            number(rs, 5), number(rs, 6), number(rs, 7), rs.getString(8))).list();
     var out = new ArrayList<KeyResult>();
     for (var k : ks) {
       var links = jdbc.sql("select link_type, link_id from key_result_links where key_result_id = ?").param(k.id())
           .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list().stream().map(l -> link(l[0], UUID.fromString(l[1]), me)).toList();
       int p = k.manual() != null ? k.manual()
+          : "metric".equals(k.kind()) && k.current() != null ? measured(k.start(), k.target(), k.current())
           : links.isEmpty() ? 0 : (int) Math.round(links.stream().mapToInt(KeyLink::progress).average().orElse(0));
-      out.add(new KeyResult(k.id(), k.title(), p, k.manual() != null, links));
+      out.add(new KeyResult(k.id(), k.title(), p, k.manual() != null, links, k.kind(), k.start(), k.target(), k.current(), k.unit()));
     }
     return out;
+  }
+
+  private static @Nullable Double number(java.sql.ResultSet rs, int col) throws java.sql.SQLException {
+    var v = rs.getBigDecimal(col);
+    return v == null ? null : v.doubleValue();
+  }
+
+  /** How far a number has moved from its start toward its target, 0 to 100; works when the target is below the start too. */
+  static int measured(@Nullable Double start, @Nullable Double target, double current) {
+    if (start == null || target == null || start.equals(target)) return 0;
+    double share = (current - start) / (target - start);
+    return (int) Math.round(Math.max(0, Math.min(1, share)) * 100);
   }
 
   /** Progress of one linked item (always counted) and its name (only when the reader can open it). */
@@ -193,6 +222,7 @@ public class Goals {
     checkLevel(level, departmentId, teamId, me.membershipId());
     checkPeriod(periodStart, periodEnd);
     if (ownerId != null) requireOwner(ownerId);
+    checkPersonal(level, ownerId == null ? me.membershipId() : ownerId, me.membershipId());
     if (parentId != null) load(parentId);
     UUID id = UUID.randomUUID();
     jdbc.sql("""
@@ -209,10 +239,17 @@ public class Goals {
       @Nullable LocalDate periodStart, boolean clearStart, @Nullable LocalDate periodEnd, boolean clearEnd) {}
 
   private void checkLevel(String level, @Nullable UUID departmentId, @Nullable UUID teamId, UUID me) {
-    if (!List.of("company", "department", "team").contains(level)) throw ApiException.badRequest("bad_level", "A goal is for the company, a department or a team.");
+    if (!List.of("company", "department", "team", "individual").contains(level))
+      throw ApiException.badRequest("bad_level", "A goal is for the company, a department, a team or one person.");
     if ("company".equals(level) && !manages(me)) throw ApiException.forbidden("Only people who manage the organisation can set company goals.");
     if ("department".equals(level) && (departmentId == null || !exists("departments", departmentId))) throw ApiException.badRequest("no_department", "Choose the department.");
     if ("team".equals(level) && (teamId == null || !exists("teams", teamId))) throw ApiException.badRequest("no_team", "Choose the team.");
+  }
+
+  /** A personal goal is your own: only someone who manages the organisation sets one for another person. */
+  private void checkPersonal(String level, UUID owner, UUID me) {
+    if ("individual".equals(level) && !owner.equals(me) && !manages(me))
+      throw ApiException.forbidden("A personal goal belongs to the person who sets it.");
   }
 
   private boolean exists(String table, UUID id) {
@@ -241,6 +278,7 @@ public class Goals {
     checkPeriod(start, end);
     UUID owner = s.ownerId() == null ? now.owner() : s.ownerId();
     if (!owner.equals(now.owner())) requireOwner(owner);
+    if (!level.equals(now.level()) || !owner.equals(now.owner())) checkPersonal(level, owner, me);
     jdbc.sql("update goals set level = ?, department_id = ?, team_id = ?, owner_id = ?, period_start = ?, period_end = ? where id = ?")
         .params(level, "department".equals(level) ? dept : null, "team".equals(level) ? team : null, owner, start, end, id).update();
     if (!owner.equals(now.owner())) audit.record("goal.owner_changed", "goal", id, Map.of("ownerId", owner.toString()));
@@ -282,27 +320,82 @@ public class Goals {
     audit.record("goal.deleted", "goal", id, Map.of());
   }
 
-  public GoalDetail addKeyResult(UUID goalId, String title) {
+  public GoalDetail addKeyResult(UUID goalId, String title, Measure measure) {
     requireEditor(goalId);
+    String kind = measure.kind() == null ? "percent" : measure.kind();
+    var start = "metric".equals(kind) ? measure.startValue() : null;
+    var target = "metric".equals(kind) ? measure.targetValue() : null;
+    var current = "metric".equals(kind) ? measure.currentValue() : null;
+    String unit = "metric".equals(kind) ? unit(measure.unit()) : "";
+    checkMeasure(kind, start, target);
     double pos = jdbc.sql("select coalesce(max(position), 0) + 1 from key_results where goal_id = ?").param(goalId).query(Double.class).single();
-    jdbc.sql("insert into key_results (id, tenant_id, goal_id, title, position) values (?, ?, ?, ?, ?)")
-        .params(UUID.randomUUID(), TenantContext.require(), goalId, clean(title, 200), pos).update();
+    UUID id = UUID.randomUUID();
+    String name = clean(title, 200);
+    jdbc.sql("""
+            insert into key_results (id, tenant_id, goal_id, title, position, kind, start_value, target_value, current_value, unit)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, TenantContext.require(), goalId, name, pos, kind, start, target, current, unit).update();
+    audit.record("goal.key_result_added", "goal", goalId, Map.of("keyResult", name));
     return get(goalId);
   }
 
-  public GoalDetail updateKeyResult(UUID keyResultId, @Nullable String title, @Nullable Integer manualProgress, boolean clearManual) {
+  public GoalDetail updateKeyResult(UUID keyResultId, @Nullable String title, @Nullable Integer manualProgress, boolean clearManual, Measure measure) {
     UUID goal = goalOf(keyResultId);
     requireEditor(goal);
-    if (title != null) jdbc.sql("update key_results set title = ? where id = ?").params(clean(title, 200), keyResultId).update();
-    if (clearManual) jdbc.sql("update key_results set manual_progress = null where id = ?").param(keyResultId).update();
-    else if (manualProgress != null) jdbc.sql("update key_results set manual_progress = ? where id = ?").params(percent(manualProgress), keyResultId).update();
+    record Now(String title, String kind, @Nullable Double start, @Nullable Double target, @Nullable Double current, String unit) {}
+    var now = jdbc.sql("select title, kind, start_value, target_value, current_value, unit from key_results where id = ?").param(keyResultId)
+        .query((rs, n) -> new Now(rs.getString(1), rs.getString(2), number(rs, 3), number(rs, 4), number(rs, 5), rs.getString(6))).single();
+    var changes = new java.util.LinkedHashMap<String, Object>();
+    changes.put("keyResult", now.title());
+    if (title != null) {
+      String name = clean(title, 200);
+      jdbc.sql("update key_results set title = ? where id = ?").params(name, keyResultId).update();
+      if (!name.equals(now.title())) changes.put("title", name);
+    }
+    if (clearManual) {
+      jdbc.sql("update key_results set manual_progress = null where id = ?").param(keyResultId).update();
+      changes.put("progress", "worked out");
+    } else if (manualProgress != null) {
+      jdbc.sql("update key_results set manual_progress = ? where id = ?").params(percent(manualProgress), keyResultId).update();
+      changes.put("progress", manualProgress);
+    }
+    if (measure.kind() != null || measure.startValue() != null || measure.targetValue() != null || measure.currentValue() != null
+        || measure.unit() != null || measure.clearCurrent()) {
+      String kind = measure.kind() == null ? now.kind() : measure.kind();
+      boolean metric = "metric".equals(kind);
+      Double start = !metric ? null : measure.startValue() != null ? measure.startValue() : now.start();
+      Double target = !metric ? null : measure.targetValue() != null ? measure.targetValue() : now.target();
+      Double current = !metric || measure.clearCurrent() ? null : measure.currentValue() != null ? measure.currentValue() : now.current();
+      String unit = !metric ? "" : measure.unit() != null ? unit(measure.unit()) : now.unit();
+      checkMeasure(kind, start, target);
+      jdbc.sql("update key_results set kind = ?, start_value = ?, target_value = ?, current_value = ?, unit = ? where id = ?")
+          .params(kind, start, target, current, unit, keyResultId).update();
+      if (!java.util.Objects.equals(current, now.current())) changes.put("value", current == null ? "cleared" : current);
+      if (!kind.equals(now.kind()) || !java.util.Objects.equals(start, now.start()) || !java.util.Objects.equals(target, now.target())) changes.put("measure", kind);
+    }
+    if (changes.size() > 1) audit.record("goal.key_result_updated", "goal", goal, changes);
     return get(goal);
+  }
+
+  private static void checkMeasure(String kind, @Nullable Double start, @Nullable Double target) {
+    if (!List.of("percent", "metric").contains(kind)) throw ApiException.badRequest("bad_kind", "A key result is a percentage or a number.");
+    if ("metric".equals(kind) && (start == null || target == null))
+      throw ApiException.badRequest("bad_measure", "A number to reach needs a start and a target.");
+    if ("metric".equals(kind) && start.equals(target)) throw ApiException.badRequest("bad_measure", "The target has to differ from the start.");
+  }
+
+  private static String unit(@Nullable String unit) {
+    String u = unit == null ? "" : unit.strip();
+    if (u.length() > 20) throw ApiException.badRequest("bad_unit", "Keep the unit under 20 characters.");
+    return u;
   }
 
   public GoalDetail deleteKeyResult(UUID keyResultId) {
     UUID goal = goalOf(keyResultId);
     requireEditor(goal);
+    String name = jdbc.sql("select title from key_results where id = ?").param(keyResultId).query(String.class).single();
     jdbc.sql("delete from key_results where id = ?").param(keyResultId).update();
+    audit.record("goal.key_result_removed", "goal", goal, Map.of("keyResult", name));
     return get(goal);
   }
 

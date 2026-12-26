@@ -194,6 +194,60 @@ class PlanningIT extends IntegrationTest {
   }
 
   @Test
+  void aKeyResultCanBeMeasuredByANumberUpOrDown() {
+    var owner = signUp("goals-metric").owner();
+    String goal = owner.post("/api/v1/work/goals", Map.of("level", "company", "title", "Grow")).body().path("goal").path("id").asString();
+    var made = owner.post("/api/v1/work/goals/" + goal + "/key-results",
+        Map.of("title", "Paying customers", "kind", "metric", "startValue", 0, "targetValue", 50, "currentValue", 10, "unit", "customers"));
+    assertThat(made.status()).as(made.toString()).isEqualTo(201);
+    var kr = made.body().path("keyResults").get(0);
+    assertThat(kr.path("kind").asString()).isEqualTo("metric");
+    assertThat(kr.path("progress").asInt()).isEqualTo(20);
+    assertThat(kr.path("unit").asString()).isEqualTo("customers");
+    String id = kr.path("id").asString();
+    assertThat(owner.patch("/api/v1/work/key-results/" + id, Map.of("currentValue", 25)).body().path("keyResults").get(0).path("progress").asInt()).isEqualTo(50);
+    assertThat(owner.patch("/api/v1/work/key-results/" + id, Map.of("currentValue", 80)).body().path("keyResults").get(0).path("progress").asInt()).isEqualTo(100); // capped
+    // a number to bring down: 800 ms to 500 ms, now at 650
+    var down = owner.post("/api/v1/work/goals/" + goal + "/key-results",
+        Map.of("title", "p95 latency", "kind", "metric", "startValue", 800, "targetValue", 500, "currentValue", 650, "unit", "ms")).body();
+    assertThat(down.path("keyResults").get(1).path("progress").asInt()).isEqualTo(50);
+    assertThat(down.path("goal").path("progress").asInt()).isEqualTo(75); // (100 + 50) / 2
+    // no first figure yet: nothing measured, 0
+    var fresh = owner.post("/api/v1/work/goals/" + goal + "/key-results", Map.of("title", "NPS", "kind", "metric", "startValue", 20, "targetValue", 40)).body();
+    assertThat(fresh.path("keyResults").get(2).path("progress").asInt()).isZero();
+    // back to linked work: the numbers go
+    var plain = owner.patch("/api/v1/work/key-results/" + id, Map.of("kind", "percent")).body().path("keyResults").get(0);
+    assertThat(plain.path("kind").asString()).isEqualTo("percent");
+    assertThat(plain.path("targetValue").isNull() || plain.path("targetValue").isMissingNode()).isTrue();
+    // shapes that make no sense are refused
+    assertThat(owner.post("/api/v1/work/goals/" + goal + "/key-results", Map.of("title", "x", "kind", "metric", "startValue", 1)).status()).isEqualTo(400);
+    assertThat(owner.post("/api/v1/work/goals/" + goal + "/key-results", Map.of("title", "x", "kind", "metric", "startValue", 5, "targetValue", 5)).status()).isEqualTo(400);
+    assertThat(owner.post("/api/v1/work/goals/" + goal + "/key-results", Map.of("title", "x", "kind", "dice")).status()).isEqualTo(400);
+  }
+
+  @Test
+  void personalGoalsBelongToThePersonWhoSetsThem() {
+    var ws = signUp("goals-mine");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zainab = invite(ws, "zainab@" + ws.slug() + ".example.com", "member", null);
+    var mine = kofi.post("/api/v1/work/goals", Map.of("level", "individual", "title", "Learn Elixir"));
+    assertThat(mine.status()).as(mine.toString()).isEqualTo(201);
+    assertThat(mine.body().path("goal").path("level").asString()).isEqualTo("individual");
+    assertThat(mine.body().path("goal").path("ownerId").asString()).isEqualTo(membershipOf(kofi));
+    // not for someone else, unless you manage the organisation
+    assertThat(kofi.post("/api/v1/work/goals", Map.of("level", "individual", "title", "Yours", "ownerId", membershipOf(zainab))).status()).isEqualTo(403);
+    assertThat(ws.owner().post("/api/v1/work/goals", Map.of("level", "individual", "title", "Onboard", "ownerId", membershipOf(zainab))).status()).isEqualTo(201);
+    // everyone reads them; only the owner changes one
+    var seen = zainab.get("/api/v1/work/goals").body();
+    var titles = new java.util.ArrayList<String>();
+    for (var g : seen) titles.add(g.path("title").asString());
+    assertThat(titles).contains("Learn Elixir", "Onboard");
+    String id = mine.body().path("goal").path("id").asString();
+    assertThat(zainab.patch("/api/v1/work/goals/" + id, Map.of("title", "Mine")).status()).isEqualTo(403);
+    assertThat(kofi.patch("/api/v1/work/goals/" + id, Map.of("ownerId", membershipOf(zainab))).status()).isEqualTo(403);
+  }
+
+  @Test
   void linkedPrivateWorkShowsNoNameAndCannotBeLinkedWithoutAccess() {
     var ws = signUp("goals-priv");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);

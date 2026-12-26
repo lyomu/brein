@@ -31,7 +31,7 @@ vi.hoisted(() => {
     if (url.endsWith('/work/goals') && method === 'GET' && state.noGoals) return json([]);
     if (url.endsWith('/work/goals') && method === 'POST') return json({ goal: { id: 'g2' }, keyResults: [] }, 201);
     if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }]);
-    if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }], projects: [{ id: 'p1', visible: true, key: 'LNCH', name: 'Launch' }, { id: 'p2', visible: false, key: null, name: null }] });
+    if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }, { id: 'k2', title: 'Paying customers', progress: 24, overridden: false, links: [], kind: 'metric', startValue: 0, targetValue: 50, currentValue: 12, unit: 'customers' }], projects: [{ id: 'p1', visible: true, key: 'LNCH', name: 'Launch' }, { id: 'p2', visible: false, key: null, name: null }] });
     if (url.includes('/work/workload')) return json([{ weekStart: '2026-03-02', people: [{ membershipId: 'm1', name: 'Tomas Herrera', estimatedMinutes: 3000, unestimatedTasks: 1, loggedMinutes: 60, busyMinutes: 300, capacityMinutes: 2400, availableMinutes: 2100, overloaded: true }] }]);
     if (url.includes('/timeline')) return json({ criticalDays: 4, edges: [{ blockerId: 't1', blockedId: 't2' }], tasks: [
       { id: 't1', key: 'P-1', title: 'Design', parentId: null, startDate: '2026-03-02', dueDate: '2026-03-04', statusKind: 'started', estimateMinutes: null, assigneeName: null, critical: true },
@@ -115,6 +115,45 @@ describe('planning screens', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Launch/ }));
     await userEvent.click(await screen.findByRole('button', { name: /Beta/ }));
     await waitFor(() => expect(state.calls.find((c) => c.url.endsWith('/key-results/k1/links'))?.body).toEqual({ type: 'milestone', id: 'ms1' }));
+  });
+
+  it('adds a key result measured by a number, shows where it stands and records a new value', async () => {
+    render(<GoalsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));
+    expect(await screen.findByText('12 / 50 customers')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('New key result'), 'Monthly revenue');
+    await userEvent.click(screen.getByRole('button', { name: 'With a target…' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(screen.getByLabelText('Key result')).toHaveValue('Monthly revenue');
+    await userEvent.click(screen.getByRole('button', { name: 'A number' }));
+    await userEvent.clear(screen.getByLabelText('Start'));
+    await userEvent.type(screen.getByLabelText('Start'), '10');
+    await userEvent.type(screen.getByLabelText('Target'), '10');
+    expect(screen.getByText('The target has to differ from the start.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add key result' })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Target'));
+    await userEvent.type(screen.getByLabelText('Target'), '40');
+    await userEvent.type(screen.getByLabelText('Unit'), 'k USD');
+    expect(await axeViolations(dialog)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Add key result' }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/work/goals/g1/key-results'))?.body).toEqual({ title: 'Monthly revenue', kind: 'metric', startValue: 10, targetValue: 40, unit: 'k USD' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Paying customers' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Update value/ }));
+    await userEvent.clear(screen.getByLabelText('Where it stands now'));
+    await userEvent.type(screen.getByLabelText('Where it stands now'), '18');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'PATCH' && c.url.endsWith('/key-results/k2'))?.body).toEqual({ currentValue: 18 }));
+  }, 15_000);
+
+  it('sets a personal goal', async () => {
+    render(<GoalsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'New goal' }));
+    await userEvent.type(await screen.findByLabelText('Goal'), 'Learn Elixir');
+    await choose(screen.getByLabelText('For'), 'Just me (personal)');
+    expect(screen.queryByLabelText('Team')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+    await waitFor(() => expect([...state.calls].reverse().find((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))?.body).toMatchObject({ title: 'Learn Elixir', level: 'individual' }));
   });
 
   it('flags an overloaded person', async () => {
