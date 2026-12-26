@@ -173,6 +173,27 @@ class PlanningIT extends IntegrationTest {
   }
 
   @Test
+  void projectsServingAGoalShowOnItWithoutCountingAndPrivateOnesStayNameless() {
+    var ws = signUp("goals-init");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String goal = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Win customers")).body().path("goal").path("id").asString();
+    var open = ws.owner().post("/api/v1/work/projects", Map.of("key", "OPN", "name", "Open launch", "goalIds", List.of(goal)));
+    assertThat(open.status()).as(open.toString()).isIn(200, 201);
+    String secret = ws.owner().post("/api/v1/work/projects", Map.of("key", "SEC", "name", "Secret deal", "goalIds", List.of(goal))).text("id");
+    ws.owner().put("/api/v1/work/projects/" + secret + "/sharing", Map.of("workspaceAccess", "none",
+        "grants", List.of(Map.of("subjectType", "membership", "subjectId", membershipOf(ws.owner()), "relation", "owner"))));
+    task(ws.owner(), open.text("id"), "Done already");
+
+    var mine = ws.owner().get("/api/v1/work/goals/" + goal).body();
+    assertThat(mine.path("projects")).hasSize(2);
+    assertThat(mine.path("goal").path("progress").asInt()).isZero(); // initiatives don't count
+    var seen = kofi.get("/api/v1/work/goals/" + goal).body().path("projects");
+    var names = new java.util.ArrayList<String>();
+    for (var p : seen) names.add(p.path("visible").asBoolean() ? p.path("name").asString() : "private:" + p.path("name").isNull());
+    assertThat(names).containsExactlyInAnyOrder("Open launch", "private:true");
+  }
+
+  @Test
   void linkedPrivateWorkShowsNoNameAndCannotBeLinkedWithoutAccess() {
     var ws = signUp("goals-priv");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);

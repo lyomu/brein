@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   Badge,
@@ -30,7 +31,7 @@ import {
 
 import { FormattedText } from '@/components/formatted-text';
 import { errorMessage } from '@/lib/api';
-import { dateRange } from '@/lib/dates';
+import { dateRange, shortDate } from '@/lib/dates';
 import {
   addKeyResult,
   deleteGoal,
@@ -47,6 +48,7 @@ import {
 } from '@/lib/planning';
 import { useSearch } from '@/lib/search';
 import { useData } from '@/lib/use-data';
+import { listMilestones, type Milestone } from '@/lib/work';
 import { GoalForm } from './goal-form';
 
 const LEVEL = { company: 'Company', department: 'Department', team: 'Team' };
@@ -106,12 +108,21 @@ function ProgressDialog({ title, value, overridden, onClose, onSave }: { title: 
   );
 }
 
-/** Finds a project or task to link, among what the person can open. */
-function LinkDialog({ result, onClose, onPick }: { result: KeyResult; onClose: () => void; onPick: (type: 'project' | 'task', id: string) => void }) {
-  const [type, setType] = useState<'project' | 'task'>('project');
+type LinkType = 'project' | 'task' | 'milestone';
+
+const pickClass = 'w-full px-4 py-2.5 text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** Finds a project, task or milestone to link, among what the person can open. A milestone is chosen from its project. */
+function LinkDialog({ result, onClose, onPick }: { result: KeyResult; onClose: () => void; onPick: (type: LinkType, id: string) => void }) {
+  const [type, setType] = useState<LinkType>('project');
   const [query, setQuery] = useState('');
-  const found = useSearch(query, { types: [type], limit: 8 });
-  const results = found.results.filter((r) => !result.links.some((l) => l.id === r.id));
+  const [project, setProject] = useState<{ id: string; title: string } | null>(null);
+  const searching = type === 'task' ? 'task' : 'project';
+  const found = useSearch(project ? '' : query, { types: [searching], limit: 8 });
+  const results = found.results.filter((r) => type === 'milestone' || !result.links.some((l) => l.id === r.id));
+  const milestones = useData(project ? `milestones-${project.id}` : null, () => listMilestones(project!.id), [] as Milestone[]);
+  const open = (Array.isArray(milestones.data) ? milestones.data : []).filter((m) => !result.links.some((l) => l.id === m.id));
+  const change = (t: LinkType) => { setType(t); setProject(null); };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="sm">
@@ -120,24 +131,48 @@ function LinkDialog({ result, onClose, onPick }: { result: KeyResult; onClose: (
           <DialogDescription>Progress on “{result.title}” follows what you link.</DialogDescription>
         </DialogHeader>
         <FormStack>
-          <Segmented label="What to link" value={type} onChange={setType} options={[{ value: 'project', label: 'Project' }, { value: 'task', label: 'Task' }]} />
-          <Input aria-label={`Search ${type}s`} autoFocus placeholder={`Search ${type}s`} value={query} onChange={(e) => setQuery(e.target.value)} />
-          {results.length > 0 && (
-            <List aria-label="Results">
-              {results.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => onPick(type, r.id)} className="w-full px-4 py-2.5 text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                    <span className="block text-foreground">{r.title}</span>
-                    {r.subtitle && <span className="block text-xs text-muted-foreground">{r.subtitle}</span>}
-                  </button>
-                </li>
-              ))}
-            </List>
-          )}
-          {query.trim() && !found.loading && results.length === 0 && (
-            <p role="status" className={cn('text-sm', found.error ? 'text-destructive' : 'text-muted-foreground')}>
-              {found.error ?? `No ${type}s match “${query.trim()}”.`}
-            </p>
+          <Segmented label="What to link" value={type} onChange={change} options={[{ value: 'project', label: 'Project' }, { value: 'task', label: 'Task' }, { value: 'milestone', label: 'Milestone' }]} />
+          {project ? (
+            <>
+              <p className="flex items-center gap-2 text-sm text-foreground">
+                <span className="min-w-0 flex-1 truncate">Milestones in {project.title}</span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setProject(null)}>Change project</Button>
+              </p>
+              {milestones.data && open.length === 0 && <p role="status" className="text-sm text-muted-foreground">{milestones.error ?? 'No milestones left to link in this project.'}</p>}
+              {open.length > 0 && (
+                <List aria-label="Milestones">
+                  {open.map((m) => (
+                    <li key={m.id}>
+                      <button type="button" onClick={() => onPick('milestone', m.id)} className={pickClass}>
+                        <span className="block text-foreground">{m.name}</span>
+                        <span className="block text-xs text-muted-foreground">{m.status === 'reached' ? 'Reached' : m.dueDate ? `Due ${shortDate(m.dueDate)}` : 'Open'}</span>
+                      </button>
+                    </li>
+                  ))}
+                </List>
+              )}
+            </>
+          ) : (
+            <>
+              <Input aria-label={`Search ${searching}s`} autoFocus placeholder={type === 'milestone' ? 'Search the project first' : `Search ${searching}s`} value={query} onChange={(e) => setQuery(e.target.value)} />
+              {results.length > 0 && (
+                <List aria-label="Results">
+                  {results.map((r) => (
+                    <li key={r.id}>
+                      <button type="button" onClick={() => (type === 'milestone' ? setProject({ id: r.id, title: r.title }) : onPick(type, r.id))} className={pickClass}>
+                        <span className="block text-foreground">{r.title}</span>
+                        {r.subtitle && <span className="block text-xs text-muted-foreground">{r.subtitle}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </List>
+              )}
+              {query.trim() && !found.loading && results.length === 0 && (
+                <p role="status" className={cn('text-sm', found.error ? 'text-destructive' : 'text-muted-foreground')}>
+                  {found.error ?? `No ${searching}s match “${query.trim()}”.`}
+                </p>
+              )}
+            </>
           )}
         </FormStack>
       </DialogContent>
@@ -235,7 +270,7 @@ export function GoalsPage() {
                             <span className="w-9 text-right text-sm tabular-nums">{k.progress}%</span>
                             {d.canEdit && (
                               <Actions label={`Actions for ${k.title}`}>
-                                <DropdownMenuItem onSelect={() => setLinking(k)}><Icon name="link" size={16} /> Link a project or task</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setLinking(k)}><Icon name="link" size={16} /> Link work</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setProgress(k)}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => window.confirm(`Delete “${k.title}”?`) && void run(deleteKeyResult(k.id))}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
                               </Actions>
@@ -264,6 +299,20 @@ export function GoalsPage() {
                     </form>
                   )}
                 </Section>
+                {(d.projects ?? []).length > 0 && (
+                  <Section title="Projects serving this goal" size="card">
+                    <ul className="space-y-1.5 text-sm">
+                      {(d.projects ?? []).map((p) => (
+                        <li key={p.id} className="flex items-center gap-2">
+                          <Icon name="deployed_code" size={16} className="text-muted-foreground" />
+                          {p.visible ? <Link href={`/work/projects/${p.id}`} className="hover:underline">{p.name}</Link> : <span className="text-muted-foreground">Private work</span>}
+                          {p.visible && p.key && <span className="text-xs text-muted-foreground">{p.key}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-muted-foreground">Linked from each project’s page. Progress comes from key results and sub-goals.</p>
+                  </Section>
+                )}
               </div>
             )}
           </section>

@@ -19,7 +19,10 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.includes('/api/v1/search?') && url.includes('q=Laun')) return json({ query: 'Laun', results: [{ id: 'p1', type: 'project', title: 'Launch', subtitle: 'Project · LNCH', link: '/work/projects/p1' }], semantic: false });
     if (url.includes('/api/v1/search?')) return json({ query: '', results: [], semantic: false });
+    if (url.endsWith('/work/projects/p1/milestones')) return json([{ id: 'ms1', projectId: 'p1', name: 'Beta', description: '', dueDate: null, status: 'open', reachedAt: null }]);
+    if (url.endsWith('/key-results/k1/links')) return json({ goal: { id: 'g1' }, keyResults: [] });
     if (/\/api\/v1\/(teams|departments)$/.test(url)) return json([{ id: 'x1', name: 'Platform' }]);
     if (url.endsWith('/api/v1/members')) return json([{ membershipId: 'm1', name: 'Amara Okafor', kind: 'member', status: 'active' }, { membershipId: 'm2', name: 'Kofi Mensah', kind: 'member', status: 'active' }]);
     if (url.endsWith('/work/projects?archived=false')) return json([{ id: 'p1', key: 'LNCH', name: 'Launch', access: 'owner', archived: false }]);
@@ -28,7 +31,7 @@ vi.hoisted(() => {
     if (url.endsWith('/work/goals') && method === 'GET' && state.noGoals) return json([]);
     if (url.endsWith('/work/goals') && method === 'POST') return json({ goal: { id: 'g2' }, keyResults: [] }, 201);
     if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }]);
-    if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }] });
+    if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }], projects: [{ id: 'p1', visible: true, key: 'LNCH', name: 'Launch' }, { id: 'p2', visible: false, key: null, name: null }] });
     if (url.includes('/work/workload')) return json([{ weekStart: '2026-03-02', people: [{ membershipId: 'm1', name: 'Tomas Herrera', estimatedMinutes: 3000, unestimatedTasks: 1, loggedMinutes: 60, busyMinutes: 300, capacityMinutes: 2400, availableMinutes: 2100, overloaded: true }] }]);
     if (url.includes('/timeline')) return json({ criticalDays: 4, edges: [{ blockerId: 't1', blockedId: 't2' }], tasks: [
       { id: 't1', key: 'P-1', title: 'Design', parentId: null, startDate: '2026-03-02', dueDate: '2026-03-04', statusKind: 'started', estimateMinutes: null, assigneeName: null, critical: true },
@@ -50,6 +53,11 @@ vi.mock('@/lib/session', () => ({
 vi.mock('@/components/work/project-shell', () => ({ useProject: () => ({ project: { id: 'p1', access: 'editor', archived: false }, reload: () => {}, version: 0 }) }));
 
 describe('planning screens', () => {
+  // A test that fails half-way must not leave the next one looking at an empty workspace.
+  afterEach(() => {
+    state.noGoals = false;
+  });
+
   it('centres an empty Goals state with a call to action that opens a dialog (no inline form)', async () => {
     state.noGoals = true;
     const { container } = render(<GoalsPage />);
@@ -72,13 +80,13 @@ describe('planning screens', () => {
     expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))!.body).toMatchObject({ title: 'Grow revenue', level: 'team', teamId: 'x1', ownerId: 'm2' });
     expect(state.calls.find((c) => c.url.endsWith('/key-results/k9/links'))!.body).toEqual({ type: 'project', id: 'p1' });
     state.noGoals = false;
-  });
+  }, 15_000); // two accessibility scans and a full form
 
   it('shows the goal tree and a key result linked to private work without its name', async () => {
     const { container } = render(<GoalsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));
     expect(await screen.findByText('Ship launch')).toBeInTheDocument();
-    expect(screen.getByText(/Private work/)).toBeInTheDocument();
+    expect(screen.getByText(/Private work \(40%\)/)).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar').length).toBeGreaterThan(0);
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -87,10 +95,26 @@ describe('planning screens', () => {
     render(<GoalsPage />);
     await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for Ship launch' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Link a project or task/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Link work/ }));
     await userEvent.type(screen.getByLabelText('Search projects'), 'zebra');
     expect(await screen.findByText('No projects match “zebra”.')).toBeInTheDocument();
     expect(state.calls.some((c) => c.url.includes('/api/v1/search?') && c.url.includes('types=project'))).toBe(true);
+  });
+
+  it('links a milestone chosen from its project, and lists the projects serving the goal', async () => {
+    render(<GoalsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));
+    const serving = await screen.findByRole('heading', { name: 'Projects serving this goal' });
+    expect(serving).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Launch' })).toHaveAttribute('href', '/work/projects/p1');
+    expect(screen.getByText('Private work')).toBeInTheDocument(); // the project kofi can't open, with no name
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Ship launch' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Link work/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Milestone' }));
+    await userEvent.type(screen.getByLabelText('Search projects'), 'Launch');
+    await userEvent.click(await screen.findByRole('button', { name: /Launch/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Beta/ }));
+    await waitFor(() => expect(state.calls.find((c) => c.url.endsWith('/key-results/k1/links'))?.body).toEqual({ type: 'milestone', id: 'ms1' }));
   });
 
   it('flags an overloaded person', async () => {

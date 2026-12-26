@@ -48,7 +48,10 @@ public class Goals {
 
   public record KeyResult(UUID id, String title, int progress, boolean overridden, List<KeyLink> links) {}
 
-  public record GoalDetail(GoalSummary goal, String description, List<KeyResult> keyResults, boolean canEdit) {}
+  /** A project that names this goal as one it serves (an initiative). Shown only; it doesn't count toward progress. */
+  public record GoalProject(UUID id, boolean visible, @Nullable String key, @Nullable String name) {}
+
+  public record GoalDetail(GoalSummary goal, String description, List<KeyResult> keyResults, List<GoalProject> projects, boolean canEdit) {}
 
   private record Row(UUID id, @Nullable UUID parent, String level, String title, String description, UUID owner, String ownerName,
       @Nullable UUID dept, @Nullable UUID team, @Nullable LocalDate start, @Nullable LocalDate end, @Nullable Integer manual, boolean archived) {}
@@ -91,8 +94,20 @@ public class Goals {
     requireMember(me.membershipId());
     var r = load(id);
     var kids = jdbc.sql(SELECT + " where g.parent_id = ? and g.archived_at is null").param(id).query((rs, n) -> row(rs)).list();
-    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>()), r.description(), keyResults(id),
+    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>()), r.description(), keyResults(id), projects(id, me.membershipId()),
         r.owner().equals(me.membershipId()) || manages(me.membershipId()));
+  }
+
+  /** Live projects linked to the goal from their own page; one the reader can't open shows with no name. */
+  private List<GoalProject> projects(UUID goalId, UUID me) {
+    return jdbc.sql("""
+            select p.id, p.key, p.name from project_goals pg join projects p on p.id = pg.project_id
+            where pg.goal_id = ? and p.archived_at is null and not p.draft order by lower(p.name)""").param(goalId)
+        .query((rs, n) -> {
+          UUID id = rs.getObject(1, UUID.class);
+          boolean visible = access.of(id, me).isPresent();
+          return new GoalProject(id, visible, visible ? rs.getString(2) : null, visible ? rs.getString(3) : null);
+        }).list();
   }
 
   private Row load(UUID id) {
