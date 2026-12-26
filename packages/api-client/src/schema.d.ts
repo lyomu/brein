@@ -29,7 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_3"];
+        post: operations["cancel_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -59,9 +59,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
-        post: operations["create_13"];
+        post: operations["create_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -76,9 +76,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -171,9 +171,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -238,10 +238,10 @@ export interface paths {
         get: operations["get_3"];
         put?: never;
         post?: never;
-        delete: operations["delete_10"];
+        delete: operations["delete_11"];
         options?: never;
         head?: never;
-        patch: operations["update_6"];
+        patch: operations["update_7"];
         trace?: never;
     };
     "/api/v1/agents/{id}/run": {
@@ -491,9 +491,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -524,9 +524,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_1"];
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1053,7 +1053,7 @@ export interface paths {
         };
         get: operations["rules"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1070,10 +1070,10 @@ export interface paths {
         get: operations["rule"];
         put?: never;
         post?: never;
-        delete: operations["delete_9"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
-        patch: operations["update_5"];
+        patch: operations["update_6"];
         trace?: never;
     };
     "/api/v1/automation/rules/{id}/draft": {
@@ -1197,7 +1197,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_2"];
+        post: operations["cancel_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1245,7 +1245,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1323,13 +1323,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["contract"];
         put: operations["updateContract"];
         post?: never;
         delete: operations["deleteContract"];
         options?: never;
         head?: never;
-        patch: operations["contract"];
+        patch: operations["contract_1"];
+        trace?: never;
+    };
+    "/api/v1/business/crm/contracts/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["renewContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/business/crm/customers": {
@@ -1540,6 +1556,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/crm/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post: operations["create_10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invoice_1"];
+        put: operations["update_1"];
+        post?: never;
+        delete: operations["delete_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/invoices/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/invoices/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/crm/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voidInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/crm/leads": {
         parameters: {
             query?: never;
@@ -1563,7 +1659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["lead"];
         put: operations["updateLead"];
         post?: never;
         delete: operations["deleteLead"];
@@ -1627,7 +1723,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["opportunity"];
         put: operations["updateOpportunity"];
         post?: never;
         delete: operations["deleteOpportunity"];
@@ -1867,7 +1963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["invoice"];
         put: operations["updateInvoice"];
         post?: never;
         delete?: never;
@@ -1899,8 +1995,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
+        get: operations["order"];
+        put: operations["updateOrder"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1924,6 +2020,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/orders/{id}/decision": {
         parameters: {
             query?: never;
@@ -1934,6 +2046,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["decide_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/orders/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2062,10 +2190,10 @@ export interface paths {
         get: operations["event"];
         put?: never;
         post?: never;
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
-        patch: operations["update_4"];
+        patch: operations["update_5"];
         trace?: never;
     };
     "/api/v1/calendar/events/{id}/reminders": {
@@ -2193,7 +2321,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/v1/chat/channels/{id}/files": {
@@ -2398,7 +2526,7 @@ export interface paths {
         get: operations["message"];
         put?: never;
         post?: never;
-        delete: operations["delete_7"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch: operations["edit"];
@@ -2606,7 +2734,7 @@ export interface paths {
         get: operations["download"];
         put?: never;
         post?: never;
-        delete: operations["delete_11"];
+        delete: operations["delete_12"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2830,7 +2958,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_13"];
+        delete: operations["delete_14"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2891,7 +3019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2942,7 +3070,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch: operations["enabled"];
@@ -4190,7 +4318,7 @@ export interface paths {
         get: operations["get_2"];
         put?: never;
         post?: never;
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch: operations["correct"];
@@ -4524,7 +4652,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["expense"];
-        put?: never;
+        put: operations["updateExpense"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4558,6 +4686,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["paid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/expenses/{id}/resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resubmitExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/expenses/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdrawExpense"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6411,7 +6571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6557,7 +6717,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["delete_4"];
+        post: operations["delete_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6715,7 +6875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7323,7 +7483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7374,7 +7534,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_12"];
+        delete: operations["delete_13"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7419,7 +7579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10471,6 +10631,14 @@ export interface components {
             tone: "info" | "warning";
             workspaces: string[];
         };
+        BillTo: {
+            address: string;
+            contactEmail?: string | null;
+            contactName?: string | null;
+            email: string;
+            name: string;
+            phone: string;
+        };
         BillingInvoice: {
             /** Format: int64 */
             amountCents: number;
@@ -10676,6 +10844,9 @@ export interface components {
             kind: "personal" | "team" | "department" | "organisation";
             name: string;
         };
+        CancelRequest: {
+            note?: string | null;
+        };
         Catalog: {
             actions: string[];
             triggers: components["schemas"]["TriggerInfo"][];
@@ -10856,6 +11027,9 @@ export interface components {
             uploadIds?: string[] | null;
         };
         Contract: {
+            autoRenew: boolean;
+            /** Format: date */
+            createdOn: string;
             /** Format: uuid */
             customerId: string;
             customerName: string;
@@ -10863,6 +11037,16 @@ export interface components {
             endsOn?: string | null;
             /** Format: uuid */
             id: string;
+            notes: string;
+            /** Format: int32 */
+            noticeDays: number;
+            /** Format: uuid */
+            opportunityId?: string | null;
+            opportunityName?: string | null;
+            /** Format: uuid */
+            renewedById?: string | null;
+            /** Format: uuid */
+            renewedFromId?: string | null;
             /** Format: date */
             startsOn?: string | null;
             /** @enum {string} */
@@ -10879,8 +11063,12 @@ export interface components {
             status: string;
         };
         ContractUpdate: {
+            autoRenew?: boolean | null;
             /** Format: date */
             endsOn?: string | null;
+            notes?: string | null;
+            /** Format: int32 */
+            noticeDays?: number | null;
             /** Format: date */
             startsOn?: string | null;
             title: string;
@@ -11168,17 +11356,133 @@ export interface components {
             name: string;
             phone: string;
         };
+        CrmInvoice: {
+            billTo: components["schemas"]["BillTo"];
+            /** Format: uuid */
+            contractId?: string | null;
+            contractTitle?: string | null;
+            createdByName: string;
+            /** Format: date */
+            createdOn: string;
+            currency: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: int64 */
+            discountCents: number;
+            /** Format: date */
+            dueOn?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            issuedOn?: string | null;
+            lines: components["schemas"]["CrmInvoiceLine"][];
+            notes: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: uuid */
+            opportunityId?: string | null;
+            opportunityName?: string | null;
+            overdue: boolean;
+            /** Format: date */
+            paidOn?: string | null;
+            paymentReference: string;
+            /** Format: uuid */
+            quoteId?: string | null;
+            /** Format: int32 */
+            quoteNumber?: number | null;
+            /** @enum {string} */
+            status: "draft" | "issued" | "paid" | "void";
+            /** Format: int64 */
+            subtotalCents: number;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int32 */
+            taxRateBp: number;
+            terms: string;
+            title: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        CrmInvoiceInput: {
+            currency?: string | null;
+            /** Format: date */
+            dueOn?: string | null;
+            /** Format: date */
+            issuedOn?: string | null;
+            lines?: components["schemas"]["LineInput"][] | null;
+            notes?: string | null;
+            /** Format: int32 */
+            taxRateBp?: number | null;
+            terms?: string | null;
+            title?: string | null;
+        };
+        CrmInvoiceLine: {
+            description: string;
+            /** Format: int32 */
+            discountBp: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId?: string | null;
+            quantity: number;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
+        CrmInvoicePayment: {
+            /** Format: date */
+            paidOn?: string | null;
+            reference?: string | null;
+        };
+        CrmInvoiceSummary: {
+            /** Format: uuid */
+            contractId?: string | null;
+            contractTitle?: string | null;
+            /** Format: date */
+            createdOn: string;
+            currency: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: date */
+            dueOn?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            issuedOn?: string | null;
+            /** Format: int32 */
+            number: number;
+            overdue: boolean;
+            /** Format: date */
+            paidOn?: string | null;
+            /** Format: uuid */
+            quoteId?: string | null;
+            /** Format: int32 */
+            quoteNumber?: number | null;
+            /** @enum {string} */
+            status: "draft" | "issued" | "paid" | "void";
+            title: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
         CsrfToken: {
             headerName: string;
             parameterName: string;
             token: string;
         };
         Customer: {
+            address: string;
             archived: boolean;
             /** Format: date */
             createdOn: string;
+            email: string;
             /** Format: uuid */
             id: string;
+            industry: string;
+            /** Format: int64 */
+            invoicedCents: number;
             name: string;
             notes: string;
             /** Format: int32 */
@@ -11189,22 +11493,38 @@ export interface components {
             openCents: number;
             /** Format: int32 */
             openOpportunities: number;
+            /** Format: int64 */
+            outstandingCents: number;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
+            /** Format: int64 */
+            paidCents: number;
+            phone: string;
             website: string;
             /** Format: int64 */
             wonCents: number;
         };
         CustomerRequest: {
+            address?: string | null;
+            email?: string | null;
+            industry?: string | null;
             name: string;
+            notes?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            phone?: string | null;
             website?: string | null;
         };
         CustomerUpdate: {
+            address?: string | null;
+            email?: string | null;
+            industry?: string | null;
             name: string;
             notes?: string | null;
             /** Format: uuid */
             ownerId: string;
+            phone?: string | null;
             website?: string | null;
         };
         Cycle: {
@@ -11672,6 +11992,8 @@ export interface components {
             budgetId?: string | null;
             budgetName?: string | null;
             canDecide: boolean;
+            canEdit: boolean;
+            canResubmit: boolean;
             category: string;
             currency: string;
             decidedByName?: string | null;
@@ -11682,9 +12004,12 @@ export interface components {
             homeAmountCents: number;
             /** Format: uuid */
             id: string;
+            lines: components["schemas"]["ExpenseLine"][];
+            merchant: string;
             overBudget: boolean;
             /** Format: date-time */
             paidAt?: string | null;
+            paymentReference: string;
             /** Format: date-time */
             requestedAt: string;
             /** Format: date */
@@ -11692,8 +12017,10 @@ export interface components {
             /** Format: uuid */
             requesterId: string;
             requesterName: string;
+            /** Format: date */
+            spentOn?: string | null;
             /** @enum {string} */
-            status: "pending" | "approved" | "rejected" | "paid";
+            status: "pending" | "approved" | "rejected" | "paid" | "withdrawn";
             /** Format: int64 */
             taxCents: number;
             /** @enum {string|null} */
@@ -11705,14 +12032,41 @@ export interface components {
             expense: components["schemas"]["Expense"];
             steps: components["schemas"]["ApprovalStep"][];
         };
-        ExpenseRequest: {
+        ExpenseLine: {
             /** Format: int64 */
             amountCents: number;
+            category: string;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            taxCents: number;
+        };
+        ExpenseLineInput: {
+            /** Format: int64 */
+            amountCents: number;
+            category: string;
+            description?: string | null;
+            /** Format: int64 */
+            taxCents?: number | null;
+        };
+        ExpensePaid: {
+            /** Format: date */
+            paidOn?: string | null;
+            reference?: string | null;
+        };
+        ExpenseRequest: {
+            /** Format: int64 */
+            amountCents?: number | null;
             /** Format: uuid */
             budgetId?: string | null;
-            category: string;
+            category?: string | null;
             currency?: string | null;
             description?: string | null;
+            lines?: components["schemas"]["ExpenseLineInput"][] | null;
+            merchant?: string | null;
+            /** Format: date */
+            spentOn?: string | null;
             /** Format: int64 */
             taxCents?: number | null;
         };
@@ -12291,11 +12645,16 @@ export interface components {
             homeAmountCents: number;
             /** Format: uuid */
             id: string;
+            /** Format: date */
+            issuedOn?: string | null;
+            lines: components["schemas"]["InvoiceLine"][];
             note: string;
             number: string;
             overOrder: boolean;
             /** Format: date */
             paidOn?: string | null;
+            paymentMethod: string;
+            paymentReference: string;
             /** Format: uuid */
             poId?: string | null;
             /** Format: int32 */
@@ -12312,12 +12671,42 @@ export interface components {
             vendorId: string;
             vendorName: string;
         };
+        InvoiceLine: {
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            netCents: number;
+            /** Format: uuid */
+            poLineId?: string | null;
+            quantity: number;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int32 */
+            taxRateBp: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
+        InvoiceLineInput: {
+            description?: string | null;
+            /** Format: uuid */
+            poLineId?: string | null;
+            quantity?: number | null;
+            /** Format: int32 */
+            taxRateBp?: number | null;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
         InvoiceRequest: {
             /** Format: int64 */
-            amountCents: number;
+            amountCents?: number | null;
             currency?: string | null;
             /** Format: date */
             dueOn?: string | null;
+            /** Format: date */
+            issuedOn?: string | null;
+            lines?: components["schemas"]["InvoiceLineInput"][] | null;
+            note?: string | null;
             number: string;
             /** Format: uuid */
             poId?: string | null;
@@ -12328,14 +12717,21 @@ export interface components {
         };
         InvoiceStatusRequest: {
             note?: string | null;
+            /** Format: date */
+            paidOn?: string | null;
+            paymentMethod?: string | null;
+            paymentReference?: string | null;
             status: string;
         };
         InvoiceUpdate: {
             /** Format: int64 */
-            amountCents: number;
+            amountCents?: number | null;
             currency?: string | null;
             /** Format: date */
             dueOn?: string | null;
+            /** Format: date */
+            issuedOn?: string | null;
+            lines?: components["schemas"]["InvoiceLineInput"][] | null;
             note?: string | null;
             number: string;
             /** Format: uuid */
@@ -12519,6 +12915,10 @@ export interface components {
             source: string;
             /** @enum {string} */
             status: "new" | "contacted" | "qualified" | "lost" | "converted";
+        };
+        LeadDetail: {
+            lead: components["schemas"]["Lead"];
+            mail: components["schemas"]["HistoryItem"][];
         };
         LeadRequest: {
             company?: string | null;
@@ -13177,15 +13577,27 @@ export interface components {
             off: boolean;
         };
         NewContract: {
+            autoRenew?: boolean | null;
             /** Format: uuid */
             customerId: string;
             /** Format: date */
             endsOn?: string | null;
+            notes?: string | null;
+            /** Format: int32 */
+            noticeDays?: number | null;
             /** Format: date */
             startsOn?: string | null;
             title: string;
             /** Format: int64 */
             valueCents: number;
+        };
+        NewCrmInvoice: {
+            /** Format: uuid */
+            contractId?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            quoteId?: string | null;
         };
         NewDeal: {
             /** Format: int64 */
@@ -13362,17 +13774,49 @@ export interface components {
             count: number;
             name: string;
         };
+        OrderLine: {
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            invoicedCents: number;
+            invoicedQuantity: number;
+            /** Format: int64 */
+            netCents: number;
+            quantity: number;
+            receivedQuantity: number;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int32 */
+            taxRateBp: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
+        OrderLineInput: {
+            description?: string | null;
+            quantity?: number | null;
+            /** Format: int32 */
+            taxRateBp?: number | null;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
         OrderRequest: {
             /** Format: int64 */
-            amountCents: number;
+            amountCents?: number | null;
             /** Format: uuid */
             costCentreId: string;
             currency?: string | null;
+            deliveryAddress?: string | null;
             description: string;
+            /** Format: date */
+            expectedOn?: string | null;
+            lines?: components["schemas"]["OrderLineInput"][] | null;
+            notes?: string | null;
             /** Format: int32 */
             taxRateBp?: number | null;
             /** Format: uuid */
             vendorId: string;
+            vendorReference?: string | null;
         };
         OrgChartNode: {
             /** Format: uuid */
@@ -13971,6 +14415,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: int32 */
+            taxRateBp: number;
+            unit: string;
             /** Format: int64 */
             unitPriceCents: number;
             used: boolean;
@@ -13989,6 +14436,9 @@ export interface components {
             code?: string | null;
             description?: string | null;
             name: string;
+            /** Format: int32 */
+            taxRateBp?: number | null;
+            unit?: string | null;
             /** Format: int64 */
             unitPriceCents: number;
         };
@@ -14159,7 +14609,10 @@ export interface components {
         PurchaseOrder: {
             /** Format: int64 */
             amountCents: number;
+            canCancel: boolean;
             canDecide: boolean;
+            canEdit: boolean;
+            canReceive: boolean;
             /** Format: uuid */
             costCentreId: string;
             costCentreName: string;
@@ -14168,7 +14621,10 @@ export interface components {
             currency: string;
             decidedByName?: string | null;
             decisionNote: string;
+            deliveryAddress: string;
             description: string;
+            /** Format: date */
+            expectedOn?: string | null;
             fxRate: number;
             /** Format: int64 */
             homeAmountCents: number;
@@ -14176,15 +14632,19 @@ export interface components {
             id: string;
             /** Format: int64 */
             invoicedCents: number;
+            lines: components["schemas"]["OrderLine"][];
+            notes: string;
             /** Format: int32 */
             number: number;
+            /** Format: date-time */
+            receivedAt?: string | null;
             /** Format: uuid */
             requestedBy: string;
             /** Format: date */
             requestedOn: string;
             requesterName: string;
             /** @enum {string} */
-            status: "submitted" | "approved" | "rejected" | "received" | "closed";
+            status: "submitted" | "approved" | "rejected" | "received" | "closed" | "cancelled";
             /** Format: int64 */
             taxCents: number;
             /** Format: int32 */
@@ -14192,6 +14652,7 @@ export interface components {
             /** Format: uuid */
             vendorId: string;
             vendorName: string;
+            vendorReference: string;
             /** @enum {string|null} */
             waitingOn?: "owner" | "finance" | "manager" | null;
         };
@@ -14311,6 +14772,14 @@ export interface components {
         };
         ReasonBody: {
             reason?: string | null;
+        };
+        ReceiveLine: {
+            /** Format: uuid */
+            lineId: string;
+            quantity: number;
+        };
+        ReceiveRequest: {
+            lines: components["schemas"]["ReceiveLine"][];
         };
         RecentCredit: {
             /** Format: int64 */
@@ -16070,18 +16539,32 @@ export interface components {
             value?: string | null;
         };
         Vendor: {
+            address: string;
             contactEmail: string;
+            defaultCurrency?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
             notes: string;
+            /** Format: int32 */
+            paymentTermsDays: number;
+            phone: string;
             /** @enum {string} */
             status: "active" | "blocked";
+            taxId: string;
+            website: string;
         };
         VendorRequest: {
+            address?: string | null;
             contactEmail?: string | null;
+            defaultCurrency?: string | null;
             name: string;
             notes?: string | null;
+            /** Format: int32 */
+            paymentTermsDays?: number | null;
+            phone?: string | null;
+            taxId?: string | null;
+            website?: string | null;
         };
         Version: {
             /** Format: date-time */
@@ -16820,7 +17303,7 @@ export interface operations {
             };
         };
     };
-    cancel_3: {
+    cancel_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -16868,7 +17351,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -16888,7 +17371,7 @@ export interface operations {
             };
         };
     };
-    create_13: {
+    create_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -16912,7 +17395,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -16938,7 +17421,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -17148,7 +17631,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -17168,7 +17651,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -17284,7 +17767,7 @@ export interface operations {
             };
         };
     };
-    delete_10: {
+    delete_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -17304,7 +17787,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -17702,7 +18185,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -17722,7 +18205,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -17792,7 +18275,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -17818,7 +18301,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -18663,7 +19146,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -18709,7 +19192,7 @@ export interface operations {
             };
         };
     };
-    delete_9: {
+    delete_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -18729,7 +19212,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -18940,7 +19423,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -19002,7 +19485,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -19160,6 +19643,28 @@ export interface operations {
             };
         };
     };
+    contract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
     updateContract: {
         parameters: {
             query?: never;
@@ -19208,7 +19713,7 @@ export interface operations {
             };
         };
     };
-    contract: {
+    contract_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -19230,6 +19735,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
+    renewContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Contract"];
                 };
             };
         };
@@ -19708,6 +20235,191 @@ export interface operations {
             };
         };
     };
+    list_9: {
+        parameters: {
+            query?: {
+                customerId?: string | null;
+                opportunityId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoiceSummary"][];
+                };
+            };
+        };
+    };
+    create_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCrmInvoice"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
+    invoice_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmInvoiceInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
+    delete_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CrmInvoicePayment"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
+    voidInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CrmInvoice"];
+                };
+            };
+        };
+    };
     leads: {
         parameters: {
             query?: never;
@@ -19748,6 +20460,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Lead"][];
+                };
+            };
+        };
+    };
+    lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadDetail"];
                 };
             };
         };
@@ -19918,6 +20652,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Opportunity"][];
+                };
+            };
+        };
+    };
+    opportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opportunity"];
                 };
             };
         };
@@ -20428,6 +21184,28 @@ export interface operations {
             };
         };
     };
+    invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
     updateInvoice: {
         parameters: {
             query?: never;
@@ -20524,6 +21302,54 @@ export interface operations {
             };
         };
     };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrder"];
+                };
+            };
+        };
+    };
+    updateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrder"];
+                };
+            };
+        };
+    };
     orderStatus: {
         parameters: {
             query?: never;
@@ -20598,6 +21424,32 @@ export interface operations {
             };
         };
     };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrder"];
+                };
+            };
+        };
+    };
     decide_1: {
         parameters: {
             query?: never;
@@ -20610,6 +21462,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrder"];
+                };
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveRequest"];
             };
         };
         responses: {
@@ -20902,7 +21780,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query?: {
                 scope?: "this" | "following" | "all" | null;
@@ -20925,7 +21803,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: {
                 scope?: "this" | "following" | "all" | null;
@@ -21190,7 +22068,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -21544,7 +22422,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -21986,7 +22864,7 @@ export interface operations {
             };
         };
     };
-    delete_11: {
+    delete_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -22352,7 +23230,7 @@ export interface operations {
             };
         };
     };
-    delete_13: {
+    delete_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -22443,7 +23321,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -22531,7 +23409,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -24822,7 +25700,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -25456,6 +26334,32 @@ export interface operations {
             };
         };
     };
+    updateExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
     decideExpense: {
         parameters: {
             query?: never;
@@ -25483,6 +26387,58 @@ export interface operations {
         };
     };
     paid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExpensePaid"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    resubmitExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    withdrawExpense: {
         parameters: {
             query?: never;
             header?: never;
@@ -28843,7 +29799,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -29075,7 +30031,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -29345,7 +30301,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 q?: string | null;
@@ -30439,7 +31395,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -30507,7 +31463,7 @@ export interface operations {
             };
         };
     };
-    delete_12: {
+    delete_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -30573,7 +31529,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
