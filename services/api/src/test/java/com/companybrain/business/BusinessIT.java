@@ -288,4 +288,32 @@ class BusinessIT extends IntegrationTest {
     var told = ws.owner().get("/api/v1/notifications").body().path("items").valueStream().filter(n -> n.path("type").asString().equals("reminder.due")).map(n -> n.path("title").asString()).toList();
     assertThat(told).hasSize(3).anyMatch(t -> t.contains("Support")).anyMatch(t -> t.contains("A-1")).anyMatch(t -> t.contains("Call Dana"));
   }
+
+  @Test
+  void aReceivedOrderBecomesAssets() {
+    var ws = signUp("po-assets");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String vendor = ws.owner().post(B + "/vendors", Map.of("name", "Acme Supplies")).body().get(0).path("id").asString();
+    ws.owner().post(B + "/cost-centres", Map.of("code", "ENG", "name", "Engineering", "ownerId", membershipOf(ws.owner())));
+    String centre = ws.owner().get(B + "/cost-centres").body().get(0).path("id").asString();
+    var made = kofi.post(B + "/orders", Map.of("vendorId", vendor, "costCentreId", centre, "description", "Two monitors", "amountCents", 50000)).body();
+    String po = made.path("id").asString();
+    ws.owner().post(B + "/orders/" + po + "/decision", Map.of("approve", true));
+    var ask = Map.of("count", 2, "name", "Dell monitor", "category", "monitor");
+    assertThat(ws.owner().post(B + "/orders/" + po + "/assets", ask).status()).isEqualTo(409); // not received yet
+    ws.owner().patch(B + "/orders/" + po, Map.of("status", "received"));
+    assertThat(kofi.post(B + "/orders/" + po + "/assets", ask).status()).isEqualTo(403);
+    assertThat(ws.owner().post(B + "/orders/" + po + "/assets", Map.of("count", 0, "name", "Dell monitor")).status()).isEqualTo(400);
+    var assets = ws.owner().post(B + "/orders/" + po + "/assets", ask);
+    assertThat(assets.status()).isEqualTo(201);
+    assertThat(assets.body()).hasSize(2);
+    var one = assets.body().get(0);
+    assertThat(one.path("supplier").asString()).isEqualTo("Acme Supplies");
+    assertThat(one.path("costCents").asLong()).isEqualTo(25000);
+    assertThat(one.path("orderNumber").asInt()).isEqualTo(made.path("number").asInt());
+    assertThat(one.path("condition").asString()).isEqualTo("new");
+    assertThat(ws.owner().get(B + "/orders/" + po + "/assets").body()).hasSize(2);
+    assertThat(kofi.get(B + "/orders/" + po + "/assets").body()).isEmpty(); // their order, but the register is finance's
+    assertThat(ws.owner().get("/api/v1/operations/assets").body()).hasSize(2);
+  }
 }

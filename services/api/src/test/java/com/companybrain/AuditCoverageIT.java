@@ -61,6 +61,11 @@ class AuditCoverageIT extends IntegrationTest {
     ws.owner().post(OPS + "/assets", Map.of("name", "Laptop", "tag", "LT-1"));
     String asset = ws.owner().get(OPS + "/assets").body().get(0).path("id").asString();
     ws.owner().put(OPS + "/assets/" + asset, Map.of("personId", kofiId));
+    ws.owner().put(OPS + "/assets/" + asset + "/condition", Map.of("condition", "fair"));
+    String licence = ws.owner().post(OPS + "/licences", Map.of("name", "Slack", "seats", 2)).body().get(0).path("id").asString();
+    ws.owner().post(OPS + "/licences/" + licence + "/seats", Map.of("personId", kofiId));
+    ws.owner().post(OPS + "/people/" + kofiId + "/equipment/return", Map.of());
+    ws.owner().delete(OPS + "/licences/" + licence);
 
     // Service desk: a request worked
     var form = new java.util.HashMap<String, Object>();
@@ -77,7 +82,8 @@ class AuditCoverageIT extends IntegrationTest {
 
     assertThat(actions(ws)).contains(
         "member.role_changed", "lifecycle.offboarding_started", "leave.approved",
-        "governance.workspace_exported", "budget.created", "expense.approved", "expense.paid", "asset.assigned", "request.resolved");
+        "governance.workspace_exported", "budget.created", "expense.approved", "expense.paid", "asset.assigned", "request.resolved",
+        "asset.added", "asset.condition", "licence.added", "licence.seat_given", "licence.seat_taken", "assets.returned", "licence.deleted");
     assertThat(owner).isNotBlank();
   }
 

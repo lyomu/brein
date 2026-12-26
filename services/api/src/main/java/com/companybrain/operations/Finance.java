@@ -47,9 +47,26 @@ public class Finance {
 
   public record Asset(UUID id, String name, String tag, String category, @Schema(allowableValues = {"in_use", "in_stock", "repair", "retired"}) String status,
       @Nullable UUID assignedTo, @Nullable String assignedName, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
-      @Nullable LocalDate warrantyUntil, String notes, @Nullable LocalDate nextMaintenance) {}
+      @Nullable LocalDate warrantyUntil, String notes, @Nullable LocalDate nextMaintenance, String make, String model, String serial, String location,
+      @Schema(allowableValues = {"new", "good", "fair", "poor", "broken"}) String condition, String supplier, @Nullable UUID teamId, @Nullable String teamName,
+      @Nullable UUID orderId, @Nullable Integer orderNumber) {}
 
-  public record Licence(UUID id, String name, String vendor, int seats, int seatsUsed, @Nullable LocalDate renewsOn, @Nullable Long costCents, boolean mine, String notes) {}
+  /** What a person types about an asset. Only name and category are needed; a blank tag gets the next one. */
+  public record AssetFields(String name, @Nullable String tag, @Nullable String category, @Nullable String make, @Nullable String model, @Nullable String serial,
+      @Nullable String location, @Nullable String condition, @Nullable String supplier, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
+      @Nullable LocalDate warrantyUntil, @Nullable String notes) {}
+
+  /**
+   * costCents is per seat when costPerSeat, for each billing period. yearlyCostCents is what it costs a year
+   * (a one-off cost is counted once); both are only for managers.
+   */
+  public record Licence(UUID id, String name, String vendor, int seats, int seatsUsed, @Nullable LocalDate renewsOn, @Nullable Long costCents, boolean mine, String notes,
+      @Schema(allowableValues = {"monthly", "yearly", "one_off"}) String billing, boolean costPerSeat, @Schema(allowableValues = {"renews", "expires"}) String renewal,
+      @Nullable Long yearlyCostCents) {}
+
+  /** What a person types about a licence. Blank billing or renewal keeps what it was (yearly and renews for a new one). */
+  public record LicenceFields(String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes,
+      @Nullable String billing, @Nullable Boolean costPerSeat, @Nullable String renewal) {}
 
   public record SeatHolder(UUID personId, String name) {}
 
@@ -87,122 +104,301 @@ public class Finance {
 
   // ---- Assets ------------------------------------------------------------------------------
 
-  private static final String ASSETS = """
+  static final String ASSETS = """
       select a.id, a.name, a.tag, a.category, a.status, a.assigned_to, u.name, a.purchased_on, a.cost_cents, a.warranty_until, a.notes,
-             (select min(m.due_on) from asset_maintenance m where m.asset_id = a.id and m.done_on is null)
-      from assets a left join memberships m on m.id = a.assigned_to left join users u on u.id = m.user_id where (? or a.assigned_to = ?)""";
+             (select min(x.due_on) from asset_maintenance x where x.asset_id = a.id and x.done_on is null),
+             a.make, a.model, a.serial, a.location, a.condition, a.supplier, a.team_id, t.name, a.order_id, a.order_number
+      from assets a left join memberships m on m.id = a.assigned_to left join users u on u.id = m.user_id left join teams t on t.id = a.team_id
+      where (? or a.assigned_to = ? or a.team_id in (select tm.team_id from team_members tm where tm.membership_id = ?))""";
 
-  private static Asset assetRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+  static Asset assetRow(java.sql.ResultSet rs) throws java.sql.SQLException {
     return new Asset(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7),
-        rs.getObject(8, LocalDate.class), rs.getObject(9, Long.class), rs.getObject(10, LocalDate.class), rs.getString(11), rs.getObject(12, LocalDate.class));
+        rs.getObject(8, LocalDate.class), rs.getObject(9, Long.class), rs.getObject(10, LocalDate.class), rs.getString(11), rs.getObject(12, LocalDate.class),
+        rs.getString(13), rs.getString(14), rs.getString(15), rs.getString(16), rs.getString(17), rs.getString(18), rs.getObject(19, UUID.class), rs.getString(20),
+        rs.getObject(21, UUID.class), rs.getObject(22, Integer.class));
   }
 
+  static final List<String> CONDITIONS = List.of("new", "good", "fair", "poor", "broken");
+
+  /** Assets the person holds, holds through a team, or all of them for a manager. */
   @Transactional(readOnly = true)
   public List<Asset> assets() {
     UUID me = me();
-    return jdbc.sql(ASSETS + " order by lower(a.name), a.tag").params(staff.manages(me), me).query((rs, n) -> assetRow(rs)).list();
+    return jdbc.sql(ASSETS + " order by lower(a.name), a.tag").params(staff.manages(me), me, me).query((rs, n) -> assetRow(rs)).list();
   }
 
-  /** One asset, for its holder or a manager. */
+  /** One asset, for its holder, a member of the team holding it, or a manager. */
   @Transactional(readOnly = true)
   public Asset asset(UUID id) {
     UUID me = me();
-    return jdbc.sql(ASSETS + " and a.id = ?").params(staff.manages(me), me, id).query((rs, n) -> assetRow(rs)).optional().orElseThrow(() -> ApiException.notFound("That asset doesn't exist."));
+    return jdbc.sql(ASSETS + " and a.id = ?").params(staff.manages(me), me, me, id).query((rs, n) -> assetRow(rs)).optional().orElseThrow(() -> ApiException.notFound("That asset doesn't exist."));
+  }
+
+  /** Assets matching a condition, seen as a manager: callers check who may ask. */
+  List<Asset> assetsWhere(String sql, Object... params) {
+    var all = new java.util.ArrayList<Object>(List.of(true, me(), me()));
+    all.addAll(List.of(params));
+    return jdbc.sql(ASSETS + " and " + sql + " order by lower(a.name), a.tag").params(all).query((rs, n) -> assetRow(rs)).list();
   }
 
   /** Writes one line of an asset's history. */
   void event(UUID assetId, String kind, String detail, @Nullable UUID personId) {
-    jdbc.sql("insert into asset_events (id, tenant_id, asset_id, kind, detail, person_id, actor_id) values (?, ?, ?, ?, ?, ?, ?)")
-        .params(UUID.randomUUID(), TenantContext.require(), assetId, kind, detail, personId, me()).update();
+    event(assetId, kind, detail, personId, null);
   }
 
-  public Asset updateAsset(UUID id, String name, String tag, String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents, @Nullable LocalDate warrantyUntil, @Nullable String notes) {
-    requireManager();
-    asset(id);
-    if (name == null || name.isBlank() || name.strip().length() > 120 || tag == null || tag.isBlank() || tag.strip().length() > 40) throw ApiException.badRequest("bad_asset", "Give the asset a name and a tag.");
-    if (category == null || category.isBlank() || category.strip().length() > 40) throw ApiException.badRequest("bad_category", "Give a category under 40 characters.");
-    if (costCents != null && costCents < 0) throw ApiException.badRequest("bad_cost", "A cost can't be negative.");
+  void event(UUID assetId, String kind, String detail, @Nullable UUID personId, @Nullable UUID teamId) {
+    jdbc.sql("insert into asset_events (id, tenant_id, asset_id, kind, detail, person_id, team_id, actor_id) values (?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(UUID.randomUUID(), TenantContext.require(), assetId, kind, detail.length() > 500 ? detail.substring(0, 500) : detail, personId, teamId, me()).update();
+  }
+
+  private static String text(@Nullable String v, int max, String what) {
+    String s = v == null ? "" : v.strip();
+    if (s.length() > max) throw ApiException.badRequest("too_long", "Keep the " + what + " under " + max + " characters.");
+    return s;
+  }
+
+  /** The fields tidied and checked; the tag is left blank when none was given. */
+  static AssetFields clean(AssetFields f) {
+    if (f == null || f.name() == null || f.name().isBlank()) throw ApiException.badRequest("bad_asset", "Give the asset a name.");
+    String category = text(f.category(), 40, "category");
+    if (category.isEmpty()) throw ApiException.badRequest("bad_category", "Choose a category.");
+    String condition = f.condition() == null || f.condition().isBlank() ? "good" : f.condition().strip().toLowerCase(java.util.Locale.ROOT);
+    if (!CONDITIONS.contains(condition)) throw ApiException.badRequest("bad_condition", "Choose new, good, fair, poor or broken.");
+    if (f.costCents() != null && f.costCents() < 0) throw ApiException.badRequest("bad_cost", "A cost can't be negative.");
+    if (f.purchasedOn() != null && f.warrantyUntil() != null && f.warrantyUntil().isBefore(f.purchasedOn())) throw ApiException.badRequest("bad_warranty", "The warranty can't end before the asset was bought.");
+    return new AssetFields(text(f.name(), 120, "name"), text(f.tag(), 40, "tag"), category, text(f.make(), 80, "make"), text(f.model(), 80, "model"), text(f.serial(), 80, "serial number"),
+        text(f.location(), 120, "location"), condition, text(f.supplier(), 120, "supplier"), f.purchasedOn(), f.costCents(), f.warrantyUntil(), notes(f.notes()));
+  }
+
+  /** The next free tag: the prefix most tags use (AST- when there are none) and one more than its highest number. */
+  @Transactional(readOnly = true)
+  public String nextTag() {
+    var tags = jdbc.sql("select tag from assets").query(String.class).list();
+    var taken = new java.util.HashSet<String>();
+    var count = new java.util.HashMap<String, Integer>();
+    var highest = new java.util.HashMap<String, Long>();
+    var width = new java.util.HashMap<String, Integer>();
+    var pattern = java.util.regex.Pattern.compile("^(.*?)(\\d{1,12})$");
+    for (String t : tags) {
+      taken.add(t.toLowerCase(java.util.Locale.ROOT));
+      var m = pattern.matcher(t);
+      if (!m.matches()) continue;
+      String prefix = m.group(1);
+      count.merge(prefix, 1, Integer::sum);
+      highest.merge(prefix, Long.parseLong(m.group(2)), Math::max);
+      width.merge(prefix, m.group(2).length(), Math::max);
+    }
+    String prefix = count.entrySet().stream().max(java.util.Map.Entry.<String, Integer>comparingByValue().thenComparing(java.util.Map.Entry.comparingByKey(java.util.Comparator.reverseOrder())))
+        .map(java.util.Map.Entry::getKey).orElse("AST-");
+    long n = highest.getOrDefault(prefix, 0L) + 1;
+    int w = width.getOrDefault(prefix, 4);
+    String tag;
+    do {
+      tag = prefix + String.format("%0" + w + "d", n++);
+    } while (taken.contains(tag.toLowerCase(java.util.Locale.ROOT)));
+    return tag;
+  }
+
+  /** Adds an asset with cleaned fields, optionally from a purchase order; the caller checks who may. Returns its id. */
+  UUID insertAsset(AssetFields f, @Nullable UUID orderId, @Nullable Integer orderNumber) {
+    var c = clean(f);
+    String tag = c.tag().isEmpty() ? nextTag() : c.tag();
+    UUID id = UUID.randomUUID();
     try {
-      jdbc.sql("update assets set name = ?, tag = ?, category = ?, purchased_on = ?, cost_cents = ?, warranty_until = ?, notes = ? where id = ?")
-          .params(name.strip(), tag.strip(), category.strip(), purchasedOn, costCents, warrantyUntil, notes(notes), id).update();
+      jdbc.sql("""
+              insert into assets (id, tenant_id, name, tag, category, make, model, serial, location, condition, supplier, purchased_on, cost_cents, warranty_until, notes, order_id, order_number)
+              values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+          .params(id, TenantContext.require(), c.name(), tag, c.category(), c.make(), c.model(), c.serial(), c.location(), c.condition(), c.supplier(), c.purchasedOn(), c.costCents(),
+              c.warrantyUntil(), c.notes(), orderId, orderNumber).update();
+    } catch (org.springframework.dao.DuplicateKeyException e) {
+      throw ApiException.conflict("tag_exists", "Another asset already has the tag " + tag + ".");
+    }
+    event(id, "added", orderNumber == null ? "" : "PO-" + orderNumber, null);
+    audit.record("asset.added", "asset", id, java.util.Map.of("tag", tag));
+    return id;
+  }
+
+  public Asset updateAsset(UUID id, AssetFields f) {
+    requireManager();
+    var before = asset(id);
+    var c = clean(f);
+    String tag = c.tag().isEmpty() ? before.tag() : c.tag();
+    try {
+      jdbc.sql("""
+              update assets set name = ?, tag = ?, category = ?, make = ?, model = ?, serial = ?, location = ?, supplier = ?, purchased_on = ?, cost_cents = ?, warranty_until = ?, notes = ?
+              where id = ?""")
+          .params(c.name(), tag, c.category(), c.make(), c.model(), c.serial(), c.location(), c.supplier(), c.purchasedOn(), c.costCents(), c.warrantyUntil(), c.notes(), id).update();
     } catch (org.springframework.dao.DuplicateKeyException e) {
       throw ApiException.conflict("tag_exists", "Another asset already has that tag.");
     }
+    // The condition has its own history line, so a change made in the edit form is kept the same way.
+    if (f.condition() != null && !f.condition().isBlank() && !c.condition().equals(before.condition())) setCondition(id, c.condition(), null);
     event(id, "edited", "", null);
+    audit.record("asset.edited", "asset", id, java.util.Map.of("tag", tag));
     return asset(id);
   }
 
-  private static String notes(@Nullable String v) {
+  static String notes(@Nullable String v) {
     String s = v == null ? "" : v.strip();
     if (s.length() > 5000) throw ApiException.badRequest("too_long", "Keep the notes under 5,000 characters.");
     return s;
   }
 
-  public List<Asset> addAsset(String name, String tag, @Nullable String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents) {
+  /** Adds an asset and, if asked, hands it to a person or a team straight away. */
+  public List<Asset> addAsset(AssetFields f, @Nullable UUID personId, @Nullable UUID teamId) {
     requireManager();
-    if (name == null || name.isBlank() || name.strip().length() > 120 || tag == null || tag.isBlank() || tag.strip().length() > 40) throw ApiException.badRequest("bad_asset", "Give the asset a name and a tag.");
-    if (costCents != null && costCents < 0) throw ApiException.badRequest("bad_cost", "A cost can't be negative.");
-    UUID id = UUID.randomUUID();
-    try {
-      jdbc.sql("insert into assets (id, tenant_id, name, tag, category, purchased_on, cost_cents) values (?, ?, ?, ?, ?, ?, ?)")
-          .params(id, TenantContext.require(), name.strip(), tag.strip(), category == null || category.isBlank() ? "device" : category.strip(), purchasedOn, costCents).update();
-    } catch (org.springframework.dao.DuplicateKeyException e) {
-      throw ApiException.conflict("tag_exists", "Another asset already has that tag.");
-    }
-    event(id, "added", "", null);
+    if (personId != null && teamId != null) throw ApiException.badRequest("bad_holder", "Give it to a person or a team, not both.");
+    if (personId != null && !staff.activeMember(personId)) throw ApiException.badRequest("bad_person", "Choose someone in this workspace.");
+    if (teamId != null && !teamExists(teamId)) throw ApiException.badRequest("bad_team", "Choose a team in this workspace.");
+    UUID id = insertAsset(f, null, null);
+    if (personId != null || teamId != null) assignAsset(id, personId, teamId, null);
     return assets();
   }
 
-  public List<Asset> assignAsset(UUID id, @Nullable UUID personId, @Nullable String status) {
+  private boolean teamExists(UUID teamId) {
+    return jdbc.sql("select count(*) from teams where id = ?").param(teamId).query(Integer.class).single() > 0;
+  }
+
+  /** Gives the asset to a person or a team, or puts it in stock, in repair or retires it. */
+  public List<Asset> assignAsset(UUID id, @Nullable UUID personId, @Nullable UUID teamId, @Nullable String status) {
     requireManager();
     var before = asset(id);
+    if (personId != null && teamId != null) throw ApiException.badRequest("bad_holder", "Give it to a person or a team, not both.");
     if (personId != null) {
       if (!staff.activeMember(personId)) throw ApiException.badRequest("bad_person", "Choose someone in this workspace.");
-      jdbc.sql("update assets set assigned_to = ?, status = 'in_use' where id = ?").params(personId, id).update();
-      if (before.assignedTo() != null && !before.assignedTo().equals(personId)) event(id, "returned", "", before.assignedTo());
+      jdbc.sql("update assets set assigned_to = ?, team_id = null, status = 'in_use' where id = ?").params(personId, id).update();
+      returned(before, personId, null);
       if (!personId.equals(before.assignedTo())) event(id, "assigned", "", personId);
       audit.record("asset.assigned", "asset", id, java.util.Map.of("person", personId.toString()));
+    } else if (teamId != null) {
+      if (!teamExists(teamId)) throw ApiException.badRequest("bad_team", "Choose a team in this workspace.");
+      jdbc.sql("update assets set team_id = ?, assigned_to = null, status = 'in_use' where id = ?").params(teamId, id).update();
+      returned(before, null, teamId);
+      if (!teamId.equals(before.teamId())) event(id, "assigned", "", null, teamId);
+      audit.record("asset.assigned", "asset", id, java.util.Map.of("team", teamId.toString()));
     } else if (status != null) {
       if (!List.of("in_stock", "repair", "retired").contains(status)) throw ApiException.badRequest("bad_status", "Choose in stock, repair or retired.");
-      jdbc.sql("update assets set status = ?, assigned_to = null where id = ?").params(status, id).update();
-      if (before.assignedTo() != null) event(id, "returned", "", before.assignedTo());
+      jdbc.sql("update assets set status = ?, assigned_to = null, team_id = null where id = ?").params(status, id).update();
+      returned(before, null, null);
       if (!before.status().equals(status)) event(id, "status", status, null);
       audit.record("asset." + status, "asset", id, java.util.Map.of("tag", before.tag()));
     }
     return assets();
   }
 
+  /** History lines for whoever held the asset before, unless they keep it. */
+  private void returned(Asset before, @Nullable UUID personId, @Nullable UUID teamId) {
+    if (before.assignedTo() != null && !before.assignedTo().equals(personId)) event(before.id(), "returned", "", before.assignedTo());
+    if (before.teamId() != null && !before.teamId().equals(teamId)) event(before.id(), "returned", "", null, before.teamId());
+  }
+
+  /** Records what state the asset is in, with an optional note on why. */
+  public Asset setCondition(UUID id, String condition, @Nullable String note) {
+    requireManager();
+    var before = asset(id);
+    String to = condition == null ? "" : condition.strip().toLowerCase(java.util.Locale.ROOT);
+    if (!CONDITIONS.contains(to)) throw ApiException.badRequest("bad_condition", "Choose new, good, fair, poor or broken.");
+    String why = text(note, 400, "note");
+    if (to.equals(before.condition()) && why.isEmpty()) return before;
+    jdbc.sql("update assets set condition = ? where id = ?").params(to, id).update();
+    event(id, "condition", why.isEmpty() ? to : to + "\n" + why, null);
+    audit.record("asset.condition", "asset", id, java.util.Map.of("from", before.condition(), "to", to));
+    return asset(id);
+  }
+
   // ---- Licences ----------------------------------------------------------------------------
+
+  private static final String LICENCES = """
+      select l.id, l.name, l.vendor, l.seats, (select count(*) from licence_assignments a where a.licence_id = l.id), l.renews_on, l.cost_cents, l.notes,
+             exists (select 1 from licence_assignments a where a.licence_id = l.id and a.membership_id = :me), l.billing, l.cost_per_seat, l.renewal
+      from licences l where (:all or exists (select 1 from licence_assignments a where a.licence_id = l.id and a.membership_id = :me))""";
+
+  /** What a licence costs a year: per seat times seats, twelve times a month; a one-off cost counts once. */
+  static long yearlyCost(long costCents, int seats, String billing, boolean perSeat) {
+    long base = perSeat ? costCents * seats : costCents;
+    return "monthly".equals(billing) ? base * 12 : base;
+  }
+
+  private List<Licence> licencesWhere(String extra, java.util.Map<String, Object> params) {
+    UUID me = me();
+    boolean all = staff.manages(me);
+    var q = jdbc.sql(LICENCES + extra + " order by lower(l.name)").param("me", me).param("all", all);
+    for (var p : params.entrySet()) q = q.param(p.getKey(), p.getValue());
+    return q.query((rs, n) -> {
+      Long cost = rs.getObject(7, Long.class);
+      int seats = rs.getInt(4);
+      String billing = rs.getString(10);
+      boolean perSeat = rs.getBoolean(11);
+      return new Licence(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), seats, rs.getInt(5), rs.getObject(6, LocalDate.class), all ? cost : null, rs.getBoolean(9),
+          all ? rs.getString(8) : "", billing, perSeat, rs.getString(12), all && cost != null ? yearlyCost(cost, seats, billing, perSeat) : null);
+    }).list();
+  }
 
   @Transactional(readOnly = true)
   public List<Licence> licences() {
-    UUID me = me();
-    boolean all = staff.manages(me);
-    return jdbc.sql("""
-            select l.id, l.name, l.vendor, l.seats, (select count(*) from licence_assignments a where a.licence_id = l.id), l.renews_on, l.cost_cents, l.notes,
-                   exists (select 1 from licence_assignments a where a.licence_id = l.id and a.membership_id = ?)
-            from licences l where ? or exists (select 1 from licence_assignments a where a.licence_id = l.id and a.membership_id = ?) order by lower(l.name)""").params(me, all, me)
-        .query((rs, n) -> new Licence(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getObject(6, LocalDate.class), all ? rs.getObject(7, Long.class) : null, rs.getBoolean(9), all ? rs.getString(8) : "")).list();
+    return licencesWhere("", java.util.Map.of());
   }
 
-  public List<Licence> addLicence(String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents) {
+  /** One licence, for a manager or someone holding a seat. */
+  @Transactional(readOnly = true)
+  public Licence licence(UUID id) {
+    return licencesWhere(" and l.id = :id", java.util.Map.of("id", id)).stream().findFirst().orElseThrow(() -> ApiException.notFound("That licence doesn't exist."));
+  }
+
+  /** The licences one person has a seat on; callers check who may ask. */
+  List<Licence> licencesHeldBy(UUID person) {
+    return licencesWhere(" and exists (select 1 from licence_assignments h where h.licence_id = l.id and h.membership_id = :person)", java.util.Map.of("person", person));
+  }
+
+  /** Writes one line of a licence's history. */
+  void licenceEvent(UUID licenceId, String kind, String detail, @Nullable UUID personId) {
+    jdbc.sql("insert into licence_events (id, tenant_id, licence_id, kind, detail, person_id, actor_id) values (?, ?, ?, ?, ?, ?, ?)")
+        .params(UUID.randomUUID(), TenantContext.require(), licenceId, kind, detail.length() > 500 ? detail.substring(0, 500) : detail, personId, me()).update();
+  }
+
+  private record LicenceValues(String name, String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, String notes, String billing, boolean costPerSeat, String renewal) {}
+
+  private static LicenceValues checkLicence(LicenceFields f, @Nullable Licence before) {
+    if (f == null || f.name() == null || f.name().isBlank() || f.seats() < 1 || f.seats() > 100000) throw ApiException.badRequest("bad_licence", "Name the licence and give its seats.");
+    if (f.costCents() != null && f.costCents() < 0) throw ApiException.badRequest("bad_cost", "A cost can't be negative.");
+    String billing = f.billing() == null || f.billing().isBlank() ? before == null ? "yearly" : before.billing() : f.billing().strip();
+    if (!List.of("monthly", "yearly", "one_off").contains(billing)) throw ApiException.badRequest("bad_billing", "Choose monthly, yearly or one-off billing.");
+    String renewal = f.renewal() == null || f.renewal().isBlank() ? before == null ? "renews" : before.renewal() : f.renewal().strip();
+    if (!List.of("renews", "expires").contains(renewal)) throw ApiException.badRequest("bad_renewal", "Choose whether it renews or expires.");
+    boolean perSeat = f.costPerSeat() == null ? before != null && before.costPerSeat() : f.costPerSeat();
+    // Notes left out keep what was there, so an older client doesn't wipe them.
+    String notes = f.notes() == null ? before == null ? "" : before.notes() : notes(f.notes());
+    return new LicenceValues(text(f.name(), 120, "name"), text(f.vendor(), 120, "vendor"), f.seats(), f.renewsOn(), f.costCents(), notes, billing, perSeat, renewal);
+  }
+
+  public List<Licence> addLicence(LicenceFields f) {
     requireManager();
-    if (name == null || name.isBlank() || name.strip().length() > 120 || seats < 1 || seats > 100000) throw ApiException.badRequest("bad_licence", "Name the licence and give its seats.");
-    jdbc.sql("insert into licences (id, tenant_id, name, vendor, seats, renews_on, cost_cents) values (?, ?, ?, ?, ?, ?, ?)")
-        .params(UUID.randomUUID(), TenantContext.require(), name.strip(), vendor == null ? "" : vendor.strip(), seats, renewsOn, costCents).update();
+    var v = checkLicence(f, null);
+    UUID id = UUID.randomUUID();
+    jdbc.sql("insert into licences (id, tenant_id, name, vendor, seats, renews_on, cost_cents, notes, billing, cost_per_seat, renewal) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(id, TenantContext.require(), v.name(), v.vendor(), v.seats(), v.renewsOn(), v.costCents(), v.notes(), v.billing(), v.costPerSeat(), v.renewal()).update();
+    licenceEvent(id, "added", v.seats() + " seats", null);
+    audit.record("licence.added", "licence", id, java.util.Map.of("name", v.name(), "seats", v.seats()));
     return licences();
   }
 
-  public List<Licence> updateLicence(UUID id, String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes) {
+  public List<Licence> updateLicence(UUID id, LicenceFields f) {
     requireManager();
-    if (name == null || name.isBlank() || name.strip().length() > 120 || seats < 1 || seats > 100000) throw ApiException.badRequest("bad_licence", "Name the licence and give its seats.");
-    if (vendor != null && vendor.strip().length() > 120) throw ApiException.badRequest("too_long", "Keep the vendor under 120 characters.");
-    if (costCents != null && costCents < 0) throw ApiException.badRequest("bad_cost", "A cost can't be negative.");
-    var l = licences().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That licence doesn't exist."));
-    if (seats < l.seatsUsed()) throw ApiException.conflict("seats_in_use", l.seatsUsed() + " seats are in use. Take some back first.");
-    jdbc.sql("update licences set name = ?, vendor = ?, seats = ?, renews_on = ?, cost_cents = ?, notes = ? where id = ?")
-        .params(name.strip(), vendor == null ? "" : vendor.strip(), seats, renewsOn, costCents, notes(notes), id).update();
-    audit.record("licence.updated", "licence", id, java.util.Map.of("name", name.strip(), "seats", seats));
+    var l = licence(id);
+    var v = checkLicence(f, l);
+    if (v.seats() < l.seatsUsed()) throw ApiException.conflict("seats_in_use", l.seatsUsed() + " seats are in use. Take some back first.");
+    jdbc.sql("update licences set name = ?, vendor = ?, seats = ?, renews_on = ?, cost_cents = ?, notes = ?, billing = ?, cost_per_seat = ?, renewal = ? where id = ?")
+        .params(v.name(), v.vendor(), v.seats(), v.renewsOn(), v.costCents(), v.notes(), v.billing(), v.costPerSeat(), v.renewal(), id).update();
+    var changed = new java.util.ArrayList<String>();
+    if (!v.name().equals(l.name())) changed.add("name");
+    if (!v.vendor().equals(l.vendor())) changed.add("vendor");
+    if (v.seats() != l.seats()) changed.add("seats " + l.seats() + " to " + v.seats());
+    if (!java.util.Objects.equals(v.renewsOn(), l.renewsOn())) changed.add("renewal date");
+    if (!java.util.Objects.equals(v.costCents(), l.costCents()) || !v.billing().equals(l.billing()) || v.costPerSeat() != l.costPerSeat()) changed.add("cost");
+    if (!v.renewal().equals(l.renewal())) changed.add(v.renewal().equals("expires") ? "now expires" : "now renews");
+    if (!v.notes().equals(l.notes())) changed.add("notes");
+    if (!changed.isEmpty()) licenceEvent(id, "edited", String.join(", ", changed), null);
+    audit.record("licence.updated", "licence", id, java.util.Map.of("name", v.name(), "seats", v.seats()));
     return licences();
   }
 
@@ -215,19 +411,33 @@ public class Finance {
 
   public List<Licence> assignSeat(UUID licenceId, UUID personId) {
     requireManager();
-    var l = licences().stream().filter(x -> x.id().equals(licenceId)).findFirst().orElseThrow(() -> ApiException.notFound("That licence doesn't exist."));
+    var l = licence(licenceId);
     if (!staff.activeMember(personId)) throw ApiException.badRequest("bad_person", "Choose someone in this workspace.");
     boolean has = jdbc.sql("select count(*) from licence_assignments where licence_id = ? and membership_id = ?").params(licenceId, personId).query(Integer.class).single() > 0;
     if (!has) {
       if (l.seatsUsed() >= l.seats()) throw ApiException.conflict("no_seats", "All " + l.seats() + " seats are in use.");
       jdbc.sql("insert into licence_assignments (tenant_id, licence_id, membership_id) values (?, ?, ?)").params(TenantContext.require(), licenceId, personId).update();
+      licenceEvent(licenceId, "seat_given", "", personId);
+      audit.record("licence.seat_given", "licence", licenceId, java.util.Map.of("person", personId.toString()));
     }
     return licences();
   }
 
   public List<Licence> releaseSeat(UUID licenceId, UUID personId) {
     requireManager();
-    jdbc.sql("delete from licence_assignments where licence_id = ? and membership_id = ?").params(licenceId, personId).update();
+    if (jdbc.sql("delete from licence_assignments where licence_id = ? and membership_id = ?").params(licenceId, personId).update() > 0) {
+      licenceEvent(licenceId, "seat_taken", "", personId);
+      audit.record("licence.seat_taken", "licence", licenceId, java.util.Map.of("person", personId.toString()));
+    }
+    return licences();
+  }
+
+  /** Deletes a licence and its seats; the audit keeps its name. */
+  public List<Licence> deleteLicence(UUID id) {
+    requireManager();
+    var l = licence(id);
+    jdbc.sql("delete from licences where id = ?").param(id).update();
+    audit.record("licence.deleted", "licence", id, java.util.Map.of("name", l.name(), "seats", l.seats(), "seatsUsed", l.seatsUsed()));
     return licences();
   }
 

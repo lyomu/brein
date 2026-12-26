@@ -40,8 +40,8 @@ public class AssetCare {
     this.finance = finance;
   }
 
-  public record AssetEvent(UUID id, @Schema(allowableValues = {"added", "assigned", "returned", "status", "edited", "maintenance"}) String kind, String detail,
-      @Nullable String personName, String actorName, Instant createdAt) {}
+  public record AssetEvent(UUID id, @Schema(allowableValues = {"added", "assigned", "returned", "status", "edited", "maintenance", "condition"}) String kind, String detail,
+      @Nullable String personName, String actorName, Instant createdAt, @Nullable String teamName) {}
 
   public record Maintenance(UUID id, String title, LocalDate dueOn, @Nullable Integer everyMonths, @Nullable LocalDate doneOn, @Nullable Long costCents, String note) {}
 
@@ -54,11 +54,11 @@ public class AssetCare {
         .query((rs, n) -> new Maintenance(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, LocalDate.class), rs.getObject(4, Integer.class), rs.getObject(5, LocalDate.class),
             rs.getObject(6, Long.class), rs.getString(7))).list();
     var history = jdbc.sql("""
-            select e.id, e.kind, e.detail, pu.name, au.name, e.created_at from asset_events e
+            select e.id, e.kind, e.detail, pu.name, au.name, e.created_at, t.name from asset_events e
             join memberships am on am.id = e.actor_id join users au on au.id = am.user_id
-            left join memberships pm on pm.id = e.person_id left join users pu on pu.id = pm.user_id
+            left join memberships pm on pm.id = e.person_id left join users pu on pu.id = pm.user_id left join teams t on t.id = e.team_id
             where e.asset_id = ? order by e.created_at desc, e.id limit 200""").param(assetId)
-        .query((rs, n) -> new AssetEvent(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class).toInstant())).list();
+        .query((rs, n) -> new AssetEvent(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class).toInstant(), rs.getString(7))).list();
     return new AssetDetail(asset, maintenance, history);
   }
 
@@ -178,7 +178,7 @@ class OperationsReminders {
     tell("""
         update licences set reminded_on = current_date
         where renews_on between current_date and current_date + :days and (reminded_on is null or reminded_on < renews_on - :days)
-        returning name || ' renews on ' || renews_on""", RENEWAL_DAYS, "/operations/assets?tab=licences");
+        returning name || case when renewal = 'expires' then ' expires on ' else ' renews on ' end || renews_on""", RENEWAL_DAYS, "/operations/assets?tab=licences");
     tell("""
         update assets set reminded_on = current_date
         where status <> 'retired' and warranty_until between current_date and current_date + :days and (reminded_on is null or reminded_on < warranty_until - :days)

@@ -37,9 +37,11 @@ class OperationsController {
   private final FxRates fx;
   private final ApprovalChain chain;
   private final OperationsOverview overview;
+  private final AssetDesk assetDesk;
 
   OperationsController(ServiceDesk desk, Lifecycle lifecycle, Finance finance, AssetCare care, RequestAssist assist, TeamLeave teamLeave, FxRates fx, ApprovalChain chain,
-      OperationsOverview overview) {
+      OperationsOverview overview, AssetDesk assetDesk) {
+    this.assetDesk = assetDesk;
     this.desk = desk;
     this.fx = fx;
     this.chain = chain;
@@ -60,14 +62,33 @@ class OperationsController {
 
   record LifecycleItemRequest(@NotBlank String title, @Nullable UUID assigneeId, @Nullable LocalDate dueDate) {}
 
-  record AssetUpdate(@NotBlank String name, @NotBlank String tag, @NotBlank String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
-      @Nullable LocalDate warrantyUntil, @Nullable String notes) {}
+  /** A blank tag keeps the one it has. A condition given here is kept in the history like a change of condition. */
+  record AssetUpdate(@NotBlank String name, @Nullable String tag, @NotBlank String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
+      @Nullable LocalDate warrantyUntil, @Nullable String notes, @Nullable String make, @Nullable String model, @Nullable String serial, @Nullable String location,
+      @Nullable String condition, @Nullable String supplier) {
+    Finance.AssetFields fields() {
+      return new Finance.AssetFields(name, tag, category, make, model, serial, location, condition, supplier, purchasedOn, costCents, warrantyUntil, notes);
+    }
+  }
+
+  record ConditionRequest(@NotBlank String condition, @Nullable String note) {}
+
+  record NextTag(String tag) {}
+
+  record AssetImport(@NotNull String csv, @Nullable Boolean check) {}
+
+  record ReturnRequest(@Nullable List<UUID> assetIds, @Nullable List<UUID> licenceIds) {}
 
   record MaintenanceRequest(@NotBlank String title, @NotNull LocalDate dueOn, @Nullable Integer everyMonths) {}
 
   record MaintenanceDone(@Nullable LocalDate doneOn, @Nullable Long costCents, @Nullable String note) {}
 
-  record LicenceUpdate(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes) {}
+  record LicenceUpdate(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes,
+      @Nullable String billing, @Nullable Boolean costPerSeat, @Nullable String renewal) {
+    Finance.LicenceFields fields() {
+      return new Finance.LicenceFields(name, vendor, seats, renewsOn, costCents, notes, billing, costPerSeat, renewal);
+    }
+  }
 
   record OperationsBudgetUpdate(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @NotNull UUID ownerId) {}
 
@@ -101,11 +122,24 @@ class OperationsController {
 
   record OneOnOnePatch(@Nullable String agenda, @Nullable String notes) {}
 
-  record AssetRequest(@NotBlank String name, @NotBlank String tag, @Nullable String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents) {}
+  /** Only name is needed (category is device if left out); a blank tag gets the next one. personId or teamId hands it over straight away. */
+  record AssetRequest(@NotBlank String name, @Nullable String tag, @Nullable String category, @Nullable LocalDate purchasedOn, @Nullable Long costCents,
+      @Nullable String make, @Nullable String model, @Nullable String serial, @Nullable String location, @Nullable String condition, @Nullable String supplier,
+      @Nullable LocalDate warrantyUntil, @Nullable String notes, @Nullable UUID personId, @Nullable UUID teamId) {
+    Finance.AssetFields fields() {
+      return new Finance.AssetFields(name, tag, category == null || category.isBlank() ? "device" : category, make, model, serial, location, condition, supplier, purchasedOn,
+          costCents, warrantyUntil, notes);
+    }
+  }
 
-  record AssignAsset(@Nullable UUID personId, @Nullable String status) {}
+  record AssignAsset(@Nullable UUID personId, @Nullable String status, @Nullable UUID teamId) {}
 
-  record LicenceRequest(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents) {}
+  record LicenceRequest(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes,
+      @Nullable String billing, @Nullable Boolean costPerSeat, @Nullable String renewal) {
+    Finance.LicenceFields fields() {
+      return new Finance.LicenceFields(name, vendor, seats, renewsOn, costCents, notes, billing, costPerSeat, renewal);
+    }
+  }
 
   record Seat(@NotNull UUID personId) {}
 
@@ -364,12 +398,44 @@ class OperationsController {
   @PostMapping("/assets")
   @ResponseStatus(HttpStatus.CREATED)
   List<Finance.Asset> addAsset(@Valid @RequestBody AssetRequest req) {
-    return finance.addAsset(req.name(), req.tag(), req.category(), req.purchasedOn(), req.costCents());
+    return finance.addAsset(req.fields(), req.personId(), req.teamId());
+  }
+
+  @GetMapping("/assets/next-tag")
+  NextTag nextTag() {
+    return new NextTag(finance.nextTag());
+  }
+
+  @GetMapping("/assets/import/template")
+  ResponseEntity<String> importTemplate() {
+    return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=utf-8").header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"assets.csv\"").body(assetDesk.importTemplate());
+  }
+
+  /** csv is the file as text. With check, nothing is added. */
+  @PostMapping("/assets/import")
+  AssetDesk.ImportResult importAssets(@Valid @RequestBody AssetImport req) {
+    return assetDesk.importAssets(req.csv(), Boolean.TRUE.equals(req.check()));
+  }
+
+  @PutMapping("/assets/{id}/condition")
+  Finance.Asset assetCondition(@PathVariable UUID id, @Valid @RequestBody ConditionRequest req) {
+    return finance.setCondition(id, req.condition(), req.note());
+  }
+
+  @GetMapping("/people/{personId}/equipment")
+  AssetDesk.Equipment equipment(@PathVariable UUID personId) {
+    return assetDesk.equipment(personId);
+  }
+
+  /** Takes back the assets and seats named, or everything when neither list is given. */
+  @PostMapping("/people/{personId}/equipment/return")
+  AssetDesk.Equipment returnEquipment(@PathVariable UUID personId, @RequestBody(required = false) @Nullable ReturnRequest req) {
+    return assetDesk.returnEquipment(personId, req == null ? null : req.assetIds(), req == null ? null : req.licenceIds());
   }
 
   @PutMapping("/assets/{id}")
   List<Finance.Asset> assignAsset(@PathVariable UUID id, @Valid @RequestBody AssignAsset req) {
-    return finance.assignAsset(id, req.personId(), req.status());
+    return finance.assignAsset(id, req.personId(), req.teamId(), req.status());
   }
 
   @GetMapping("/assets/{id}")
@@ -379,7 +445,7 @@ class OperationsController {
 
   @PutMapping("/assets/{id}/details")
   Finance.Asset updateAsset(@PathVariable UUID id, @Valid @RequestBody AssetUpdate req) {
-    return finance.updateAsset(id, req.name(), req.tag(), req.category(), req.purchasedOn(), req.costCents(), req.warrantyUntil(), req.notes());
+    return finance.updateAsset(id, req.fields());
   }
 
   @PostMapping("/assets/{id}/maintenance")
@@ -400,7 +466,17 @@ class OperationsController {
 
   @PutMapping("/licences/{id}")
   List<Finance.Licence> updateLicence(@PathVariable UUID id, @Valid @RequestBody LicenceUpdate req) {
-    return finance.updateLicence(id, req.name(), req.vendor(), req.seats(), req.renewsOn(), req.costCents(), req.notes());
+    return finance.updateLicence(id, req.fields());
+  }
+
+  @GetMapping("/licences/{id}")
+  AssetDesk.LicenceDetail licence(@PathVariable UUID id) {
+    return assetDesk.licenceDetail(id);
+  }
+
+  @DeleteMapping("/licences/{id}")
+  List<Finance.Licence> deleteLicence(@PathVariable UUID id) {
+    return finance.deleteLicence(id);
   }
 
   @GetMapping("/licences/{id}/seats")
@@ -426,7 +502,7 @@ class OperationsController {
   @PostMapping("/licences")
   @ResponseStatus(HttpStatus.CREATED)
   List<Finance.Licence> addLicence(@Valid @RequestBody LicenceRequest req) {
-    return finance.addLicence(req.name(), req.vendor(), req.seats(), req.renewsOn(), req.costCents());
+    return finance.addLicence(req.fields());
   }
 
   @PostMapping("/licences/{id}/seats")

@@ -510,4 +510,172 @@ class OperationsIT extends IntegrationTest {
     assertThat(kofi.post(OPS + "/reviews/cycles/" + cycle + "/close", Map.of()).status()).isEqualTo(403);
     assertThat(ws.owner().post(OPS + "/reviews/cycles/" + cycle + "/close", Map.of()).body().get(0).path("status").asString()).isEqualTo("closed");
   }
+
+  // ---- Assets and licences completed (ADR 0023 update) ----
+
+  private static List<String> kinds(tools.jackson.databind.JsonNode history) {
+    return history.valueStream().map(e -> e.path("kind").asString()).toList();
+  }
+
+  @Test
+  void anAssetCarriesItsWholeRecordAConditionAndATeam() {
+    var ws = signUp("asset-full");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    assertThat(ws.owner().get(OPS + "/assets/next-tag").text("tag")).isEqualTo("AST-0001");
+    var full = new java.util.HashMap<String, Object>(Map.of("name", "MacBook Pro", "category", "laptop", "make", "Apple", "model", "MacBook Pro 14", "serial", "C02XYZ",
+        "location", "London office", "condition", "new", "supplier", "Apple Store", "purchasedOn", "2026-01-15", "costCents", 219900));
+    full.put("warrantyUntil", "2029-01-15");
+    var made = ws.owner().post(OPS + "/assets", full);
+    assertThat(made.status()).isEqualTo(201);
+    var a = made.body().get(0);
+    assertThat(a.path("tag").asString()).isEqualTo("AST-0001"); // no tag given, so the next one
+    assertThat(a.path("make").asString()).isEqualTo("Apple");
+    assertThat(a.path("serial").asString()).isEqualTo("C02XYZ");
+    assertThat(a.path("condition").asString()).isEqualTo("new");
+    assertThat(a.path("status").asString()).isEqualTo("in_stock");
+    assertThat(ws.owner().get(OPS + "/assets/next-tag").text("tag")).isEqualTo("AST-0002");
+    assertThat(ws.owner().post(OPS + "/assets", Map.of("name", "Chair", "category", "furniture", "condition", "shiny")).status()).isEqualTo(400);
+    assertThat(ws.owner().post(OPS + "/assets", Map.of("name", "Chair", "category", "furniture", "purchasedOn", "2026-02-01", "warrantyUntil", "2026-01-01")).status()).isEqualTo(400);
+    String id = a.path("id").asString();
+
+    // A team holds it: its members can see it, others can't.
+    String dept = ws.owner().post("/api/v1/departments", Map.of("name", "Eng")).text("id");
+    String team = ws.owner().post("/api/v1/teams", Map.of("name", "Core", "departmentId", dept)).text("id");
+    ws.owner().post("/api/v1/teams/" + team + "/members", Map.of("membershipId", membershipOf(kofi)));
+    assertThat(ws.owner().put(OPS + "/assets/" + id, Map.of("personId", membershipOf(zed), "teamId", team)).status()).isEqualTo(400);
+    var held = ws.owner().put(OPS + "/assets/" + id, Map.of("teamId", team)).body().get(0);
+    assertThat(held.path("teamName").asString()).isEqualTo("Core");
+    assertThat(held.path("status").asString()).isEqualTo("in_use");
+    assertThat(kofi.get(OPS + "/assets").body()).hasSize(1);
+    assertThat(kofi.get(OPS + "/assets/" + id).status()).isEqualTo(200);
+    assertThat(zed.get(OPS + "/assets/" + id).status()).isEqualTo(404);
+
+    // Its condition is kept in the history, with the note.
+    assertThat(kofi.put(OPS + "/assets/" + id + "/condition", Map.of("condition", "fair")).status()).isEqualTo(403);
+    assertThat(ws.owner().put(OPS + "/assets/" + id + "/condition", Map.of("condition", "fair", "note", "Scratched lid")).text("condition")).isEqualTo("fair");
+    // Handing it to a person takes it back from the team.
+    ws.owner().put(OPS + "/assets/" + id, Map.of("personId", membershipOf(zed)));
+    var history = ws.owner().get(OPS + "/assets/" + id).body().path("history");
+    assertThat(kinds(history)).containsExactlyInAnyOrder("added", "assigned", "condition", "returned", "assigned");
+    assertThat(history.valueStream().filter(e -> e.path("kind").asString().equals("condition")).findFirst().orElseThrow().path("detail").asString()).isEqualTo("fair\nScratched lid");
+    assertThat(history.valueStream().filter(e -> e.path("kind").asString().equals("returned")).findFirst().orElseThrow().path("teamName").asString()).isEqualTo("Core");
+    assertThat(kofi.get(OPS + "/assets/" + id).status()).isEqualTo(404);
+
+    // Editing keeps the tag when none is given and records a changed condition.
+    var edit = new java.util.HashMap<String, Object>(Map.of("name", "MacBook Pro 14", "category", "laptop", "location", "Berlin office", "condition", "poor"));
+    var edited = ws.owner().put(OPS + "/assets/" + id + "/details", edit).body();
+    assertThat(edited.path("tag").asString()).isEqualTo("AST-0001");
+    assertThat(edited.path("location").asString()).isEqualTo("Berlin office");
+    assertThat(edited.path("condition").asString()).isEqualTo("poor");
+    assertThat(kinds(ws.owner().get(OPS + "/assets/" + id).body().path("history"))).contains("edited").filteredOn("condition"::equals).hasSize(2);
+  }
+
+  @Test
+  void aLicenceHasItsOwnPageAndHistoryAndCanBeDeleted() {
+    var ws = signUp("lic-page");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    var body = new java.util.HashMap<String, Object>(Map.of("name", "Figma", "vendor", "Figma Inc", "seats", 5, "costCents", 1500, "billing", "monthly", "costPerSeat", true, "renewal", "expires"));
+    assertThat(ws.owner().post(OPS + "/licences", Map.of("name", "X", "seats", 1, "billing", "weekly")).status()).isEqualTo(400);
+    var l = ws.owner().post(OPS + "/licences", body).body().get(0);
+    assertThat(l.path("yearlyCostCents").asLong()).isEqualTo(1500L * 5 * 12);
+    assertThat(l.path("billing").asString()).isEqualTo("monthly");
+    assertThat(l.path("renewal").asString()).isEqualTo("expires");
+    String id = l.path("id").asString();
+    ws.owner().post(OPS + "/licences/" + id + "/seats", Map.of("personId", membershipOf(kofi)));
+
+    var page = ws.owner().get(OPS + "/licences/" + id).body();
+    assertThat(page.path("canEdit").asBoolean()).isTrue();
+    assertThat(page.path("holders")).hasSize(1);
+    assertThat(kinds(page.path("history"))).containsExactly("seat_given", "added");
+    var theirs = kofi.get(OPS + "/licences/" + id);
+    assertThat(theirs.status()).isEqualTo(200);
+    assertThat(theirs.body().path("canEdit").asBoolean()).isFalse();
+    assertThat(theirs.body().path("holders")).isEmpty();
+    var cost = theirs.body().path("licence").path("costCents");
+    assertThat(cost.isNull() || cost.isMissingNode()).isTrue();
+    assertThat(zed.get(OPS + "/licences/" + id).status()).isEqualTo(404);
+
+    body.put("seats", 6);
+    ws.owner().put(OPS + "/licences/" + id, body);
+    ws.owner().delete(OPS + "/licences/" + id + "/seats/" + membershipOf(kofi));
+    var history = ws.owner().get(OPS + "/licences/" + id).body().path("history");
+    assertThat(kinds(history)).containsExactly("seat_taken", "edited", "seat_given", "added");
+    assertThat(history.get(1).path("detail").asString()).contains("seats 5 to 6");
+    // Leaving the new fields out keeps them.
+    assertThat(ws.owner().put(OPS + "/licences/" + id, Map.of("name", "Figma", "seats", 6)).body().get(0).path("billing").asString()).isEqualTo("monthly");
+
+    assertThat(kofi.delete(OPS + "/licences/" + id).status()).isEqualTo(403);
+    assertThat(ws.owner().delete(OPS + "/licences/" + id).body()).isEmpty();
+    assertThat(ws.owner().get(OPS + "/licences/" + id).status()).isEqualTo(404);
+  }
+
+  @Test
+  void assetsImportFromASpreadsheetAllOrNothing() {
+    var ws = signUp("asset-import");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String kofiEmail = "kofi@" + ws.slug() + ".example.com";
+    assertThat(ws.owner().getForText(OPS + "/assets/import/template").text()).startsWith("name,tag,category");
+    String bad = "name,tag,category,purchased_on,cost,assigned_to\r\nDell monitor,IMP-9,monitor,2026-01-02,\"1,299.00\",\r\nDesk,,furniture,last week,,\r\nPhone,,phone,,$499," + kofiEmail + "\r\n";
+    assertThat(kofi.post(OPS + "/assets/import", Map.of("csv", bad)).status()).isEqualTo(403);
+    var refused = ws.owner().post(OPS + "/assets/import", Map.of("csv", bad)).body();
+    assertThat(refused.path("saved").asBoolean()).isFalse();
+    assertThat(refused.path("created").asInt()).isZero();
+    assertThat(refused.path("rows").get(1).path("line").asInt()).isEqualTo(3);
+    assertThat(refused.path("rows").get(1).path("ok").asBoolean()).isFalse();
+    assertThat(refused.path("rows").get(1).path("message").asString()).contains("purchased_on");
+    assertThat(ws.owner().get(OPS + "/assets").body()).isEmpty(); // nothing was added
+
+    String good = bad.replace("last week", "2026-02-03");
+    var checked = ws.owner().post(OPS + "/assets/import", Map.of("csv", good, "check", true)).body();
+    assertThat(checked.path("rows").valueStream().allMatch(r -> r.path("ok").asBoolean())).isTrue();
+    assertThat(checked.path("saved").asBoolean()).isFalse();
+    assertThat(ws.owner().get(OPS + "/assets").body()).isEmpty();
+
+    var done = ws.owner().post(OPS + "/assets/import", Map.of("csv", good)).body();
+    assertThat(done.path("created").asInt()).isEqualTo(3);
+    var assets = ws.owner().get(OPS + "/assets").body();
+    assertThat(assets.valueStream().map(x -> x.path("tag").asString()).toList()).contains("IMP-9", "IMP-10", "IMP-11");
+    assertThat(assets.valueStream().filter(x -> x.path("tag").asString().equals("IMP-9")).findFirst().orElseThrow().path("costCents").asLong()).isEqualTo(129900);
+    assertThat(kofi.get(OPS + "/assets").body()).hasSize(1); // the phone was given to them
+
+    var again = ws.owner().post(OPS + "/assets/import", Map.of("csv", "name,tag\r\nA,IMP-9\r\nB,X-1\r\nC,x-1\r\n")).body();
+    assertThat(again.path("rows").get(0).path("message").asString()).contains("already has the tag");
+    assertThat(again.path("rows").get(2).path("message").asString()).contains("twice");
+    assertThat(ws.owner().post(OPS + "/assets/import", Map.of("csv", "tag,category\r\nA,b\r\n")).status()).isEqualTo(400);
+  }
+
+  @Test
+  void takingEverythingBackTicksTheLeavingChecklist() {
+    var ws = signUp("asset-return");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zed = invite(ws, "zed@" + ws.slug() + ".example.com", "member", null);
+    String kofiId = membershipOf(kofi);
+    String asset = ws.owner().post(OPS + "/assets", Map.of("name", "Laptop", "tag", "L-1", "personId", kofiId)).body().get(0).path("id").asString();
+    ws.owner().post(OPS + "/assets", Map.of("name", "Phone", "tag", "P-1", "personId", kofiId));
+    String licence = ws.owner().post(OPS + "/licences", Map.of("name", "Slack", "seats", 3)).body().get(0).path("id").asString();
+    ws.owner().post(OPS + "/licences/" + licence + "/seats", Map.of("personId", kofiId));
+    ws.owner().post(OPS + "/lifecycle", Map.of("personId", kofiId, "kind", "offboarding"));
+
+    var mine = kofi.get(OPS + "/people/" + kofiId + "/equipment").body();
+    assertThat(mine.path("assets")).hasSize(2);
+    assertThat(mine.path("licences")).hasSize(1);
+    assertThat(mine.path("canReturn").asBoolean()).isFalse();
+    assertThat(zed.get(OPS + "/people/" + kofiId + "/equipment").status()).isEqualTo(404);
+    assertThat(kofi.post(OPS + "/people/" + kofiId + "/equipment/return", Map.of()).status()).isEqualTo(403);
+
+    // Taking back one thing leaves the checklist step open.
+    ws.owner().post(OPS + "/people/" + kofiId + "/equipment/return", Map.of("assetIds", List.of(asset), "licenceIds", List.of()));
+    assertThat(ws.owner().get(OPS + "/people/" + kofiId + "/equipment").body().path("assets")).hasSize(1);
+    java.util.function.Supplier<Boolean> stepDone = () -> ws.owner().get(OPS + "/lifecycle").body().get(0).path("items").valueStream()
+        .filter(i -> i.path("title").asString().startsWith("Return devices")).findFirst().orElseThrow().path("done").asBoolean();
+    assertThat(stepDone.get()).isFalse();
+
+    var after = ws.owner().post(OPS + "/people/" + kofiId + "/equipment/return", Map.of()).body();
+    assertThat(after.path("assets")).isEmpty();
+    assertThat(after.path("licences")).isEmpty();
+    assertThat(ws.owner().get(OPS + "/assets/" + asset).body().path("asset").path("status").asString()).isEqualTo("in_stock");
+    assertThat(stepDone.get()).isTrue();
+  }
 }

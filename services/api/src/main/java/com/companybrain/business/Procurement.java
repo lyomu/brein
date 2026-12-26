@@ -8,6 +8,8 @@ import com.companybrain.shared.ApiException;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
 import com.companybrain.operations.ApprovalChain;
+import com.companybrain.operations.AssetDesk;
+import com.companybrain.operations.Finance;
 import com.companybrain.operations.FxRates;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -39,8 +41,10 @@ public class Procurement {
   private final AuditLog audit;
   private final FxRates fx;
   private final ApprovalChain chain;
+  private final AssetDesk assets;
 
-  Procurement(JdbcClient jdbc, Access access, Notifications notifications, AuditLog audit, FxRates fx, ApprovalChain chain) {
+  Procurement(JdbcClient jdbc, Access access, Notifications notifications, AuditLog audit, FxRates fx, ApprovalChain chain, AssetDesk assets) {
+    this.assets = assets;
     this.fx = fx;
     this.chain = chain;
     this.jdbc = jdbc;
@@ -257,6 +261,25 @@ public class Procurement {
     jdbc.sql("update purchase_orders set status = ? where id = ?").params(status, id).update();
     audit.record("purchase_order." + status, "purchase_order", id, Map.of("number", po.number()));
     return order(id);
+  }
+
+  /**
+   * Adds what an order bought to the asset register: count assets, each with the vendor as supplier, the
+   * order's day and an equal share of its net amount in the home currency. Only for received or closed orders.
+   */
+  public List<Finance.Asset> addAssets(UUID id, int count, String name, @Nullable String category) {
+    var po = order(id);
+    if (!"received".equals(po.status()) && !"closed".equals(po.status())) throw ApiException.conflict("not_received", "Add assets once the order is received.");
+    if (count < 1) throw ApiException.badRequest("bad_count", "Add at least one asset.");
+    long unit = BigDecimal.valueOf(po.amountCents()).multiply(po.fxRate()).divide(BigDecimal.valueOf(count), 0, RoundingMode.HALF_UP).longValueExact();
+    return assets.fromOrder(id, po.number(), po.vendorName(), po.requestedOn(), unit, count, name, category);
+  }
+
+  /** The assets bought on an order, for finance; others see none. */
+  @Transactional(readOnly = true)
+  public List<Finance.Asset> orderAssets(UUID id) {
+    order(id);
+    return finance(access.me()) ? assets.forOrder(id) : List.of();
   }
 
   /** One order, for anyone who can see it. */

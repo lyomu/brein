@@ -38,6 +38,8 @@ class BusinessController {
     this.spending = spending;
   }
 
+  record OrderAssets(int count, @NotBlank String name, @Nullable String category) {}
+
   record CostCentreRequest(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
 
   record CostCentreUpdate(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, boolean active, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
@@ -129,6 +131,17 @@ class BusinessController {
   @PatchMapping("/orders/{id}")
   Procurement.PurchaseOrder orderStatus(@PathVariable UUID id, @Valid @RequestBody BizStatusRequest r) {
     return procurement.setOrderStatus(id, r.status());
+  }
+
+  @PostMapping("/orders/{id}/assets")
+  @ResponseStatus(HttpStatus.CREATED)
+  List<com.companybrain.operations.Finance.Asset> addOrderAssets(@PathVariable UUID id, @Valid @RequestBody OrderAssets r) {
+    return procurement.addAssets(id, r.count(), r.name(), r.category());
+  }
+
+  @GetMapping("/orders/{id}/assets")
+  List<com.companybrain.operations.Finance.Asset> orderAssets(@PathVariable UUID id) {
+    return procurement.orderAssets(id);
   }
 
   @GetMapping("/invoices")
