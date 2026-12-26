@@ -87,4 +87,73 @@ class OrgController {
   void addTeamMember(@PathVariable UUID teamId, @Valid @RequestBody AddTeamMember body) {
     org.addTeamMember(teamId, body.membershipId());
   }
+
+  // ---- Organisations, department and team edits, and their pages (ADR 0045) ----
+
+  record OrganisationName(@NotBlank @Size(max = 120) String name) {}
+
+  /** Renames, moves or re-heads a department. Send every field; a null parent makes it top-level, a null head clears it. */
+  record UpdateDepartment(@NotBlank @Size(max = 120) String name, @Nullable UUID parentId, @Nullable UUID organisationId, @Nullable UUID headId) {}
+
+  record UpdateTeam(@NotBlank @Size(max = 120) String name, @NotNull UUID departmentId, @Nullable UUID leadId) {}
+
+  @GetMapping("/organisations")
+  List<OrgStructure.Organisation> organisations() {
+    return org.organisations();
+  }
+
+  @PostMapping("/organisations")
+  @ResponseStatus(HttpStatus.CREATED)
+  OrgStructure.Organisation createOrganisation(@Valid @RequestBody OrganisationName body) {
+    return org.createOrganisation(body.name());
+  }
+
+  @PutMapping("/organisations/{id}")
+  OrgStructure.Organisation renameOrganisation(@PathVariable UUID id, @Valid @RequestBody OrganisationName body) {
+    return org.renameOrganisation(id, body.name());
+  }
+
+  @DeleteMapping("/organisations/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteOrganisation(@PathVariable UUID id) {
+    org.deleteOrganisation(id);
+  }
+
+  @GetMapping("/departments/{id}")
+  OrgStructure.DepartmentDetail department(@PathVariable UUID id) {
+    return org.department(id);
+  }
+
+  @PutMapping("/departments/{id}")
+  OrgStructure.Department updateDepartment(@PathVariable UUID id, @Valid @RequestBody UpdateDepartment body) {
+    return org.updateDepartment(id, body.name(), body.parentId(), body.organisationId(), body.headId());
+  }
+
+  @DeleteMapping("/departments/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteDepartment(@PathVariable UUID id) {
+    org.deleteDepartment(id);
+  }
+
+  @GetMapping("/teams/{id}")
+  OrgStructure.TeamDetail team(@PathVariable UUID id) {
+    return org.team(id);
+  }
+
+  @PutMapping("/teams/{id}")
+  OrgStructure.Team updateTeam(@PathVariable UUID id, @Valid @RequestBody UpdateTeam body) {
+    return org.updateTeam(id, body.name(), body.departmentId(), body.leadId());
+  }
+
+  @DeleteMapping("/teams/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteTeam(@PathVariable UUID id) {
+    org.deleteTeam(id);
+  }
+
+  @DeleteMapping("/teams/{teamId}/members/{membershipId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeTeamMember(@PathVariable UUID teamId, @PathVariable UUID membershipId) {
+    org.removeTeamMember(teamId, membershipId);
+  }
 }

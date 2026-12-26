@@ -56,7 +56,7 @@ class SearchIT extends IntegrationTest {
     assertThat(first.path("title").asString()).isEqualTo("Kofi Mensah");
     assertThat(first.path("subtitle").asString()).isEqualTo("Backend Engineer · Engineering");
     assertThat(first.path("id").asString()).isEqualTo(kofi);
-    assertThat(first.path("link").asString()).isEqualTo("/people/directory?q=Kofi%20Mensah");
+    assertThat(first.path("link").asString()).isEqualTo("/people/" + kofi);
 
     assertThat(titles(owner, "backend")).containsExactly("person:Kofi Mensah");
     assertThat(titles(owner, "nairobi")).containsExactly("location:Nairobi office", "person:Kofi Mensah");
@@ -69,7 +69,7 @@ class SearchIT extends IntegrationTest {
 
     var teamsOnly = owner.get("/api/v1/search?q=platform&types=team").body().path("results");
     assertThat(teamsOnly.size()).isEqualTo(1);
-    assertThat(teamsOnly.get(0).path("link").asString()).isEqualTo("/people/teams#team-" + team);
+    assertThat(teamsOnly.get(0).path("link").asString()).isEqualTo("/people/teams/" + team);
   }
 
   @Test

@@ -39,9 +39,11 @@ public class Profiles {
   private final AuditLog audit;
   private final Outbox outbox;
   private final SearchIndex search;
+  private final JobHistory history;
 
   Profiles(JdbcClient jdbc, PermissionService permissions, AuditLog audit, Outbox outbox, Notifications notifications,
-      SearchIndex search) {
+      SearchIndex search, JobHistory history) {
+    this.history = history;
     this.notifications = notifications;
     this.jdbc = jdbc;
     this.permissions = permissions;
@@ -78,13 +80,18 @@ public class Profiles {
     if (wanted.managerId() != null) checkManager(membershipId, wanted.managerId());
 
     jdbc.sql("""
-            insert into employee_profiles (id, tenant_id, membership_id, job_title, department_id, manager_membership_id, location_id)
-            values (?, ?, ?, ?, ?, ?, ?)
+            insert into employee_profiles (id, tenant_id, membership_id, job_title, department_id, manager_membership_id, location_id,
+                                           organisation_id)
+            values (?, ?, ?, ?, ?, ?, ?, coalesce((select organisation_id from departments where id = ?),
+                                                 (select id from organisations where is_default)))
             on conflict (membership_id) do update set job_title = excluded.job_title,
               department_id = excluded.department_id, manager_membership_id = excluded.manager_membership_id,
-              location_id = excluded.location_id""")
+              location_id = excluded.location_id,
+              organisation_id = case when excluded.department_id is distinct from employee_profiles.department_id
+                                     and excluded.department_id is not null
+                                     then excluded.organisation_id else employee_profiles.organisation_id end""")
         .params(UUID.randomUUID(), TenantContext.require(), membershipId, title, wanted.departmentId(),
-            wanted.managerId(), wanted.locationId())
+            wanted.managerId(), wanted.locationId(), wanted.departmentId())
         .update();
     var saved = new Profile(title, wanted.departmentId(), wanted.managerId(), wanted.locationId());
     var details = new LinkedHashMap<String, Object>();
@@ -98,6 +105,9 @@ public class Profiles {
       var type = com.companybrain.notifications.NotificationType.REPORTING_CHANGED;
       notifications.notify(membershipId, type, "You now report to " + manager, null, "/people/org-chart", me.membershipId());
       notifications.notify(saved.managerId(), type, person + " now reports to you", null, "/people/org-chart", me.membershipId());
+    }
+    if (details.containsKey("jobTitle") || details.containsKey("departmentId") || details.containsKey("managerId")) {
+      history.snapshot(membershipId, java.time.LocalDate.now(java.time.ZoneId.of("UTC")), null, me.membershipId());
     }
     if (!details.isEmpty()) {
       audit.record("member.profile_updated", "membership", membershipId, details);

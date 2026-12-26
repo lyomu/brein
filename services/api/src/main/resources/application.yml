@@ -234,6 +234,9 @@ cb:
   work:
     # "Create with Agent" for new projects. Off until decision d-06 (Anthropic's data terms) is settled.
     project-agent-enabled: ${WORK_PROJECT_AGENT_ENABLED:false}
+  people:
+    # "Who knows about X?" in the People directory. Off until decision d-06 (Anthropic's data terms) is settled.
+    finder-enabled: ${PEOPLE_FINDER_ENABLED:false}
   events:
     publisher-enabled: ${EVENTS_PUBLISHER_ENABLED:true}
     redis-channel: cb:events

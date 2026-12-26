@@ -56,7 +56,11 @@ public class SearchIndex {
             select u.name, u.email, p.job_title, d.name, l.name,
                    (select string_agg(t.name, ', ' order by t.name)
                     from team_members tm join teams t on t.id = tm.team_id
-                    where tm.membership_id = m.id)
+                    where tm.membership_id = m.id),
+                   (select string_agg(s.name, ', ' order by s.name)
+                    from person_skills ps join skills s on s.id = ps.skill_id
+                    where ps.membership_id = m.id),
+                   p.bio
             from memberships m
             join users u on u.id = m.user_id
             left join employee_profiles p on p.membership_id = m.id
@@ -69,8 +73,9 @@ public class SearchIndex {
           String email = rs.getString(2);
           String subtitle = join(" · ", rs.getString(3), rs.getString(4));
           // The address as separate words, so any part of it matches as you type.
-          String body = join("\n", rs.getString(5), rs.getString(6), email.replaceAll("[^\\p{L}\\p{N}]+", " "));
-          return new Doc(PERSON, membershipId, name, subtitle, body, "/people/directory?q=" + encode(name));
+          String body = join("\n", rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),
+              email.replaceAll("[^\\p{L}\\p{N}]+", " "));
+          return new Doc(PERSON, membershipId, name, subtitle, body, "/people/" + membershipId);
         })
         .optional();
     save(PERSON, membershipId, doc.orElse(null), Visibility.DIRECTORY);
@@ -81,7 +86,7 @@ public class SearchIndex {
     var doc = jdbc.sql("""
             select t.name, d.name from teams t join departments d on d.id = t.department_id where t.id = ?""")
         .param(teamId)
-        .query((rs, n) -> new Doc(TEAM, teamId, rs.getString(1), rs.getString(2), "", "/people/teams#team-" + teamId))
+        .query((rs, n) -> new Doc(TEAM, teamId, rs.getString(1), rs.getString(2), "", "/people/teams/" + teamId))
         .optional();
     save(TEAM, teamId, doc.orElse(null), Visibility.DIRECTORY);
   }
@@ -95,7 +100,7 @@ public class SearchIndex {
         .param(departmentId)
         .query((rs, n) -> new Doc(DEPARTMENT, departmentId, rs.getString(1),
             rs.getString(2) == null ? "Department" : "Part of " + rs.getString(2), join("\n", rs.getString(3)),
-            "/people/teams#department-" + departmentId))
+            "/people/departments/" + departmentId))
         .optional();
     save(DEPARTMENT, departmentId, doc.orElse(null), Visibility.DIRECTORY);
   }

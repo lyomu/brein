@@ -89,6 +89,7 @@ services:
       # AI summary and reply drafts on mail (ADR 0037). Off until decision d-06 is settled.
       CB_MAIL_AI_ENABLED: ${MAIL_AI_ENABLED:-false}
       CB_OPERATIONS_AI_ENABLED: ${OPERATIONS_AI_ENABLED:-false}
+      PEOPLE_FINDER_ENABLED: ${PEOPLE_FINDER_ENABLED:-false}
       TRANSCRIPTION_URL: ${TRANSCRIPTION_URL:-}
       TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-Systran/faster-whisper-small}
       TRANSCRIPT_RETENTION_DAYS: ${TRANSCRIPT_RETENTION_DAYS:-90}
