@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Icon, Page, Section, StatGroup } from '@company-brain/design-system';
+import { Badge, Button, Icon, List, ListRow, Page, Section, StatGroup } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';
 import { ActionMenu, Facts, RecordLayout, rows, StatusBadge, useAct } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
-import { invoices, orders, setOrderStatus, setVendorStatus, vendors } from '@/lib/business';
+import { RecordForm } from '@/components/records/record-form';
+import { addOrderAssets, invoices, orderAssets, orders, setOrderStatus, setVendorStatus, vendors, type PurchaseOrder } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
 import { useHomeCurrency } from '@/components/operations/ops-parts';
 import { moneyIn, percentFromBp } from '@/lib/money';
@@ -79,10 +80,53 @@ export function OrderPage({ id }: { id: string }) {
             <InvoicesTable invoices={rows(inv.data).filter((i) => i.poId === o.id)} reload={async () => { await Promise.all([inv.reload(), po.reload()]); }} showVendor={false} empty={<p className="text-sm text-muted-foreground">No invoices for this order yet.</p>} />
           </Section>
         )}
+        {finance && (o.status === 'received' || o.status === 'closed') && <OrderAssets order={o} />}
       </RecordLayout>
       {deciding !== null && <DecideOrder order={o} approve={deciding} onClose={() => setDeciding(null)} onSaved={() => void po.reload()} />}
       {billing && <InvoiceForm vendorId={o.vendorId} onClose={() => setBilling(false)} onSaved={() => { void inv.reload(); void po.reload(); }} />}
     </Page>
+  );
+}
+
+/** What a received order bought, in the asset register, and adding it there. */
+function OrderAssets({ order: o }: { order: PurchaseOrder }) {
+  const home = useHomeCurrency();
+  const a = useData(`order-assets-${o.id}`, () => orderAssets(o.id), []);
+  const [adding, setAdding] = useState(false);
+  const list = rows(a.data);
+  return (
+    <Section title="Assets from this order" actions={<Button size="sm" variant="outline" onClick={() => setAdding(true)}><Icon name="add" size={16} /> Add as assets</Button>}>
+      {a.error && <p role="alert" className="text-sm text-destructive">{a.error}</p>}
+      {a.data && list.length === 0 && <p className="text-sm text-muted-foreground">Nothing from this order is in the asset register yet.</p>}
+      {list.length > 0 && (
+        <List>
+          {list.map((x) => (
+            <ListRow
+              key={x.id}
+              leading={<Icon name="devices" size={18} className="text-muted-foreground" />}
+              title={<Link href={`/operations/assets/${x.id}`} className="hover:underline">{x.name}</Link>}
+              detail={[x.tag, x.assignedName ?? x.teamName].filter(Boolean).join(' · ')}
+              meta={<StatusBadge status={x.status} />}
+            />
+          ))}
+        </List>
+      )}
+      {adding && (
+        <RecordForm
+          title={`Add PO-${o.number} to the assets`}
+          description={`Each gets the next tag, ${o.vendorName} as supplier and an equal share of the ${moneyIn(Math.round(o.amountCents * Number(o.fxRate)), home)} before tax.`}
+          submitLabel="Add assets"
+          initial={{ count: '1', name: o.description.slice(0, 120), category: '' }}
+          fields={[
+            { key: 'name', label: 'Name', required: true, maxLength: 120 },
+            { key: 'count', label: 'How many', type: 'number', required: true, min: 1, max: 50, half: true },
+            { key: 'category', label: 'Category', maxLength: 40, placeholder: 'monitor', half: true },
+          ]}
+          onSubmit={async (v) => { await addOrderAssets(o.id, { count: Number(v.count), name: v.name ?? '', category: v.category || undefined }); await a.reload(); }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </Section>
   );
 }
 

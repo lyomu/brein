@@ -11,6 +11,7 @@ import { addItem, deleteItem, processes, startProcess, tickItem, type LifecycleP
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
+import { EquipmentSection } from './equipment-section';
 import { NEW, PeopleTabs, today } from './people-parts';
 
 /** Operations → People → Onboarding and offboarding: a checklist for each person joining or leaving. */
@@ -98,6 +99,9 @@ function Checklist({ process: p, reload, manager }: { process: LifecycleProcess;
               );
             })}
           </ul>
+          {manager && p.kind === 'offboarding' && p.status !== 'done' && (
+            <div className="border-t border-border px-4 py-3"><EquipmentSection personId={p.personId} size="card" returnable onReturned={() => void reload()} /></div>
+          )}
           {manager && <div className="border-t border-border px-2 py-2"><Button size="sm" variant="ghost" onClick={() => setAdding(true)}>{NEW} Add step</Button></div>}
         </>
       )}

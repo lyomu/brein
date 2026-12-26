@@ -6,6 +6,8 @@ import { ProcurementSettings } from '@/components/business/procurement-settings'
 import { ApprovalsPage } from '@/components/operations/approvals-inbox';
 import { AssetPage } from '@/components/operations/asset-page';
 import { AssetsPage } from '@/components/operations/assets-page';
+import { EquipmentSection } from '@/components/operations/equipment-section';
+import { LicencePage } from '@/components/operations/licence-page';
 import { BudgetPage, ExpensePage } from '@/components/operations/finance-detail';
 import { FinancePage } from '@/components/operations/finance-page';
 import { OperationsHomePage } from '@/components/operations/operations-home';
@@ -63,8 +65,10 @@ vi.hoisted(() => {
     '/reviews': [{ id: 'v1', cycleId: 'y1', cycleName: 'H1 review', kind: 'manager', revieweeId: 'm2', revieweeName: 'Kofi Mensah', reviewerId: 'm1', reviewerName: 'Amara Okafor', rating: 4, notes: '', status: 'submitted', mine: true, cycleStatus: 'open', answers: { q1: '4', q2: 'Strong half' }, questions: pendingReview.questions }, pendingReview],
     '/one-on-ones': [oneOnOne],
     '/one-on-ones/o1': oneOnOne,
-    '/assets': [{ id: 's1', name: 'Laptop', tag: 'A-1', category: 'device', status: 'in_use', assignedTo: 'm2', assignedName: 'Tomas Herrera', purchasedOn: null, costCents: null, warrantyUntil: null, notes: '', nextMaintenance: '2026-01-01' }],
-    '/licences': [{ id: 'c1', name: 'Design tool', vendor: '', seats: 5, seatsUsed: 1, renewsOn: null, costCents: null, mine: false, notes: '' }],
+    '/assets': [{ id: 's1', name: 'Laptop', tag: 'A-1', category: 'device', status: 'in_use', assignedTo: 'm2', assignedName: 'Tomas Herrera', purchasedOn: '2025-01-15', costCents: 120000, warrantyUntil: null, notes: '', nextMaintenance: '2026-01-01',
+      make: 'Dell', model: 'Latitude 7440', serial: 'SN-1', location: 'London office', condition: 'fair', supplier: 'Dell UK', teamId: null, teamName: null, orderId: 'po1', orderNumber: 7 }],
+    '/assets/next-tag': { tag: 'AST-0042' },
+    '/licences': [{ id: 'c1', name: 'Design tool', vendor: 'Figma', seats: 5, seatsUsed: 1, renewsOn: '2031-01-01', costCents: 1500, mine: false, notes: '', billing: 'monthly', costPerSeat: true, renewal: 'expires', yearlyCostCents: 90000 }],
     '/licences/c1/seats': [{ personId: 'm2', name: 'Kofi Mensah' }],
     '/budgets': [budget],
     '/budgets/b1': { budget, byMonth: [{ month: 3, spentCents: 4000, pendingCents: 9000 }], byCategory: [{ category: 'Food', count: 2, spentCents: 4000 }], expenses: [expense] },
@@ -78,7 +82,10 @@ vi.hoisted(() => {
     '/approvals': [leaveItem, expenseItem],
     '/home': { approvals: [leaveItem], queueCounts: { mine: 1, unassigned: 0, open: 1, overdue: 1, done: 0 }, assignedRequests: [{ ...request, assigneeId: 'm1', assigneeName: 'Amara Okafor' }], overdueRequests: [], myRequests: [], reviewsToWrite: [pendingReview], upcomingOneOnOnes: [oneOnOne], myLeave: [], myExpenses: [], outThisWeek: [out], homeCurrency: 'USD' },
   };
-  data['/assets/s1'] = { asset: (data['/assets'] as unknown[])[0], maintenance: [{ id: 'x1', title: 'Clean the fan', dueOn: '2026-01-01', everyMonths: 6, doneOn: null, costCents: null, note: '' }], history: [{ id: 'h1', kind: 'assigned', detail: '', personName: 'Tomas Herrera', actorName: 'Amara Okafor', createdAt: '2026-01-01T10:00:00Z' }] };
+  data['/licences/c1'] = { licence: (data['/licences'] as unknown[])[0], holders: [{ personId: 'm2', name: 'Kofi Mensah' }], canEdit: true,
+    history: [{ id: 'g2', kind: 'seat_given', detail: '', personName: 'Kofi Mensah', actorName: 'Amara Okafor', createdAt: at }, { id: 'g1', kind: 'added', detail: '5 seats', personName: null, actorName: 'Amara Okafor', createdAt: at }] };
+  data['/people/m2/equipment'] = { personId: 'm2', personName: 'Kofi Mensah', assets: data['/assets'], licences: data['/licences'], canReturn: true };
+  data['/assets/s1'] = { asset: (data['/assets'] as unknown[])[0], maintenance: [{ id: 'x1', title: 'Clean the fan', dueOn: '2026-01-01', everyMonths: 6, doneOn: null, costCents: null, note: '' }], history: [{ id: 'h2', kind: 'condition', detail: 'fair\nScratched lid', personName: null, teamName: null, actorName: 'Amara Okafor', createdAt: '2026-01-02T10:00:00Z' }, { id: 'h1', kind: 'assigned', detail: '', personName: 'Tomas Herrera', teamName: null, actorName: 'Amara Okafor', createdAt: '2026-01-01T10:00:00Z' }] };
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
@@ -90,6 +97,10 @@ vi.hoisted(() => {
     if (url.endsWith('/automation/approvals')) return json([{ id: 'a1', runId: 'u1', title: 'Approve APR-1?', ruleName: 'Big work', status: 'pending', comment: '', createdAt: '2026-03-01T10:00:00Z' }]);
     const path = url.split('/api/v1/operations')[1];
     if (method === 'POST' && path?.endsWith('/draft-reply')) return json({ text: 'Hi Kofi, which office are you in?' });
+    if (method === 'POST' && path === '/assets/import') {
+      const check = (JSON.parse(String(init?.body)) as { check: boolean }).check;
+      return json({ created: check ? 0 : 1, saved: !check, rows: [{ line: 2, ok: true, message: 'Ready: Desk (gets the next tag)' }] });
+    }
     if (method === 'GET' && path?.startsWith('/leave/calendar')) return json(data['/leave/calendar']);
     if (method === 'GET' && path !== undefined && path in data) return json(data[path]);
     if (method === 'GET') return json([]);
@@ -306,6 +317,72 @@ describe('operations screens', () => {
     await userEvent.type(await screen.findByLabelText(/Cost/), '12.50');
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark done' }));
     await waitFor(() => expect(sent('POST', '/assets/s1/maintenance/x1/done')).toMatchObject({ costCents: 1250 }));
+  });
+
+  it('adds an asset with its whole record, in sections, with the next tag suggested', async () => {
+    render(<AssetsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'New asset' }));
+    const dialog = await screen.findByRole('dialog');
+    for (const g of ['What it is', 'Where it is', 'Purchase', 'Notes and photo']) expect(within(dialog).getByRole('group', { name: g })).toBeInTheDocument();
+    expect(await within(dialog).findByDisplayValue('AST-0042')).toBeInTheDocument();
+    const add = within(dialog).getByRole('button', { name: 'Add asset' });
+    expect(add).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'MacBook Pro');
+    await userEvent.type(within(dialog).getByLabelText('Category'), 'laptop');
+    await userEvent.type(within(dialog).getByLabelText(/Make/), 'Apple');
+    await userEvent.type(within(dialog).getByLabelText(/Serial number/), 'C02XYZ');
+    await userEvent.type(within(dialog).getByLabelText(/Location/), 'London office');
+    await userEvent.type(within(dialog).getByLabelText(/Cost/), '2199');
+    await userEvent.click(add);
+    await waitFor(() => expect(sent('POST', '/assets')).toMatchObject({ name: 'MacBook Pro', category: 'laptop', tag: 'AST-0042', make: 'Apple', serial: 'C02XYZ', location: 'London office', condition: 'new', costCents: 219900 }));
+  });
+
+  it('opens one asset with what it is, its condition, the order it came from and what it costs to own', async () => {
+    render(<AssetPage id="s1" />);
+    expect(await screen.findByText('Condition now fair: Scratched lid')).toBeInTheDocument();
+    expect(screen.getByText('A-1 · Dell Latitude 7440')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PO-7' })).toHaveAttribute('href', '/operations/procurement/orders/po1');
+    expect(screen.getByText('SN-1')).toBeInTheDocument();
+    expect(screen.getAllByText('Fair').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Change condition' }));
+    await userEvent.type(await screen.findByLabelText(/What happened/), 'Cracked screen');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent('PUT', '/assets/s1/condition')).toMatchObject({ condition: 'fair', note: 'Cracked screen' }));
+  });
+
+  it('shows a licence on its own page, with what it costs a year and its history, and deletes it', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { container } = render(<LicencePage id="c1" />);
+    expect(await screen.findByText('Seat given to Kofi Mensah')).toBeInTheDocument();
+    expect(screen.getByText('Added with 5 seats')).toBeInTheDocument();
+    expect(screen.getByText('$900.00')).toBeInTheDocument();
+    expect(screen.getByText('Expires')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/licences/c1'))).toBe(true));
+    confirm.mockRestore();
+  });
+
+  it('imports assets from a file: checks it, then adds them', async () => {
+    render(<AssetsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.upload(within(dialog).getByLabelText('File'), new File(['name,category\r\nDesk,furniture\r\n'], 'assets.csv', { type: 'text/csv' }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Check' }));
+    expect(await within(dialog).findByText('Ready: Desk (gets the next tag)')).toBeInTheDocument();
+    expect(sent('POST', '/assets/import')).toMatchObject({ csv: 'name,category\r\nDesk,furniture\r\n', check: true });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Import' }));
+    expect(await within(dialog).findByText('Added 1 asset.')).toBeInTheDocument();
+  });
+
+  it("lists what a person holds and takes it all back", async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<EquipmentSection personId="m2" returnable />);
+    expect(await screen.findByRole('link', { name: 'Laptop' })).toHaveAttribute('href', '/operations/assets/s1');
+    expect(screen.getByRole('link', { name: 'Design tool' })).toHaveAttribute('href', '/operations/licences/c1');
+    await userEvent.click(screen.getByRole('button', { name: 'Take everything back' }));
+    await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/people/m2/equipment/return'))).toBe(true));
+    confirm.mockRestore();
   });
 
   it('declines an over-budget expense with a reason, and shows budgets as cards', async () => {

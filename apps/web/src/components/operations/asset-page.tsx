@@ -2,19 +2,20 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button, Icon, List, ListRow, Page, Section } from '@company-brain/design-system';
+import { Badge, Button, Icon, List, ListRow, Page, Section, type BadgeVariant } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';
 import { ActionMenu, Facts, plural, RecordLayout, StatusBadge, useAct, words } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
 import { RecordForm } from '@/components/records/record-form';
 import { shortDate } from '@/lib/dates';
+import { listFiles, recordFileUrl } from '@/lib/files';
 import { moneyIn, toCents } from '@/lib/money';
 import { addMaintenance, cancelMaintenance, getAsset, maintenanceDone, placeAsset, type AssetDetail } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-import { AssetForm, AssignAsset } from './asset-forms';
+import { AssetForm, AssignAsset, ConditionForm } from './asset-forms';
 import { placeActions } from './assets-page';
 import { useHomeCurrency } from './ops-parts';
 
@@ -23,14 +24,39 @@ type Event = AssetDetail['history'][number];
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
+const CONDITION_TONE: Record<string, BadgeVariant> = { new: 'info', good: 'success', fair: 'warning', poor: 'warning', broken: 'danger' };
+
+export const ConditionBadge = ({ condition }: { condition: string }) => <Badge variant={CONDITION_TONE[condition] ?? 'neutral'}>{words(condition)}</Badge>;
+
+/** Who an event was about: a person, a team, or someone who has since left. */
+const whom = (e: Event) => e.personName ?? (e.teamName ? `the ${e.teamName} team` : 'someone who has left');
+
 /** One line of an asset's history, in words. */
-const said = (e: Event) =>
-  e.kind === 'added' ? 'Added'
-  : e.kind === 'assigned' ? `Given to ${e.personName ?? 'someone who has left'}`
-  : e.kind === 'returned' ? `Returned by ${e.personName ?? 'someone who has left'}`
-  : e.kind === 'status' ? `Now ${words(e.detail).toLowerCase()}`
-  : e.kind === 'maintenance' ? `Maintenance done: ${e.detail}`
-  : 'Details changed';
+const said = (e: Event) => {
+  if (e.kind === 'condition') {
+    const [to, ...why] = e.detail.split('\n');
+    return `Condition now ${words(to ?? '').toLowerCase()}${why.length ? `: ${why.join(' ')}` : ''}`;
+  }
+  return e.kind === 'added' ? (e.detail ? `Added from ${e.detail}` : 'Added')
+    : e.kind === 'assigned' ? `Given to ${whom(e)}`
+    : e.kind === 'returned' ? `Returned by ${whom(e)}`
+    : e.kind === 'status' ? `Now ${words(e.detail).toLowerCase()}`
+    : e.kind === 'maintenance' ? `Maintenance done: ${e.detail}`
+    : 'Details changed';
+};
+
+/** How long ago a day was, in years and months: "2 years 3 months". */
+export function ageOf(day: string, now = new Date()) {
+  const d = new Date(`${day}T00:00:00`);
+  let months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth() - (now.getDate() < d.getDate() ? 1 : 0);
+  if (months < 1) return 'Under a month';
+  const years = Math.floor(months / 12);
+  months %= 12;
+  return [years && plural(years, 'year'), months && plural(months, 'month')].filter(Boolean).join(' ');
+}
+
+/** Whole days from today to a day; negative when it has passed. */
+const daysTo = (day: string) => Math.round((new Date(`${day}T00:00:00`).getTime() - new Date(`${today()}T00:00:00`).getTime()) / 86_400_000);
 
 /** One asset: who has it, what care it needs, and everywhere it has been. */
 export function AssetPage({ id }: { id: string }) {
@@ -38,7 +64,9 @@ export function AssetPage({ id }: { id: string }) {
   const manager = can(useMe(), 'org.manage');
   const d = useData(`asset-${id}`, () => getAsset(id), null as AssetDetail | null);
   const act = useAct(d.reload);
-  const [open, setOpen] = useState<'edit' | 'assign' | 'plan' | Maintenance | null>(null);
+  const [open, setOpen] = useState<'edit' | 'assign' | 'condition' | 'plan' | Maintenance | null>(null);
+  const [filesVersion, setFilesVersion] = useState(0);
+  const files = useData(`asset-photo-${id}-${filesVersion}`, () => listFiles('asset', id), []);
   const crumb = <Link href="/operations/assets" className="hover:underline">Assets</Link>;
   if (!d.data) return <Page title={d.error ? 'Asset' : 'Loading…'} breadcrumb={crumb}>{d.error && <p role="alert" className="text-sm text-destructive">{d.error}</p>}</Page>;
 
@@ -46,16 +74,23 @@ export function AssetPage({ id }: { id: string }) {
   const planned = maintenance.filter((m) => !m.doneOn);
   const done = maintenance.filter((m) => m.doneOn);
   const close = () => setOpen(null);
-  const saved = () => void d.reload();
+  const saved = () => { void d.reload(); setFilesVersion((n) => n + 1); };
+  const photo = (Array.isArray(files.data) ? files.data : []).find((f) => f.contentType.startsWith('image/'));
+  const holder = a.assignedName ?? (a.teamName && `${a.teamName} (team)`);
+  const since = (a.assignedTo || a.teamId) ? history.find((e) => e.kind === 'assigned')?.createdAt : undefined;
+  const upkeep = done.reduce((sum, m) => sum + (m.costCents ?? 0), 0);
+  const warrantyLeft = a.warrantyUntil ? daysTo(a.warrantyUntil) : null;
+  const makeModel = [a.make, a.model].filter(Boolean).join(' ');
 
   return (
     <Page
       title={a.name}
       breadcrumb={crumb}
-      description={a.tag}
+      description={[a.tag, makeModel].filter(Boolean).join(' · ')}
       actions={manager && (
         <>
-          {a.status !== 'retired' && <Button size="sm" onClick={() => setOpen('assign')}>{a.assignedTo ? 'Give to someone else' : 'Assign'}</Button>}
+          {a.status !== 'retired' && <Button size="sm" onClick={() => setOpen('assign')}>{a.assignedTo || a.teamId ? 'Give to someone else' : 'Assign'}</Button>}
+          <Button size="sm" variant="outline" onClick={() => setOpen('condition')}>Change condition</Button>
           <Button size="sm" variant="outline" onClick={() => setOpen('edit')}><Icon name="edit" size={16} /> Edit</Button>
           <ActionMenu label="Asset actions" actions={placeActions(a, (status) => void act(() => placeAsset(id, { status })))} />
         </>
@@ -64,20 +99,55 @@ export function AssetPage({ id }: { id: string }) {
       <RecordLayout
         aside={
           <>
-            <Section title="Details" size="card">
+            {photo && (
+              <a href={recordFileUrl(photo.id)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a stored file, served by the API */}
+                <img src={recordFileUrl(photo.id)} alt={`Photo of ${a.name}`} className="aspect-[4/3] w-full bg-muted object-cover" />
+              </a>
+            )}
+            <Section title="Where it is" size="card">
               <Facts
                 items={[
                   { label: 'Status', value: <StatusBadge status={a.status} /> },
-                  { label: 'With', value: a.assignedName ?? 'Nobody' },
+                  { label: 'Condition', value: <ConditionBadge condition={a.condition} /> },
+                  { label: 'With', value: holder ?? 'Nobody' },
+                  { label: 'Since', value: since && shortDate(since) },
+                  { label: 'Location', value: a.location },
+                ]}
+              />
+            </Section>
+            <Section title="What it is" size="card">
+              <Facts
+                items={[
                   { label: 'Category', value: words(a.category) },
-                  { label: 'Bought on', value: shortDate(a.purchasedOn) },
+                  { label: 'Make', value: a.make },
+                  { label: 'Model', value: a.model },
+                  { label: 'Serial number', value: a.serial && <span className="font-mono text-xs">{a.serial}</span> },
+                  { label: 'Tag', value: a.tag },
+                ]}
+              />
+            </Section>
+            <Section title="Purchase" size="card">
+              <Facts
+                items={[
+                  { label: 'Bought on', value: a.purchasedOn && `${shortDate(a.purchasedOn)} (${ageOf(a.purchasedOn).toLowerCase()} ago)` },
                   { label: 'Cost', value: a.costCents != null && moneyIn(a.costCents, home) },
-                  { label: 'Warranty', value: a.warrantyUntil && `${a.warrantyUntil < today() ? 'Ended' : 'Until'} ${shortDate(a.warrantyUntil)}` },
+                  { label: 'Supplier', value: a.supplier },
+                  { label: 'Order', value: a.orderId && a.orderNumber != null && <Link href={`/operations/procurement/orders/${a.orderId}`} className="hover:underline">PO-{a.orderNumber}</Link> },
+                  {
+                    label: 'Warranty',
+                    value: a.warrantyUntil && warrantyLeft != null && (
+                      <span className={warrantyLeft < 0 ? 'text-muted-foreground' : warrantyLeft <= 30 ? 'font-medium text-warning-subtle-foreground' : undefined}>
+                        {warrantyLeft < 0 ? `Ended ${shortDate(a.warrantyUntil)}` : `Until ${shortDate(a.warrantyUntil)}, ${plural(warrantyLeft, 'day')} left`}
+                      </span>
+                    ),
+                  },
+                  { label: 'Cost to own', value: (a.costCents != null || upkeep > 0) && <>{moneyIn((a.costCents ?? 0) + upkeep, home)}{upkeep > 0 && <span className="block text-xs text-muted-foreground">incl. {moneyIn(upkeep, home)} maintenance</span>}</> },
                 ]}
               />
             </Section>
             {a.notes && <Section title="Notes" size="card"><FormattedText text={a.notes} /></Section>}
-            <RecordFiles type="asset" id={id} canEdit={manager} />
+            <RecordFiles key={filesVersion} type="asset" id={id} canEdit={manager} />
           </>
         }
       >
@@ -118,6 +188,7 @@ export function AssetPage({ id }: { id: string }) {
         </Section>
       </RecordLayout>
       {open === 'edit' && <AssetForm asset={a} onClose={close} onSaved={saved} />}
+      {open === 'condition' && <ConditionForm asset={a} onClose={close} onSaved={saved} />}
       {open === 'assign' && <AssignAsset asset={a} onClose={close} onSaved={saved} />}
       {open === 'plan' && (
         <RecordForm

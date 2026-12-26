@@ -15,7 +15,7 @@ import {
 } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap } from '@/lib/api';
-import { sampleDepartments, sampleMembers } from '@/lib/sample-data';
+import { sampleDepartments, sampleMembers, sampleTeams } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
@@ -122,6 +122,11 @@ export function usePeople() {
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const all = rows(members.data).filter((m) => m.kind === 'member' && m.status === 'active');
   return { all, options: all.map((m) => ({ value: m.membershipId, label: m.name })), reports: all.filter((m) => m.managerId === me.user.membershipId).map((m) => ({ value: m.membershipId, label: m.name })) };
+}
+
+export function useTeams() {
+  const t = useData('teams', () => unwrap(client.GET('/api/v1/teams')), sampleTeams);
+  return rows(t.data).map((x) => ({ value: x.id, label: x.name }));
 }
 
 export function useDepartments() {

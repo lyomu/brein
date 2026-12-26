@@ -34,7 +34,8 @@ import { assets, giveSeat, licences, placeAsset, seatHolders, takeSeat, type Ass
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-import { AssetForm, AssignAsset, LicenceForm } from './asset-forms';
+import { AssetForm, AssignAsset, CONDITIONS, ImportAssets, LicenceForm } from './asset-forms';
+import { ConditionBadge } from './asset-page';
 import { useHomeCurrency, useUrlTab } from './ops-parts';
 
 const TABS = ['assets', 'licences'] as const;
@@ -48,7 +49,7 @@ export const placeActions = (a: Asset, place: (status: string) => void): MenuAct
   { label: 'Retire', icon: 'archive', hidden: a.status === 'retired', onSelect: () => place('retired') },
 ];
 
-type Open = { what: 'asset' | 'assign' | 'licence' | 'seats'; asset?: Asset; licence?: Licence };
+type Open = { what: 'asset' | 'assign' | 'licence' | 'seats' | 'import'; asset?: Asset; licence?: Licence };
 
 /** Operations → Assets: equipment and who has it, and software licences with their seats. */
 export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
@@ -61,6 +62,7 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
   const act = useAct(a.reload);
   const all = rows(a.data);
   const lics = rows(l.data);
+  const locations = [...new Set(all.map((x) => x.location).filter(Boolean))].sort();
   const care = all.filter((x) => x.nextMaintenance && x.nextMaintenance <= day(30));
   const renewing = lics.filter((x) => x.renewsOn && x.renewsOn >= day() && x.renewsOn <= day(60));
   const close = () => setOpen(null);
@@ -70,7 +72,12 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
     <Page
       title="Assets"
       description={manager ? 'Equipment and software, who has it, and what needs attention.' : 'The equipment and software you have.'}
-      actions={manager && <Button size="sm" onClick={() => setOpen({ what: tab === 'assets' ? 'asset' : 'licence' })}><Icon name="add" size={16} /> {tab === 'assets' ? 'New asset' : 'New licence'}</Button>}
+      actions={manager && (
+        <>
+          {tab === 'assets' && <Button size="sm" variant="outline" onClick={() => setOpen({ what: 'import' })}><Icon name="upload" size={16} /> Import</Button>}
+          <Button size="sm" onClick={() => setOpen({ what: tab === 'assets' ? 'asset' : 'licence' })}><Icon name="add" size={16} /> {tab === 'assets' ? 'New asset' : 'New licence'}</Button>
+        </>
+      )}
     >
       {manager && all.length + lics.length > 0 && (
         <StatGroup
@@ -93,17 +100,25 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
             label="Assets"
             rows={all}
             rowKey={(x) => x.id}
-            search={(x) => `${x.name} ${x.tag} ${x.category} ${x.assignedName ?? ''}`}
+            search={(x) => `${x.name} ${x.tag} ${x.category} ${x.make} ${x.model} ${x.serial} ${x.location} ${x.assignedName ?? ''} ${x.teamName ?? ''}`}
             filters={[
               { key: 'status', label: 'Status', options: STATUSES, matches: (x, s) => x.status === s },
               { key: 'category', label: 'Category', options: [...new Set(all.map((x) => x.category))].sort().map((c) => ({ value: c, label: words(c) })), matches: (x, c) => x.category === c },
+              { key: 'condition', label: 'Condition', options: CONDITIONS, matches: (x, c) => x.condition === c },
+              ...(locations.length > 1 ? [{ key: 'location', label: 'Location', options: locations.map((l) => ({ value: l, label: l })), matches: (x: Asset, l: string) => x.location === l }] : []),
               { key: 'care', label: 'Maintenance', options: [{ value: 'due', label: 'Due in 30 days' }, { value: 'late', label: 'Overdue' }], matches: (x, c) => !!x.nextMaintenance && (c === 'late' ? x.nextMaintenance < day() : x.nextMaintenance <= day(30)) },
             ]}
             columns={[
-              { key: 'name', header: 'Asset', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/assets/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link><span className="block text-xs text-muted-foreground">{x.tag}</span></> },
+              { key: 'name', header: 'Asset', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/assets/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link><span className="block text-xs text-muted-foreground">{[x.tag, [x.make, x.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</span></> },
               { key: 'category', header: 'Category', sort: (x) => x.category.toLowerCase(), cell: (x) => words(x.category) },
-              { key: 'who', header: 'With', sort: (x) => x.assignedName ?? null, cell: (x) => (x.assignedTo && x.assignedName ? <span className="flex items-center gap-2"><PersonAvatar membershipId={x.assignedTo} name={x.assignedName} size="sm" />{x.assignedName}</span> : '–') },
-              { key: 'status', header: 'Status', sort: (x) => x.status, cell: (x) => <StatusBadge status={x.status} /> },
+              {
+                key: 'who',
+                header: 'With',
+                sort: (x) => x.assignedName ?? x.teamName ?? null,
+                cell: (x) => (x.assignedTo && x.assignedName ? <span className="flex items-center gap-2"><PersonAvatar membershipId={x.assignedTo} name={x.assignedName} size="sm" />{x.assignedName}</span>
+                  : x.teamName ? <span className="flex items-center gap-2"><Icon name="groups" size={18} className="text-muted-foreground" />{x.teamName}</span> : '–'),
+              },
+              { key: 'status', header: 'Status', sort: (x) => x.status, cell: (x) => <span className="flex flex-wrap gap-1"><StatusBadge status={x.status} />{x.condition !== 'good' && x.condition !== 'new' && <ConditionBadge condition={x.condition} />}</span> },
               { key: 'care', header: 'Next maintenance', sort: (x) => x.nextMaintenance ?? null, cell: (x) => (x.nextMaintenance ? <span className={x.nextMaintenance < day() ? 'font-medium text-destructive' : undefined}>{shortDate(x.nextMaintenance)}{x.nextMaintenance < day() && ', overdue'}</span> : '–') },
               ...(manager
                 ? [{
@@ -114,7 +129,7 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
                       <ActionMenu
                         label={`Actions for ${x.name}`}
                         actions={[
-                          { label: x.assignedTo ? 'Give to someone else' : 'Assign', icon: 'person_add', hidden: x.status === 'retired', onSelect: () => setOpen({ what: 'assign', asset: x }) },
+                          { label: x.assignedTo || x.teamId ? 'Give to someone else' : 'Assign', icon: 'person_add', hidden: x.status === 'retired', onSelect: () => setOpen({ what: 'assign', asset: x }) },
                           { label: 'Edit', icon: 'edit', onSelect: () => setOpen({ what: 'asset', asset: x }) },
                           ...placeActions(x, (status) => void act(() => placeAsset(x.id, { status }))),
                         ]}
@@ -134,12 +149,12 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
             rowKey={(x) => x.id}
             search={(x) => `${x.name} ${x.vendor}`}
             columns={[
-              { key: 'name', header: 'Licence', sort: (x) => x.name.toLowerCase(), cell: (x) => <><span className="block font-medium text-foreground">{x.name}</span>{x.vendor && <span className="block text-xs text-muted-foreground">{x.vendor}</span>}</> },
+              { key: 'name', header: 'Licence', sort: (x) => x.name.toLowerCase(), cell: (x) => <><Link href={`/operations/licences/${x.id}`} className="block font-medium text-foreground hover:underline">{x.name}</Link>{x.vendor && <span className="block text-xs text-muted-foreground">{x.vendor}</span>}</> },
               { key: 'seats', header: 'Seats', sort: (x) => x.seatsUsed / x.seats, cell: (x) => <span className="flex flex-wrap items-center gap-2">{x.seatsUsed} of {x.seats} used{x.seatsUsed >= x.seats && <Badge variant="warning">Full</Badge>}{x.mine && <Badge variant="info">You have one</Badge>}</span> },
-              { key: 'renews', header: 'Renews', sort: (x) => x.renewsOn ?? null, cell: (x) => (x.renewsOn ? <span className={x.renewsOn < day() ? 'font-medium text-destructive' : undefined}>{shortDate(x.renewsOn)}{x.renewsOn < day() && ', passed'}</span> : '–') },
+              { key: 'renews', header: 'Renews or ends', sort: (x) => x.renewsOn ?? null, cell: (x) => (x.renewsOn ? <span className={x.renewsOn < day() ? 'font-medium text-destructive' : undefined}>{x.renewal === 'expires' ? 'Expires ' : ''}{shortDate(x.renewsOn)}{x.renewsOn < day() && ', passed'}</span> : '–') },
               ...(manager
                 ? [
-                    { key: 'cost', header: 'Cost', align: 'right' as const, sort: (x: Licence) => x.costCents ?? null, cell: (x: Licence) => (x.costCents == null ? '–' : moneyIn(x.costCents, home)) },
+                    { key: 'cost', header: 'A year', align: 'right' as const, sort: (x: Licence) => x.yearlyCostCents ?? null, cell: (x: Licence) => (x.yearlyCostCents == null ? '–' : <>{moneyIn(x.yearlyCostCents, home)}{x.billing === 'one_off' && <span className="block text-xs text-muted-foreground">once</span>}</>) },
                     {
                       key: 'actions',
                       header: '',
@@ -158,9 +173,10 @@ export function AssetsPage({ tab: initial }: { tab?: string } = {}) {
           />
         </TabsContent>
       </Tabs>
-      {open?.what === 'asset' && <AssetForm asset={open.asset} onClose={close} onSaved={() => void a.reload()} />}
+      {open?.what === 'asset' && <AssetForm asset={open.asset} categories={[...new Set(all.map((x) => x.category))]} knownIds={all.map((x) => x.id)} onClose={close} onSaved={() => void a.reload()} />}
+      {open?.what === 'import' && <ImportAssets onClose={close} onSaved={() => void a.reload()} />}
       {open?.what === 'assign' && open.asset && <AssignAsset asset={open.asset} onClose={close} onSaved={() => void a.reload()} />}
-      {open?.what === 'licence' && <LicenceForm licence={open.licence} onClose={close} onSaved={() => void l.reload()} />}
+      {open?.what === 'licence' && <LicenceForm licence={open.licence} currency={home} onClose={close} onSaved={() => void l.reload()} />}
       {seats && <Seats licence={seats} reload={l.reload} onClose={close} />}
     </Page>
   );

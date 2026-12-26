@@ -18,6 +18,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { EquipmentSection } from '@/components/operations/equipment-section';
 import { RecordFiles } from '@/components/records/record-files';
 import { PageContainer } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap } from '@/lib/api';
@@ -35,6 +36,7 @@ import {
   type PersonWorkSummary,
   type ProfileTab,
 } from '@/lib/people';
+import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { JobTab } from './job-panel';
@@ -50,6 +52,7 @@ export function ProfilePage({ membershipId, initialTab }: { membershipId: string
   const [override, setOverride] = useState<PersonProfile | null>(null);
   const profile = override ?? loaded.data;
   const [tab, setTab] = useState<ProfileTab>(initialTab);
+  const manager = can(useMe(), 'org.manage');
 
   function choose(t: string) {
     const next = t as ProfileTab;
@@ -83,7 +86,10 @@ export function ProfilePage({ membershipId, initialTab }: { membershipId: string
           {tabs.map((t) => <TabsTrigger key={t} value={t}>{TAB_LABELS[t]}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="about" className="pt-4"><AboutTab profile={profile} onChanged={setOverride} /></TabsContent>
-        <TabsContent value="job" className="pt-4"><JobTab profile={profile} onChanged={setOverride} /></TabsContent>
+        <TabsContent value="job" className="space-y-8 pt-4">
+          <JobTab profile={profile} onChanged={setOverride} />
+          {(profile.self || manager) && <EquipmentSection personId={membershipId} />}
+        </TabsContent>
         <TabsContent value="work" className="pt-4"><WorkTab membershipId={membershipId} self={profile.self} /></TabsContent>
         {profile.canSeeRecords && (
           <TabsContent value="documents" className="pt-4">

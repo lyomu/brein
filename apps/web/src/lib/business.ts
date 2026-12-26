@@ -39,6 +39,8 @@ export const orders = () => list<PurchaseOrder>('/orders');
 export const requestOrder = (b: Body) => biz('POST', '/orders', b);
 export const decideOrder = (id: string, approve: boolean, note?: string) => biz('POST', `/orders/${id}/decision`, { approve, note });
 export const setOrderStatus = (id: string, status: string) => biz('PATCH', `/orders/${id}`, { status });
+export const orderAssets = (id: string) => list<Schema<'Asset'>>(`/orders/${id}/assets`);
+export const addOrderAssets = (id: string, b: { count: number; name: string; category?: string }) => biz('POST', `/orders/${id}/assets`, b);
 export const invoices = () => list<Invoice>('/invoices');
 export const addInvoice = (b: Body) => biz('POST', '/invoices', b);
 export const updateInvoice = (id: string, b: Body) => biz('PUT', `/invoices/${id}`, b);
