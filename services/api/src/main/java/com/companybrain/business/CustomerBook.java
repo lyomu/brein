@@ -43,7 +43,7 @@ public class CustomerBook {
     this.mail = mail;
   }
 
-  public record Contact(UUID id, String name, String email, String phone, String jobTitle, boolean main) {}
+  public record CrmContact(UUID id, String name, String email, String phone, String jobTitle, boolean main) {}
 
   public record HistoryItem(UUID id, @Schema(allowableValues = {"note", "call", "meeting", "email", "mail"}) String kind, String title, String body,
       @Nullable String contactName, @Nullable String authorName, Instant happenedAt, @Nullable String link, boolean canDelete) {}
@@ -63,14 +63,14 @@ public class CustomerBook {
   // ---- Contacts -----------------------------------------------------------------------------------
 
   @Transactional(readOnly = true)
-  public List<Contact> contacts(UUID customerId) {
+  public List<CrmContact> contacts(UUID customerId) {
     guard(customerId);
     return jdbc.sql("select id, name, email, phone, job_title, is_main from crm_contacts where customer_id = ? order by is_main desc, lower(name)").param(customerId)
-        .query((rs, n) -> new Contact(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getBoolean(6))).list();
+        .query((rs, n) -> new CrmContact(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getBoolean(6))).list();
   }
 
   /** Adds a contact, or changes the one with this id. Making someone the main contact replaces the last one. */
-  public List<Contact> saveContact(UUID customerId, @Nullable UUID id, String name, @Nullable String email, @Nullable String phone, @Nullable String jobTitle, boolean main) {
+  public List<CrmContact> saveContact(UUID customerId, @Nullable UUID id, String name, @Nullable String email, @Nullable String phone, @Nullable String jobTitle, boolean main) {
     guard(customerId);
     String n = Text.required(name, 120, "bad_contact", "Give the contact a name under 120 characters.");
     String e = Text.email(email);
@@ -86,7 +86,7 @@ public class CustomerBook {
     return contacts(customerId);
   }
 
-  public List<Contact> deleteContact(UUID customerId, UUID id) {
+  public List<CrmContact> deleteContact(UUID customerId, UUID id) {
     guard(customerId);
     if (jdbc.sql("delete from crm_contacts where id = ? and customer_id = ?").params(id, customerId).update() == 0) throw ApiException.notFound("That contact doesn't exist.");
     audit.record("contact.deleted", "crm_customer", customerId, Map.of("contact", id.toString()));

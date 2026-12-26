@@ -734,6 +734,23 @@
         "required" : [ "actingName", "agentId", "agentName", "createdAt", "proposalsWaiting", "result", "runId", "status" ],
         "type" : "object"
       },
+      "AiBudgetUpdate" : {
+        "properties" : {
+          "alertPercent" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hardStop" : {
+            "type" : "boolean"
+          },
+          "limitDollars" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "alertPercent", "hardStop" ],
+        "type" : "object"
+      },
       "AiCost" : {
         "properties" : {
           "from" : {
@@ -800,6 +817,49 @@
           }
         },
         "required" : [ "available" ],
+        "type" : "object"
+      },
+      "AiUsageSummary" : {
+        "properties" : {
+          "byAgent" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Slice"
+            },
+            "type" : "array"
+          },
+          "byDay" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UsageDay"
+            },
+            "type" : "array"
+          },
+          "byFeature" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Slice"
+            },
+            "type" : "array"
+          },
+          "byModel" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Slice"
+            },
+            "type" : "array"
+          },
+          "byPerson" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Slice"
+            },
+            "type" : "array"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/Total"
+          }
+        },
+        "required" : [ "byAgent", "byDay", "byFeature", "byModel", "byPerson", "days", "total" ],
         "type" : "object"
       },
       "Alert" : {
@@ -1641,6 +1701,15 @@
         "required" : [ "at", "detail", "ok" ],
         "type" : "object"
       },
+      "AutomationDraft" : {
+        "properties" : {
+          "graph" : {
+            "$ref" : "#/components/schemas/Graph"
+          }
+        },
+        "required" : [ "graph" ],
+        "type" : "object"
+      },
       "Availability" : {
         "properties" : {
           "available" : {
@@ -2177,32 +2246,6 @@
           }
         },
         "required" : [ "amountCents", "name", "year" ],
-        "type" : "object"
-      },
-      "BudgetUpdate" : {
-        "properties" : {
-          "amountCents" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "departmentId" : {
-            "format" : "uuid",
-            "type" : [ "string", "null" ]
-          },
-          "name" : {
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "ownerId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "year" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "amountCents", "name", "ownerId", "year" ],
         "type" : "object"
       },
       "BulkRequest" : {
@@ -2845,27 +2888,14 @@
       },
       "Contact" : {
         "properties" : {
-          "email" : {
+          "address" : {
             "type" : "string"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "jobTitle" : {
-            "type" : "string"
-          },
-          "main" : {
-            "type" : "boolean"
           },
           "name" : {
             "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
           }
         },
-        "required" : [ "email", "id", "jobTitle", "main", "name", "phone" ],
+        "required" : [ "address", "name" ],
         "type" : "object"
       },
       "ContactRequest" : {
@@ -3790,6 +3820,31 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "CrmContact" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : "string"
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "jobTitle", "main", "name", "phone" ],
         "type" : "object"
       },
       "CsrfToken" : {
@@ -9261,6 +9316,32 @@
         "required" : [ "email", "password", "token" ],
         "type" : "object"
       },
+      "OperationsBudgetUpdate" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amountCents", "name", "ownerId", "year" ],
+        "type" : "object"
+      },
       "OperationsFeatures" : {
         "properties" : {
           "ai" : {
@@ -13818,6 +13899,27 @@
         "required" : [ "occursAt" ],
         "type" : "object"
       },
+      "Slice" : {
+        "properties" : {
+          "costMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "requests" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tokens" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "costMicros", "label", "requests", "tokens" ],
+        "type" : "object"
+      },
       "Source" : {
         "properties" : {
           "id" : {
@@ -15903,6 +16005,40 @@
         "required" : [ "description", "kind", "name" ],
         "type" : "object"
       },
+      "Total" : {
+        "properties" : {
+          "blocked" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "costMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "errors" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "inputTokens" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "outputTokens" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "requests" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unpricedRequests" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "blocked", "costMicros", "errors", "inputTokens", "outputTokens", "requests", "unpricedRequests" ],
+        "type" : "object"
+      },
       "TranscriptRequest" : {
         "properties" : {
           "text" : {
@@ -16497,6 +16633,24 @@
           }
         },
         "required" : [ "contentType", "fileName", "id", "sizeBytes" ],
+        "type" : "object"
+      },
+      "UsageDay" : {
+        "properties" : {
+          "costMicros" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "day" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "requests" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "costMicros", "day", "requests" ],
         "type" : "object"
       },
       "UserView" : {
@@ -19080,7 +19234,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetUpdate"
+                "$ref" : "#/components/schemas/AiBudgetUpdate"
               }
             }
           },
@@ -19308,7 +19462,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Summary"
+                  "$ref" : "#/components/schemas/AiUsageSummary"
                 }
               }
             },
@@ -20629,7 +20783,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Draft"
+                "$ref" : "#/components/schemas/AutomationDraft"
               }
             }
           },
@@ -21364,7 +21518,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/Contact"
+                    "$ref" : "#/components/schemas/CrmContact"
                   },
                   "type" : "array"
                 }
@@ -21402,7 +21556,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/Contact"
+                    "$ref" : "#/components/schemas/CrmContact"
                   },
                   "type" : "array"
                 }
@@ -21440,7 +21594,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/Contact"
+                    "$ref" : "#/components/schemas/CrmContact"
                   },
                   "type" : "array"
                 }
@@ -21486,7 +21640,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/Contact"
+                    "$ref" : "#/components/schemas/CrmContact"
                   },
                   "type" : "array"
                 }
@@ -28882,7 +29036,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetUpdate"
+                "$ref" : "#/components/schemas/OperationsBudgetUpdate"
               }
             }
           },

@@ -144,23 +144,23 @@ class CustomersController {
   }
 
   @GetMapping("/customers/{id}/contacts")
-  List<CustomerBook.Contact> contacts(@PathVariable UUID id) {
+  List<CustomerBook.CrmContact> contacts(@PathVariable UUID id) {
     return book.contacts(id);
   }
 
   @PostMapping("/customers/{id}/contacts")
   @ResponseStatus(HttpStatus.CREATED)
-  List<CustomerBook.Contact> addContact(@PathVariable UUID id, @Valid @RequestBody ContactRequest r) {
+  List<CustomerBook.CrmContact> addContact(@PathVariable UUID id, @Valid @RequestBody ContactRequest r) {
     return book.saveContact(id, null, r.name(), r.email(), r.phone(), r.jobTitle(), r.main());
   }
 
   @PutMapping("/customers/{id}/contacts/{contactId}")
-  List<CustomerBook.Contact> updateContact(@PathVariable UUID id, @PathVariable UUID contactId, @Valid @RequestBody ContactRequest r) {
+  List<CustomerBook.CrmContact> updateContact(@PathVariable UUID id, @PathVariable UUID contactId, @Valid @RequestBody ContactRequest r) {
     return book.saveContact(id, contactId, r.name(), r.email(), r.phone(), r.jobTitle(), r.main());
   }
 
   @DeleteMapping("/customers/{id}/contacts/{contactId}")
-  List<CustomerBook.Contact> deleteContact(@PathVariable UUID id, @PathVariable UUID contactId) {
+  List<CustomerBook.CrmContact> deleteContact(@PathVariable UUID id, @PathVariable UUID contactId) {
     return book.deleteContact(id, contactId);
   }
 

@@ -30,7 +30,7 @@ public class AiUsageReport {
 
   public record UsageDay(LocalDate day, long requests, long costMicros) {}
 
-  public record Summary(int days, Total total, List<Slice> byFeature, List<Slice> byModel, List<Slice> byPerson, List<Slice> byAgent, List<UsageDay> byDay) {}
+  public record AiUsageSummary(int days, Total total, List<Slice> byFeature, List<Slice> byModel, List<Slice> byPerson, List<Slice> byAgent, List<UsageDay> byDay) {}
 
   private List<Slice> slices(String labelSql, String joins, int days, @Nullable String where) {
     return jdbc.sql("select " + labelSql + " as label, count(*), coalesce(sum(u.input_tokens + u.output_tokens), 0), coalesce(sum(u.cost_micros), 0) from ai_usage u " + joins
@@ -38,7 +38,7 @@ public class AiUsageReport {
         .param(days).query((rs, n) -> new Slice(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).list();
   }
 
-  public Summary summary(int days) {
+  public AiUsageSummary summary(int days) {
     var me = CurrentUser.require();
     if (!permissions.tenantPermissions(Principal.membership(me.membershipId())).contains(Permissions.AGENTS_MANAGE)) {
       throw ApiException.forbidden("AI usage is for people who manage AI.");
@@ -54,7 +54,7 @@ public class AiUsageReport {
             select (created_at at time zone 'UTC')::date, count(*), coalesce(sum(cost_micros), 0) from ai_usage
             where created_at > now() - make_interval(days => ?) group by 1 order by 1""")
         .param(d).query((rs, n) -> new UsageDay(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3))).list();
-    return new Summary(d, total,
+    return new AiUsageSummary(d, total,
         slices("u.feature", "", d, null),
         slices("u.provider || ':' || u.model", "", d, null),
         slices("coalesce(us.name, 'Removed person')", "join memberships m on m.id = u.membership_id join users us on us.id = m.user_id", d, "u.agent_id is null"),

@@ -27,10 +27,10 @@ class AiUsageController {
   }
 
   /** @param limitDollars the monthly budget in US dollars; null removes it */
-  record BudgetUpdate(@Nullable Double limitDollars, int alertPercent, boolean hardStop) {}
+  record AiBudgetUpdate(@Nullable Double limitDollars, int alertPercent, boolean hardStop) {}
 
   @GetMapping("/usage")
-  AiUsageReport.Summary usage(@RequestParam(defaultValue = "30") int days) {
+  AiUsageReport.AiUsageSummary usage(@RequestParam(defaultValue = "30") int days) {
     return report.summary(days);
   }
 
@@ -41,7 +41,7 @@ class AiUsageController {
   }
 
   @PutMapping("/budget")
-  AiBudget.Status setBudget(@RequestBody BudgetUpdate r) {
+  AiBudget.Status setBudget(@RequestBody AiBudgetUpdate r) {
     var me = requireAdmin();
     Long micros = r.limitDollars() == null ? null : Math.round(r.limitDollars() * 1_000_000d);
     return budget.set(micros, r.alertPercent() == 0 ? 80 : r.alertPercent(), r.hardStop(), me.membershipId());

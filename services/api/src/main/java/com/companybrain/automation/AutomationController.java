@@ -35,7 +35,7 @@ class AutomationController {
   record UpdateRule(@Nullable String name, @Nullable Boolean enabled, @Nullable List<Map<String, Object>> conditions, @Nullable List<Map<String, Object>> actions,
       @Nullable String trigger, @Nullable Schedules.Schedule schedule) {}
 
-  record Draft(@NotNull Graph graph) {}
+  record AutomationDraft(@NotNull Graph graph) {}
 
   record RunNow(@Nullable Map<String, Object> payload) {}
 
@@ -74,7 +74,7 @@ class AutomationController {
   }
 
   @PutMapping("/api/v1/automation/rules/{id}/draft")
-  Automation.GraphView saveDraft(@PathVariable UUID id, @Valid @RequestBody Draft req) {
+  Automation.GraphView saveDraft(@PathVariable UUID id, @Valid @RequestBody AutomationDraft req) {
     return automation.saveDraft(id, req.graph());
   }
 

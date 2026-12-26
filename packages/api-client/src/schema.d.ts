@@ -9861,6 +9861,13 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "running" | "ok" | "invalid" | "failed" | "stopped";
         };
+        AiBudgetUpdate: {
+            /** Format: int32 */
+            alertPercent: number;
+            hardStop: boolean;
+            /** Format: double */
+            limitDollars?: number | null;
+        };
         AiCost: {
             /** Format: date */
             from: string;
@@ -9880,6 +9887,16 @@ export interface components {
         };
         AiStatus: {
             available: boolean;
+        };
+        AiUsageSummary: {
+            byAgent: components["schemas"]["Slice"][];
+            byDay: components["schemas"]["UsageDay"][];
+            byFeature: components["schemas"]["Slice"][];
+            byModel: components["schemas"]["Slice"][];
+            byPerson: components["schemas"]["Slice"][];
+            /** Format: int32 */
+            days: number;
+            total: components["schemas"]["Total"];
         };
         Alert: {
             detail: string;
@@ -10214,6 +10231,9 @@ export interface components {
             detail: string;
             ok: boolean;
         };
+        AutomationDraft: {
+            graph: components["schemas"]["Graph"];
+        };
         Availability: {
             available: boolean;
             reason?: string | null;
@@ -10412,17 +10432,6 @@ export interface components {
             name: string;
             /** Format: uuid */
             ownerId?: string | null;
-            /** Format: int32 */
-            year: number;
-        };
-        BudgetUpdate: {
-            /** Format: int64 */
-            amountCents: number;
-            /** Format: uuid */
-            departmentId?: string | null;
-            name: string;
-            /** Format: uuid */
-            ownerId: string;
             /** Format: int32 */
             year: number;
         };
@@ -10655,13 +10664,8 @@ export interface components {
             status: "granted" | "declined" | "pending";
         };
         Contact: {
-            email: string;
-            /** Format: uuid */
-            id: string;
-            jobTitle: string;
-            main: boolean;
+            address: string;
             name: string;
-            phone: string;
         };
         ContactRequest: {
             email?: string | null;
@@ -10986,6 +10990,15 @@ export interface components {
             /** Format: int64 */
             amountCents?: number | null;
             reason?: string | null;
+        };
+        CrmContact: {
+            email: string;
+            /** Format: uuid */
+            id: string;
+            jobTitle: string;
+            main: boolean;
+            name: string;
+            phone: string;
         };
         CsrfToken: {
             headerName: string;
@@ -13060,6 +13073,17 @@ export interface components {
             password: string;
             token: string;
         };
+        OperationsBudgetUpdate: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            departmentId?: string | null;
+            name: string;
+            /** Format: uuid */
+            ownerId: string;
+            /** Format: int32 */
+            year: number;
+        };
         OperationsFeatures: {
             ai: boolean;
         };
@@ -14790,6 +14814,15 @@ export interface components {
             /** Format: date-time */
             occursAt: string;
         };
+        Slice: {
+            /** Format: int64 */
+            costMicros: number;
+            label: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            tokens: number;
+        };
         Source: {
             /** Format: uuid */
             id?: string | null;
@@ -15559,6 +15592,22 @@ export interface components {
             kind: "READ" | "DRAFT" | "CHANGE";
             name: string;
         };
+        Total: {
+            /** Format: int64 */
+            blocked: number;
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            unpricedRequests: number;
+        };
         TranscriptRequest: {
             text: string;
         };
@@ -15774,6 +15823,14 @@ export interface components {
             id: string;
             /** Format: int64 */
             sizeBytes: number;
+        };
+        UsageDay: {
+            /** Format: int64 */
+            costMicros: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            requests: number;
         };
         UserView: {
             email: string;
@@ -17152,7 +17209,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BudgetUpdate"];
+                "application/json": components["schemas"]["AiBudgetUpdate"];
             };
         };
         responses: {
@@ -17360,7 +17417,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Summary"];
+                    "*/*": components["schemas"]["AiUsageSummary"];
                 };
             };
         };
@@ -18489,7 +18546,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Draft"];
+                "application/json": components["schemas"]["AutomationDraft"];
             };
         };
         responses: {
@@ -19090,7 +19147,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Contact"][];
+                    "*/*": components["schemas"]["CrmContact"][];
                 };
             };
         };
@@ -19116,7 +19173,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Contact"][];
+                    "*/*": components["schemas"]["CrmContact"][];
                 };
             };
         };
@@ -19143,7 +19200,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Contact"][];
+                    "*/*": components["schemas"]["CrmContact"][];
                 };
             };
         };
@@ -19166,7 +19223,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Contact"][];
+                    "*/*": components["schemas"]["CrmContact"][];
                 };
             };
         };
@@ -24940,7 +24997,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BudgetUpdate"];
+                "application/json": components["schemas"]["OperationsBudgetUpdate"];
             };
         };
         responses: {

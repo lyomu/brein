@@ -69,7 +69,7 @@ class OperationsController {
 
   record LicenceUpdate(@NotBlank String name, @Nullable String vendor, int seats, @Nullable LocalDate renewsOn, @Nullable Long costCents, @Nullable String notes) {}
 
-  record BudgetUpdate(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @NotNull UUID ownerId) {}
+  record OperationsBudgetUpdate(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @NotNull UUID ownerId) {}
 
   record Body(@NotBlank String body, @Nullable Boolean internal) {}
 
@@ -409,7 +409,7 @@ class OperationsController {
   }
 
   @PutMapping("/budgets/{id}")
-  List<Finance.Budget> updateBudget(@PathVariable UUID id, @Valid @RequestBody BudgetUpdate req) {
+  List<Finance.Budget> updateBudget(@PathVariable UUID id, @Valid @RequestBody OperationsBudgetUpdate req) {
     return finance.updateBudget(id, req.name(), req.departmentId(), req.year(), req.amountCents(), req.ownerId());
   }
 
