@@ -48,7 +48,7 @@ class BriefingsController {
   }
 
   @GetMapping("/shared")
-  List<Briefings.BriefingView> shared() {
+  List<Briefings.BriefingView> sharedBriefings() {
     return briefings.sharedWithMe();
   }
 

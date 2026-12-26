@@ -2459,7 +2459,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["shared_1"];
+        get: operations["shared"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2939,7 +2939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["shared"];
+        get: operations["sharedBriefings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -22838,7 +22838,7 @@ export interface operations {
             };
         };
     };
-    shared_1: {
+    shared: {
         parameters: {
             query?: never;
             header?: never;
@@ -23766,7 +23766,7 @@ export interface operations {
             };
         };
     };
-    shared: {
+    sharedBriefings: {
         parameters: {
             query?: never;
             header?: never;

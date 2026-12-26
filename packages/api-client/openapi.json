@@ -26781,7 +26781,7 @@
     },
     "/api/v1/chat/channels/{id}/shared" : {
       "get" : {
-        "operationId" : "shared_1",
+        "operationId" : "shared",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -27908,7 +27908,7 @@
     },
     "/api/v1/insights/briefings/shared" : {
       "get" : {
-        "operationId" : "shared",
+        "operationId" : "sharedBriefings",
         "responses" : {
           "200" : {
             "content" : {
