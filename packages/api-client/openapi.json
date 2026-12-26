@@ -29617,6 +29617,41 @@
           }
         },
         "tags" : [ "org-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateLocation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLocation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Location"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
       }
     },
     "/api/v1/mail/attachments/{id}" : {

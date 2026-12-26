@@ -97,6 +97,18 @@ class PeopleAndPlacesIT extends IntegrationTest {
     String mine = membershipOf(ws, email);
     member.put("/api/v1/members/" + mine + "/profile", profile("Engineer", null, null, lagos));
     assertThat(ws.owner().get("/api/v1/locations").body().get(0).path("members").asInt()).isEqualTo(1);
+    // Editing: admins only, the same name and time zone rules, and the people based there keep it.
+    assertThat(member.put("/api/v1/locations/" + lagos, Map.of("name", "Lagos HQ")).status()).isEqualTo(403);
+    String abuja = createLocation(ws, "Abuja");
+    assertThat(ws.owner().put("/api/v1/locations/" + lagos, Map.of("name", "abuja")).status()).isEqualTo(409);
+    assertThat(ws.owner().put("/api/v1/locations/" + lagos, Map.of("name", "Lagos HQ", "timezone", "Mars/Olympus")).status()).isEqualTo(400);
+    var edited = ws.owner().put("/api/v1/locations/" + lagos, Map.of("name", "Lagos HQ", "timezone", "Africa/Lagos"));
+    assertThat(edited.status()).isEqualTo(200);
+    assertThat(edited.text("name")).isEqualTo("Lagos HQ");
+    assertThat(edited.body().path("members").asInt()).isEqualTo(1);
+    assertThat(memberRow(ws, mine)).containsEntry("locationId", lagos);
+    assertThat(ws.owner().put("/api/v1/locations/" + java.util.UUID.randomUUID(), Map.of("name", "Nowhere")).status()).isEqualTo(404);
+    assertThat(abuja).isNotNull();
     assertThat(ws.owner().delete("/api/v1/locations/" + lagos).status()).isEqualTo(204);
     assertThat(memberRow(ws, mine)).containsEntry("jobTitle", "Engineer").containsEntry("locationId", null);
   }

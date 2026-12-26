@@ -169,14 +169,7 @@ public class Profiles {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.ORG_MANAGE, Scope.TENANT);
     String clean = name.strip();
-    String tz = timezone == null || timezone.isBlank() ? null : timezone.strip();
-    if (tz != null) {
-      try {
-        java.time.ZoneId.of(tz);
-      } catch (java.time.DateTimeException e) {
-        throw ApiException.badRequest("bad_timezone", "That isn't a time zone we recognise, for example Africa/Nairobi.");
-      }
-    }
+    String tz = zoneOrNull(timezone);
     boolean taken = jdbc.sql("select count(*) from locations where lower(name) = lower(?)").param(clean)
         .query(Integer.class).single() > 0;
     if (taken) throw ApiException.conflict("location_exists", "There's already a location with that name.");
@@ -186,6 +179,47 @@ public class Profiles {
     audit.record("location.created", "location", id, java.util.Map.of("name", clean));
     search.refreshLocation(id);
     return new Location(id, clean, tz, 0);
+  }
+
+  /** Renames a location or changes its time zone; people based there keep it. */
+  public Location updateLocation(UUID id, String name, @Nullable String timezone) {
+    var me = CurrentUser.require();
+    permissions.require(Principal.membership(me.membershipId()), Permissions.ORG_MANAGE, Scope.TENANT);
+    String clean = name.strip();
+    String tz = zoneOrNull(timezone);
+    var before = jdbc.sql("select name, timezone from locations where id = ?").param(id)
+        .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional()
+        .orElseThrow(() -> ApiException.notFound("That location doesn't exist."));
+    boolean taken = jdbc.sql("select count(*) from locations where lower(name) = lower(?) and id <> ?").params(clean, id)
+        .query(Integer.class).single() > 0;
+    if (taken) throw ApiException.conflict("location_exists", "There's already a location with that name.");
+    jdbc.sql("update locations set name = ?, timezone = ? where id = ?").params(clean, tz, id).update();
+    var changes = new java.util.LinkedHashMap<String, Object>();
+    if (!before[0].equals(clean)) changes.put("name", java.util.Map.of("from", before[0], "to", clean));
+    if (!java.util.Objects.equals(before[1], tz)) {
+      var tzChange = new java.util.HashMap<String, Object>();
+      tzChange.put("from", before[1]);
+      tzChange.put("to", tz);
+      changes.put("timezone", tzChange);
+    }
+    audit.record("location.updated", "location", id, changes);
+    search.refreshLocation(id);
+    var basedThere = jdbc.sql("select membership_id from employee_profiles where location_id = ?").param(id)
+        .query(UUID.class).list();
+    basedThere.forEach(search::refreshPerson);
+    return new Location(id, clean, tz, basedThere.size());
+  }
+
+  private static @Nullable String zoneOrNull(@Nullable String timezone) {
+    String tz = timezone == null || timezone.isBlank() ? null : timezone.strip();
+    if (tz != null) {
+      try {
+        java.time.ZoneId.of(tz);
+      } catch (java.time.DateTimeException e) {
+        throw ApiException.badRequest("bad_timezone", "That isn't a time zone we recognise, for example Africa/Nairobi.");
+      }
+    }
+    return tz;
   }
 
   /** Removes a location; people based there keep their profile with no location. */

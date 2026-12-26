@@ -48,6 +48,11 @@ class OrgController {
     return profiles.createLocation(body.name(), body.timezone());
   }
 
+  @PutMapping("/locations/{id}")
+  Profiles.Location updateLocation(@PathVariable UUID id, @Valid @RequestBody CreateLocation body) {
+    return profiles.updateLocation(id, body.name(), body.timezone());
+  }
+
   @DeleteMapping("/locations/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteLocation(@PathVariable UUID id) {
