@@ -8,7 +8,7 @@ import { useCreate } from '@/components/shell/create';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { rememberTaskList } from '@/lib/task-nav';
 import { useData } from '@/lib/use-data';
-import { dueLabel, isOverdue, KIND_INFO, myTasks, priorityOf, taskHref } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, statusColor, myTasks, priorityOf, taskHref } from '@/lib/work';
 
 /** Work → My tasks: what is assigned to you, soonest due first, and a way to add one for yourself. */
 export function MyTasks() {
@@ -46,7 +46,7 @@ export function MyTasks() {
                 >
                   <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={p.className} />
                   <span className="hidden w-20 shrink-0 text-xs text-muted-foreground sm:inline">{t.key}</span>
-                  <Icon name={s.icon} size={16} label={`Status: ${t.statusName}`} className={s.className} />
+                  <Icon name={s.icon} size={16} label={`Status: ${t.statusName}`} className={statusColor(t.statusKind, t.statusName)} />
                   <span className="min-w-0 flex-1 truncate text-foreground">{t.title}</span>
                   {t.blockedByCount > 0 && (
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

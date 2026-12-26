@@ -15,7 +15,7 @@ import { getBriefings } from '@/lib/insights-ai';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { dueLabel, isOverdue, KIND_INFO, listProjects, myTasks, PRIORITIES, recentActivity, taskHref, type Activity, type WorkTask } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, statusColor, listProjects, myTasks, PRIORITIES, recentActivity, taskHref, type Activity, type WorkTask } from '@/lib/work';
 
 const MAX_TASKS = 8;
 const DAY = 86_400_000;
@@ -93,7 +93,7 @@ function MyWork({ tasks, error }: { tasks: WorkTask[] | null; error: string | nu
                 {group.map((t) => (
                   <li key={t.id}>
                     <Link href={taskHref(t.key)} className={row}>
-                      <Icon name={KIND_INFO[t.statusKind].icon} size={16} label={`Status: ${t.statusName}`} className={KIND_INFO[t.statusKind].className} />
+                      <Icon name={KIND_INFO[t.statusKind].icon} size={16} label={`Status: ${t.statusName}`} className={statusColor(t.statusKind, t.statusName)} />
                       <span className="min-w-0 flex-1 truncate text-foreground">{t.title}</span>
                       <span className="hidden max-w-40 truncate text-xs text-muted-foreground sm:inline">{t.projectName}</span>
                       <span className={cn('shrink-0 text-right text-xs sm:w-28', isOverdue(t.dueDate, t.statusKind) ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{dueLabel(t.dueDate, t.statusKind)}</span>

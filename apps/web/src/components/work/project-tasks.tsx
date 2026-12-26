@@ -38,7 +38,7 @@ import {
   isFiltered,
   isFinished,
   isOverdue,
-  KIND_INFO,
+  KIND_INFO, statusColor,
   kindOf,
   listTasks,
   listViews,
@@ -123,7 +123,7 @@ function StatusMenu({ task, statuses, onPick }: { task: WorkTask; statuses: Stat
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={`Status: ${task.statusName}. Change status of ${task.key}`} disabled={!canEdit(task.access)}>
-          <Icon name={s.icon} size={16} className={s.className} />
+          <Icon name={s.icon} size={16} className={statusColor(task.statusKind, task.statusName)} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -220,7 +220,7 @@ interface Group {
 function groupTasks(tasks: WorkTask[], by: GroupBy, statuses: StatusDef[], meId: string): Group[] {
   if (by === 'none') return [{ key: 'all', label: 'All tasks', tasks }];
   if (by === 'status') {
-    return statuses.map((s) => ({ key: s.key, label: s.name, icon: KIND_INFO[s.kind].icon, iconClass: KIND_INFO[s.kind].className, status: s, tasks: tasks.filter((t) => t.status === s.key) }));
+    return statuses.map((s) => ({ key: s.key, label: s.name, icon: KIND_INFO[s.kind].icon, iconClass: statusColor(s.kind, s.name), status: s, tasks: tasks.filter((t) => t.status === s.key) }));
   }
   if (by === 'priority') return PRIORITIES.map((p) => ({ key: String(p.key), label: p.label, icon: p.icon, iconClass: p.className, tasks: tasks.filter((t) => t.priority === p.key) }));
   if (by === 'kind') return TASK_KINDS.map((k) => ({ key: k.key, label: k.label, icon: k.icon, iconClass: k.className, tasks: tasks.filter((t) => (t.kind ?? 'task') === k.key) }));
@@ -523,7 +523,7 @@ export function ProjectTasks() {
                   className={cn('flex w-72 shrink-0 flex-col rounded-lg bg-secondary/60', over?.status === s.key && 'ring-2 ring-ring')}
                 >
                   <div className="flex h-9 items-center gap-2 px-3">
-                    <Icon name={KIND_INFO[s.kind].icon} size={16} className={KIND_INFO[s.kind].className} />
+                    <Icon name={KIND_INFO[s.kind].icon} size={16} className={statusColor(s.kind, s.name)} />
                     <span className="text-sm font-medium text-foreground">{s.name}</span>
                     <span className="text-xs text-muted-foreground">{items.length}</span>
                     {editable && (

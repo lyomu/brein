@@ -20,7 +20,7 @@ import {
 import { client, unwrap } from '@/lib/api';
 import { sampleMembers } from '@/lib/sample-data';
 import { useData } from '@/lib/use-data';
-import { assignableAgents, KIND_INFO, PRIORITIES, TASK_KINDS, type AssignableAgent, type StatusDef, type TaskKind } from '@/lib/work';
+import { assignableAgents, KIND_INFO, statusColor, PRIORITIES, TASK_KINDS, type AssignableAgent, type StatusDef, type TaskKind } from '@/lib/work';
 import type { MentionPerson } from '@/lib/work-editor';
 
 export interface PickOption {
@@ -165,7 +165,7 @@ export function useWorkPeople() {
 }
 
 export const statusOptions = (statuses: StatusDef[]): PickOption[] =>
-  statuses.map((s) => ({ value: s.key, label: s.name, icon: KIND_INFO[s.kind].icon, iconClass: KIND_INFO[s.kind].className, group: KIND_INFO[s.kind].label }));
+  statuses.map((s) => ({ value: s.key, label: s.name, icon: KIND_INFO[s.kind].icon, iconClass: statusColor(s.kind, s.name) }));
 
 export const priorityOptions: PickOption[] = PRIORITIES.map((p) => ({ value: String(p.key), label: p.label, icon: p.icon, iconClass: p.className }));
 

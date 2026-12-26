@@ -11,6 +11,15 @@ import { money } from '@/lib/money';
 
 export const STAGES = ['prospecting', 'proposal', 'negotiation', 'won', 'lost'] as const;
 
+/** Each stage's colour, so the columns are told apart at a glance: a top edge on the column and a dot by its name. */
+export const STAGE_COLOR: Record<(typeof STAGES)[number], { edge: string; dot: string }> = {
+  prospecting: { edge: 'border-t-faint-foreground', dot: 'bg-faint-foreground' },
+  proposal: { edge: 'border-t-primary', dot: 'bg-primary' },
+  negotiation: { edge: 'border-t-warning', dot: 'bg-warning' },
+  won: { edge: 'border-t-success', dot: 'bg-success' },
+  lost: { edge: 'border-t-destructive', dot: 'bg-destructive' },
+};
+
 /**
  * Deals by stage. Drag a card to another column, or use its menu, which works from the keyboard.
  * Each open column also shows its weighted value: every deal counted at its chance of winning.
@@ -38,13 +47,13 @@ export function PipelineBoard({ opportunities, onMove, onEdit, onDelete }: {
             <section
               key={stage}
               aria-label={words(stage)}
-              className={cn('min-h-48 space-y-2 rounded-lg bg-secondary/60 p-2', over === stage && 'ring-2 ring-ring')}
+              className={cn('min-h-48 space-y-2 rounded-lg border-t-[3px] bg-secondary/60 p-2', STAGE_COLOR[stage].edge, over === stage && 'ring-2 ring-ring')}
               onDragOver={(e) => { e.preventDefault(); setOver(stage); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
               onDrop={(e) => { e.preventDefault(); drop(stage); }}
             >
               <div className="px-1 py-1">
-                <Heading size="card">{words(stage)} <span className="font-normal text-muted-foreground">{cards.length}</span></Heading>
+                <Heading size="card" className="flex items-center gap-2"><span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STAGE_COLOR[stage].dot)} />{words(stage)} <span className="font-normal text-muted-foreground">{cards.length}</span></Heading>
                 <p className="text-xs tabular-nums text-muted-foreground">
                   {money(cards.reduce((n, o) => n + o.amountCents, 0))}
                   {stage !== 'won' && stage !== 'lost' && cards.length > 0 && <> · {money(Math.round(cards.reduce((n, o) => n + (o.amountCents * o.probability) / 100, 0)))} weighted</>}

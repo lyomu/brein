@@ -374,13 +374,19 @@ export const taskEvents = (id: string) => call<TaskEvent[]>('GET', `/tasks/${id}
 
 /** How each kind of status looks and is explained. */
 export const KIND_INFO: Record<Kind, { label: string; icon: string; className: string; help: string }> = {
-  backlog: { label: 'Backlog', icon: 'radio_button_unchecked', className: 'text-faint-foreground', help: 'Ideas and work that is not planned yet.' },
-  unstarted: { label: 'Not started', icon: 'radio_button_unchecked', className: 'text-muted-foreground', help: 'Planned, and ready to be picked up.' },
+  backlog: { label: 'Backlog', icon: 'pending', className: 'text-faint-foreground', help: 'Ideas and work that is not planned yet.' },
+  unstarted: { label: 'Not started', icon: 'radio_button_unchecked', className: 'text-body', help: 'Planned, and ready to be picked up.' },
   started: { label: 'In progress', icon: 'clock_loader_40', className: 'text-warning', help: 'Someone is working on it.' },
-  completed: { label: 'Done', icon: 'check_circle', className: 'text-primary', help: 'Finished successfully. Counts toward progress.' },
-  canceled: { label: 'Cancelled', icon: 'cancel', className: 'text-faint-foreground', help: 'Stopped on purpose. Finished, but not counted as done.' },
+  completed: { label: 'Done', icon: 'check_circle', className: 'text-success', help: 'Finished successfully. Counts toward progress.' },
+  canceled: { label: 'Cancelled', icon: 'cancel', className: 'text-destructive', help: 'Stopped on purpose. Finished, but not counted as done.' },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
+/**
+ * The colour of a status's icon: its kind's, except that a review or testing step among the started ones is told apart
+ * from plain "In progress".
+ */
+export const statusColor = (kind: Kind, name?: string | null) =>
+  kind === 'started' && name && /review|qa\b|test|verif|approv/i.test(name) ? 'text-primary' : KIND_INFO[kind].className;
 export const isFinished = (k: Kind) => k === 'completed' || k === 'canceled';
 export const firstOfKind = (statuses: StatusDef[], kind: Kind) => statuses.find((s) => s.kind === kind);
 

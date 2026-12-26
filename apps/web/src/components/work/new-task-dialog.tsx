@@ -35,7 +35,7 @@ import { useProjectStatuses } from '@/lib/work-statuses';
 import {
   canEdit,
   createTask,
-  KIND_INFO,
+  KIND_INFO, statusColor,
   kindOf,
   listMilestones,
   listProjects,
@@ -270,7 +270,7 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
 
         <div role="group" aria-label="Properties" className="flex flex-wrap items-center gap-1.5 px-4 py-3">
           <Picker label={`Status: ${statusDef?.name ?? 'default'}`} options={statusOptions(statuses)} value={statusKey} onChange={setStatus} disabled={!projectId} triggerClassName={cn(chip, 'gap-1.5')}>
-            {statusDef && <Icon name={KIND_INFO[statusDef.kind].icon} size={14} className={KIND_INFO[statusDef.kind].className} />}
+            {statusDef && <Icon name={KIND_INFO[statusDef.kind].icon} size={14} className={statusColor(statusDef.kind, statusDef.name)} />}
             {statusDef?.name ?? 'Status'}
           </Picker>
           <Picker label={`Priority: ${prio.label}`} options={priorityOptions} value={String(priority)} onChange={(v) => setPriority(Number(v))} triggerClassName={cn(chip, 'gap-1.5')}>

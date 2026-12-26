@@ -14,7 +14,7 @@ import {
   dueLabel,
   followTask,
   isOverdue,
-  KIND_INFO,
+  KIND_INFO, statusColor,
   kindOf,
   priorityOf,
   taskFollowers,
@@ -147,7 +147,7 @@ export function TaskProperties({ task, statuses, milestones, people, agents, meI
             onOpenChange={(o) => onOpen(o ? 'status' : null)}
             onChange={(v) => confirmFinish(task, statuses.find((s) => s.key === v)?.kind ?? 'unstarted') && void onSave({ status: v })}
           >
-            <Icon name={KIND_INFO[status?.kind ?? task.statusKind].icon} size={16} className={KIND_INFO[status?.kind ?? task.statusKind].className} />
+            <Icon name={KIND_INFO[status?.kind ?? task.statusKind].icon} size={16} className={statusColor(status?.kind ?? task.statusKind, status?.name ?? task.statusName)} />
             <span className="truncate">{task.statusName}</span>
           </Picker>
         </Row>

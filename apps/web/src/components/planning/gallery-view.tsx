@@ -7,7 +7,7 @@ import { cn, Dropdown, EmptyState, FormRow, Icon, Input } from '@company-brain/d
 import { rows } from '@/components/records/parts';
 import { useProject } from '@/components/work/project-shell';
 import { useData } from '@/lib/use-data';
-import { dueLabel, isOverdue, KIND_INFO, listTasks, taskHref } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, statusColor, listTasks, taskHref } from '@/lib/work';
 
 const NOBODY = 'No assignee';
 
@@ -40,7 +40,7 @@ export function GalleryView() {
             <Link href={taskHref(t.key)} className="flex h-full flex-col gap-2 rounded-lg border border-border bg-card p-4 hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 {t.key}
-                <span className="inline-flex items-center gap-1"><Icon name={KIND_INFO[t.statusKind].icon} size={14} className={KIND_INFO[t.statusKind].className} /> {t.statusName}</span>
+                <span className="inline-flex items-center gap-1"><Icon name={KIND_INFO[t.statusKind].icon} size={14} className={statusColor(t.statusKind, t.statusName)} /> {t.statusName}</span>
               </span>
               <span className="line-clamp-2 text-sm font-medium text-foreground">{t.title}</span>
               {t.subtaskCount > 0 && <span className="text-xs text-muted-foreground">{t.subtasksDone} of {t.subtaskCount} subtasks</span>}

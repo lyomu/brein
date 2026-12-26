@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { cn, Icon } from '@company-brain/design-system';
 
-import { dueLabel, isOverdue, KIND_INFO, KINDS, priorityOf, taskHref, type WorkTask } from '@/lib/work';
+import { dueLabel, isOverdue, KIND_INFO, statusColor, KINDS, priorityOf, taskHref, type WorkTask } from '@/lib/work';
 
 type Key = 'key' | 'title' | 'status' | 'priority' | 'assignee' | 'milestone' | 'due';
 
@@ -87,7 +87,7 @@ export function TaskTable({ tasks }: { tasks: WorkTask[] }) {
                 </td>
                 <td className="px-2 py-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <Icon name={s.icon} size={16} className={s.className} /> {t.statusName}
+                    <Icon name={s.icon} size={16} className={statusColor(t.statusKind, t.statusName)} /> {t.statusName}
                   </span>
                 </td>
                 <td className="px-2 py-2">

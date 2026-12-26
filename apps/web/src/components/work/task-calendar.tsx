@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Button, cn, Icon } from '@company-brain/design-system';
 
-import { isFinished, isOverdue, KIND_INFO, taskHref, type WorkTask } from '@/lib/work';
+import { isFinished, isOverdue, KIND_INFO, statusColor, taskHref, type WorkTask } from '@/lib/work';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }));
@@ -34,7 +34,7 @@ function Chip({ task, editable, onDragStart }: { task: WorkTask; editable: boole
         isOverdue(task.dueDate, task.statusKind) && 'border-destructive/40',
       )}
     >
-      <Icon name={s.icon} size={12} className={s.className} />
+      <Icon name={s.icon} size={12} className={statusColor(task.statusKind, task.statusName)} />
       <span className="truncate">{task.title}</span>
     </Link>
   );
