@@ -29,6 +29,15 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/work/workload`: weekly hours against calendar busy time; overload is flagged (give one person more estimated hours than a week).
 - [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project; progress moves; manual override works.
 
+## 1a. People (amara and kofi)
+- [ ] `/people/directory`: cards and Table, filters by department, team, location and skill (Employment as amara only), Group by, search a skill. Reload: the choices are still there.
+- [ ] `/people/<kofi>` as kofi: change your photo, edit phone, pronouns, working hours, time zone and bio; add skills and change a level. Message, Email and Call (with a phone) work.
+- [ ] Same profile as amara: Job shows Employment; Change job with an earlier "Effective from" and a note; it appears in History. A date before the latest change is refused. Documents: add a contract (kofi sees it, priya doesn't).
+- [ ] As priya on kofi's profile: no Documents tab, no Employment, and History hides employment changes and notes.
+- [ ] Approve leave for kofi covering today: kofi's profile shows "Out today · back …".
+- [ ] `/people/org-chart`: expand and collapse (arrow keys too), Find someone, Arrange by department, "As of" a past date, the side card's View profile, the List layout.
+- [ ] `/people/teams` (Teams & departments): new organisation, edit a department (move it, set a head), edit a team (set a lead), delete an empty one. A department page and a team page list people, sub-units and projects you can see. An old `/people/teams#team-…` link opens the team's page.
+
 ## 2. Calendar and meetings
 - [ ] `/calendar`: week view opens on a time grid with a red now line. Switch Day / Week / Month / Agenda (also `d` `w` `m` `a`); `t` today, `j`/`k` next and previous; the mini-month jumps to a date.
 - [ ] Drag on empty time: a quick-create popover appears at the slot; save it. Drag the event to another day, drag its bottom edge to resize. In month view, drag an event to another day.

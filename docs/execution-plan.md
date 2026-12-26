@@ -76,7 +76,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [x] | p1-06 | Tenancy: tenant_id on every table, row-level security, tenant-scoped foreign keys, Flyway migrations | Done | §10.1 |
 | [x] | p1-07 | Subdomain routing: tenant resolved from host in the API and the web app | Done | §10.1 |
 | [x] | p1-08 | Authentication: sign up, sign in, MFA with recovery codes, password reset and change, invitations, sessions, workspace switching | Done | §10.2 |
-| [x] | p1-09 | Organisation structure: departments, teams, office locations and reporting lines with an org chart | Done | §4.1 |
+| [ ] | p1-09 | Organisation structure: departments, teams, office locations and reporting lines with an org chart | In review: rebuilt December 2026 (ADR 0045). Organisations, department heads and team leads, editing, moving and deleting the structure, a page per department and team, and an org chart by manager or department, with the chart as of a past date | §4.1 |
 | [x] | p1-10 | Roles and permissions through one permission layer | Done | §10.2 |
 | [x] | p1-11 | Audit log, transactional outbox, Redis-backed workers | Done | §11 |
 | [x] | p1-12 | Platform admin (minimal): create and suspend organisations, MFA-only login | Done | §10.6 |
@@ -87,7 +87,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 
 | | ID | Item | Status | Ref |
 | --- | --- | --- | --- | --- |
-| [x] | p1-15 | People: directory with live presence, employee profiles, role changes, deactivation | Done | §4.1 |
+| [ ] | p1-15 | People: directory with live presence, employee profiles, role changes, deactivation | In review: rebuilt December 2026 (ADR 0045). A profile page per person (photo, contact, bio, working hours, skills, employment details for HR, employee documents, job history with effective dates, work, out today); the directory as cards or a table with filters and search by skill; "who knows about X" behind a switch (d-06) | §4.1 |
 | [x] | p1-16 | Notifications: in-app bell with live updates, email, per-type preferences | Done | §14 |
 | [x] | p1-17 | Search foundation: permission-aware full-text search over people, teams, departments and places, in Ctrl/Cmd+K and /search; pgvector ready for a model (ADR 0011) | Done | §5.1, §19.1 |
 | [x] | p1-18 | Wiki: nested pages, rich-text editor, versions, sharing, comments; pages in search, limited to who they are shared with | Done | §4.3 |
