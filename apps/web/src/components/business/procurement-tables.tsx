@@ -10,7 +10,7 @@ import { shortDate } from '@/lib/dates';
 
 import { TwoAmounts, useHomeCurrency } from '@/components/operations/ops-parts';
 
-import { DecideOrder, DisputeInvoice, InvoiceForm } from './procurement-forms';
+import { DecideOrder, DisputeInvoice, InvoiceForm, PayInvoice } from './procurement-forms';
 
 const options = (list: string[]) => list.map((s) => ({ value: s, label: words(s) }));
 export const ORDER_STATUS: Record<string, string> = { submitted: 'Waiting', rejected: 'Declined' };
@@ -47,7 +47,7 @@ export function OrdersTable({ orders, reload, showVendor = true, empty }: { orde
         rowKey={(o) => o.id}
         columns={columns}
         search={(o) => `PO-${o.number} ${o.description} ${o.vendorName} ${o.costCentreName} ${o.requesterName}`}
-        filters={[{ key: 'status', label: 'Status', options: [{ value: 'submitted', label: 'Waiting' }, { value: 'rejected', label: 'Declined' }, ...options(['approved', 'received', 'closed'])], matches: (o, v) => o.status === v }]}
+        filters={[{ key: 'status', label: 'Status', options: [{ value: 'submitted', label: 'Waiting' }, { value: 'rejected', label: 'Declined' }, ...options(['approved', 'received', 'closed', 'cancelled'])], matches: (o, v) => o.status === v }]}
         empty={empty}
       />
       {deciding && <DecideOrder {...deciding} onClose={() => setDeciding(null)} onSaved={() => void reload()} />}
@@ -58,9 +58,9 @@ export function OrdersTable({ orders, reload, showVendor = true, empty }: { orde
 /** What finance may do with an invoice next. */
 export function useInvoiceActions(reload: () => Promise<void>) {
   const act = useAct(reload);
-  const [open, setOpen] = useState<{ what: 'edit' | 'dispute'; invoice: Invoice } | null>(null);
+  const [open, setOpen] = useState<{ what: 'edit' | 'dispute' | 'pay'; invoice: Invoice } | null>(null);
   const set = (i: Invoice, status: string) => void act(() => setInvoiceStatus(i.id, status));
-  const next = (i: Invoice) => (i.status === 'received' || i.status === 'disputed' ? { label: 'Approve', run: () => set(i, 'approved') } : i.status === 'approved' ? { label: 'Mark paid', run: () => set(i, 'paid') } : null);
+  const next = (i: Invoice) => (i.status === 'received' || i.status === 'disputed' ? { label: 'Approve', run: () => set(i, 'approved') } : i.status === 'approved' ? { label: 'Mark paid', run: () => setOpen({ what: 'pay', invoice: i }) } : null);
   const menu = (i: Invoice) => [
     { label: 'Edit', icon: 'edit', hidden: i.status === 'approved' || i.status === 'paid', onSelect: () => setOpen({ what: 'edit', invoice: i }) },
     { label: 'Dispute', icon: 'report', hidden: i.status === 'paid' || i.status === 'disputed', onSelect: () => setOpen({ what: 'dispute', invoice: i }) },
@@ -70,6 +70,7 @@ export function useInvoiceActions(reload: () => Promise<void>) {
     <>
       {open?.what === 'edit' && <InvoiceForm invoice={open.invoice} onClose={close} onSaved={() => void reload()} />}
       {open?.what === 'dispute' && <DisputeInvoice invoice={open.invoice} onClose={close} onSaved={() => void reload()} />}
+      {open?.what === 'pay' && <PayInvoice invoice={open.invoice} onClose={close} onSaved={() => void reload()} />}
     </>
   );
   return { next, menu, dialogs };

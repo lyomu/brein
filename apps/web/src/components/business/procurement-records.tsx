@@ -2,20 +2,22 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Icon, List, ListRow, Page, Section, StatGroup } from '@company-brain/design-system';
+import { Badge, Button, Icon, List, ListRow, Page, Section, StatGroup, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';
 import { ActionMenu, Facts, RecordLayout, rows, StatusBadge, useAct } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
 import { RecordForm } from '@/components/records/record-form';
-import { addOrderAssets, invoices, orderAssets, orders, setOrderStatus, setVendorStatus, vendors, type PurchaseOrder } from '@/lib/business';
+import { addOrderAssets, invoice, invoices, order, orderAssets, orders, setOrderStatus, setVendorStatus, vendors, type Invoice, type PurchaseOrder } from '@/lib/business';
+import { orderDocument } from '@/lib/documents/business-docs';
 import { shortDate } from '@/lib/dates';
 import { useHomeCurrency } from '@/components/operations/ops-parts';
 import { moneyIn, percentFromBp } from '@/lib/money';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
-import { DecideOrder, InvoiceForm, VendorForm } from './procurement-forms';
+import { DocumentButtons } from './document-buttons';
+import { CancelOrder, DecideOrder, InvoiceForm, OrderForm, PAYMENT_METHODS, ReceiveOrder, VendorForm } from './procurement-forms';
 import { InvoicesTable, isLate, ORDER_STATUS, OrdersTable, useInvoiceActions } from './procurement-tables';
 
 const crumb = (tab: string, label: string) => <Link href={`/operations/procurement?tab=${tab}`} className="hover:underline">{label}</Link>;
@@ -29,24 +31,36 @@ export function OrderPage({ id }: { id: string }) {
   const me = useMe();
   const home = useHomeCurrency();
   const finance = can(me, 'finance.manage');
-  const po = useData('orders', () => orders(), []);
+  const po = useData(`order-${id}`, () => order(id), null as PurchaseOrder | null);
   const inv = useData(finance ? 'invoices' : null, () => invoices(), []);
+  const vendor = rows(useData('vendors', () => vendors(), []).data).find((x) => x.id === po.data?.vendorId);
   const act = useAct(po.reload);
-  const [deciding, setDeciding] = useState<boolean | null>(null);
-  const [billing, setBilling] = useState(false);
-  const o = rows(po.data).find((x) => x.id === id);
+  const [open, setOpen] = useState<'approve' | 'decline' | 'edit' | 'receive' | 'cancel' | 'invoice' | null>(null);
+  const o = po.data;
   const back = crumb('orders', 'Purchase orders');
-  if (!o) return <Waiting what="Order" loaded={!!po.data} error={po.error} back={back} />;
+  if (!o) return <Waiting what="Order" loaded={po.data !== null || !!po.error} error={po.error} back={back} />;
+  const reload = async () => { await Promise.all([po.reload(), inv.reload()]); };
+  const close = () => setOpen(null);
+  const pdf = () => orderDocument(o, me.tenant.name, vendor);
   return (
     <Page
       title={`PO-${o.number}`}
       breadcrumb={back}
+      description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> {o.description}</span>}
       actions={
         <>
-          {o.canDecide && <Button size="sm" onClick={() => setDeciding(true)}>Approve</Button>}
-          {o.canDecide && <Button size="sm" variant="outline" onClick={() => setDeciding(false)}>Decline</Button>}
-          {finance && o.status === 'approved' && <Button size="sm" onClick={() => void act(() => setOrderStatus(o.id, 'received'))}>Mark received</Button>}
-          {finance && (o.status === 'approved' || o.status === 'received') && <Button size="sm" variant="outline" onClick={() => void act(() => setOrderStatus(o.id, 'closed'))}>Close order</Button>}
+          {o.canDecide && <Button size="sm" onClick={() => setOpen('approve')}>Approve</Button>}
+          {o.canDecide && <Button size="sm" variant="outline" onClick={() => setOpen('decline')}>Decline</Button>}
+          {o.canReceive && <Button size="sm" onClick={() => setOpen('receive')}><Icon name="inventory_2" size={16} /> Receive</Button>}
+          <DocumentButtons build={pdf} />
+          <ActionMenu
+            label="Order actions"
+            actions={[
+              { label: 'Edit', icon: 'edit', hidden: !o.canEdit, onSelect: () => setOpen('edit') },
+              { label: 'Close order', icon: 'task_alt', hidden: !finance || !(o.status === 'approved' || o.status === 'received'), onSelect: () => void act(() => setOrderStatus(o.id, 'closed'), 'Order closed.') },
+              { label: 'Cancel order', icon: 'cancel', hidden: !o.canCancel, onSelect: () => setOpen('cancel') },
+            ]}
+          />
         </>
       }
     >
@@ -56,35 +70,77 @@ export function OrderPage({ id }: { id: string }) {
             <Section title="Details" size="card">
               <Facts
                 items={[
-                  { label: 'Status', value: <StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> },
                   { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${o.vendorId}`} className="hover:underline">{o.vendorName}</Link> },
+                  ...(o.vendorReference ? [{ label: "Vendor's reference", value: o.vendorReference }] : []),
                   { label: 'Cost centre', value: o.costCentreName },
-                  { label: 'Tax', value: o.taxRateBp ? `${moneyIn(o.taxCents, o.currency)} (${percentFromBp(o.taxRateBp)}%)` : 'None' },
                   { label: 'Total', value: moneyIn(o.amountCents + o.taxCents, o.currency) },
                   ...(o.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(o.homeAmountCents, home)} at ${o.fxRate}` }] : []),
                   ...(o.status === 'submitted' && o.waitingOn ? [{ label: 'Waiting on', value: o.waitingOn === 'owner' ? 'The cost centre owner' : o.waitingOn === 'finance' ? 'Finance' : 'A manager' }] : []),
                   { label: 'Asked for by', value: `${o.requesterName}, ${shortDate(o.requestedOn)}` },
                   ...(o.decidedByName ? [{ label: 'Decided by', value: o.decidedByName }] : []),
+                  ...(o.expectedOn ? [{ label: 'Needed by', value: shortDate(o.expectedOn) }] : []),
+                  ...(o.receivedAt ? [{ label: 'Received', value: shortDate(o.receivedAt) }] : []),
                 ]}
               />
             </Section>
+            {o.deliveryAddress && <Section title="Deliver to" size="card"><p className="whitespace-pre-line text-sm">{o.deliveryAddress}</p></Section>}
             <RecordFiles type="order" id={o.id} canEdit={finance || o.requestedBy === me.user.membershipId} title="Quotes and files" />
           </>
         }
       >
         <StatGroup className="md:grid-cols-3" stats={[{ label: 'Amount before tax', value: moneyIn(o.amountCents, o.currency) }, { label: 'Invoiced before tax', value: moneyIn(o.invoicedCents, o.currency) }, { label: 'Left', value: moneyIn(o.amountCents - o.invoicedCents, o.currency), sub: o.invoicedCents > o.amountCents ? 'More was invoiced than ordered' : undefined }]} />
-        <Section title="What it is for"><FormattedText text={o.description} /></Section>
+        <Section title="Lines">
+          <OrderLinesTable order={o} />
+        </Section>
+        {o.notes && <Section title="Notes"><FormattedText text={o.notes} /></Section>}
         {o.decisionNote && <Section title={`Note from ${o.decidedByName ?? 'the decision'}`}><FormattedText text={o.decisionNote} /></Section>}
         {finance && (
-          <Section title="Invoices" actions={o.status !== 'rejected' && <Button size="sm" variant="outline" onClick={() => setBilling(true)}><Icon name="add" size={16} /> New invoice</Button>}>
-            <InvoicesTable invoices={rows(inv.data).filter((i) => i.poId === o.id)} reload={async () => { await Promise.all([inv.reload(), po.reload()]); }} showVendor={false} empty={<p className="text-sm text-muted-foreground">No invoices for this order yet.</p>} />
+          <Section title="Invoices" actions={o.status !== 'rejected' && o.status !== 'cancelled' && <Button size="sm" variant="outline" onClick={() => setOpen('invoice')}><Icon name="add" size={16} /> New invoice</Button>}>
+            <InvoicesTable invoices={rows(inv.data).filter((i) => i.poId === o.id)} reload={reload} showVendor={false} empty={<p className="text-sm text-muted-foreground">No invoices for this order yet.</p>} />
           </Section>
         )}
         {finance && (o.status === 'received' || o.status === 'closed') && <OrderAssets order={o} />}
       </RecordLayout>
-      {deciding !== null && <DecideOrder order={o} approve={deciding} onClose={() => setDeciding(null)} onSaved={() => void po.reload()} />}
-      {billing && <InvoiceForm vendorId={o.vendorId} onClose={() => setBilling(false)} onSaved={() => { void inv.reload(); void po.reload(); }} />}
+      {(open === 'approve' || open === 'decline') && <DecideOrder order={o} approve={open === 'approve'} onClose={close} onSaved={() => void po.reload()} />}
+      {open === 'edit' && <OrderForm order={o} onClose={close} onSaved={() => void po.reload()} />}
+      {open === 'receive' && <ReceiveOrder order={o} onClose={close} onSaved={() => { toast('Received.'); void po.reload(); }} />}
+      {open === 'cancel' && <CancelOrder order={o} onClose={close} onSaved={() => void po.reload()} />}
+      {open === 'invoice' && <InvoiceForm order={o} onClose={close} onSaved={() => void reload()} />}
     </Page>
+  );
+}
+
+const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+/** Each line as ordered, with how much of it has arrived and how much is invoiced. */
+function OrderLinesTable({ order: o }: { order: PurchaseOrder }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Item</TableHead>
+          <TableHead className="text-right">Ordered</TableHead>
+          <TableHead className="text-right">Received</TableHead>
+          <TableHead className="text-right">Invoiced</TableHead>
+          <TableHead className="text-right">Unit price</TableHead>
+          <TableHead className="text-right">Tax</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {o.lines.map((l) => (
+          <TableRow key={l.id}>
+            <TableCell className="whitespace-normal">{l.description}</TableCell>
+            <TableCell className="text-right tabular-nums">{qty(l.quantity)}</TableCell>
+            <TableCell className={`text-right tabular-nums ${l.receivedQuantity >= l.quantity ? 'text-foreground' : 'text-muted-foreground'}`}>{qty(l.receivedQuantity)}</TableCell>
+            <TableCell className={`text-right tabular-nums ${l.invoicedCents > l.netCents ? 'font-medium text-destructive' : ''}`}>{qty(l.invoicedQuantity)}</TableCell>
+            <TableCell className="text-right tabular-nums">{moneyIn(l.unitPriceCents, o.currency)}</TableCell>
+            <TableCell className="text-right tabular-nums">{l.taxRateBp ? `${percentFromBp(l.taxRateBp)}%` : '–'}</TableCell>
+            <TableCell className="text-right tabular-nums">{moneyIn(l.netCents, o.currency)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -151,7 +207,9 @@ export function VendorPage({ id }: { id: string }) {
       actions={finance && (
         <>
           <Button size="sm" variant="outline" onClick={() => setOpen('edit')}><Icon name="edit" size={16} /> Edit</Button>
-          <ActionMenu label="Vendor actions" actions={[{ label: d.status === 'active' ? 'Block' : 'Unblock', icon: d.status === 'active' ? 'block' : 'check', onSelect: () => void act(() => setVendorStatus(id, d.status === 'active' ? 'blocked' : 'active')) }]} />
+          <Button size="sm" variant="outline" onClick={() => void act(() => setVendorStatus(id, d.status === 'active' ? 'blocked' : 'active'), d.status === 'active' ? `${d.name} is blocked: no new orders.` : `${d.name} can be ordered from again.`)}>
+            <Icon name={d.status === 'active' ? 'block' : 'check'} size={16} /> {d.status === 'active' ? 'Block' : 'Unblock'}
+          </Button>
         </>
       )}
     >
@@ -159,7 +217,18 @@ export function VendorPage({ id }: { id: string }) {
         aside={
           <>
             <Section title="Details" size="card">
-              <Facts items={[{ label: 'Status', value: <StatusBadge status={d.status} /> }, { label: 'Contact', value: d.contactEmail && <a href={`mailto:${d.contactEmail}`} className="text-primary hover:underline">{d.contactEmail}</a> }]} />
+              <Facts
+                items={[
+                  { label: 'Status', value: <StatusBadge status={d.status} /> },
+                  { label: 'Contact', value: d.contactEmail && <a href={`mailto:${d.contactEmail}`} className="text-primary hover:underline">{d.contactEmail}</a> },
+                  { label: 'Phone', value: d.phone && <a href={`tel:${d.phone}`} className="hover:underline">{d.phone}</a> },
+                  { label: 'Website', value: d.website && <a href={d.website.startsWith('http') ? d.website : `https://${d.website}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">{d.website}</a> },
+                  { label: 'Address', value: d.address && <span className="whitespace-pre-line">{d.address}</span> },
+                  { label: 'Tax number', value: d.taxId },
+                  { label: 'Payment terms', value: `${d.paymentTermsDays} days` },
+                  { label: 'Usual currency', value: d.defaultCurrency ?? home },
+                ]}
+              />
             </Section>
             {d.notes && <Section title="Notes" size="card"><FormattedText text={d.notes} /></Section>}
             {finance && <RecordFiles type="vendor" id={id} canEdit />}
@@ -183,13 +252,15 @@ export function VendorPage({ id }: { id: string }) {
 }
 
 export function InvoicePage({ id }: { id: string }) {
-  const inv = useData('invoices', () => invoices(), []);
+  const one = useData(`invoice-${id}`, () => invoice(id), null as Invoice | null);
+  const i = one.data;
+  const po = useData(i?.poId ? `order-${i.poId}` : null, () => order(i!.poId!), null as PurchaseOrder | null);
   const home = useHomeCurrency();
-  const { next, menu, dialogs } = useInvoiceActions(inv.reload);
-  const i = rows(inv.data).find((x) => x.id === id);
+  const { next, menu, dialogs } = useInvoiceActions(async () => { await Promise.all([one.reload(), po.reload()]); });
   const back = crumb('invoices', 'Invoices');
-  if (!i) return <Waiting what="Invoice" loaded={!!inv.data} error={inv.error} back={back} />;
+  if (!i) return <Waiting what="Invoice" loaded={one.data !== null || !!one.error} error={one.error} back={back} />;
   const step = next(i);
+  const ordered = new Map((po.data?.lines ?? []).map((l) => [l.id, l]));
   return (
     <Page
       title={i.number}
@@ -197,21 +268,65 @@ export function InvoicePage({ id }: { id: string }) {
       description={`${moneyIn(i.amountCents + i.taxCents, i.currency)} from ${i.vendorName}`}
       actions={<>{step && <Button size="sm" onClick={step.run}>{step.label}</Button>}<ActionMenu label="Invoice actions" actions={menu(i)} /></>}
     >
-      <RecordLayout aside={<RecordFiles type="invoice" id={i.id} canEdit title="Invoice files" />}>
-        <Section title="Details">
-          <Facts
-            items={[
-              { label: 'Status', value: <span className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.overOrder && <Badge variant="danger">Over the order</Badge>}</span> },
-              { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${i.vendorId}`} className="hover:underline">{i.vendorName}</Link> },
-              { label: 'Order', value: i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">PO-{i.poNumber}</Link> : 'No order' },
-              { label: 'Before tax', value: moneyIn(i.amountCents, i.currency) },
-              { label: 'Tax', value: i.taxRateBp ? `${moneyIn(i.taxCents, i.currency)} (${percentFromBp(i.taxRateBp)}%)` : 'None' },
-              ...(i.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(i.homeAmountCents, home)} at ${i.fxRate}` }] : []),
-              { label: 'Received', value: shortDate(i.receivedOn) },
-              { label: 'Due', value: i.dueOn && `${shortDate(i.dueOn)}${isLate(i) ? ', overdue' : ''}` },
-              ...(i.paidOn ? [{ label: 'Paid', value: shortDate(i.paidOn) }] : []),
-            ]}
-          />
+      <RecordLayout
+        aside={
+          <>
+            <Section title="Details" size="card">
+              <Facts
+                items={[
+                  { label: 'Status', value: <span className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.overOrder && <Badge variant="danger">Over the order</Badge>}</span> },
+                  { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${i.vendorId}`} className="hover:underline">{i.vendorName}</Link> },
+                  { label: 'Order', value: i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">PO-{i.poNumber}</Link> : 'No order' },
+                  ...(i.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(i.homeAmountCents, home)} at ${i.fxRate}` }] : []),
+                  ...(i.issuedOn ? [{ label: 'Issued', value: shortDate(i.issuedOn) }] : []),
+                  { label: 'Received', value: shortDate(i.receivedOn) },
+                  { label: 'Due', value: i.dueOn && `${shortDate(i.dueOn)}${isLate(i) ? ', overdue' : ''}` },
+                  ...(i.paidOn ? [{ label: 'Paid', value: [shortDate(i.paidOn), PAYMENT_METHODS.find((m) => m.value === i.paymentMethod)?.label].filter(Boolean).join(', ') }] : []),
+                  ...(i.paymentReference ? [{ label: 'Payment reference', value: i.paymentReference }] : []),
+                ]}
+              />
+            </Section>
+            <RecordFiles type="invoice" id={i.id} canEdit title="Invoice files" />
+          </>
+        }
+      >
+        <Section title="Lines">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Unit price</TableHead>
+                <TableHead className="text-right">Tax</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                {i.poId && <TableHead>Against the order</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {i.lines.map((l) => {
+                const o = l.poLineId ? ordered.get(l.poLineId) : undefined;
+                return (
+                  <TableRow key={l.id}>
+                    <TableCell className="whitespace-normal">{l.description}</TableCell>
+                    <TableCell className="text-right tabular-nums">{qty(l.quantity)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{moneyIn(l.unitPriceCents, i.currency)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{l.taxRateBp ? `${percentFromBp(l.taxRateBp)}%` : '–'}</TableCell>
+                    <TableCell className="text-right tabular-nums">{moneyIn(l.netCents, i.currency)}</TableCell>
+                    {i.poId && (
+                      <TableCell className="whitespace-normal text-sm text-muted-foreground">
+                        {o ? `${qty(o.invoicedQuantity)} of ${qty(o.quantity)} invoiced, ${qty(o.receivedQuantity)} received` : l.poLineId ? 'On the order' : 'Not on the order'}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          <dl className="ml-auto mt-4 grid w-64 grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
+            <dt className="text-muted-foreground">Before tax</dt><dd className="text-right">{moneyIn(i.amountCents, i.currency)}</dd>
+            <dt className="text-muted-foreground">Tax</dt><dd className="text-right">{moneyIn(i.taxCents, i.currency)}</dd>
+            <dt className="border-t border-border pt-1 font-medium">Total</dt><dd className="border-t border-border pt-1 text-right font-semibold">{moneyIn(i.amountCents + i.taxCents, i.currency)}</dd>
+          </dl>
         </Section>
         {i.note && <Section title="Note"><FormattedText text={i.note} /></Section>}
       </RecordLayout>

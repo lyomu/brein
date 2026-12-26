@@ -22,6 +22,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { useHomeCurrency } from '@/components/operations/ops-parts';
 import { rows, StatusBadge, useAct } from '@/components/records/parts';
 import { errorMessage } from '@/lib/api';
 import {
@@ -42,7 +43,6 @@ import { quoteDocument } from '@/lib/documents/business-docs';
 import { money, percentFromBp } from '@/lib/money';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
-import { useHomeCurrency } from '@/lib/use-home-currency';
 
 import { DocumentButtons } from './document-buttons';
 import { DocumentView } from './document-view';
