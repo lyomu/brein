@@ -19,6 +19,11 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.endsWith('/work/goals/g1/activity')) return json([
+      { id: 'u1', kind: 'update', action: 'goal.checked_in', actorId: 'm2', actorName: 'Kofi Mensah', at: '2026-12-20T09:00:00Z', body: 'Payments slipped.', details: {}, health: 'at_risk', progress: 30, mine: false },
+      { id: 'e2', kind: 'event', action: 'goal.linked', actorId: 'm1', actorName: 'Amara Okafor', at: '2026-12-19T09:00:00Z', body: '', details: { type: 'project', label: 'Private work', keyResult: 'Ship launch' }, health: null, progress: null, mine: true },
+      { id: 'e1', kind: 'event', action: 'goal.created', actorId: 'm1', actorName: 'Amara Okafor', at: '2026-12-18T09:00:00Z', body: '', details: {}, health: null, progress: null, mine: true }]);
+    if (url.endsWith('/work/goals/g1/updates')) return json({ id: 'u2', kind: 'update', action: 'goal.checked_in', actorName: 'Amara Okafor', at: '2026-12-21T09:00:00Z', body: '', details: {}, health: 'on_track', progress: 40, mine: true }, 201);
     if (url.includes('/api/v1/search?') && url.includes('q=Laun')) return json({ query: 'Laun', results: [{ id: 'p1', type: 'project', title: 'Launch', subtitle: 'Project · LNCH', link: '/work/projects/p1' }], semantic: false });
     if (url.includes('/api/v1/search?')) return json({ query: '', results: [], semantic: false });
     if (url.endsWith('/work/projects/p1/milestones')) return json([{ id: 'ms1', projectId: 'p1', name: 'Beta', description: '', dueDate: null, status: 'open', reachedAt: null }]);
@@ -30,7 +35,7 @@ vi.hoisted(() => {
     if (url.endsWith('/key-results/k9/links')) return json({ goal: { id: 'g2' }, keyResults: [] });
     if (url.endsWith('/work/goals') && method === 'GET' && state.noGoals) return json([]);
     if (url.endsWith('/work/goals') && method === 'POST') return json({ goal: { id: 'g2' }, keyResults: [] }, 201);
-    if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }]);
+    if (url.endsWith('/work/goals') && method === 'GET') return json([{ id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false, health: 'at_risk' }]);
     if (url.endsWith('/work/goals/g1')) return json({ goal: { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false }, description: '', canEdit: true, keyResults: [{ id: 'k1', title: 'Ship launch', progress: 40, overridden: false, links: [{ type: 'project', id: 'p1', visible: false, label: null, progress: 40 }] }, { id: 'k2', title: 'Paying customers', progress: 24, overridden: false, links: [], kind: 'metric', startValue: 0, targetValue: 50, currentValue: 12, unit: 'customers' }], projects: [{ id: 'p1', visible: true, key: 'LNCH', name: 'Launch' }, { id: 'p2', visible: false, key: null, name: null }] });
     if (url.includes('/work/workload')) return json([{ weekStart: '2026-03-02', people: [{ membershipId: 'm1', name: 'Tomas Herrera', estimatedMinutes: 3000, unestimatedTasks: 1, loggedMinutes: 60, busyMinutes: 300, capacityMinutes: 2400, availableMinutes: 2100, overloaded: true }] }]);
     if (url.includes('/timeline')) return json({ criticalDays: 4, edges: [{ blockerId: 't1', blockedId: 't2' }], tasks: [
@@ -154,6 +159,26 @@ describe('planning screens', () => {
     expect(screen.queryByLabelText('Team')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() => expect([...state.calls].reverse().find((c) => c.method === 'POST' && c.url.endsWith('/work/goals'))?.body).toMatchObject({ title: 'Learn Elixir', level: 'individual' }));
+  });
+
+  it('shows health on the tree, and check-ins with the goal history on the Activity tab', async () => {
+    render(<GoalsPage />);
+    const row = await screen.findByRole('button', { name: /Grow revenue/ });
+    expect(row).toHaveTextContent('At risk');
+    await userEvent.click(row);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Activity' }));
+    const history = await screen.findByRole('list', { name: 'Goal history' });
+    expect(history).toHaveTextContent(/Kofi Mensah\s*checked in/);
+    expect(history).toHaveTextContent('at 30%');
+    expect(history).toHaveTextContent('Payments slipped.');
+    expect(history).toHaveTextContent('Amara Okafor linked the project Private work to “Ship launch”');
+    expect(history).toHaveTextContent('Amara Okafor created the goal');
+    const form = screen.getByRole('form', { name: 'Check in' });
+    expect(await axeViolations(form)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Off track' }));
+    await userEvent.type(screen.getByLabelText('Note'), 'Vendor gone quiet.');
+    await userEvent.click(screen.getByRole('button', { name: 'Post check-in' }));
+    await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/work/goals/g1/updates'))?.body).toEqual({ health: 'off_track', body: 'Vendor gone quiet.' }));
   });
 
   it('flags an overloaded person', async () => {

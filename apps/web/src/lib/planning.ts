@@ -10,7 +10,7 @@ export interface TimelineTask { id: string; key: string; title: string; parentId
 export interface Timeline { tasks: TimelineTask[]; edges: { blockerId: string; blockedId: string }[]; criticalDays: number }
 export interface PersonLoad { membershipId: string; name: string; estimatedMinutes: number; unestimatedTasks: number; loggedMinutes: number; busyMinutes: number; capacityMinutes: number; availableMinutes: number; overloaded: boolean }
 export interface WeekLoad { weekStart: string; people: PersonLoad[] }
-export interface GoalSummary { id: string; parentId: string | null; level: 'company' | 'department' | 'team' | 'individual'; title: string; ownerId: string; ownerName: string; progress: number; overridden: boolean; archived: boolean; departmentId?: string | null; teamId?: string | null; periodStart: string | null; periodEnd: string | null }
+export interface GoalSummary { id: string; parentId: string | null; level: 'company' | 'department' | 'team' | 'individual'; title: string; ownerId: string; ownerName: string; progress: number; overridden: boolean; archived: boolean; departmentId?: string | null; teamId?: string | null; periodStart: string | null; periodEnd: string | null; health?: 'on_track' | 'at_risk' | 'off_track' | null; lastUpdateAt?: string | null }
 export interface KeyLink { type: 'project' | 'task' | 'milestone'; id: string; visible: boolean; label: string | null; progress: number }
 export interface KeyResult { id: string; title: string; progress: number; overridden: boolean; links: KeyLink[]; kind?: 'percent' | 'metric'; startValue?: number | null; targetValue?: number | null; currentValue?: number | null; unit?: string }
 export interface GoalProject { id: string; visible: boolean; key: string | null; name: string | null }
@@ -29,6 +29,9 @@ export const getTimeline = (projectId: string) => preview<Timeline>({ tasks: [],
 export const getWorkload = (from: string, weeks = 4) => preview<WeekLoad[]>([], async () => asList<WeekLoad>(await work('GET', `/workload?from=${from}&weeks=${weeks}`)));
 export const listGoals = () => preview<GoalSummary[]>([], async () => asList<GoalSummary>(await work('GET', '/goals')));
 export const getGoal = (id: string) => work<GoalDetail>('GET', `/goals/${id}`);
+export interface GoalActivityEntry { id: string; kind: 'event' | 'update'; action: string; actorId: string | null; actorName: string; at: string; body: string; details: Record<string, unknown>; health: 'on_track' | 'at_risk' | 'off_track' | null; progress: number | null; mine: boolean }
+export const goalActivity = (id: string) => preview<GoalActivityEntry[]>([], async () => asList<GoalActivityEntry>(await work('GET', `/goals/${id}/activity`)));
+export const checkInGoal = (id: string, b: { health: string; body?: string }) => work<GoalActivityEntry>('POST', `/goals/${id}/updates`, b);
 export const createGoal = (b: { level: string; title: string; description?: string; parentId?: string; departmentId?: string; teamId?: string; ownerId?: string; periodStart?: string; periodEnd?: string }) => work<GoalDetail>('POST', '/goals', b);
 export const updateGoal = (id: string, b: Record<string, unknown>) => work<GoalDetail>('PATCH', `/goals/${id}`, b);
 export const deleteGoal = (id: string) => work<void>('DELETE', `/goals/${id}`);

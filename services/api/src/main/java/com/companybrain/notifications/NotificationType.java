@@ -42,6 +42,7 @@ public enum NotificationType {
   BUDGET_ALERT("budget.alert", "Budget alerts", "When a budget you own is nearly spent or overspent.", true, true),
   ALERT_RAISED("alert.raised", "Alerts", "When the system spots a risk, overload or waiting decision that concerns you.", true, false),
   PROJECT_HEALTH("project.health", "Project health reports", "When a project you own is reported as at risk or off track.", true, false),
+  GOAL_HEALTH("goal.health", "Goal check-ins", "When a goal you own is checked in as at risk or off track.", true, false),
   MAIL_DOMAIN("mail.domain", "Mail domain problems", "When a verified mail domain stops passing its DNS checks.", true, true),
   MAIL_MAILBOX("mail.mailbox", "Mailbox needs attention", "When a connected mailbox stops syncing.", true, true),
   MAIL_ASSIGNED("mail.assigned", "Shared inbox assignments and mentions", "When a conversation in a shared inbox is assigned to you or you are mentioned in a note.", true, true),

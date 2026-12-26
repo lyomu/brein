@@ -26,10 +26,15 @@ import {
   Page,
   Section,
   Segmented,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   toast,
 } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';
+import { HEALTH_TONE } from '@/components/work/project-health';
 import { errorMessage } from '@/lib/api';
 import { dateRange, shortDate } from '@/lib/dates';
 import {
@@ -46,9 +51,11 @@ import {
   type GoalSummary,
   type KeyResult,
 } from '@/lib/planning';
+import { HEALTH_LABEL } from '@/lib/portfolios';
 import { useSearch } from '@/lib/search';
 import { useData } from '@/lib/use-data';
 import { listMilestones, type Milestone } from '@/lib/work';
+import { GoalActivity } from './goal-activity';
 import { GoalForm } from './goal-form';
 import { KeyResultDialog, measureText, type KeyResultBody } from './key-result-dialog';
 
@@ -74,6 +81,7 @@ function Tree({ goals, parent, open, onOpen }: { goals: GoalSummary[]; parent: s
               <span className="block truncate text-sm font-medium text-foreground">{g.title}</span>
               <span className="block truncate text-xs text-muted-foreground">{LEVEL[g.level]} · {g.ownerName}</span>
             </span>
+            {g.health && <Badge variant={HEALTH_TONE[g.health]} dot className="shrink-0">{HEALTH_LABEL[g.health]}</Badge>}
             <Bar value={g.progress} label={`${g.title} progress`} />
             <span className="w-9 text-right text-sm tabular-nums text-foreground">{g.progress}%</span>
           </button>
@@ -199,6 +207,7 @@ export function GoalsPage() {
   const open = chosen ?? (list.find((g) => !g.parentId) ?? list[0])?.id ?? null;
   const detail = useData(open ? `goal-${open}` : null, () => getGoal(open!), null as GoalDetail | null);
   const [form, setForm] = useState<'new' | 'sub' | 'edit' | null>(null);
+  const [tab, setTab] = useState<'overview' | 'activity'>('overview');
   const [kr, setKr] = useState('');
   const [progress, setProgress] = useState<KeyResult | 'goal' | null>(null);
   const [linking, setLinking] = useState<KeyResult | null>(null);
@@ -242,6 +251,7 @@ export function GoalsPage() {
                     <Heading size="section" className="flex-1">{d.goal.title}</Heading>
                     {d.canEdit && (
                       <Actions label="Goal actions">
+                        <DropdownMenuItem onSelect={() => setTab('activity')}><Icon name="campaign" size={16} /> Check in</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setForm('edit')}><Icon name="edit" size={16} /> Edit goal</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setForm('sub')}><Icon name="add" size={16} /> Add a sub-goal</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setProgress('goal')}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
@@ -252,6 +262,7 @@ export function GoalsPage() {
                   </div>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <Badge variant="neutral">{LEVEL[d.goal.level]}</Badge>
+                    {d.goal.health && <Badge variant={HEALTH_TONE[d.goal.health]} dot>{HEALTH_LABEL[d.goal.health]}</Badge>}
                     <span>{d.goal.ownerName}</span>
                     {(d.goal.periodStart || d.goal.periodEnd) && <span>{dateRange(d.goal.periodStart, d.goal.periodEnd)}</span>}
                   </p>
@@ -261,67 +272,78 @@ export function GoalsPage() {
                   </div>
                   {d.description && <FormattedText text={d.description} />}
                 </div>
-                <Section title="Key results" size="card">
-                  {d.keyResults.length === 0 && <p className="text-sm text-muted-foreground">None yet. Add how you&apos;ll know you got there.</p>}
-                  {d.keyResults.length > 0 && (
-                    <List>
-                      {d.keyResults.map((k) => (
-                        <li key={k.id} className="space-y-2 px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <span className="min-w-0 flex-1 text-sm text-foreground">
-                              {k.title}
-                              {k.kind === 'metric' && <span className="block text-xs text-muted-foreground">{measureText(k)}</span>}
-                            </span>
-                            <Bar value={k.progress} label={`${k.title} progress`} />
-                            <span className="w-9 text-right text-sm tabular-nums">{k.progress}%</span>
-                            {d.canEdit && (
-                              <Actions label={`Actions for ${k.title}`}>
-                                {k.kind === 'metric' && <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'value', result: k })}><Icon name="trending_up" size={16} /> Update value</DropdownMenuItem>}
-                                <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'edit', result: k })}><Icon name="edit" size={16} /> Edit</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setLinking(k)}><Icon name="link" size={16} /> Link work</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setProgress(k)}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => window.confirm(`Delete “${k.title}”?`) && void run(deleteKeyResult(k.id))}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
-                              </Actions>
-                            )}
-                          </div>
-                          {k.overridden && <p className="text-xs text-muted-foreground">Set by hand</p>}
-                          {k.links.length > 0 && (
-                            <ul className="space-y-1 text-xs text-muted-foreground">
-                              {k.links.map((l) => (
-                                <li key={`${l.type}-${l.id}`} className="flex items-center gap-1.5">
-                                  <Icon name="link" size={14} />
-                                  <span className="min-w-0 truncate">{l.visible ? l.label : 'Private work'} ({l.progress}%)</span>
-                                  {d.canEdit && <Button variant="ghost" size="icon-sm" aria-label={`Unlink ${l.visible ? l.label : 'private work'}`} onClick={() => void run(unlinkKeyResult(k.id, l.type, l.id))}><Icon name="close" size={14} /></Button>}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </li>
-                      ))}
-                    </List>
-                  )}
-                  {d.canEdit && (
-                    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(addKeyResult(d.goal.id, kr.trim())).then((ok) => ok && setKr('')); }}>
-                      <Input aria-label="New key result" placeholder="Add a key result" value={kr} maxLength={200} onChange={(e) => setKr(e.target.value)} />
-                      <Button type="submit" variant="secondary" disabled={!kr.trim()}>Add</Button>
-                      <Button type="button" variant="ghost" onClick={() => setKrDialog({ mode: 'add' })}>With a target…</Button>
-                    </form>
-                  )}
-                </Section>
-                {(d.projects ?? []).length > 0 && (
-                  <Section title="Projects serving this goal" size="card">
-                    <ul className="space-y-1.5 text-sm">
-                      {(d.projects ?? []).map((p) => (
-                        <li key={p.id} className="flex items-center gap-2">
-                          <Icon name="deployed_code" size={16} className="text-muted-foreground" />
-                          {p.visible ? <Link href={`/work/projects/${p.id}`} className="hover:underline">{p.name}</Link> : <span className="text-muted-foreground">Private work</span>}
-                          {p.visible && p.key && <span className="text-xs text-muted-foreground">{p.key}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">Linked from each project’s page. Progress comes from key results and sub-goals.</p>
-                  </Section>
-                )}
+                <Tabs value={tab} onValueChange={(v) => setTab(v as 'overview' | 'activity')}>
+                  <TabsList>
+                    <TabsTrigger value="overview">Overview</TabsTrigger>
+                    <TabsTrigger value="activity">Activity</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="activity" className="pt-4">
+                    <GoalActivity goalId={d.goal.id} canEdit={d.canEdit} onPosted={() => void Promise.all([detail.reload(), goals.reload()])} />
+                  </TabsContent>
+                  <TabsContent value="overview" className="space-y-6 pt-4">
+                    <Section title="Key results" size="card">
+                      {d.keyResults.length === 0 && <p className="text-sm text-muted-foreground">None yet. Add how you&apos;ll know you got there.</p>}
+                      {d.keyResults.length > 0 && (
+                        <List>
+                          {d.keyResults.map((k) => (
+                            <li key={k.id} className="space-y-2 px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <span className="min-w-0 flex-1 text-sm text-foreground">
+                                  {k.title}
+                                  {k.kind === 'metric' && <span className="block text-xs text-muted-foreground">{measureText(k)}</span>}
+                                </span>
+                                <Bar value={k.progress} label={`${k.title} progress`} />
+                                <span className="w-9 text-right text-sm tabular-nums">{k.progress}%</span>
+                                {d.canEdit && (
+                                  <Actions label={`Actions for ${k.title}`}>
+                                    {k.kind === 'metric' && <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'value', result: k })}><Icon name="trending_up" size={16} /> Update value</DropdownMenuItem>}
+                                    <DropdownMenuItem onSelect={() => setKrDialog({ mode: 'edit', result: k })}><Icon name="edit" size={16} /> Edit</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setLinking(k)}><Icon name="link" size={16} /> Link work</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setProgress(k)}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => window.confirm(`Delete “${k.title}”?`) && void run(deleteKeyResult(k.id))}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
+                                  </Actions>
+                                )}
+                              </div>
+                              {k.overridden && <p className="text-xs text-muted-foreground">Set by hand</p>}
+                              {k.links.length > 0 && (
+                                <ul className="space-y-1 text-xs text-muted-foreground">
+                                  {k.links.map((l) => (
+                                    <li key={`${l.type}-${l.id}`} className="flex items-center gap-1.5">
+                                      <Icon name="link" size={14} />
+                                      <span className="min-w-0 truncate">{l.visible ? l.label : 'Private work'} ({l.progress}%)</span>
+                                      {d.canEdit && <Button variant="ghost" size="icon-sm" aria-label={`Unlink ${l.visible ? l.label : 'private work'}`} onClick={() => void run(unlinkKeyResult(k.id, l.type, l.id))}><Icon name="close" size={14} /></Button>}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </li>
+                          ))}
+                        </List>
+                      )}
+                      {d.canEdit && (
+                        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(addKeyResult(d.goal.id, kr.trim())).then((ok) => ok && setKr('')); }}>
+                          <Input aria-label="New key result" placeholder="Add a key result" value={kr} maxLength={200} onChange={(e) => setKr(e.target.value)} />
+                          <Button type="submit" variant="secondary" disabled={!kr.trim()}>Add</Button>
+                          <Button type="button" variant="ghost" onClick={() => setKrDialog({ mode: 'add' })}>With a target…</Button>
+                        </form>
+                      )}
+                    </Section>
+                    {(d.projects ?? []).length > 0 && (
+                      <Section title="Projects serving this goal" size="card">
+                        <ul className="space-y-1.5 text-sm">
+                          {(d.projects ?? []).map((p) => (
+                            <li key={p.id} className="flex items-center gap-2">
+                              <Icon name="deployed_code" size={16} className="text-muted-foreground" />
+                              {p.visible ? <Link href={`/work/projects/${p.id}`} className="hover:underline">{p.name}</Link> : <span className="text-muted-foreground">Private work</span>}
+                              {p.visible && p.key && <span className="text-xs text-muted-foreground">{p.key}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-xs text-muted-foreground">Linked from each project’s page. Progress comes from key results and sub-goals.</p>
+                      </Section>
+                    )}
+                  </TabsContent>
+                </Tabs>
               </div>
             )}
           </section>

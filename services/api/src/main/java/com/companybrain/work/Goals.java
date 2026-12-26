@@ -9,7 +9,9 @@ import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.shared.TenantContext;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +43,11 @@ public class Goals {
 
   public record GoalSummary(UUID id, @Nullable UUID parentId, @Schema(allowableValues = {"company", "department", "team", "individual"}) String level,
       String title, UUID ownerId, String ownerName, @Nullable UUID departmentId, @Nullable UUID teamId, @Nullable LocalDate periodStart,
-      @Nullable LocalDate periodEnd, int progress, boolean overridden, boolean archived) {}
+      @Nullable LocalDate periodEnd, int progress, boolean overridden, boolean archived,
+      @Nullable @Schema(allowableValues = {"on_track", "at_risk", "off_track"}) String health, @Nullable Instant lastUpdateAt) {}
+
+  /** The latest check-in on a goal: its health and when it was posted. */
+  private record Latest(String health, Instant at) {}
 
   public record KeyLink(@Schema(allowableValues = {"project", "task", "milestone"}) String type, UUID id, boolean visible, @Nullable String label,
       int progress) {}
@@ -83,7 +89,7 @@ public class Goals {
     return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE);
   }
 
-  private void requireMember(UUID me) {
+  void requireMember(UUID me) {
     if (!access.isMember(me)) throw ApiException.forbidden("Goals are for members of the workspace.");
   }
 
@@ -97,7 +103,8 @@ public class Goals {
         .query((rs, n) -> row(rs)).list();
     var byParent = new java.util.HashMap<UUID, List<Row>>();
     for (var r : rows) if (r.parent() != null) byParent.computeIfAbsent(r.parent(), k -> new ArrayList<>()).add(r);
-    return rows.stream().map(r -> summary(r, byParent, new java.util.HashSet<>())).toList();
+    var latest = latest(null);
+    return rows.stream().map(r -> summary(r, byParent, new java.util.HashSet<>(), latest)).toList();
   }
 
   @Transactional(readOnly = true)
@@ -106,7 +113,7 @@ public class Goals {
     requireMember(me.membershipId());
     var r = load(id);
     var kids = jdbc.sql(SELECT + " where g.parent_id = ? and g.archived_at is null").param(id).query((rs, n) -> row(rs)).list();
-    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>()), r.description(), keyResults(id), projects(id, me.membershipId()),
+    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>(), latest(id)), r.description(), keyResults(id), projects(id, me.membershipId()),
         r.owner().equals(me.membershipId()) || manages(me.membershipId()));
   }
 
@@ -127,9 +134,20 @@ public class Goals {
         .orElseThrow(() -> ApiException.notFound("That goal doesn't exist."));
   }
 
-  private GoalSummary summary(Row r, Map<UUID, List<Row>> byParent, java.util.Set<UUID> seen) {
+  private GoalSummary summary(Row r, Map<UUID, List<Row>> byParent, java.util.Set<UUID> seen, Map<UUID, Latest> latest) {
+    var last = latest.get(r.id());
     return new GoalSummary(r.id(), r.parent(), r.level(), r.title(), r.owner(), r.ownerName(), r.dept(), r.team(), r.start(), r.end(),
-        progress(r, byParent, seen), r.manual() != null, r.archived());
+        progress(r, byParent, seen), r.manual() != null, r.archived(), last == null ? null : last.health(), last == null ? null : last.at());
+  }
+
+  /** The latest check-in of one goal, or of every goal when `goalId` is null. */
+  private Map<UUID, Latest> latest(@Nullable UUID goalId) {
+    var out = new java.util.HashMap<UUID, Latest>();
+    jdbc.sql("select distinct on (goal_id) goal_id, health, created_at from goal_updates" + (goalId == null ? "" : " where goal_id = :g")
+            + " order by goal_id, created_at desc")
+        .params(goalId == null ? Map.of() : Map.of("g", goalId))
+        .query((rs, n) -> out.put(rs.getObject(1, UUID.class), new Latest(rs.getString(2), rs.getObject(3, OffsetDateTime.class).toInstant()))).list();
+    return out;
   }
 
   private int progress(Row r, Map<UUID, List<Row>> byParent, java.util.Set<UUID> seen) {
@@ -173,6 +191,11 @@ public class Goals {
     if (start == null || target == null || start.equals(target)) return 0;
     double share = (current - start) / (target - start);
     return (int) Math.round(Math.max(0, Math.min(1, share)) * 100);
+  }
+
+  /** The name of linked work if the reader may open it, else null. */
+  @Nullable String linkLabel(String type, UUID id, UUID me) {
+    return link(type, id, me).label();
   }
 
   /** Progress of one linked item (always counted) and its name (only when the reader can open it). */
@@ -287,6 +310,7 @@ public class Goals {
   public GoalDetail update(UUID id, @Nullable String title, @Nullable String description, @Nullable Integer manualProgress, boolean clearManual,
       @Nullable Boolean archived, @Nullable UUID parentId, boolean clearParent, Shape shape) {
     requireEditor(id);
+    var before = load(id);
     reshape(id, shape);
     if (title != null) jdbc.sql("update goals set title = ? where id = ?").params(clean(title, 200), id).update();
     if (description != null) jdbc.sql("update goals set description = ? where id = ?").params(description.strip(), id).update();
@@ -299,7 +323,24 @@ public class Goals {
       load(parentId);
       jdbc.sql("update goals set parent_id = ? where id = ?").params(parentId, id).update();
     }
+    recordChanges(before, load(id));
+    if (clearManual && before.manual() != null) audit.record("goal.progress_cleared", "goal", id, Map.of());
+    else if (manualProgress != null) audit.record("goal.progress_set", "goal", id, Map.of("progress", manualProgress));
+    if (archived != null && archived != before.archived()) audit.record(archived ? "goal.archived" : "goal.restored", "goal", id, Map.of());
     return get(id);
+  }
+
+  /** One history line listing the fields an edit changed (owner changes have their own line). */
+  private void recordChanges(Row was, Row now) {
+    var changed = new java.util.LinkedHashMap<String, Object>();
+    if (!was.title().equals(now.title())) changed.put("title", now.title());
+    if (!was.description().equals(now.description())) changed.put("description", true);
+    if (!was.level().equals(now.level()) || !java.util.Objects.equals(was.dept(), now.dept()) || !java.util.Objects.equals(was.team(), now.team()))
+      changed.put("level", now.level());
+    if (!java.util.Objects.equals(was.start(), now.start()) || !java.util.Objects.equals(was.end(), now.end()))
+      changed.put("period", (now.start() == null ? "" : now.start().toString()) + "/" + (now.end() == null ? "" : now.end().toString()));
+    if (!java.util.Objects.equals(was.parent(), now.parent())) changed.put("parent", now.parent() == null ? "none" : now.parent().toString());
+    if (!changed.isEmpty()) audit.record("goal.updated", "goal", now.id(), changed);
   }
 
   private boolean isUnder(UUID candidate, UUID ancestor) {
@@ -406,16 +447,23 @@ public class Goals {
     requireEditor(goal);
     var shown = link(type, linkId, me.membershipId());
     if (!shown.visible()) throw ApiException.notFound("You can't link work you can't open.");
-    jdbc.sql("insert into key_result_links (tenant_id, key_result_id, link_type, link_id) values (?, ?, ?, ?) on conflict do nothing")
+    int added = jdbc.sql("insert into key_result_links (tenant_id, key_result_id, link_type, link_id) values (?, ?, ?, ?) on conflict do nothing")
         .params(TenantContext.require(), keyResultId, type, linkId).update();
+    // the name isn't stored: the goal's history works it out for each reader, so private work stays nameless
+    if (added > 0) audit.record("goal.linked", "goal", goal, Map.of("type", type, "id", linkId.toString(), "keyResult", krTitle(keyResultId)));
     return get(goal);
   }
 
   public GoalDetail unlink(UUID keyResultId, String type, UUID linkId) {
     UUID goal = goalOf(keyResultId);
     requireEditor(goal);
-    jdbc.sql("delete from key_result_links where key_result_id = ? and link_type = ? and link_id = ?").params(keyResultId, type, linkId).update();
+    int removed = jdbc.sql("delete from key_result_links where key_result_id = ? and link_type = ? and link_id = ?").params(keyResultId, type, linkId).update();
+    if (removed > 0) audit.record("goal.unlinked", "goal", goal, Map.of("type", type, "id", linkId.toString(), "keyResult", krTitle(keyResultId)));
     return get(goal);
+  }
+
+  private String krTitle(UUID keyResultId) {
+    return jdbc.sql("select title from key_results where id = ?").param(keyResultId).query(String.class).optional().orElse("");
   }
 
   private UUID goalOf(UUID keyResultId) {
@@ -423,7 +471,7 @@ public class Goals {
         .orElseThrow(() -> ApiException.notFound("That key result doesn't exist."));
   }
 
-  private void requireEditor(UUID goalId) {
+  void requireEditor(UUID goalId) {
     var me = CurrentUser.require();
     requireMember(me.membershipId());
     var r = load(goalId);

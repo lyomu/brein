@@ -26,11 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 class PlanningController {
   private final Effort effort;
   private final Goals goals;
+  private final GoalActivity goalActivity;
 
-  PlanningController(Effort effort, Goals goals) {
+  PlanningController(Effort effort, Goals goals, GoalActivity goalActivity) {
     this.effort = effort;
     this.goals = goals;
+    this.goalActivity = goalActivity;
   }
+
+  record CheckInRequest(@NotNull @Schema(allowableValues = {"on_track", "at_risk", "off_track"}) String health, @Nullable String body) {}
 
   record ScheduleRequest(@Nullable LocalDate startDate, @Nullable Boolean clearStart, @Nullable Integer estimateMinutes, @Nullable Boolean clearEstimate) {}
 
@@ -117,6 +121,17 @@ class PlanningController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteGoal(@PathVariable UUID id) {
     goals.delete(id);
+  }
+
+  @GetMapping("/goals/{id}/activity")
+  List<GoalActivity.GoalActivityEntry> goalActivity(@PathVariable UUID id, @RequestParam(defaultValue = "100") int limit) {
+    return goalActivity.activity(id, limit);
+  }
+
+  @PostMapping("/goals/{id}/updates")
+  @ResponseStatus(HttpStatus.CREATED)
+  GoalActivity.GoalActivityEntry checkIn(@PathVariable UUID id, @Valid @RequestBody CheckInRequest req) {
+    return goalActivity.checkIn(id, req.health(), req.body());
   }
 
   @PostMapping("/goals/{id}/key-results")

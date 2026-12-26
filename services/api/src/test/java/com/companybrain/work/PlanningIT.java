@@ -248,6 +248,50 @@ class PlanningIT extends IntegrationTest {
   }
 
   @Test
+  void checkInsAndChangesMakeAGoalsHistoryWithPrivateWorkNameless() {
+    var ws = signUp("goals-history");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    Browser zainab = invite(ws, "zainab@" + ws.slug() + ".example.com", "member", null);
+    String goal = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Launch v2", "ownerId", membershipOf(kofi)))
+        .body().path("goal").path("id").asString();
+    String kr = ws.owner().post("/api/v1/work/goals/" + goal + "/key-results", Map.of("title", "Ship")).body().path("keyResults").get(0).path("id").asString();
+    String secret = project(ws.owner(), "HID");
+    ws.owner().put("/api/v1/work/projects/" + secret + "/sharing", Map.of("workspaceAccess", "none",
+        "grants", List.of(Map.of("subjectType", "membership", "subjectId", membershipOf(ws.owner()), "relation", "owner"))));
+    ws.owner().post("/api/v1/work/key-results/" + kr + "/links", Map.of("type", "project", "id", secret));
+    ws.owner().patch("/api/v1/work/goals/" + goal, Map.of("title", "Launch v2 to everyone", "manualProgress", 30));
+
+    // a manager checks in at risk: kofi owns the goal, so he hears about it
+    var posted = ws.owner().post("/api/v1/work/goals/" + goal + "/updates", Map.of("health", "at_risk", "body", "Payments slipped a week."));
+    assertThat(posted.status()).as(posted.toString()).isEqualTo(201);
+    assertThat(posted.body().path("progress").asInt()).isEqualTo(30);
+    assertThat(kofi.get("/api/v1/notifications").body().toString()).contains("Launch v2 to everyone is at risk");
+    // the owner's own check-in tells nobody; someone who can't edit the goal can't post one
+    assertThat(kofi.post("/api/v1/work/goals/" + goal + "/updates", Map.of("health", "on_track")).status()).isEqualTo(201);
+    assertThat(zainab.post("/api/v1/work/goals/" + goal + "/updates", Map.of("health", "on_track")).status()).isEqualTo(403);
+    assertThat(kofi.post("/api/v1/work/goals/" + goal + "/updates", Map.of("health", "fine")).status()).isEqualTo(400);
+
+    var summary = zainab.get("/api/v1/work/goals").body().get(0);
+    assertThat(summary.path("health").asString()).isEqualTo("on_track");
+    assertThat(summary.path("lastUpdateAt").isNull()).isFalse();
+
+    var history = zainab.get("/api/v1/work/goals/" + goal + "/activity").body();
+    var actions = new java.util.ArrayList<String>();
+    for (var e : history) actions.add(e.path("action").asString());
+    assertThat(actions).startsWith("goal.checked_in", "goal.checked_in");
+    assertThat(actions).contains("goal.created", "goal.key_result_added", "goal.linked", "goal.updated", "goal.progress_set");
+    for (var e : history) {
+      if (e.path("action").asString().equals("goal.linked")) {
+        assertThat(e.path("details").path("label").asString()).isEqualTo("Private work"); // zainab can't open the project
+        assertThat(e.path("details").has("id")).isFalse();
+      }
+    }
+    for (var e : ws.owner().get("/api/v1/work/goals/" + goal + "/activity").body()) {
+      if (e.path("action").asString().equals("goal.linked")) assertThat(e.path("details").path("label").asString()).isEqualTo("Project HID");
+    }
+  }
+
+  @Test
   void linkedPrivateWorkShowsNoNameAndCannotBeLinkedWithoutAccess() {
     var ws = signUp("goals-priv");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
