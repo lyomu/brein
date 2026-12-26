@@ -2250,6 +2250,143 @@
         "required" : [ "bookedBy", "endsAt", "eventId", "roomId", "startsAt" ],
         "type" : "object"
       },
+      "BriefingFact" : {
+        "properties" : {
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "n" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "previous" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "value" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "n", "text" ],
+        "type" : "object"
+      },
+      "BriefingReader" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "BriefingSchedule" : {
+        "properties" : {
+          "atHour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "channelId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastRunAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "nextRunAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "paused" : {
+            "type" : "boolean"
+          },
+          "period" : {
+            "enum" : [ "daily", "weekly" ],
+            "type" : "string"
+          },
+          "recipients" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BriefingReader"
+            },
+            "type" : "array"
+          },
+          "scopeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "scopeKind" : {
+            "enum" : [ "company", "team", "project" ],
+            "type" : "string"
+          },
+          "scopeName" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "weekday" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "atHour", "id", "nextRunAt", "paused", "period", "recipients", "scopeKind", "scopeName", "timezone" ],
+        "type" : "object"
+      },
+      "BriefingScheduleRequest" : {
+        "properties" : {
+          "atHour" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "channelId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "paused" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "period" : {
+            "enum" : [ "daily", "weekly" ],
+            "type" : "string"
+          },
+          "recipients" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "scopeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "scopeKind" : {
+            "enum" : [ "company", "team", "project" ],
+            "type" : [ "string", "null" ]
+          },
+          "timezone" : {
+            "type" : [ "string", "null" ]
+          },
+          "weekday" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "period" ],
+        "type" : "object"
+      },
       "BriefingView" : {
         "properties" : {
           "ai" : {
@@ -2262,6 +2399,12 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "factList" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BriefingFact"
+            },
+            "type" : "array"
+          },
           "facts" : {
             "type" : "string"
           },
@@ -2269,12 +2412,38 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "mine" : {
+            "type" : "boolean"
+          },
           "period" : {
             "enum" : [ "daily", "weekly" ],
             "type" : "string"
+          },
+          "scheduled" : {
+            "type" : "boolean"
+          },
+          "scopeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "scopeKind" : {
+            "enum" : [ "company", "team", "project" ],
+            "type" : "string"
+          },
+          "scopeName" : {
+            "type" : "string"
+          },
+          "sharedWith" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BriefingReader"
+            },
+            "type" : "array"
+          },
+          "writerName" : {
+            "type" : "string"
           }
         },
-        "required" : [ "ai", "body", "createdAt", "facts", "id", "period" ],
+        "required" : [ "ai", "body", "createdAt", "factList", "facts", "id", "mine", "period", "scheduled", "scopeKind", "scopeName", "sharedWith", "writerName" ],
         "type" : "object"
       },
       "Budget" : {
@@ -3484,6 +3653,15 @@
       "CreateBriefing" : {
         "properties" : {
           "period" : {
+            "enum" : [ "daily", "weekly" ],
+            "type" : [ "string", "null" ]
+          },
+          "scopeId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "scopeKind" : {
+            "enum" : [ "company", "team", "project" ],
             "type" : [ "string", "null" ]
           }
         },
@@ -15238,6 +15416,22 @@
         "required" : [ "reason" ],
         "type" : "object"
       },
+      "ShareBriefing" : {
+        "properties" : {
+          "channelId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "memberIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ShareInput" : {
         "properties" : {
           "membershipId" : {
@@ -26587,7 +26781,7 @@
     },
     "/api/v1/chat/channels/{id}/shared" : {
       "get" : {
-        "operationId" : "shared",
+        "operationId" : "shared_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -27594,12 +27788,223 @@
         "tags" : [ "briefings-controller" ]
       }
     },
+    "/api/v1/insights/briefings/schedules" : {
+      "get" : {
+        "operationId" : "schedules",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingSchedule"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      },
+      "post" : {
+        "operationId" : "createSchedule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BriefingScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingSchedule"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
+    "/api/v1/insights/briefings/schedules/{id}" : {
+      "delete" : {
+        "operationId" : "deleteSchedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingSchedule"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSchedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BriefingScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingSchedule"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
+    "/api/v1/insights/briefings/shared" : {
+      "get" : {
+        "operationId" : "shared",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BriefingView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
     "/api/v1/insights/briefings/{id}" : {
       "get" : {
         "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BriefingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
+    "/api/v1/insights/briefings/{id}/share" : {
+      "post" : {
+        "operationId" : "share_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareBriefing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BriefingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefings-controller" ]
+      }
+    },
+    "/api/v1/insights/briefings/{id}/share/{memberId}" : {
+      "delete" : {
+        "operationId" : "unshare",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "memberId",
           "required" : true,
           "schema" : {
             "format" : "uuid",

@@ -2459,7 +2459,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["shared"];
+        get: operations["shared_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2900,6 +2900,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/briefings/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["schedules"];
+        put?: never;
+        post: operations["createSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/briefings/schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSchedule"];
+        post?: never;
+        delete: operations["deleteSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/briefings/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shared"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/briefings/{id}": {
         parameters: {
             query?: never;
@@ -2911,6 +2959,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/briefings/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["share_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/briefings/{id}/share/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["unshare"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10832,16 +10912,82 @@ export interface components {
             /** Format: date-time */
             startsAt: string;
         };
+        BriefingFact: {
+            link?: string | null;
+            /** Format: int32 */
+            n: number;
+            /** Format: int64 */
+            previous?: number | null;
+            text: string;
+            /** Format: int64 */
+            value?: number | null;
+        };
+        BriefingReader: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        BriefingSchedule: {
+            /** Format: int32 */
+            atHour: number;
+            /** Format: uuid */
+            channelId?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastRunAt?: string | null;
+            /** Format: date-time */
+            nextRunAt: string;
+            paused: boolean;
+            /** @enum {string} */
+            period: "daily" | "weekly";
+            recipients: components["schemas"]["BriefingReader"][];
+            /** Format: uuid */
+            scopeId?: string | null;
+            /** @enum {string} */
+            scopeKind: "company" | "team" | "project";
+            scopeName: string;
+            timezone: string;
+            /** Format: int32 */
+            weekday?: number | null;
+        };
+        BriefingScheduleRequest: {
+            /** Format: int32 */
+            atHour?: number | null;
+            /** Format: uuid */
+            channelId?: string | null;
+            paused?: boolean | null;
+            /** @enum {string} */
+            period: "daily" | "weekly";
+            recipients?: string[] | null;
+            /** Format: uuid */
+            scopeId?: string | null;
+            /** @enum {string|null} */
+            scopeKind?: "company" | "team" | "project" | null;
+            timezone?: string | null;
+            /** Format: int32 */
+            weekday?: number | null;
+        };
         BriefingView: {
             ai: boolean;
             body: string;
             /** Format: date-time */
             createdAt: string;
+            factList: components["schemas"]["BriefingFact"][];
             facts: string;
             /** Format: uuid */
             id: string;
+            mine: boolean;
             /** @enum {string} */
             period: "daily" | "weekly";
+            scheduled: boolean;
+            /** Format: uuid */
+            scopeId?: string | null;
+            /** @enum {string} */
+            scopeKind: "company" | "team" | "project";
+            scopeName: string;
+            sharedWith: components["schemas"]["BriefingReader"][];
+            writerName: string;
         };
         Budget: {
             /** Format: int64 */
@@ -11293,7 +11439,12 @@ export interface components {
             label: string;
         };
         CreateBriefing: {
-            period?: string | null;
+            /** @enum {string|null} */
+            period?: "daily" | "weekly" | null;
+            /** Format: uuid */
+            scopeId?: string | null;
+            /** @enum {string|null} */
+            scopeKind?: "company" | "team" | "project" | null;
         };
         CreateCalendar: {
             /** Format: uuid */
@@ -15731,6 +15882,11 @@ export interface components {
             signupOpen?: boolean | null;
             /** Format: int32 */
             trialDays?: number | null;
+        };
+        ShareBriefing: {
+            /** Format: uuid */
+            channelId?: string | null;
+            memberIds?: string[] | null;
         };
         ShareInput: {
             /** Format: uuid */
@@ -22682,7 +22838,7 @@ export interface operations {
             };
         };
     };
-    shared: {
+    shared_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -23518,12 +23674,173 @@ export interface operations {
             };
         };
     };
+    schedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingSchedule"][];
+                };
+            };
+        };
+    };
+    createSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefingScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingSchedule"][];
+                };
+            };
+        };
+    };
+    updateSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefingScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingSchedule"][];
+                };
+            };
+        };
+    };
+    deleteSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingSchedule"][];
+                };
+            };
+        };
+    };
+    shared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingView"][];
+                };
+            };
+        };
+    };
     get_6: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingView"];
+                };
+            };
+        };
+    };
+    share_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareBriefing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingView"];
+                };
+            };
+        };
+    };
+    unshare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                memberId: string;
             };
             cookie?: never;
         };
