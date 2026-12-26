@@ -89,7 +89,12 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/operations/people/onboarding`: onboarding checklist.
 - [ ] `/operations/approvals`: one list across leave, expenses, orders and invoices, with each item's approval steps. Approve, or decline with a note.
 - [ ] `/operations/finance`: claim an expense in another currency with tax. Budget cards show meters; a budget page has the monthly chart (with "Show as a table"); an expense page has its receipts and steps.
-- [ ] `/operations/assets`: asset, licence, maintenance; filters by status, category and maintenance.
+- [ ] `/operations/assets`: asset, licence, maintenance; filters by status, category, condition, location and maintenance.
+- [ ] New asset: the form is in sections and the tag is suggested. Add one with a photo, give it to a team, then open it: the photo, make and model, warranty days left and cost to own show. Change condition with a note and see it in the history.
+- [ ] Import: download the template, import a file with one bad line (nothing is added and the line is named), fix it, Check, then Import.
+- [ ] A licence (open it from the Licences tab): billed monthly per seat, the cost a year is worked out. Give and take back a seat and see the history. Delete it.
+- [ ] A person's profile, Job tab: their equipment. Start a leaving checklist for them and use Take everything back: the assets go to stock, the seats are freed and "Return devices and badges" is ticked.
+- [ ] A received purchase order: Add as assets (2 of them); they link back to PO-n.
 - [ ] `/operations/procurement`: vendor, cost centre, a purchase order in EUR with tax (totals as you type), invoice. Settings (finance only): home currency, rates with overrides, approval tiers. Ledger export downloads a CSV.
 - [ ] `/operations/customers`: lead > convert to customer, opportunity, contract, onboarding items.
 
