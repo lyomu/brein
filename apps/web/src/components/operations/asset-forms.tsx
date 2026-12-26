@@ -16,6 +16,7 @@ import {
   List,
   ListRow,
   Textarea,
+  toast,
 } from '@company-brain/design-system';
 
 import { FormError } from '@/components/auth/auth-card';
@@ -135,7 +136,14 @@ export function AssetForm({ asset, categories = [], knownIds = [], onClose, onSa
         const known = new Set(knownIds);
         id = (Array.isArray(list) ? list : []).find((x) => !known.has(x.id))?.id;
       }
-      if (photo && id) await addFile('asset', id, photo);
+      // The asset is saved by now: a photo that can't be stored is said on its own, so saving again can't add it twice.
+      if (photo && id) {
+        try {
+          await addFile('asset', id, photo);
+        } catch (err) {
+          toast.error(`Saved, but the photo wasn't added: ${errorMessage(err)} Add it from the asset's files.`);
+        }
+      }
       onSaved();
       onClose();
     } catch (err) {

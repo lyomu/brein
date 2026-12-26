@@ -95,8 +95,10 @@ vi.hoisted(() => {
     if (url.endsWith('/automation/rules') && method === 'GET') return json([{ id: 'r1', name: 'Tell the owner', enabled: true, trigger: 'request.created', conditions: [], actions: [], webhookToken: null, publishedVersion: 2, draftVersion: 3, schedule: null, nextRunAt: null, stepCount: 3, lastRunAt: '2026-03-01T10:00:00Z', lastRunStatus: 'succeeded' }]);
     if (url.endsWith('/automation/runs')) return json([{ id: 'u1', ruleId: 'r1', ruleName: 'Tell the owner', trigger: 'request.created', status: 'waiting', log: ['notify: Notified Kofi Mensah'], startedAt: '2026-03-01T10:00:00Z', finishedAt: null, version: 2, wakeAt: null }]);
     if (url.endsWith('/automation/approvals')) return json([{ id: 'a1', runId: 'u1', title: 'Approve APR-1?', ruleName: 'Big work', status: 'pending', comment: '', createdAt: '2026-03-01T10:00:00Z' }]);
+    if (method === 'POST' && url.includes('/api/v1/files/on/asset/')) return json({ code: 'scan_unavailable', message: 'The file could not be checked for viruses.' }, 503);
     const path = url.split('/api/v1/operations')[1];
     if (method === 'POST' && path?.endsWith('/draft-reply')) return json({ text: 'Hi Kofi, which office are you in?' });
+    if (method === 'POST' && path === '/assets') return json([...(data['/assets'] as object[]), { ...(data['/assets'] as object[])[0], id: 's9', name: 'Camera', tag: 'AST-0042' }], 201);
     if (method === 'POST' && path === '/assets/import') {
       const check = (JSON.parse(String(init?.body)) as { check: boolean }).check;
       return json({ created: check ? 0 : 1, saved: !check, rows: [{ line: 2, ok: true, message: 'Ready: Desk (gets the next tag)' }] });
@@ -335,6 +337,19 @@ describe('operations screens', () => {
     await userEvent.type(within(dialog).getByLabelText(/Cost/), '2199');
     await userEvent.click(add);
     await waitFor(() => expect(sent('POST', '/assets')).toMatchObject({ name: 'MacBook Pro', category: 'laptop', tag: 'AST-0042', make: 'Apple', serial: 'C02XYZ', location: 'London office', condition: 'new', costCents: 219900 }));
+  });
+
+  it('closes the asset form once the asset is saved, even when its photo is refused, so it is never added twice', async () => {
+    render(<AssetsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'New asset' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Camera');
+    await userEvent.type(within(dialog).getByLabelText('Category'), 'device');
+    await userEvent.upload(within(dialog).getByLabelText(/^Photo/), new File(['x'], 'camera.png', { type: 'image/png' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add asset' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(state.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/operations/assets'))).toHaveLength(1);
+    expect(state.calls.some((c) => c.method === 'POST' && c.url.includes('/files/on/asset/s9'))).toBe(true);
   });
 
   it('opens one asset with what it is, its condition, the order it came from and what it costs to own', async () => {
