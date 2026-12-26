@@ -3307,7 +3307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_4"];
+        get: operations["features_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4491,7 +4491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_3"];
+        get: operations["features_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5243,7 +5243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_2"];
+        get: operations["features_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5787,7 +5787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["features_1"];
+        get: operations["features_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7668,6 +7668,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wiki/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["features_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wiki/link-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["linkPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wiki/maintenance/duplicates": {
         parameters: {
             query?: never;
@@ -7732,6 +7764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wiki/pages/{id}/access-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accessCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wiki/pages/{id}/ai": {
         parameters: {
             query?: never;
@@ -7756,6 +7804,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wiki/pages/{id}/blocks/{blockId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["block"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15765,6 +15829,11 @@ export interface components {
             /** Format: date */
             weekStart: string;
         };
+        WikiAccessCheck: {
+            canOpen: boolean;
+            /** Format: uuid */
+            membershipId: string;
+        };
         WikiAddComment: {
             body: string;
             /** Format: uuid */
@@ -15776,7 +15845,7 @@ export interface components {
             /** @enum {string} */
             scope: "selection" | "page";
             /** @enum {string} */
-            skill: "improve" | "proofread" | "reformat" | "edit" | "explain" | "summarise" | "actions" | "ask";
+            skill: "improve" | "proofread" | "reformat" | "edit" | "explain" | "summarise" | "actions" | "ask" | "write";
             text?: string | null;
         };
         WikiAnalytics: {
@@ -15793,6 +15862,14 @@ export interface components {
         WikiAppended: {
             /** Format: int64 */
             seq: number;
+        };
+        WikiBlock: {
+            blockId: string;
+            canEdit: boolean;
+            content: string;
+            /** Format: uuid */
+            pageId: string;
+            pageTitle: string;
         };
         WikiComment: {
             /** Format: uuid */
@@ -15824,6 +15901,9 @@ export interface components {
         WikiDecide: {
             accept: boolean;
         };
+        WikiFeatures: {
+            aiBlock: boolean;
+        };
         WikiGrant: {
             name: string;
             /** @enum {string} */
@@ -15840,6 +15920,15 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "membership" | "team";
+        };
+        WikiLinkPreview: {
+            description: string;
+            siteName: string;
+            title: string;
+            url: string;
+        };
+        WikiLinkPreviewRequest: {
+            url: string;
         };
         WikiMovePage: {
             /** Format: uuid */
@@ -22793,7 +22882,7 @@ export interface operations {
             };
         };
     };
-    features_4: {
+    features_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -25000,7 +25089,7 @@ export interface operations {
             };
         };
     };
-    features_3: {
+    features_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -26529,7 +26618,7 @@ export interface operations {
             };
         };
     };
-    features_2: {
+    features_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -27357,7 +27446,7 @@ export interface operations {
             };
         };
     };
-    features_1: {
+    features_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -30573,6 +30662,50 @@ export interface operations {
             };
         };
     };
+    features_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WikiFeatures"];
+                };
+            };
+        };
+    };
+    linkPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WikiLinkPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WikiLinkPreview"];
+                };
+            };
+        };
+    };
     duplicates: {
         parameters: {
             query?: {
@@ -30703,6 +30836,30 @@ export interface operations {
             };
         };
     };
+    accessCheck: {
+        parameters: {
+            query: {
+                membership: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WikiAccessCheck"][];
+                };
+            };
+        };
+    };
     run: {
         parameters: {
             query?: never;
@@ -30745,6 +30902,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WikiAnalytics"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WikiBlock"];
                 };
             };
         };

@@ -16642,6 +16642,19 @@
         "required" : [ "people", "weekStart" ],
         "type" : "object"
       },
+      "WikiAccessCheck" : {
+        "properties" : {
+          "canOpen" : {
+            "type" : "boolean"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "canOpen", "membershipId" ],
+        "type" : "object"
+      },
       "WikiAddComment" : {
         "properties" : {
           "body" : {
@@ -16672,7 +16685,7 @@
             "type" : "string"
           },
           "skill" : {
-            "enum" : [ "improve", "proofread", "reformat", "edit", "explain", "summarise", "actions", "ask" ],
+            "enum" : [ "improve", "proofread", "reformat", "edit", "explain", "summarise", "actions", "ask", "write" ],
             "type" : "string"
           },
           "text" : {
@@ -16726,6 +16739,28 @@
           }
         },
         "required" : [ "seq" ],
+        "type" : "object"
+      },
+      "WikiBlock" : {
+        "properties" : {
+          "blockId" : {
+            "type" : "string"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "pageId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pageTitle" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "blockId", "canEdit", "content", "pageId", "pageTitle" ],
         "type" : "object"
       },
       "WikiComment" : {
@@ -16805,6 +16840,15 @@
         "required" : [ "accept" ],
         "type" : "object"
       },
+      "WikiFeatures" : {
+        "properties" : {
+          "aiBlock" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "aiBlock" ],
+        "type" : "object"
+      },
       "WikiGrant" : {
         "properties" : {
           "name" : {
@@ -16842,6 +16886,35 @@
           }
         },
         "required" : [ "relation", "subjectId", "subjectType" ],
+        "type" : "object"
+      },
+      "WikiLinkPreview" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "siteName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "siteName", "title", "url" ],
+        "type" : "object"
+      },
+      "WikiLinkPreviewRequest" : {
+        "properties" : {
+          "url" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       },
       "WikiMovePage" : {
@@ -26142,7 +26215,7 @@
     },
     "/api/v1/mail/features" : {
       "get" : {
-        "operationId" : "features_4",
+        "operationId" : "features_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -28991,7 +29064,7 @@
     },
     "/api/v1/operations/features" : {
       "get" : {
-        "operationId" : "features_3",
+        "operationId" : "features_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -30992,7 +31065,7 @@
     },
     "/api/v1/people/features" : {
       "get" : {
-        "operationId" : "features_2",
+        "operationId" : "features_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -31993,7 +32066,7 @@
     },
     "/api/v1/platform/features" : {
       "get" : {
-        "operationId" : "features_1",
+        "operationId" : "features_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -36031,6 +36104,52 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/features" : {
+      "get" : {
+        "operationId" : "features_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiFeatures"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-blocks-controller" ]
+      }
+    },
+    "/api/v1/wiki/link-preview" : {
+      "post" : {
+        "operationId" : "linkPreview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiLinkPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiLinkPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-blocks-controller" ]
+      }
+    },
     "/api/v1/wiki/maintenance/duplicates" : {
       "get" : {
         "operationId" : "duplicates",
@@ -36183,6 +36302,47 @@
         "tags" : [ "wiki-controller" ]
       }
     },
+    "/api/v1/wiki/pages/{id}/access-check" : {
+      "get" : {
+        "operationId" : "accessCheck",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "membership",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WikiAccessCheck"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-blocks-controller" ]
+      }
+    },
     "/api/v1/wiki/pages/{id}/ai" : {
       "post" : {
         "operationId" : "run",
@@ -36238,6 +36398,40 @@
           }
         },
         "tags" : [ "wiki-controller" ]
+      }
+    },
+    "/api/v1/wiki/pages/{id}/blocks/{blockId}" : {
+      "get" : {
+        "operationId" : "block",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "blockId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WikiBlock"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wiki-blocks-controller" ]
       }
     },
     "/api/v1/wiki/pages/{id}/comments" : {
