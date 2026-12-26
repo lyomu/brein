@@ -1908,6 +1908,22 @@ export interface paths {
         patch: operations["orderStatus"];
         trace?: never;
     };
+    "/api/v1/business/orders/{id}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orderAssets"];
+        put?: never;
+        post: operations["addOrderAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business/orders/{id}/decision": {
         parameters: {
             query?: never;
@@ -4292,6 +4308,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/assets/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/next-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nextTag"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/assets/{id}": {
         parameters: {
             query?: never;
@@ -4301,6 +4365,22 @@ export interface paths {
         };
         get: operations["asset"];
         put: operations["assignAsset"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/assets/{id}/condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assetCondition"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4795,10 +4875,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["licence"];
         put: operations["updateLicence"];
         post?: never;
-        delete?: never;
+        delete: operations["deleteLicence"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4958,6 +5038,38 @@ export interface paths {
         get?: never;
         put: operations["savePrivateNote"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/people/{personId}/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["equipment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/people/{personId}/equipment/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["returnEquipment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6011,7 +6123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["licence"];
+        get: operations["licence_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10111,19 +10223,33 @@ export interface components {
             /** Format: uuid */
             assignedTo?: string | null;
             category: string;
+            /** @enum {string} */
+            condition: "new" | "good" | "fair" | "poor" | "broken";
             /** Format: int64 */
             costCents?: number | null;
             /** Format: uuid */
             id: string;
+            location: string;
+            make: string;
+            model: string;
             name: string;
             /** Format: date */
             nextMaintenance?: string | null;
             notes: string;
+            /** Format: uuid */
+            orderId?: string | null;
+            /** Format: int32 */
+            orderNumber?: number | null;
             /** Format: date */
             purchasedOn?: string | null;
+            serial: string;
             /** @enum {string} */
             status: "in_use" | "in_stock" | "repair" | "retired";
+            supplier: string;
             tag: string;
+            /** Format: uuid */
+            teamId?: string | null;
+            teamName?: string | null;
             /** Format: date */
             warrantyUntil?: string | null;
         };
@@ -10140,27 +10266,51 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "added" | "assigned" | "returned" | "status" | "edited" | "maintenance";
+            kind: "added" | "assigned" | "returned" | "status" | "edited" | "maintenance" | "condition";
             personName?: string | null;
+            teamName?: string | null;
+        };
+        AssetImport: {
+            check?: boolean | null;
+            csv: string;
         };
         AssetRequest: {
             category?: string | null;
+            condition?: string | null;
             /** Format: int64 */
             costCents?: number | null;
+            location?: string | null;
+            make?: string | null;
+            model?: string | null;
             name: string;
+            notes?: string | null;
+            /** Format: uuid */
+            personId?: string | null;
             /** Format: date */
             purchasedOn?: string | null;
-            tag: string;
+            serial?: string | null;
+            supplier?: string | null;
+            tag?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
+            /** Format: date */
+            warrantyUntil?: string | null;
         };
         AssetUpdate: {
             category: string;
+            condition?: string | null;
             /** Format: int64 */
             costCents?: number | null;
+            location?: string | null;
+            make?: string | null;
+            model?: string | null;
             name: string;
             notes?: string | null;
             /** Format: date */
             purchasedOn?: string | null;
-            tag: string;
+            serial?: string | null;
+            supplier?: string | null;
+            tag?: string | null;
             /** Format: date */
             warrantyUntil?: string | null;
         };
@@ -10172,6 +10322,8 @@ export interface components {
             /** Format: uuid */
             personId?: string | null;
             status?: string | null;
+            /** Format: uuid */
+            teamId?: string | null;
         };
         AssignRequest: {
             /** Format: uuid */
@@ -10611,6 +10763,10 @@ export interface components {
             subject?: string | null;
             to?: string[] | null;
             uploadIds?: string[] | null;
+        };
+        ConditionRequest: {
+            condition: string;
+            note?: string | null;
         };
         Config: {
             allowedDomains: string[];
@@ -11366,6 +11522,14 @@ export interface components {
             targetId?: string | null;
             targetType?: string | null;
         };
+        Equipment: {
+            assets: components["schemas"]["Asset"][];
+            canReturn: boolean;
+            licences: components["schemas"]["Licence"][];
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+        };
         EvalCaseInfo: {
             id: string;
             /** @enum {string} */
@@ -11950,22 +12114,14 @@ export interface components {
         ImportResult: {
             /** Format: int32 */
             created: number;
-            /** Format: int32 */
-            errors: number;
-            /** @enum {string} */
-            kind: "leads" | "customers" | "contacts";
             rows: components["schemas"]["ImportRow"][];
             saved: boolean;
-            /** Format: int32 */
-            skipped: number;
         };
         ImportRow: {
-            /** @enum {string} */
-            action: "create" | "skip" | "error";
-            label: string;
             /** Format: int32 */
             line: number;
             message: string;
+            ok: boolean;
         };
         Inbox: {
             items: components["schemas"]["Notification"][];
@@ -12402,13 +12558,18 @@ export interface components {
             name: string;
         };
         Licence: {
+            /** @enum {string} */
+            billing: "monthly" | "yearly" | "one_off";
             /** Format: int64 */
             costCents?: number | null;
+            costPerSeat: boolean;
             /** Format: uuid */
             id: string;
             mine: boolean;
             name: string;
             notes: string;
+            /** @enum {string} */
+            renewal: "renews" | "expires";
             /** Format: date */
             renewsOn?: string | null;
             /** Format: int32 */
@@ -12416,20 +12577,43 @@ export interface components {
             /** Format: int32 */
             seatsUsed: number;
             vendor: string;
+            /** Format: int64 */
+            yearlyCostCents?: number | null;
         };
         LicenceBody: {
             licence?: string | null;
             notes?: string | null;
             reason?: string | null;
         };
+        LicenceDetail: {
+            canEdit: boolean;
+            history: components["schemas"]["LicenceEvent"][];
+            holders: components["schemas"]["SeatHolder"][];
+            licence: components["schemas"]["Licence"];
+        };
+        LicenceEvent: {
+            actorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            detail: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "added" | "edited" | "seat_given" | "seat_taken";
+            personName?: string | null;
+        };
         LicenceRecorded: {
             checkInToken: string;
             licence: components["schemas"]["LicenceRow"];
         };
         LicenceRequest: {
+            billing?: string | null;
             /** Format: int64 */
             costCents?: number | null;
+            costPerSeat?: boolean | null;
             name: string;
+            notes?: string | null;
+            renewal?: string | null;
             /** Format: date */
             renewsOn?: string | null;
             /** Format: int32 */
@@ -12468,10 +12652,13 @@ export interface components {
             state: "not_required" | "valid" | "grace" | "expired" | "missing" | "invalid";
         };
         LicenceUpdate: {
+            billing?: string | null;
             /** Format: int64 */
             costCents?: number | null;
+            costPerSeat?: boolean | null;
             name: string;
             notes?: string | null;
+            renewal?: string | null;
             /** Format: date */
             renewsOn?: string | null;
             /** Format: int32 */
@@ -13000,6 +13187,9 @@ export interface components {
             to: string[];
             uploadIds: string[];
         };
+        NextTag: {
+            tag: string;
+        };
         Note: {
             /** Format: uuid */
             authorId: string;
@@ -13145,6 +13335,12 @@ export interface components {
             ownerId: string;
             /** Format: int32 */
             probability?: number | null;
+        };
+        OrderAssets: {
+            category?: string | null;
+            /** Format: int32 */
+            count: number;
+            name: string;
         };
         OrderRequest: {
             /** Format: int64 */
@@ -14348,6 +14544,10 @@ export interface components {
             measure: string;
             name: string;
             rows: components["schemas"]["ReportRow"][];
+        };
+        ReturnRequest: {
+            assetIds?: string[] | null;
+            licenceIds?: string[] | null;
         };
         RevenueMonth: {
             /** Format: int32 */
@@ -20330,6 +20530,54 @@ export interface operations {
             };
         };
     };
+    orderAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Asset"][];
+                };
+            };
+        };
+    };
+    addOrderAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderAssets"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Asset"][];
+                };
+            };
+        };
+    };
     decide_1: {
         parameters: {
             query?: never;
@@ -24770,6 +25018,70 @@ export interface operations {
             };
         };
     };
+    importAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetImport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    importTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    nextTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NextTag"];
+                };
+            };
+        };
+    };
     asset: {
         parameters: {
             query?: never;
@@ -24814,6 +25126,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Asset"][];
+                };
+            };
+        };
+    };
+    assetCondition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Asset"];
                 };
             };
         };
@@ -25731,6 +26069,28 @@ export interface operations {
             };
         };
     };
+    licence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
     updateLicence: {
         parameters: {
             query?: never;
@@ -25745,6 +26105,28 @@ export interface operations {
                 "application/json": components["schemas"]["LicenceUpdate"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Licence"][];
+                };
+            };
+        };
+    };
+    deleteLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -26136,6 +26518,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OneOnOne"];
+                };
+            };
+        };
+    };
+    equipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Equipment"];
+                };
+            };
+        };
+    };
+    returnEquipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Equipment"];
                 };
             };
         };
@@ -27879,7 +28309,7 @@ export interface operations {
             };
         };
     };
-    licence: {
+    licence_1: {
         parameters: {
             query?: never;
             header?: never;

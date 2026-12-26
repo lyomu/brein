@@ -1379,12 +1379,25 @@
           "category" : {
             "type" : "string"
           },
+          "condition" : {
+            "enum" : [ "new", "good", "fair", "poor", "broken" ],
+            "type" : "string"
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
           },
           "id" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "make" : {
+            "type" : "string"
+          },
+          "model" : {
             "type" : "string"
           },
           "name" : {
@@ -1397,23 +1410,44 @@
           "notes" : {
             "type" : "string"
           },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "orderNumber" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "purchasedOn" : {
             "format" : "date",
             "type" : [ "string", "null" ]
+          },
+          "serial" : {
+            "type" : "string"
           },
           "status" : {
             "enum" : [ "in_use", "in_stock", "repair", "retired" ],
             "type" : "string"
           },
+          "supplier" : {
+            "type" : "string"
+          },
           "tag" : {
             "type" : "string"
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "teamName" : {
+            "type" : [ "string", "null" ]
           },
           "warrantyUntil" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "category", "id", "name", "notes", "status", "tag" ],
+        "required" : [ "category", "condition", "id", "location", "make", "model", "name", "notes", "serial", "status", "supplier", "tag" ],
         "type" : "object"
       },
       "AssetDetail" : {
@@ -1454,14 +1488,29 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "added", "assigned", "returned", "status", "edited", "maintenance" ],
+            "enum" : [ "added", "assigned", "returned", "status", "edited", "maintenance", "condition" ],
             "type" : "string"
           },
           "personName" : {
             "type" : [ "string", "null" ]
+          },
+          "teamName" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "actorName", "createdAt", "detail", "id", "kind" ],
+        "type" : "object"
+      },
+      "AssetImport" : {
+        "properties" : {
+          "check" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "csv" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "csv" ],
         "type" : "object"
       },
       "AssetRequest" : {
@@ -1469,24 +1518,56 @@
           "category" : {
             "type" : [ "string", "null" ]
           },
+          "condition" : {
+            "type" : [ "string", "null" ]
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "location" : {
+            "type" : [ "string", "null" ]
+          },
+          "make" : {
+            "type" : [ "string", "null" ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "minLength" : 1,
             "type" : "string"
           },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "personId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "purchasedOn" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           },
+          "serial" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplier" : {
+            "type" : [ "string", "null" ]
+          },
           "tag" : {
-            "minLength" : 1,
-            "type" : "string"
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "warrantyUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "name", "tag" ],
+        "required" : [ "name" ],
         "type" : "object"
       },
       "AssetUpdate" : {
@@ -1495,9 +1576,21 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "condition" : {
+            "type" : [ "string", "null" ]
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "location" : {
+            "type" : [ "string", "null" ]
+          },
+          "make" : {
+            "type" : [ "string", "null" ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "minLength" : 1,
@@ -1510,16 +1603,21 @@
             "format" : "date",
             "type" : [ "string", "null" ]
           },
+          "serial" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplier" : {
+            "type" : [ "string", "null" ]
+          },
           "tag" : {
-            "minLength" : 1,
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "warrantyUntil" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "category", "name", "tag" ],
+        "required" : [ "category", "name" ],
         "type" : "object"
       },
       "Assign" : {
@@ -1539,6 +1637,10 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
             "type" : [ "string", "null" ]
           }
         },
@@ -2725,6 +2827,19 @@
             "type" : [ "array", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "ConditionRequest" : {
+        "properties" : {
+          "condition" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "condition" ],
         "type" : "object"
       },
       "Config" : {
@@ -4840,6 +4955,34 @@
         "required" : [ "action", "actorType", "details", "id", "occurredAt" ],
         "type" : "object"
       },
+      "Equipment" : {
+        "properties" : {
+          "assets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Asset"
+            },
+            "type" : "array"
+          },
+          "canReturn" : {
+            "type" : "boolean"
+          },
+          "licences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Licence"
+            },
+            "type" : "array"
+          },
+          "personId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "personName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assets", "canReturn", "licences", "personId", "personName" ],
+        "type" : "object"
+      },
       "EvalCaseInfo" : {
         "properties" : {
           "id" : {
@@ -6423,14 +6566,6 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "errors" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "kind" : {
-            "enum" : [ "leads", "customers", "contacts" ],
-            "type" : "string"
-          },
           "rows" : {
             "items" : {
               "$ref" : "#/components/schemas/ImportRow"
@@ -6439,33 +6574,25 @@
           },
           "saved" : {
             "type" : "boolean"
-          },
-          "skipped" : {
-            "format" : "int32",
-            "type" : "integer"
           }
         },
-        "required" : [ "created", "errors", "kind", "rows", "saved", "skipped" ],
+        "required" : [ "created", "rows", "saved" ],
         "type" : "object"
       },
       "ImportRow" : {
         "properties" : {
-          "action" : {
-            "enum" : [ "create", "skip", "error" ],
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          },
           "line" : {
             "format" : "int32",
             "type" : "integer"
           },
           "message" : {
             "type" : "string"
+          },
+          "ok" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "action", "label", "line", "message" ],
+        "required" : [ "line", "message", "ok" ],
         "type" : "object"
       },
       "Inbox" : {
@@ -7559,9 +7686,16 @@
       },
       "Licence" : {
         "properties" : {
+          "billing" : {
+            "enum" : [ "monthly", "yearly", "one_off" ],
+            "type" : "string"
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "costPerSeat" : {
+            "type" : "boolean"
           },
           "id" : {
             "format" : "uuid",
@@ -7574,6 +7708,10 @@
             "type" : "string"
           },
           "notes" : {
+            "type" : "string"
+          },
+          "renewal" : {
+            "enum" : [ "renews", "expires" ],
             "type" : "string"
           },
           "renewsOn" : {
@@ -7590,9 +7728,13 @@
           },
           "vendor" : {
             "type" : "string"
+          },
+          "yearlyCostCents" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "id", "mine", "name", "notes", "seats", "seatsUsed", "vendor" ],
+        "required" : [ "billing", "costPerSeat", "id", "mine", "name", "notes", "renewal", "seats", "seatsUsed", "vendor" ],
         "type" : "object"
       },
       "LicenceBody" : {
@@ -7609,6 +7751,57 @@
         },
         "type" : "object"
       },
+      "LicenceDetail" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LicenceEvent"
+            },
+            "type" : "array"
+          },
+          "holders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SeatHolder"
+            },
+            "type" : "array"
+          },
+          "licence" : {
+            "$ref" : "#/components/schemas/Licence"
+          }
+        },
+        "required" : [ "canEdit", "history", "holders", "licence" ],
+        "type" : "object"
+      },
+      "LicenceEvent" : {
+        "properties" : {
+          "actorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "added", "edited", "seat_given", "seat_taken" ],
+            "type" : "string"
+          },
+          "personName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "actorName", "createdAt", "detail", "id", "kind" ],
+        "type" : "object"
+      },
       "LicenceRecorded" : {
         "properties" : {
           "checkInToken" : {
@@ -7623,13 +7816,25 @@
       },
       "LicenceRequest" : {
         "properties" : {
+          "billing" : {
+            "type" : [ "string", "null" ]
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
           },
+          "costPerSeat" : {
+            "type" : [ "boolean", "null" ]
+          },
           "name" : {
             "minLength" : 1,
             "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "renewal" : {
+            "type" : [ "string", "null" ]
           },
           "renewsOn" : {
             "format" : "date",
@@ -7719,15 +7924,24 @@
       },
       "LicenceUpdate" : {
         "properties" : {
+          "billing" : {
+            "type" : [ "string", "null" ]
+          },
           "costCents" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "costPerSeat" : {
+            "type" : [ "boolean", "null" ]
           },
           "name" : {
             "minLength" : 1,
             "type" : "string"
           },
           "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "renewal" : {
             "type" : [ "string", "null" ]
           },
           "renewsOn" : {
@@ -9125,6 +9339,15 @@
         "required" : [ "bcc", "body", "bodyHtml", "cc", "forwardOf", "mailboxId", "subject", "to", "uploadIds" ],
         "type" : "object"
       },
+      "NextTag" : {
+        "properties" : {
+          "tag" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "tag" ],
+        "type" : "object"
+      },
       "Note" : {
         "properties" : {
           "authorId" : {
@@ -9523,6 +9746,23 @@
           }
         },
         "required" : [ "amountCents", "name", "ownerId" ],
+        "type" : "object"
+      },
+      "OrderAssets" : {
+        "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "name" ],
         "type" : "object"
       },
       "OrderRequest" : {
@@ -12668,6 +12908,25 @@
           }
         },
         "required" : [ "groupBy", "measure", "name", "rows" ],
+        "type" : "object"
+      },
+      "ReturnRequest" : {
+        "properties" : {
+          "assetIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "licenceIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
         "type" : "object"
       },
       "RevenueMonth" : {
@@ -23112,6 +23371,74 @@
         "tags" : [ "business-controller" ]
       }
     },
+    "/api/v1/business/orders/{id}/assets" : {
+      "get" : {
+        "operationId" : "orderAssets",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Asset"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      },
+      "post" : {
+        "operationId" : "addOrderAssets",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderAssets"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Asset"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "business-controller" ]
+      }
+    },
     "/api/v1/business/orders/{id}/decision" : {
       "post" : {
         "operationId" : "decide_1",
@@ -28726,6 +29053,70 @@
         "tags" : [ "operations-controller" ]
       }
     },
+    "/api/v1/operations/assets/import" : {
+      "post" : {
+        "operationId" : "importAssets",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetImport"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/import/template" : {
+      "get" : {
+        "operationId" : "importTemplate",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/next-tag" : {
+      "get" : {
+        "operationId" : "nextTag",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NextTag"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
     "/api/v1/operations/assets/{id}" : {
       "get" : {
         "operationId" : "asset",
@@ -28782,6 +29173,43 @@
                     "$ref" : "#/components/schemas/Asset"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/assets/{id}/condition" : {
+      "put" : {
+        "operationId" : "assetCondition",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConditionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Asset"
                 }
               }
             },
@@ -29925,6 +30353,59 @@
       }
     },
     "/api/v1/operations/licences/{id}" : {
+      "delete" : {
+        "operationId" : "deleteLicence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Licence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      },
+      "get" : {
+        "operationId" : "licence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LicenceDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      },
       "put" : {
         "operationId" : "updateLicence",
         "parameters" : [ {
@@ -30468,6 +30949,69 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OneOnOne"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/people/{personId}/equipment" : {
+      "get" : {
+        "operationId" : "equipment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "personId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Equipment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/operations/people/{personId}/equipment/return" : {
+      "post" : {
+        "operationId" : "returnEquipment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "personId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReturnRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Equipment"
                 }
               }
             },
@@ -32643,7 +33187,7 @@
     },
     "/api/v1/platform/licence" : {
       "get" : {
-        "operationId" : "licence",
+        "operationId" : "licence_1",
         "responses" : {
           "200" : {
             "content" : {
