@@ -23,7 +23,7 @@ export default function GalleryPage() {
       </header>
       <main className="mx-auto max-w-5xl p-4 md:p-8">
         <p className="mb-8 text-sm text-muted-foreground">
-          shadcn/ui components styled with content-engine tokens, set in Instrument Sans.
+          shadcn/ui components styled with content-engine tokens, set in Inter.
         </p>
         <Gallery />
       </main>

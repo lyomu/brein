@@ -169,7 +169,7 @@ export function Gallery() {
             <Heading as="h3" size="page">Page title, 20px</Heading>
             <Heading as="h3" size="section">Section title, 15px</Heading>
             <Heading size="card">Card title, 13px</Heading>
-            <p className="text-sm text-body">Body text in Instrument Sans: the quick brown fox jumps over the lazy dog.</p>
+            <p className="text-sm text-body">Body text in Inter: the quick brown fox jumps over the lazy dog.</p>
             <p className="text-sm text-muted-foreground">Secondary text for descriptions and metadata.</p>
             <p className="text-sm">
               <span className="font-normal">Regular 400</span> · <span className="font-medium">Medium 500</span> ·{' '}

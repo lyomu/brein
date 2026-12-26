@@ -3,8 +3,8 @@
  * `font-src 'self'` and self-hosted installs need no outbound requests.
  */
 
-/* Instrument Sans (OFL-1.1), variable weight 400-700. Family: 'Instrument Sans Variable'. */
-@import '@fontsource-variable/instrument-sans';
+/* Inter (OFL-1.1), variable weight 100-900. Family: 'Inter Variable'. */
+@import '@fontsource-variable/inter';
 
 /* Material Symbols Sharp (Apache-2.0), copied from content-engine. */
 @font-face {

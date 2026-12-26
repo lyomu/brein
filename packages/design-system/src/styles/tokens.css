@@ -195,8 +195,8 @@
 }
 
 @theme inline {
-  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
-  --font-display: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Inter Variable', system-ui, sans-serif;
 
   /* Type scale (ADR 0039). Body 13px at regular weight; hierarchy comes from size first, then weight
      and colour. Screens use the Heading, Field and Page components instead of picking sizes by hand.
