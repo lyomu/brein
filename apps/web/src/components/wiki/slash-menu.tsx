@@ -482,7 +482,11 @@ export function filterSlashItems(query: string, actions: EditorActions | null = 
   const q = query.trim().toLowerCase();
   const usable = SLASH_ITEMS.filter((i) => !i.when || i.when(actions));
   if (!q) return usable;
-  return usable.filter((i) => `${i.label} ${i.keywords}`.toLowerCase().includes(q));
+  const words = q.split(/\s+/);
+  return usable.filter((i) => {
+    const hay = `${i.label} ${i.keywords}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
 }
 
 const RECENT_KEY = 'wiki-slash-recent';
@@ -525,12 +529,15 @@ export const SlashCommand = Extension.create<{ bridge: SlashBridge; actions: () 
         pluginKey: slashMenuKey,
         editor: this.editor,
         char: '/',
-        allowSpaces: false,
+        // "heading 1", "bar chart": spaces filter too, as in Notion
+        allowSpaces: true,
         decorationClass: 'slash-query',
         decorationContent: 'Type to filter…',
         decorationEmptyClass: 'is-empty',
         // Not inside code, where "/" is just a character.
-        allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.name.startsWith('codeBlock'),
+        // Long text after a "/" is a sentence, not a search: the menu lets go.
+        allow: ({ state, range }) =>
+          !state.doc.resolve(range.from).parent.type.name.startsWith('codeBlock') && range.to - range.from <= 40,
         items: ({ query }) => filterSlashItems(query, actions()),
         command: ({ editor, range, props }) => {
           remember(props.id);
