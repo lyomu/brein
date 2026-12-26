@@ -108,6 +108,12 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/ai/studio`: draft a document; `/ai/apps`: build a tracker and a calculator, share one, add rows.
 - [ ] `/workforce/agents`: create an agent with an owner and limits; `/workforce/approvals`: anything it drafts waits for you.
 - [ ] `/insights/briefings`, `/insights/risks`, `/insights/dashboards`: load with real numbers.
+- [ ] `/insights/dashboards`: each tab shows charts. Change the date range, project, team and type, and every chart and headline number changes. "Show as a table" lists the same numbers. Clicking a bar in "Overdue by project" opens that project. Reloading keeps the tab and filters.
+- [ ] Sprints tab: pick a running sprint. The burndown runs below or above the dashed ideal pace, "Hours" switches to estimated hours when tasks have estimates, and work added mid-sprint shows under Scope changes.
+- [ ] As a member (kofi): no People & money tab, no "Completed by person", and a private project's work isn't counted.
+- [ ] `/insights/briefings`: write a weekly briefing about a project. The headline and the three sections show as cards, each F-number links to its page, and "Compared with the period before" shows the figures.
+- [ ] Share a briefing with kofi and post it to a channel. Kofi gets a notification and sees it under "Shared with me"; the channel shows the text without F-numbers.
+- [ ] Schedule a weekly briefing with kofi as a recipient, then edit it, pause it and delete it.
 - [ ] `/insights/reports`: build a report, export CSV, add a schedule.
 - [ ] `/admin/ai-usage`, `/admin/ai-skills`, `/admin/ai-evaluation`: usage and budget, skills list, evaluation run.
 
