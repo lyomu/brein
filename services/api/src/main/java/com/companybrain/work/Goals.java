@@ -258,8 +258,11 @@ public class Goals {
     return false;
   }
 
+  /** Deletes a goal; its sub-goals, archived ones too, move up to its parent rather than being left loose. */
   public void delete(UUID id) {
     requireEditor(id);
+    var goal = load(id);
+    jdbc.sql("update goals set parent_id = ? where parent_id = ?").params(goal.parent(), id).update();
     jdbc.sql("delete from goals where id = ?").param(id).update();
     audit.record("goal.deleted", "goal", id, Map.of());
   }

@@ -19,6 +19,7 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.includes('/api/v1/search?')) return json({ query: '', results: [], semantic: false });
     if (/\/api\/v1\/(teams|departments)$/.test(url)) return json([{ id: 'x1', name: 'Platform' }]);
     if (url.endsWith('/api/v1/members')) return json([{ membershipId: 'm1', name: 'Amara Okafor', kind: 'member', status: 'active' }, { membershipId: 'm2', name: 'Kofi Mensah', kind: 'member', status: 'active' }]);
     if (url.endsWith('/work/projects?archived=false')) return json([{ id: 'p1', key: 'LNCH', name: 'Launch', access: 'owner', archived: false }]);
@@ -80,6 +81,16 @@ describe('planning screens', () => {
     expect(screen.getByText(/Private work/)).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar').length).toBeGreaterThan(0);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('says so when a search in Link work finds nothing', async () => {
+    render(<GoalsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Grow revenue/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Ship launch' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Link a project or task/ }));
+    await userEvent.type(screen.getByLabelText('Search projects'), 'zebra');
+    expect(await screen.findByText('No projects match “zebra”.')).toBeInTheDocument();
+    expect(state.calls.some((c) => c.url.includes('/api/v1/search?') && c.url.includes('types=project'))).toBe(true);
   });
 
   it('flags an overloaded person', async () => {

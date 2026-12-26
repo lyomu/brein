@@ -155,6 +155,24 @@ class PlanningIT extends IntegrationTest {
   }
 
   @Test
+  void deletingAGoalMovesItsSubGoalsUpEvenArchivedOnes() {
+    var owner = signUp("goals-del").owner();
+    String top = owner.post("/api/v1/work/goals", Map.of("level", "company", "title", "Top")).body().path("goal").path("id").asString();
+    String middle = owner.post("/api/v1/work/goals", Map.of("level", "company", "title", "Middle", "parentId", top)).body().path("goal").path("id").asString();
+    String open = owner.post("/api/v1/work/goals", Map.of("level", "company", "title", "Open", "parentId", middle)).body().path("goal").path("id").asString();
+    String archived = owner.post("/api/v1/work/goals", Map.of("level", "company", "title", "Old", "parentId", middle)).body().path("goal").path("id").asString();
+    owner.patch("/api/v1/work/goals/" + archived, Map.of("archived", true));
+
+    assertThat(owner.delete("/api/v1/work/goals/" + middle).status()).isEqualTo(204);
+    var all = owner.get("/api/v1/work/goals?includeArchived=true").body();
+    var parents = new HashMap<String, String>();
+    for (var g : all) parents.put(g.path("id").asString(), g.path("parentId").isString() ? g.path("parentId").asString() : null);
+    assertThat(parents).doesNotContainKey(middle);
+    assertThat(parents.get(open)).isEqualTo(top);
+    assertThat(parents.get(archived)).isEqualTo(top);
+  }
+
+  @Test
   void linkedPrivateWorkShowsNoNameAndCannotBeLinkedWithoutAccess() {
     var ws = signUp("goals-priv");
     Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);

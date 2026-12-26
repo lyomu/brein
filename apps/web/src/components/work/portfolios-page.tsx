@@ -130,7 +130,7 @@ export function PortfoliosPage() {
           </div>
         </div>
       )}
-      <PortfolioForm open={form !== null} portfolio={form === 'edit' ? (d ?? undefined) : undefined} onClose={() => setForm(null)} onSaved={(id) => { setOpen(id); void list.reload(); void detail.reload(); }} />
+      <PortfolioForm open={form !== null} portfolio={form === 'edit' ? (d ?? undefined) : undefined} onClose={() => setForm(null)} onSaved={(id) => { void list.reload(); if (id === open) void detail.reload(); else setOpen(id); }} />
     </Page>
   );
 }

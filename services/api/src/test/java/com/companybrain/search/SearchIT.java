@@ -73,6 +73,21 @@ class SearchIT extends IntegrationTest {
   }
 
   @Test
+  void projectsAndTasksCanBeAskedForByType() {
+    var owner = signUp("searchwork").owner();
+    String project = owner.post("/api/v1/work/projects", Map.of("key", "ROCK", "name", "Rocket launch")).text("id");
+    String task = owner.post("/api/v1/work/projects/" + project + "/tasks", Map.of("title", "Fuel the rocket")).text("id");
+
+    var projects = owner.get("/api/v1/search?q=rocket&types=project").body().path("results");
+    assertThat(projects.size()).isEqualTo(1);
+    assertThat(projects.get(0).path("id").asString()).isEqualTo(project);
+    var tasks = owner.get("/api/v1/search?q=rocket&types=task").body().path("results");
+    assertThat(tasks.size()).isEqualTo(1);
+    assertThat(tasks.get(0).path("id").asString()).isEqualTo(task);
+    assertThat(owner.get("/api/v1/search?q=rocket&types=project&types=task").body().path("results").size()).isEqualTo(2);
+  }
+
+  @Test
   void guestsFindNothingAndOtherWorkspacesNeverAppear() {
     var a = signUp("searcha");
     var b = signUp("searchb");

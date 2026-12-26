@@ -134,6 +134,11 @@ function LinkDialog({ result, onClose, onPick }: { result: KeyResult; onClose: (
               ))}
             </List>
           )}
+          {query.trim() && !found.loading && results.length === 0 && (
+            <p role="status" className={cn('text-sm', found.error ? 'text-destructive' : 'text-muted-foreground')}>
+              {found.error ?? `No ${type}s match “${query.trim()}”.`}
+            </p>
+          )}
         </FormStack>
       </DialogContent>
     </Dialog>
@@ -270,7 +275,7 @@ export function GoalsPage() {
         parentId={form === 'sub' ? (open ?? undefined) : undefined}
         goals={list}
         onClose={() => setForm(null)}
-        onSaved={(id) => { setOpen(id); void goals.reload(); void detail.reload(); }}
+        onSaved={(id) => { void goals.reload(); if (id === open) void detail.reload(); else setOpen(id); }}
       />
       {progress && d && (
         <ProgressDialog

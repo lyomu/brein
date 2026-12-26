@@ -30,7 +30,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class Search {
   private static final Logger log = LoggerFactory.getLogger(Search.class);
   static final Set<String> TYPES =
-      Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION, SearchIndex.PAGE);
+      Set.of(SearchIndex.PERSON, SearchIndex.TEAM, SearchIndex.DEPARTMENT, SearchIndex.LOCATION, SearchIndex.PAGE, SearchIndex.PROJECT,
+          SearchIndex.TASK);
   static final int MAX_LIMIT = 50;
   /** Texts up to this long are returned whole as passages. */
   static final int WHOLE_TEXT_CHARS = 6_000;
