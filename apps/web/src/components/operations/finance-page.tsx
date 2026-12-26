@@ -3,102 +3,28 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, cn, DataList, Dropdown, EmptyState, Field, FormStack, Heading, Icon, Input, Page, Segmented, Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, toast } from '@company-brain/design-system';
+import { Badge, Button, cn, DataList, EmptyState, Heading, Icon, Page, Segmented, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@company-brain/design-system';
 
-import { FormError } from '@/components/auth/auth-card';
 import { ActionMenu, rows, StatusBadge, useAct, useDepartments, usePeople } from '@/components/records/parts';
 import { RecordForm } from '@/components/records/record-form';
-import { errorMessage } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
 import { fromCents, moneyIn, toCents } from '@/lib/money';
-import { budgets, decideExpense, expenses, EXPENSES_CSV, financeSettings, fxRates, payExpense, requestExpense, saveBudget, type Budget, type Expense } from '@/lib/operations';
+import { budgets, decideExpense, expenses, EXPENSES_CSV, financeSettings, saveBudget, type Budget, type Expense } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { BudgetMeter } from './budget-charts';
+import { ExpenseDialog, PayExpenseDialog } from './expense-dialog';
 import { TwoAmounts, useUrlTab } from './ops-parts';
 
 const TABS = ['expenses', 'budgets'] as const;
 const YEAR = new Date().getFullYear();
 const EXPENSE_STATUS: Record<string, string> = { pending: 'Waiting', rejected: 'Declined' };
 
-/**
- * A new expense in a side panel: what it was, how much and in which currency (with tax if the receipt shows
- * it), and the budget it comes out of. A foreign amount shows its value in the home currency at today's rate.
- */
-function ExpenseSheet({ list, home, onClose, onSent }: { list: Budget[]; home: string; onClose: () => void; onSent: (e: Expense) => Promise<void> }) {
-  const settings = useData('finance-settings', () => financeSettings(), null);
-  const rates = useData('fx-rates', () => fxRates(), []);
-  const [v, setV] = useState({ category: '', amount: '', tax: '', currency: home, budgetId: '', description: '' });
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const set = (patch: Partial<typeof v>) => setV((x) => ({ ...x, ...patch }));
-  const cents = toCents(v.amount);
-  const tax = toCents(v.tax);
-  const rate = v.currency === home ? null : rows(rates.data).find((r) => r.currency === v.currency);
-  const currencies = settings.data?.currencies?.length ? settings.data.currencies : [home];
-  const budget = list.find((b) => b.id === v.budgetId);
-  const homeCents = cents == null ? null : v.currency === home ? cents : rate ? Math.round(cents * rate.rateToHome) : null;
-  const over = budget && homeCents != null && homeCents > budget.remainingCents;
-  const ok = v.category.trim() && cents != null && cents > 0 && (tax == null || (tax >= 0 && tax <= cents));
+/** The categories claimed before, line by line, for the claim form to offer. */
+export const categoriesOf = (list: Expense[]) => [...new Set(list.flatMap((x) => x.lines.map((l) => l.category)).filter((c) => c && c !== 'Several'))].sort((a, b) => a.localeCompare(b));
 
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const made = await requestExpense({ budgetId: v.budgetId || null, amountCents: cents ?? 0, taxCents: tax ?? null, currency: v.currency, category: v.category.trim(), description: v.description.trim() });
-      await onSent(made);
-      onClose();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent>
-        <form onSubmit={send} className="flex h-full flex-col">
-          <SheetHeader>
-            <SheetTitle>New expense</SheetTitle>
-            <SheetDescription>Add the receipt on the next page once it is sent.</SheetDescription>
-          </SheetHeader>
-          <SheetBody>
-            <FormStack>
-              <Field id="ex-category" label="Category"><Input id="ex-category" autoFocus maxLength={40} placeholder="Travel" value={v.category} onChange={(e) => set({ category: e.target.value })} /></Field>
-              <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
-                <Field id="ex-amount" label="Amount, tax included"><Input id="ex-amount" type="number" step="0.01" min={0} value={v.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
-                <Field id="ex-currency" label="Currency"><Dropdown id="ex-currency" value={v.currency} onChange={(c) => set({ currency: c })} options={currencies.map((c) => ({ value: c, label: c }))} /></Field>
-              </div>
-              {v.currency !== home && cents != null && cents > 0 && (
-                <p role="status" className="rounded-md bg-secondary px-3 py-2 text-sm">
-                  {rate ? <>About <strong className="text-foreground">{moneyIn(homeCents ?? 0, home)}</strong> <span className="text-muted-foreground">at {rate.rateToHome} ({rate.source === 'override' ? 'set by finance' : 'ECB'}, {shortDate(rate.onDate)})</span></> : <span className="text-destructive">There is no rate for {v.currency} yet, so this can&apos;t be sent. Ask finance to add one.</span>}
-                </p>
-              )}
-              <Field id="ex-tax" label={<>Tax on the receipt <span className="font-normal text-muted-foreground">(optional)</span></>} hint="The VAT or sales tax shown, if any. It's part of the amount above." error={tax != null && cents != null && tax > cents ? 'Tax can’t be more than the amount.' : null}>
-                <Input id="ex-tax" type="number" step="0.01" min={0} value={v.tax} onChange={(e) => set({ tax: e.target.value })} />
-              </Field>
-              <Field id="ex-budget" label="Budget" hint="Its owner decides the claim; without one, a manager does. Larger amounts may need finance too.">
-                <Dropdown id="ex-budget" value={v.budgetId} onChange={(b) => set({ budgetId: b })} options={[{ value: '', label: 'No budget' }, ...list.filter((i) => i.year === YEAR).map((i) => ({ value: i.id, label: `${i.name}, ${moneyIn(i.remainingCents, home)} left` }))]} />
-              </Field>
-              {over && <p className="flex items-center gap-1.5 text-sm text-destructive"><Icon name="error" size={16} />This goes over what is left in {budget.name}, so a manager has to agree too.</p>}
-              <Field id="ex-desc" label={<>What was it for? <span className="font-normal text-muted-foreground">(optional)</span></>}><Textarea id="ex-desc" rows={3} maxLength={1000} value={v.description} onChange={(e) => set({ description: e.target.value })} /></Field>
-              <FormError message={error} />
-            </FormStack>
-          </SheetBody>
-          <SheetFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={busy || !ok || (v.currency !== home && !rate)}>Send claim</Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-type Open = { what: 'expense' | 'budget' | 'decline'; expense?: Expense; budget?: Budget };
+type Open = { what: 'expense' | 'budget' | 'decline' | 'pay'; expense?: Expense; budget?: Budget };
 
 /**
  * Operations → Finance. Expenses with where each one is in its approvals, and budgets as cards that show
@@ -162,13 +88,13 @@ export function FinancePage({ tab: initial }: { tab?: string } = {}) {
             label="Expenses"
             rows={all}
             rowKey={(i) => i.id}
-            search={(i) => `${i.category} ${i.description} ${i.requesterName} ${i.budgetName ?? ''}`}
+            search={(i) => `${i.category} ${i.merchant} ${i.description} ${i.lines.map((l) => `${l.category} ${l.description}`).join(' ')} ${i.requesterName} ${i.budgetName ?? ''}`}
             filters={[
-              { key: 'status', label: 'Status', options: [{ value: 'pending', label: 'Waiting' }, { value: 'approved', label: 'Approved' }, { value: 'paid', label: 'Paid' }, { value: 'rejected', label: 'Declined' }], matches: (i, s) => i.status === s },
+              { key: 'status', label: 'Status', options: [{ value: 'pending', label: 'Waiting' }, { value: 'approved', label: 'Approved' }, { value: 'paid', label: 'Paid' }, { value: 'rejected', label: 'Declined' }, { value: 'withdrawn', label: 'Withdrawn' }], matches: (i, s) => i.status === s },
               { key: 'who', label: 'Whose', options: [{ value: 'decide', label: 'Waiting for me' }, { value: 'mine', label: 'Mine' }], matches: (i, w) => (w === 'mine' ? mine(i) : i.canDecide) },
             ]}
             columns={[
-              { key: 'what', header: 'Expense', className: 'max-w-72', sort: (i) => i.category.toLowerCase(), cell: (i) => <><Link href={`/operations/finance/expenses/${i.id}`} className="block font-medium text-foreground hover:underline">{i.category}</Link>{i.description && <span className="block truncate text-xs text-muted-foreground">{i.description}</span>}</> },
+              { key: 'what', header: 'Expense', className: 'max-w-72', sort: (i) => i.category.toLowerCase(), cell: (i) => <><Link href={`/operations/finance/expenses/${i.id}`} className="block font-medium text-foreground hover:underline">{i.category}</Link>{(i.merchant || i.description) && <span className="block truncate text-xs text-muted-foreground">{[i.merchant, i.lines.length > 1 ? `${i.lines.length} items` : i.description].filter(Boolean).join(' · ')}</span>}</> },
               { key: 'who', header: 'Claimed by', sort: (i) => i.requesterName, cell: (i) => <><span className="block">{i.requesterName}</span><span className="block text-xs text-muted-foreground">{shortDate(i.requestedOn)}</span></> },
               { key: 'budget', header: 'Budget', sort: (i) => i.budgetName ?? null, cell: (i) => (i.budgetId ? <Link href={`/operations/finance/budgets/${i.budgetId}`} className="hover:underline">{i.budgetName}</Link> : '–') },
               {
@@ -192,7 +118,7 @@ export function FinancePage({ tab: initial }: { tab?: string } = {}) {
                   <div className="flex justify-end gap-1">
                     {i.canDecide && <Button size="sm" aria-label={`Approve ${i.category} from ${i.requesterName}`} onClick={() => void act(() => decideExpense(i.id, true), 'Approved.')}>Approve</Button>}
                     {i.canDecide && <Button size="sm" variant="secondary" aria-label={`Decline ${i.category} from ${i.requesterName}`} onClick={() => setOpen({ what: 'decline', expense: i })}>Decline</Button>}
-                    {manager && i.status === 'approved' && <Button size="sm" variant="outline" aria-label={`Mark ${i.category} from ${i.requesterName} paid`} onClick={() => void act(() => payExpense(i.id), 'Marked paid.')}>Mark paid</Button>}
+                    {manager && i.status === 'approved' && <Button size="sm" variant="outline" aria-label={`Mark ${i.category} from ${i.requesterName} paid`} onClick={() => setOpen({ what: 'pay', expense: i })}>Mark paid</Button>}
                   </div>
                 ),
               },
@@ -227,7 +153,8 @@ export function FinancePage({ tab: initial }: { tab?: string } = {}) {
           </ul>
         </TabsContent>
       </Tabs>
-      {open?.what === 'expense' && <ExpenseSheet list={list} home={home} onClose={close} onSent={async (x) => { toast('Claim sent. Add the receipt here.'); await reload(); router.push(`/operations/finance/expenses/${x.id}`); }} />}
+      {open?.what === 'expense' && <ExpenseDialog budgets={list} home={home} categories={categoriesOf(all)} onClose={close} onSaved={async (x) => { toast('Claim sent.'); await reload(); router.push(`/operations/finance/expenses/${x.id}`); }} />}
+      {open?.what === 'pay' && open.expense && <PayExpenseDialog expense={open.expense} onClose={close} onDone={reload} />}
       {open?.what === 'budget' && (
         <RecordForm
           title={open.budget ? 'Edit budget' : 'New budget'}

@@ -38,6 +38,7 @@ export type TeamBalance = Schema<'TeamBalance'>;
 export type ReviewQuestion = Schema<'ReviewQuestion'>;
 export type TalkingPoint = Schema<'TalkingPoint'>;
 export type ExpenseDetail = Schema<'ExpenseDetail'>;
+export type ExpenseLine = Schema<'ExpenseLine'>;
 export type BudgetDetail = Schema<'BudgetDetail'>;
 export type FinanceSettings = Schema<'FinanceSettings'>;
 export type FxRate = Schema<'FxRate'>;
@@ -142,7 +143,13 @@ export const saveBudget = (id: string | null, b: Body) => (id ? ops('PUT', `/bud
 export const expenses = () => list<Expense>('/expenses');
 export const requestExpense = (b: Body) => ops<Expense>('POST', '/expenses', b);
 export const decideExpense = (id: string, approve: boolean, note?: string) => ops<Expense>('POST', `/expenses/${id}/decision`, { approve, note });
-export const payExpense = (id: string) => ops<Expense>('POST', `/expenses/${id}/paid`, {});
+/** paidOn: today when left out; reference: the bank or payroll reference. */
+export const payExpense = (id: string, b: { paidOn?: string | null; reference?: string } = {}) => ops<Expense>('POST', `/expenses/${id}/paid`, b);
+/** Changes a claim while it waits; its approvals start again. */
+export const updateExpense = (id: string, b: Body) => ops<Expense>('PUT', `/expenses/${id}`, b);
+/** Sends a declined claim again, changed, for a new decision. */
+export const resubmitExpense = (id: string, b: Body) => ops<Expense>('POST', `/expenses/${id}/resubmit`, b);
+export const withdrawExpense = (id: string) => ops<Expense>('POST', `/expenses/${id}/withdraw`);
 export const EXPENSES_CSV = '/api/v1/operations/expenses/export';
 export const getExpense = (id: string) => preview<ExpenseDetail | null>(null, () => ops<ExpenseDetail>('GET', `/expenses/${id}`));
 export const getBudget = (id: string) => preview<BudgetDetail | null>(null, () => ops<BudgetDetail>('GET', `/budgets/${id}`));

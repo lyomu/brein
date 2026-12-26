@@ -2,18 +2,19 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, DataList, EmptyState, Page, Section, StatGroup } from '@company-brain/design-system';
+import { Badge, Button, DataList, EmptyState, Icon, Page, Section, StatGroup, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, toast } from '@company-brain/design-system';
 
 import { Facts, RecordLayout, rows, StatusBadge, useAct } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
 import { shortDate } from '@/lib/dates';
 import { moneyIn } from '@/lib/money';
-import { decideExpense, getBudget, getExpense, payExpense, type BudgetDetail, type ExpenseDetail } from '@/lib/operations';
+import { budgets, decideExpense, getBudget, getExpense, withdrawExpense, type BudgetDetail, type ExpenseDetail } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
 import { BudgetMeter, CategoryBars, MonthlySpend } from './budget-charts';
-import { DeclineExpense } from './finance-page';
+import { ExpenseDialog, PayExpenseDialog } from './expense-dialog';
+import { categoriesOf, DeclineExpense } from './finance-page';
 import { ApprovalSteps, TwoAmounts, useHomeCurrency } from './ops-parts';
 
 const EXPENSE_STATUS: Record<string, string> = { pending: 'Waiting', rejected: 'Declined' };
@@ -29,7 +30,8 @@ export function ExpensePage({ id }: { id: string }) {
   const home = useHomeCurrency();
   const d = useData(`expense-${id}`, () => getExpense(id), null as ExpenseDetail | null);
   const act = useAct(d.reload);
-  const [declining, setDeclining] = useState(false);
+  const [open, setOpen] = useState<'decline' | 'edit' | 'resubmit' | 'pay' | null>(null);
+  const b = useData(open === 'edit' || open === 'resubmit' ? 'budgets' : null, () => budgets(), []);
   const crumb = financeCrumb('Expenses', 'expenses');
   if (!d.data) return <Page title={d.error ? 'Expense' : 'Loading…'} breadcrumb={crumb}>{d.error && <p role="alert" className="text-sm text-destructive">{d.error}</p>}</Page>;
   const x = d.data.expense;
@@ -38,14 +40,17 @@ export function ExpensePage({ id }: { id: string }) {
 
   return (
     <Page
-      title={`${x.category}, ${moneyIn(x.amountCents, x.currency)}`}
+      title={`${x.merchant || x.category}, ${moneyIn(x.amountCents, x.currency)}`}
       breadcrumb={crumb}
       description={<span className="flex flex-wrap items-center gap-2">Claimed by {x.requesterName} on {shortDate(x.requestedOn)}<StatusBadge status={x.status} label={EXPENSE_STATUS[x.status]} />{x.overBudget && x.status === 'pending' && <Badge variant="danger">Over budget</Badge>}</span>}
       actions={
         <div className="flex gap-2">
-          {x.canDecide && <Button size="sm" variant="secondary" onClick={() => setDeclining(true)}>Decline</Button>}
+          {x.canDecide && <Button size="sm" variant="secondary" onClick={() => setOpen('decline')}>Decline</Button>}
           {x.canDecide && <Button size="sm" onClick={() => void act(() => decideExpense(id, true), 'Approved.')}>Approve</Button>}
-          {manager && x.status === 'approved' && <Button size="sm" variant="outline" onClick={() => void act(() => payExpense(id), 'Marked paid.')}>Mark paid</Button>}
+          {manager && x.status === 'approved' && <Button size="sm" variant="outline" onClick={() => setOpen('pay')}>Mark paid</Button>}
+          {x.canResubmit && <Button size="sm" onClick={() => setOpen('resubmit')}><Icon name="send" size={16} /> Change and send again</Button>}
+          {x.canEdit && <Button size="sm" variant="outline" onClick={() => setOpen('edit')}><Icon name="edit" size={16} /> Edit</Button>}
+          {x.canEdit && <Button size="sm" variant="ghost" onClick={() => { if (window.confirm('Withdraw this claim? It stays on record but won\'t be decided or paid.')) void act(() => withdrawExpense(id), 'Claim withdrawn.'); }}>Withdraw</Button>}
         </div>
       }
     >
@@ -56,24 +61,52 @@ export function ExpensePage({ id }: { id: string }) {
               {d.data.steps.length ? <ApprovalSteps steps={d.data.steps} /> : <p className="text-sm text-muted-foreground">{x.decidedByName ? `${x.status === 'rejected' ? 'Declined' : 'Approved'} by ${x.decidedByName}.` : 'No approvals recorded.'}</p>}
               {x.decisionNote && <p className="mt-3 rounded-md bg-secondary px-3 py-2 text-sm"><span className="text-xs text-muted-foreground">{x.decidedByName ?? 'Note'}</span><br />{x.decisionNote}</p>}
             </Section>
-            {x.paidAt && <Section title="Paid" size="card"><p className="text-sm text-foreground">{shortDate(x.paidAt)}</p></Section>}
+            {x.paidAt && <Section title="Paid" size="card"><p className="text-sm text-foreground">{shortDate(x.paidAt)}{x.paymentReference && <span className="block text-muted-foreground">Reference {x.paymentReference}</span>}</p></Section>}
           </>
         }
       >
         <Section title="Details">
           <Facts
             items={[
+              ...(x.spentOn ? [{ label: 'Spent on', value: shortDate(x.spentOn) }] : []),
+              ...(x.merchant ? [{ label: 'Where', value: x.merchant }] : []),
               { label: 'Amount', value: <TwoAmounts cents={x.amountCents} currency={x.currency} homeCents={x.homeAmountCents} home={home} /> },
               ...(x.taxCents > 0 ? [{ label: 'Tax included', value: moneyIn(x.taxCents, x.currency) }] : []),
               ...(foreign ? [{ label: 'Rate', value: `1 ${x.currency} = ${x.fxRate} ${home}, when it was claimed` }] : []),
               { label: 'Budget', value: x.budgetId ? <Link href={`/operations/finance/budgets/${x.budgetId}`} className="hover:underline">{x.budgetName}</Link> : 'No budget' },
-              ...(x.description ? [{ label: 'What it was for', value: <span className="whitespace-pre-wrap">{x.description}</span> }] : []),
+              ...(x.description ? [{ label: 'Note', value: <span className="whitespace-pre-wrap">{x.description}</span> }] : []),
             ]}
           />
         </Section>
-        <RecordFiles type="expense" id={id} title="Receipts" canEdit={manager || (mine && x.status === 'pending')} />
+        <Section title="What it was for">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Category</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead className="text-right">Tax in it</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {x.lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell>{l.category}</TableCell>
+                  <TableCell className="whitespace-normal">{l.description || '–'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.taxCents ? moneyIn(l.taxCents, x.currency) : '–'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{moneyIn(l.amountCents, x.currency)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Section>
+        <RecordFiles type="expense" id={id} title="Receipts" canEdit={manager || (mine && (x.canEdit || x.canResubmit))} />
       </RecordLayout>
-      {declining && <DeclineExpense expense={x} onClose={() => setDeclining(false)} onDone={d.reload} />}
+      {open === 'decline' && <DeclineExpense expense={x} onClose={() => setOpen(null)} onDone={d.reload} />}
+      {open === 'pay' && <PayExpenseDialog expense={x} onClose={() => setOpen(null)} onDone={d.reload} />}
+      {(open === 'edit' || open === 'resubmit') && (
+        <ExpenseDialog expense={x} resubmit={open === 'resubmit'} budgets={rows(b.data)} home={home} categories={categoriesOf([x])} onClose={() => setOpen(null)} onSaved={async () => { toast(open === 'resubmit' ? 'Sent again for a decision.' : 'Saved. Its approvals start again.'); await d.reload(); }} />
+      )}
     </Page>
   );
 }
