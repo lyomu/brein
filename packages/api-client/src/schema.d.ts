@@ -692,6 +692,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -7396,6 +7428,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/workspaces/{id}/security/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetSecurity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/workspaces/{id}/support": {
         parameters: {
             query?: never;
@@ -10052,6 +10100,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspace/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logo"];
+        put?: never;
+        post: operations["uploadLogo"];
+        delete: operations["removeLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspaceSecurity"];
+        put: operations["updateWorkspaceSecurity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/security/sign-out-everyone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signOutEveryone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspaceSettings"];
+        put: operations["updateWorkspaceSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10756,6 +10868,15 @@ export interface components {
             slug: string;
             /** Format: uuid */
             workspaceId: string;
+        };
+        AuditArea: {
+            /** Format: int32 */
+            count: number;
+            key: string;
+        };
+        AuditFilters: {
+            areas: components["schemas"]["AuditArea"][];
+            targetTypes: string[];
         };
         AutoSync: {
             /** Format: date-time */
@@ -12155,14 +12276,21 @@ export interface components {
         };
         Entry: {
             action: string;
+            /** Format: uuid */
+            actorMembershipId?: string | null;
             actorName?: string | null;
             actorType: string;
             details: string;
             /** Format: uuid */
             id: string;
+            names: {
+                [key: string]: string;
+            };
             /** Format: date-time */
             occurredAt: string;
             targetId?: string | null;
+            targetLink?: string | null;
+            targetName?: string | null;
             targetType?: string | null;
         };
         Equipment: {
@@ -13764,6 +13892,7 @@ export interface components {
             tools: string[];
         };
         Me: {
+            mfaNotice?: components["schemas"]["MeMfaNotice"];
             permissions: string[];
             roles: string[];
             support?: components["schemas"]["MeSupport"];
@@ -13771,6 +13900,11 @@ export interface components {
             termsToAccept?: components["schemas"]["TermsVersion"];
             user: components["schemas"]["UserView"];
             workspaces: components["schemas"]["Workspace"][];
+        };
+        MeMfaNotice: {
+            blocked: boolean;
+            /** Format: date-time */
+            deadline?: string | null;
         };
         MeSupport: {
             areas: string[];
@@ -13819,6 +13953,8 @@ export interface components {
             jobTitle?: string | null;
             /** @enum {string} */
             kind: "member" | "guest";
+            /** Format: date */
+            lastActive?: string | null;
             /** Format: uuid */
             locationId?: string | null;
             /** Format: uuid */
@@ -13829,8 +13965,16 @@ export interface components {
             roles: string[];
             /** @enum {string} */
             status: "active" | "deactivated";
+            teamIds: string[];
             /** Format: uuid */
             userId: string;
+        };
+        MemberWithoutMfa: {
+            email: string;
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+            roles: string[];
         };
         Members: {
             members: string[];
@@ -15614,8 +15758,14 @@ export interface components {
             name: string;
             permissions: string[];
         };
+        RoleHolder: {
+            /** Format: uuid */
+            membershipId: string;
+            name: string;
+        };
         RoleView: {
             description: string;
+            holders: components["schemas"]["RoleHolder"][];
             key: string;
             name: string;
             /** Format: int32 */
@@ -15840,6 +15990,9 @@ export interface components {
             key: string;
             title: string;
         };
+        SecurityResetBody: {
+            reason?: string | null;
+        };
         Sent: {
             result: string;
         };
@@ -15922,6 +16075,10 @@ export interface components {
         };
         SignInResult: {
             mfaRequired: boolean;
+        };
+        SignedOut: {
+            /** Format: date-time */
+            at: string;
         };
         SignupRequest: {
             email: string;
@@ -17699,6 +17856,37 @@ export interface components {
             /** Format: date-time */
             trialEndsAt?: string | null;
         };
+        WorkspaceGeneral: {
+            canEdit: boolean;
+            dayEnd: string;
+            dayStart: string;
+            /** @enum {string} */
+            defaultLanguage: "en-GB" | "en-US";
+            /** Format: uuid */
+            defaultLocationId?: string | null;
+            defaultRole: string;
+            hasLogo: boolean;
+            /** Format: int32 */
+            logoVersion: number;
+            name: string;
+            slug: string;
+            timeZone: string;
+            /** @enum {string} */
+            weekStart: "mon" | "sun" | "sat";
+            workingDays: number[];
+        };
+        WorkspaceGeneralUpdate: {
+            dayEnd: string;
+            dayStart: string;
+            defaultLanguage: string;
+            /** Format: uuid */
+            defaultLocationId?: string | null;
+            defaultRole: string;
+            name: string;
+            timeZone: string;
+            weekStart: string;
+            workingDays: number[];
+        };
         WorkspaceInvoice: {
             /** Format: int64 */
             amountCents: number;
@@ -17729,6 +17917,33 @@ export interface components {
         WorkspacePerson: {
             email: string;
             name: string;
+        };
+        WorkspaceSecurity: {
+            canEdit: boolean;
+            /** Format: int32 */
+            idleMinutes?: number | null;
+            ipAllow: string[];
+            /** Format: int32 */
+            members: number;
+            /** Format: date-time */
+            mfaGraceUntil?: string | null;
+            requireMfa: boolean;
+            /** Format: int32 */
+            sessionHours: number;
+            /** Format: date-time */
+            sessionsRevokedAt?: string | null;
+            withoutMfa: components["schemas"]["MemberWithoutMfa"][];
+            yourIp: string;
+        };
+        WorkspaceSecurityUpdate: {
+            /** Format: int32 */
+            idleMinutes?: number | null;
+            ipAllow: string[];
+            /** Format: date-time */
+            mfaGraceUntil?: string | null;
+            requireMfa: boolean;
+            /** Format: int32 */
+            sessionHours: number;
         };
         WorkspaceSubscription: {
             /** Format: date-time */
@@ -19134,6 +19349,10 @@ export interface operations {
                 limit?: number;
                 action?: string;
                 actor?: string;
+                actorId?: string;
+                targetType?: string;
+                from?: string;
+                to?: string;
                 before?: string;
             };
             header?: never;
@@ -19149,6 +19368,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Entry"][];
+                };
+            };
+        };
+    };
+    auditExport: {
+        parameters: {
+            query?: {
+                action?: string;
+                actor?: string;
+                actorId?: string;
+                targetType?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    auditFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditFilters"];
                 };
             };
         };
@@ -31698,6 +31964,32 @@ export interface operations {
             };
         };
     };
+    resetSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityResetBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceDetail"];
+                };
+            };
+        };
+    };
     overview: {
         parameters: {
             query?: never;
@@ -36877,6 +37169,183 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WeekLoad"][];
+                };
+            };
+        };
+    };
+    logo: {
+        parameters: {
+            query?: {
+                v?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    uploadLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceGeneral"];
+                };
+            };
+        };
+    };
+    removeLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceGeneral"];
+                };
+            };
+        };
+    };
+    workspaceSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceSecurity"];
+                };
+            };
+        };
+    };
+    updateWorkspaceSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceSecurityUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceSecurity"];
+                };
+            };
+        };
+    };
+    signOutEveryone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignedOut"];
+                };
+            };
+        };
+    };
+    workspaceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceGeneral"];
+                };
+            };
+        };
+    };
+    updateWorkspaceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceGeneralUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceGeneral"];
                 };
             };
         };

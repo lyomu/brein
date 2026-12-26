@@ -1822,6 +1822,37 @@
         "required" : [ "detail", "kind", "name", "slug", "workspaceId" ],
         "type" : "object"
       },
+      "AuditArea" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "key" ],
+        "type" : "object"
+      },
+      "AuditFilters" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditArea"
+            },
+            "type" : "array"
+          },
+          "targetTypes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "areas", "targetTypes" ],
+        "type" : "object"
+      },
       "AutoSync" : {
         "properties" : {
           "at" : {
@@ -5606,6 +5637,10 @@
           "action" : {
             "type" : "string"
           },
+          "actorMembershipId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "actorName" : {
             "type" : [ "string", "null" ]
           },
@@ -5619,6 +5654,12 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "names" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
           "occurredAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -5626,11 +5667,17 @@
           "targetId" : {
             "type" : [ "string", "null" ]
           },
+          "targetLink" : {
+            "type" : [ "string", "null" ]
+          },
+          "targetName" : {
+            "type" : [ "string", "null" ]
+          },
           "targetType" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "action", "actorType", "details", "id", "occurredAt" ],
+        "required" : [ "action", "actorType", "details", "id", "names", "occurredAt" ],
         "type" : "object"
       },
       "Equipment" : {
@@ -9816,6 +9863,9 @@
       },
       "Me" : {
         "properties" : {
+          "mfaNotice" : {
+            "$ref" : "#/components/schemas/MeMfaNotice"
+          },
           "permissions" : {
             "items" : {
               "type" : "string"
@@ -9849,6 +9899,19 @@
           }
         },
         "required" : [ "permissions", "roles", "tenant", "user", "workspaces" ],
+        "type" : "object"
+      },
+      "MeMfaNotice" : {
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "deadline" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "blocked" ],
         "type" : "object"
       },
       "MeSupport" : {
@@ -9977,6 +10040,10 @@
             "enum" : [ "member", "guest" ],
             "type" : "string"
           },
+          "lastActive" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "locationId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
@@ -10002,12 +10069,41 @@
             "enum" : [ "active", "deactivated" ],
             "type" : "string"
           },
+          "teamIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "userId" : {
             "format" : "uuid",
             "type" : "string"
           }
         },
-        "required" : [ "email", "kind", "membershipId", "name", "roles", "status", "userId" ],
+        "required" : [ "email", "kind", "membershipId", "name", "roles", "status", "teamIds", "userId" ],
+        "type" : "object"
+      },
+      "MemberWithoutMfa" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "email", "membershipId", "name", "roles" ],
         "type" : "object"
       },
       "Members" : {
@@ -14708,10 +14804,29 @@
         "required" : [ "description", "name", "permissions" ],
         "type" : "object"
       },
+      "RoleHolder" : {
+        "properties" : {
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId", "name" ],
+        "type" : "object"
+      },
       "RoleView" : {
         "properties" : {
           "description" : {
             "type" : "string"
+          },
+          "holders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoleHolder"
+            },
+            "type" : "array"
           },
           "key" : {
             "type" : "string"
@@ -14733,7 +14848,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "description", "key", "name", "people", "permissions", "system" ],
+        "required" : [ "description", "holders", "key", "name", "people", "permissions", "system" ],
         "type" : "object"
       },
       "Room" : {
@@ -15289,6 +15404,14 @@
         "required" : [ "figures", "key", "title" ],
         "type" : "object"
       },
+      "SecurityResetBody" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "Sent" : {
         "properties" : {
           "result" : {
@@ -15533,6 +15656,16 @@
           }
         },
         "required" : [ "mfaRequired" ],
+        "type" : "object"
+      },
+      "SignedOut" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "at" ],
         "type" : "object"
       },
       "SignupRequest" : {
@@ -20278,6 +20411,97 @@
         "required" : [ "aiCallsThisMonth", "aiCostMicrosThisMonth", "createdAt", "flags", "id", "integrationsFailing", "members", "name", "oldAddresses", "outboxDead", "outboxPending", "ownerJoined", "owners", "plan", "slug", "status", "tasks" ],
         "type" : "object"
       },
+      "WorkspaceGeneral" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "dayEnd" : {
+            "type" : "string"
+          },
+          "dayStart" : {
+            "type" : "string"
+          },
+          "defaultLanguage" : {
+            "enum" : [ "en-GB", "en-US" ],
+            "type" : "string"
+          },
+          "defaultLocationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "defaultRole" : {
+            "type" : "string"
+          },
+          "hasLogo" : {
+            "type" : "boolean"
+          },
+          "logoVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "weekStart" : {
+            "enum" : [ "mon", "sun", "sat" ],
+            "type" : "string"
+          },
+          "workingDays" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canEdit", "dayEnd", "dayStart", "defaultLanguage", "defaultRole", "hasLogo", "logoVersion", "name", "slug", "timeZone", "weekStart", "workingDays" ],
+        "type" : "object"
+      },
+      "WorkspaceGeneralUpdate" : {
+        "properties" : {
+          "dayEnd" : {
+            "type" : "string"
+          },
+          "dayStart" : {
+            "type" : "string"
+          },
+          "defaultLanguage" : {
+            "type" : "string"
+          },
+          "defaultLocationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "defaultRole" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "weekStart" : {
+            "type" : "string"
+          },
+          "workingDays" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "dayEnd", "dayStart", "defaultLanguage", "defaultRole", "name", "timeZone", "weekStart", "workingDays" ],
+        "type" : "object"
+      },
       "WorkspaceInvoice" : {
         "properties" : {
           "amountCents" : {
@@ -20356,6 +20580,80 @@
           }
         },
         "required" : [ "email", "name" ],
+        "type" : "object"
+      },
+      "WorkspaceSecurity" : {
+        "properties" : {
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "idleMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "ipAllow" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "members" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mfaGraceUntil" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "requireMfa" : {
+            "type" : "boolean"
+          },
+          "sessionHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessionsRevokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "withoutMfa" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MemberWithoutMfa"
+            },
+            "type" : "array"
+          },
+          "yourIp" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "canEdit", "ipAllow", "members", "requireMfa", "sessionHours", "withoutMfa", "yourIp" ],
+        "type" : "object"
+      },
+      "WorkspaceSecurityUpdate" : {
+        "properties" : {
+          "idleMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "ipAllow" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "mfaGraceUntil" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "requireMfa" : {
+            "type" : "boolean"
+          },
+          "sessionHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "ipAllow", "requireMfa", "sessionHours" ],
         "type" : "object"
       },
       "WorkspaceSubscription" : {
@@ -22058,6 +22356,37 @@
           }
         }, {
           "in" : "query",
+          "name" : "actorId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "before",
           "required" : false,
           "schema" : {
@@ -22074,6 +22403,88 @@
                     "$ref" : "#/components/schemas/Entry"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/audit/export.csv" : {
+      "get" : {
+        "operationId" : "auditExport",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "actor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "actorId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/audit/filters" : {
+      "get" : {
+        "operationId" : "auditFilters",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditFilters"
                 }
               }
             },
@@ -37996,6 +38407,43 @@
         "tags" : [ "commercial-controller" ]
       }
     },
+    "/api/v1/platform/workspaces/{id}/security/reset" : {
+      "post" : {
+        "operationId" : "resetSecurity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SecurityResetBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "console-controller" ]
+      }
+    },
     "/api/v1/platform/workspaces/{id}/support" : {
       "get" : {
         "operationId" : "overview",
@@ -44737,6 +45185,188 @@
           }
         },
         "tags" : [ "planning-controller" ]
+      }
+    },
+    "/api/v1/workspace/logo" : {
+      "delete" : {
+        "operationId" : "removeLogo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceGeneral"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      },
+      "get" : {
+        "operationId" : "logo",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "v",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      },
+      "post" : {
+        "operationId" : "uploadLogo",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceGeneral"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      }
+    },
+    "/api/v1/workspace/security" : {
+      "get" : {
+        "operationId" : "workspaceSecurity",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceSecurity"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateWorkspaceSecurity",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkspaceSecurityUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceSecurity"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      }
+    },
+    "/api/v1/workspace/security/sign-out-everyone" : {
+      "post" : {
+        "operationId" : "signOutEveryone",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignedOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      }
+    },
+    "/api/v1/workspace/settings" : {
+      "get" : {
+        "operationId" : "workspaceSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceGeneral"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateWorkspaceSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkspaceGeneralUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkspaceGeneral"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workspace-controller" ]
       }
     }
   }
