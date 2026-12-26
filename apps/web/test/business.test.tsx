@@ -21,7 +21,7 @@ vi.hoisted(() => {
     '/crm/leads': [{ id: 'l1', name: 'Dana Brooks', company: 'Northwind', email: '', source: '', status: 'qualified', ownerId: 'm1', ownerName: 'Amara Okafor', customerId: null }],
     '/crm/pipeline': { prospectingCents: 0, proposalCents: 0, negotiationCents: 0, wonCents: 0, lostCents: 0, weightedCents: 0 },
     '/crm/opportunities': [{ id: 'o1', customerId: 'k1', customerName: 'Northwind', name: 'Yearly plan', amountCents: 900000, stage: 'proposal', ownerId: 'm1', ownerName: 'Amara Okafor', expectedClose: null, probability: 30, ownProbability: null, lostReason: '', notes: '', closedOn: null }],
-    '/crm/customers/k1': { id: 'k1', name: 'Northwind', website: 'northwind.example', notes: '', ownerId: 'm1', ownerName: 'Amara Okafor', createdOn: '2026-02-01', openOpportunities: 1, openCents: 900000, wonCents: 0, onboardingDone: 0, onboardingTotal: 0, archived: false },
+    '/crm/customers/k1': { id: 'k1', name: 'Northwind', website: 'northwind.example', notes: '', ownerId: 'm1', ownerName: 'Amara Okafor', createdOn: '2026-02-01', openOpportunities: 1, openCents: 900000, wonCents: 0, onboardingDone: 0, onboardingTotal: 0, archived: false, email: 'ap@northwind.example', phone: '', address: '', industry: 'Retail', invoicedCents: 0, paidCents: 0, outstandingCents: 0 },
     '/crm/customers/k1/contacts': [{ id: 'n1', name: 'Sara Lind', email: 'sara@northwind.example', phone: '', jobTitle: 'Buyer', main: true }],
     '/crm/customers/k1/follow-ups': { items: [], hidden: 0 },
     '/crm/products': [{ id: 'pr1', name: 'Seat', code: 'S-1', description: '', unitPriceCents: 1999, active: true, used: true }],
@@ -32,6 +32,16 @@ vi.hoisted(() => {
       subtotalCents: 5997, discountCents: 600, taxCents: 405, totalCents: 5802, createdByName: 'Amara Okafor', createdOn: '2026-12-20', sentAt: null, decidedAt: null,
     },
     'import': { kind: 'leads', saved: false, created: 1, skipped: 1, errors: 0, rows: [{ line: 2, label: 'Sam Lee', action: 'create', message: '' }, { line: 3, label: 'Dana Brooks', action: 'skip', message: 'A lead with this email already exists.' }] },
+  };
+  const order = (data['/orders'] as Record<string, unknown>[])[0]!;
+  data['/orders/p1'] = {
+    ...order, currency: 'USD', fxRate: 1, taxRateBp: 0, taxCents: 0, homeAmountCents: 50000, waitingOn: 'owner', costCentreOwnerId: 'm1', expectedOn: null, deliveryAddress: '', vendorReference: '', notes: '',
+    receivedAt: null, canEdit: false, canReceive: false, canCancel: false,
+    lines: [{ id: 'pl1', description: 'Monitor', quantity: 2, unitPriceCents: 25000, taxRateBp: 0, receivedQuantity: 0, netCents: 50000, taxCents: 0, invoicedQuantity: 0, invoicedCents: 0 }],
+  };
+  data['/invoices/i1'] = {
+    ...(data['/invoices'] as Record<string, unknown>[])[0]!, currency: 'USD', fxRate: 1, taxRateBp: 0, taxCents: 0, homeAmountCents: 60000, issuedOn: '2026-01-01', paymentMethod: '', paymentReference: '',
+    lines: [{ id: 'il1', poLineId: 'pl1', description: 'Monitor', quantity: 2, unitPriceCents: 30000, taxRateBp: 0, netCents: 60000, taxCents: 0 }],
   };
   data['/crm/quotes/q2'] = { ...(data['/crm/quotes/q1'] as object), id: 'q2', status: 'sent', sentAt: '2026-12-21T10:00:00Z' };
   const spent = { orderedCents: 80000, invoicedCents: 60000, paidCents: 20000 };
@@ -137,7 +147,7 @@ describe('Customers', () => {
 
   it('edits a draft quote with totals worked out as the API does', async () => {
     const { container } = render(<QuotePage id="q1" />);
-    expect((await screen.findAllByText('$58.02')).length).toBeGreaterThan(0); // 5,397 plus 7.5% tax of 405; the print copy shows it too
+    expect(await screen.findByText('$58.02')).toBeInTheDocument(); // 5,397 plus 7.5% tax of 405
     expect(await axeViolations(container)).toEqual([]);
     const quantity = screen.getByLabelText('Quantity');
     await userEvent.clear(quantity);
@@ -149,7 +159,11 @@ describe('Customers', () => {
 
   it('shows a sent quote as a document and marks it accepted and won', async () => {
     const { container } = render(<QuotePage id="q2" />);
-    expect(await screen.findByText('Sara Lind · Buyer · sara@northwind.example')).toBeInTheDocument();
+    const doc = await screen.findByRole('article', { name: 'Quote Q-0003' });
+    expect(within(doc).getByText('Sara Lind')).toBeInTheDocument();
+    expect(within(doc).getByText('sara@northwind.example')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download PDF/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Print or save as PDF/ })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: /Accepted/ }));
     const dialog = await screen.findByRole('dialog');

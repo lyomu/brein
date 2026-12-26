@@ -31,7 +31,7 @@ vi.hoisted(() => {
     { id: 's1', approver: 'owner', position: 1, status: 'approved', decidedBy: 'm2', decidedByName: 'Kofi Mensah', decidedAt: at, note: '' },
     { id: 's2', approver: 'manager', position: 2, status: 'pending', decidedBy: null, decidedByName: null, decidedAt: null, note: '' },
   ];
-  const expense = { id: 'e1', requesterId: 'm4', requesterName: 'Zainab Yusuf', budgetId: 'b1', budgetName: 'Team lunch', amountCents: 9000, currency: 'USD', fxRate: 1, taxCents: 0, homeAmountCents: 9000, category: 'Food', description: '', status: 'pending', overBudget: true, canDecide: true, decisionNote: '', decidedByName: null, requestedOn: '2026-03-01', requestedAt: at, waitingOn: 'manager', paidAt: null };
+  const expense = { id: 'e1', requesterId: 'm4', requesterName: 'Zainab Yusuf', budgetId: 'b1', budgetName: 'Team lunch', amountCents: 9000, currency: 'USD', fxRate: 1, taxCents: 0, homeAmountCents: 9000, category: 'Food', description: '', status: 'pending', overBudget: true, canDecide: true, decisionNote: '', decidedByName: null, requestedOn: '2026-03-01', requestedAt: at, waitingOn: 'manager', paidAt: null, spentOn: '2026-02-28', merchant: '', paymentReference: '', canEdit: false, canResubmit: false, lines: [{ id: 'el1', category: 'Food', description: '', amountCents: 9000, taxCents: 0 }] };
   const budget = { id: 'b1', name: 'Team lunch', year: 2026, amountCents: 10000, ownerId: 'm2', ownerName: 'Kofi Mensah', departmentId: null, spentCents: 4000, pendingCents: 9000, remainingCents: 6000 };
   const leaveItem = { kind: 'leave', id: 'l1', title: 'Priya Raman asks for annual leave', detail: '2 Mar · 1 day', requesterName: 'Priya Raman', amountCents: null, currency: null, homeAmountCents: null, at, link: '/operations/people/leave', waitingOn: null, steps: [] };
   const expenseItem = { kind: 'expense', id: 'e1', title: 'Food from Zainab Yusuf', detail: 'Team lunch', requesterName: 'Zainab Yusuf', amountCents: 9000, currency: 'EUR', homeAmountCents: 9700, at, link: '/operations/finance/expenses/e1', waitingOn: 'manager', steps };
@@ -415,16 +415,31 @@ describe('operations screens', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('claims an expense in another currency with tax', async () => {
+  it('claims an itemised expense in a dialog, line by line with tax', async () => {
     render(<FinancePage />);
     await userEvent.click(await screen.findByRole('button', { name: /New expense/ }));
-    const sheet = await screen.findByRole('dialog');
-    await userEvent.type(within(sheet).getByLabelText('Category'), 'Taxi');
-    await userEvent.type(within(sheet).getByLabelText('Amount, tax included'), '50');
-    await userEvent.type(within(sheet).getByLabelText(/Tax on the receipt/), '8');
-    expect(await axeViolations(sheet)).toEqual([]);
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Send claim' }));
-    await waitFor(() => expect(sent('POST', '/expenses')).toEqual({ budgetId: null, amountCents: 5000, taxCents: 800, currency: 'USD', category: 'Taxi', description: '' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New expense' });
+    await userEvent.type(within(dialog).getByLabelText(/Where/), 'City Cabs');
+    await userEvent.type(within(dialog).getByLabelText('Category'), 'Taxi');
+    await userEvent.type(within(dialog).getByLabelText('Amount, tax included'), '50');
+    await userEvent.type(within(dialog).getByLabelText(/Tax in it/), '8');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add line/ }));
+    const categories = within(dialog).getAllByLabelText('Category');
+    await userEvent.type(categories[1]!, 'Meals');
+    await userEvent.type(within(dialog).getAllByLabelText('Amount, tax included')[1]!, '12.5');
+    expect(within(dialog).getByLabelText('Claim total')).toHaveTextContent('$62.50');
+    expect(await axeViolations(dialog)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send claim' }));
+    await waitFor(() =>
+      expect(sent('POST', '/expenses')).toEqual({
+        budgetId: null,
+        currency: 'USD',
+        spentOn: new Date().toLocaleDateString('en-CA'),
+        merchant: 'City Cabs',
+        description: '',
+        lines: [{ category: 'Taxi', description: '', amountCents: 5000, taxCents: 800 }, { category: 'Meals', description: '', amountCents: 1250, taxCents: 0 }],
+      }),
+    );
   });
 
   it('opens an expense with its approval steps, and a budget with its months', async () => {
@@ -445,9 +460,14 @@ describe('operations screens', () => {
   it('works out order totals with tax as they are typed', async () => {
     render(<OrderForm onClose={() => {}} onSaved={() => {}} />);
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Amount before tax'), '100');
-    await userEvent.type(within(dialog).getByLabelText(/Tax rate/), '20');
-    expect(within(dialog).getByRole('status')).toHaveTextContent('$100.00 + $20.00 tax = $120.00');
+    const quantity = within(dialog).getByLabelText('Quantity');
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, '2');
+    await userEvent.type(within(dialog).getByLabelText('Unit price'), '50');
+    await userEvent.type(within(dialog).getByLabelText('Tax (%)'), '20');
+    expect(within(dialog).getByLabelText('Amount for line 1')).toHaveTextContent('$100.00');
+    expect(within(dialog).getByLabelText('Totals')).toHaveTextContent('Tax$20.00');
+    expect(within(dialog).getByLabelText('Totals')).toHaveTextContent('Total$120.00');
   });
 
   it('keeps rates and approval limits in procurement settings', async () => {
