@@ -113,9 +113,12 @@ export function ProjectsPage({ initial = {} }: { initial?: ProjectsQuery }) {
     <Page
       title="Projects"
       actions={
-        <Button size="sm" onClick={create.project}>
-          <Icon name="add" size={16} /> New project
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm" variant="outline"><Link href="/work/projects/templates"><Icon name="content_copy" size={16} /> Templates</Link></Button>
+          <Button size="sm" onClick={create.project}>
+            <Icon name="add" size={16} /> New project
+          </Button>
+        </div>
       }
       toolbar={
         <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Filter and display">

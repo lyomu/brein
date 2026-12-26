@@ -75,6 +75,9 @@ public class Portfolios {
 
   public record TemplateSummary(UUID id, String name, String description, int milestoneCount, int taskCount) {}
 
+  /** A template in full, to edit. Its author or someone who manages the organisation may change it. */
+  public record TemplateDetail(UUID id, String name, String description, TemplateSpec spec, String authorName, boolean canEdit) {}
+
   private boolean manages(UUID me) {
     return permissions.tenantPermissions(Principal.membership(me)).contains(Permissions.ORG_MANAGE);
   }
@@ -316,6 +319,73 @@ public class Portfolios {
 
   private static @Nullable Integer offset(LocalDate start, @Nullable LocalDate date) {
     return date == null ? null : (int) java.time.temporal.ChronoUnit.DAYS.between(start, date);
+  }
+
+  public TemplateDetail template(UUID id) {
+    var me = member();
+    return jdbc.sql("""
+            select t.id, t.name, t.description, t.spec::text, u.name, t.created_by
+            from project_templates t join memberships m on m.id = t.created_by join users u on u.id = m.user_id where t.id = :id""")
+        .param("id", id)
+        .query((rs, n) -> new TemplateDetail(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), parse(rs.getString(4)), rs.getString(5),
+            rs.getObject(6, UUID.class).equals(me) || manages(me)))
+        .optional().orElseThrow(() -> ApiException.notFound("That template doesn't exist."));
+  }
+
+  /** Changes a saved template: its name, description, or its milestones and tasks. Absent fields stay as they are. */
+  public TemplateDetail updateTemplate(UUID id, @Nullable String name, @Nullable String description, @Nullable TemplateSpec spec) {
+    var current = template(id);
+    if (!current.canEdit()) throw ApiException.forbidden("Only the template's author or a manager can change it.");
+    String title = current.name();
+    if (name != null) {
+      title = name.strip();
+      if (title.isEmpty() || title.length() > 120) throw ApiException.badRequest("invalid_name", "Give the template a name of up to 120 characters.");
+      String taken = title;
+      if (jdbc.sql("select id from project_templates where name = :n").param("n", taken).query(UUID.class).list().stream().anyMatch(t -> !t.equals(id)))
+        throw ApiException.conflict("name_taken", "A template with that name already exists.");
+    }
+    var shape = spec == null ? current.spec() : checkSpec(spec);
+    jdbc.sql("update project_templates set name = :n, description = :d, spec = cast(:s as jsonb) where id = :id")
+        .param("id", id).param("n", title).param("d", description == null ? current.description() : description.strip())
+        .param("s", json.writeValueAsString(shape)).update();
+    audit.record("project_template.updated", "project_template", id, Map.of("name", title));
+    return template(id);
+  }
+
+  /**
+   * A template's shape has to make sense before it is saved: names and titles present, priorities 0 to 4, offsets
+   * within ten years, and a subtask's parent an earlier task (so starting a project can create parents first).
+   */
+  private static TemplateSpec checkSpec(TemplateSpec spec) {
+    var milestones = spec.milestones() == null ? List.<TemplateMilestone>of() : spec.milestones();
+    var list = spec.tasks() == null ? List.<TemplateTask>of() : spec.tasks();
+    if (milestones.size() > 100) throw ApiException.badRequest("too_big", "A template can hold up to 100 milestones.");
+    if (list.size() > 500) throw ApiException.badRequest("too_big", "A template can hold up to 500 tasks.");
+    var outM = new ArrayList<TemplateMilestone>();
+    for (var m : milestones) {
+      String n = m.name() == null ? "" : m.name().strip();
+      if (n.isEmpty() || n.length() > 120) throw ApiException.badRequest("invalid_milestone", "Every milestone needs a name of up to 120 characters.");
+      checkOffset(m.offsetDays());
+      outM.add(new TemplateMilestone(n, m.description() == null ? "" : m.description().strip(), m.offsetDays()));
+    }
+    var outT = new ArrayList<TemplateTask>();
+    for (int i = 0; i < list.size(); i++) {
+      var t = list.get(i);
+      String title = t.title() == null ? "" : t.title().strip();
+      if (title.isEmpty() || title.length() > 300) throw ApiException.badRequest("invalid_task", "Every task needs a title of up to 300 characters.");
+      if (t.priority() < 0 || t.priority() > 4) throw ApiException.badRequest("invalid_priority", "Priority is 0 (none) to 4 (urgent).");
+      if (t.parent() != null && (t.parent() < 0 || t.parent() >= i))
+        throw ApiException.badRequest("invalid_parent", "A subtask's parent has to be a task listed before it.");
+      checkOffset(t.offsetDays());
+      var labels = t.labels() == null ? List.<String>of() : t.labels().stream().map(String::strip).filter(l -> !l.isEmpty()).distinct().toList();
+      if (labels.size() > 20 || labels.stream().anyMatch(l -> l.length() > 50)) throw ApiException.badRequest("invalid_labels", "Up to 20 tags of 50 characters.");
+      outT.add(new TemplateTask(title, t.description() == null ? "" : t.description().strip(), t.priority(), labels, t.parent(), t.offsetDays()));
+    }
+    return new TemplateSpec(outM, outT);
+  }
+
+  private static void checkOffset(@Nullable Integer days) {
+    if (days != null && Math.abs(days) > 3650) throw ApiException.badRequest("invalid_offset", "Keep dates within ten years of the project start.");
   }
 
   public void deleteTemplate(UUID id) {

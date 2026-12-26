@@ -8,6 +8,9 @@ import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -84,7 +87,7 @@ public class ProjectHealth {
          values (:id, cb_current_tenant(), :p, :t, :d, :l, :i, :m, :o, :me)""")
         .param("id", id).param("p", projectId).param("t", t).param("d", description == null ? "" : description.strip()).param("l", likelihood)
         .param("i", impact).param("m", mitigation == null ? "" : mitigation.strip()).param("o", ownerId).param("me", me.membershipId()).update();
-    audit.record("risk.created", "project", projectId, Map.of("riskId", id.toString(), "title", t));
+    audit.record("risk.created", "project", projectId, Map.of("riskId", id.toString(), "title", t, "likelihood", likelihood, "impact", impact));
     return one(id);
   }
 
@@ -112,8 +115,11 @@ public class ProjectHealth {
            owner_id = coalesce(:o, owner_id), updated_at = now() where id = :id""")
         .param("id", riskId).param("t", title == null ? null : title.strip()).param("d", description).param("l", likelihood)
         .param("i", impact).param("s", status).param("m", mitigation).param("o", ownerId).update();
-    audit.record("risk.updated", "project", current.projectId(), Map.of("riskId", riskId.toString()));
-    return one(riskId);
+    var after = one(riskId);
+    var changes = changes(current, after);
+    if (!changes.isEmpty())
+      audit.record("risk.updated", "project", current.projectId(), Map.of("riskId", riskId.toString(), "title", after.title(), "changes", changes));
+    return after;
   }
 
   public void deleteRisk(UUID riskId) {
@@ -121,7 +127,57 @@ public class ProjectHealth {
     var current = one(riskId);
     access.require(current.projectId(), me.membershipId(), ProjectAccess.EDITOR, false);
     jdbc.sql("delete from project_risks where id = :id").param("id", riskId).update();
-    audit.record("risk.deleted", "project", current.projectId(), Map.of("riskId", riskId.toString()));
+    audit.record("risk.deleted", "project", current.projectId(), Map.of("riskId", riskId.toString(), "title", current.title()));
+  }
+
+  /** What an edit changed, field by field, as it reads to people: the owner by name, long text only as "changed". */
+  private static List<Map<String, Object>> changes(Risk before, Risk after) {
+    var out = new ArrayList<Map<String, Object>>();
+    add(out, "title", before.title(), after.title());
+    add(out, "likelihood", before.likelihood(), after.likelihood());
+    add(out, "impact", before.impact(), after.impact());
+    add(out, "status", before.status(), after.status());
+    add(out, "owner", before.ownerName(), after.ownerName());
+    if (!before.description().equals(after.description())) out.add(Map.of("field", "description"));
+    if (!before.mitigation().equals(after.mitigation())) out.add(Map.of("field", "mitigation"));
+    return out;
+  }
+
+  private static void add(List<Map<String, Object>> out, String field, @Nullable Object from, @Nullable Object to) {
+    if (java.util.Objects.equals(from, to)) return;
+    var change = new LinkedHashMap<String, Object>();
+    change.put("field", field);
+    change.put("from", from);
+    change.put("to", to);
+    out.add(change);
+  }
+
+  /** One change to a risk, newest first: created, edited (with what changed) or deleted. */
+  public record RiskEvent(String id, @Schema(allowableValues = {"risk.created", "risk.updated", "risk.deleted"}) String action,
+      String actorName, Instant at, Map<String, Object> details) {}
+
+  /** A risk's history, from the audit log. Anyone who can open the project reads it. */
+  @Transactional(readOnly = true)
+  public List<RiskEvent> history(UUID riskId) {
+    var me = CurrentUser.require();
+    var current = one(riskId);
+    access.require(current.projectId(), me.membershipId(), ProjectAccess.VIEWER, true);
+    return jdbc.sql("""
+            select id::text, action, coalesce(actor_name, 'Someone'), occurred_at, details::text from audit_log
+            where target_type = 'project' and target_id = :p and action in ('risk.created', 'risk.updated', 'risk.deleted')
+              and details->>'riskId' = :r order by occurred_at desc limit 200""")
+        .param("p", current.projectId().toString()).param("r", riskId.toString())
+        .query((rs, n) -> new RiskEvent(rs.getString(1), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class).toInstant(),
+            details(rs.getString(5)))).list();
+  }
+
+  private Map<String, Object> details(@Nullable String text) {
+    if (text == null || text.isBlank()) return Map.of();
+    try {
+      return json.readValue(text, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {});
+    } catch (RuntimeException e) {
+      return Map.of();
+    }
   }
 
   // ---- Status reports -------------------------------------------------------------------------

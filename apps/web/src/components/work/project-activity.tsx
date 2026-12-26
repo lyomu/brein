@@ -65,6 +65,12 @@ export function describe(e: ProjectActivityEntry): string {
       return `reached the milestone ${name}`;
     case 'work.milestone_removed':
       return `removed the milestone ${name}`;
+    case 'risk.created':
+      return `logged the risk ${String(e.details?.title ?? '')}`;
+    case 'risk.updated':
+      return `edited the risk ${String(e.details?.title ?? '')}`;
+    case 'risk.deleted':
+      return `deleted the risk ${String(e.details?.title ?? '')}`;
     default:
       return e.kind === 'update' ? 'posted an update' : e.kind === 'comment' ? 'commented' : 'changed the project';
   }

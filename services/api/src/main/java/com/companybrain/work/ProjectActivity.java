@@ -118,7 +118,8 @@ public class ProjectActivity {
 
   /** Actions shown in a project's activity; anything else in the audit log (sharing, AI use…) stays out. */
   static final List<String> SHOWN = List.of("work.project_created", "work.project_updated", "work.project_archived", "work.project_restored",
-      "work.project_member_added", "work.project_member_removed", "work.milestone_added", "work.milestone_reached", "work.milestone_removed");
+      "work.project_member_added", "work.project_member_removed", "work.milestone_added", "work.milestone_reached", "work.milestone_removed",
+      "risk.created", "risk.updated", "risk.deleted");
 
   @Transactional(readOnly = true)
   public List<ProjectActivityEntry> activity(UUID projectId, int limit) {

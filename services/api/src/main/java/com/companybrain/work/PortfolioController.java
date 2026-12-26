@@ -40,6 +40,8 @@ class PortfolioController {
 
   record SaveTemplate(@NotBlank String name, @Nullable String description) {}
 
+  record UpdateTemplate(@Nullable String name, @Nullable String description, @Nullable Portfolios.TemplateSpec spec) {}
+
   record FromTemplate(@NotBlank String key, @NotBlank String name, @Nullable LocalDate startDate) {}
 
   record CreateRisk(@NotBlank String title, @Nullable String description, int likelihood, int impact, @Nullable String mitigation,
@@ -99,6 +101,16 @@ class PortfolioController {
     return portfolios.saveTemplate(projectId, req.name(), req.description());
   }
 
+  @GetMapping("/project-templates/{id}")
+  Portfolios.TemplateDetail template(@PathVariable UUID id) {
+    return portfolios.template(id);
+  }
+
+  @PatchMapping("/project-templates/{id}")
+  Portfolios.TemplateDetail updateTemplate(@PathVariable UUID id, @RequestBody UpdateTemplate req) {
+    return portfolios.updateTemplate(id, req.name(), req.description(), req.spec());
+  }
+
   @DeleteMapping("/project-templates/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteTemplate(@PathVariable UUID id) {
@@ -125,6 +137,11 @@ class PortfolioController {
   @PatchMapping("/risks/{id}")
   ProjectHealth.Risk updateRisk(@PathVariable UUID id, @RequestBody UpdateRisk req) {
     return health.updateRisk(id, req.title(), req.description(), req.likelihood(), req.impact(), req.status(), req.mitigation(), req.ownerId());
+  }
+
+  @GetMapping("/risks/{id}/history")
+  List<ProjectHealth.RiskEvent> riskHistory(@PathVariable UUID id) {
+    return health.history(id);
   }
 
   @DeleteMapping("/risks/{id}")

@@ -202,4 +202,82 @@ class PortfoliosIT extends IntegrationTest {
     assertThat(ws.owner().patch("/api/v1/work/portfolios/" + pf, Map.of("goalIds", List.of())).body().path("goals")).isEmpty();
     assertThat(ws.owner().get("/api/v1/work/goals/" + goal).body().path("portfolios")).isEmpty();
   }
+
+  @Test
+  void aTemplateIsEditedByItsAuthorAndKeepsAShapeThatMakesSense() {
+    var ws = signUp("pf-tpledit");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String p = project(ws.owner(), "TED");
+    ws.owner().post("/api/v1/work/projects/" + p + "/tasks", Map.of("title", "Kick off"));
+    String tpl = ws.owner().post("/api/v1/work/projects/" + p + "/save-as-template", Map.of("name", "Launch")).text("id");
+    ws.owner().post("/api/v1/work/projects/" + p + "/save-as-template", Map.of("name", "Other"));
+
+    var read = kofi.get("/api/v1/work/project-templates/" + tpl);
+    assertThat(read.status()).isEqualTo(200);
+    assertThat(read.body().path("canEdit").asBoolean()).isFalse();
+    assertThat(read.body().path("spec").path("tasks")).hasSize(1);
+    assertThat(kofi.patch("/api/v1/work/project-templates/" + tpl, Map.of("name", "Mine")).status()).isEqualTo(403);
+    assertThat(ws.owner().get("/api/v1/work/project-templates/" + tpl).body().path("canEdit").asBoolean()).isTrue();
+
+    var spec = Map.of(
+        "milestones", List.of(Map.of("name", "Beta", "description", "", "offsetDays", 14)),
+        "tasks", List.of(
+            Map.of("title", "Design", "description", "", "priority", 2, "labels", List.of("core"), "offsetDays", 3),
+            Map.of("title", "Review design", "description", "", "priority", 0, "labels", List.of(), "parent", 0)));
+    var edited = ws.owner().patch("/api/v1/work/project-templates/" + tpl, Map.of("name", "Launch v2", "spec", spec));
+    assertThat(edited.status()).isEqualTo(200);
+    assertThat(edited.body().path("name").asString()).isEqualTo("Launch v2");
+    assertThat(edited.body().path("spec").path("tasks").get(1).path("parent").asInt()).isZero();
+    var summary = ws.owner().get("/api/v1/work/project-templates").body().toString();
+    assertThat(summary).contains("Launch v2").doesNotContain("\"Launch\"");
+
+    // a subtask's parent has to come earlier, priorities are 0 to 4, names stay unique, milestones need names
+    var forward = Map.of("milestones", List.of(), "tasks", List.of(
+        Map.of("title", "A", "description", "", "priority", 0, "labels", List.of(), "parent", 1),
+        Map.of("title", "B", "description", "", "priority", 0, "labels", List.of())));
+    assertThat(ws.owner().patch("/api/v1/work/project-templates/" + tpl, Map.of("spec", forward)).status()).isEqualTo(400);
+    var loud = Map.of("milestones", List.of(), "tasks", List.of(Map.of("title", "A", "description", "", "priority", 5, "labels", List.of())));
+    assertThat(ws.owner().patch("/api/v1/work/project-templates/" + tpl, Map.of("spec", loud)).status()).isEqualTo(400);
+    var nameless = Map.of("milestones", List.of(Map.of("name", " ", "description", "")), "tasks", List.of());
+    assertThat(ws.owner().patch("/api/v1/work/project-templates/" + tpl, Map.of("spec", nameless)).status()).isEqualTo(400);
+    assertThat(ws.owner().patch("/api/v1/work/project-templates/" + tpl, Map.of("name", "Other")).status()).isEqualTo(409);
+
+    // a new project starts from the edited shape
+    String np = ws.owner().post("/api/v1/work/project-templates/" + tpl + "/projects", Map.of("key", "NXT", "name", "Next", "startDate", "2026-09-01")).text("id");
+    assertThat(ws.owner().get("/api/v1/work/projects/" + np + "/milestones").body().get(0).path("dueDate").asString()).isEqualTo("2026-09-15");
+    var tasks = ws.owner().get("/api/v1/work/projects/" + np + "/tasks").body().toString();
+    assertThat(tasks).contains("Design", "Review design").doesNotContain("Kick off");
+  }
+
+  @Test
+  void aRisksChangesAreKeptInItsHistoryAndTheProjectActivity() {
+    var ws = signUp("pf-riskhist");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String p = project(ws.owner(), "RHS");
+    String id = ws.owner().post("/api/v1/work/projects/" + p + "/risks", Map.of("title", "Vendor delay", "likelihood", 1, "impact", 2)).text("id");
+    ws.owner().patch("/api/v1/work/risks/" + id, Map.of("likelihood", 3, "status", "mitigating"));
+    ws.owner().patch("/api/v1/work/risks/" + id, Map.of("mitigation", "Second supplier lined up"));
+    ws.owner().patch("/api/v1/work/risks/" + id, Map.of("status", "mitigating")); // nothing changes, nothing recorded
+
+    var history = kofi.get("/api/v1/work/risks/" + id + "/history");
+    assertThat(history.status()).isEqualTo(200);
+    var events = history.body();
+    assertThat(events).hasSize(3);
+    assertThat(events.get(0).path("action").asString()).isEqualTo("risk.updated");
+    assertThat(events.get(0).path("details").path("changes").get(0).path("field").asString()).isEqualTo("mitigation");
+    var first = events.get(1).path("details").path("changes");
+    assertThat(first.toString()).contains("\"field\":\"likelihood\"", "\"from\":1", "\"to\":3", "\"from\":\"open\"", "\"to\":\"mitigating\"");
+    assertThat(events.get(2).path("action").asString()).isEqualTo("risk.created");
+
+    var activity = ws.owner().get("/api/v1/work/projects/" + p + "/activity").body().toString();
+    assertThat(activity).contains("risk.created", "risk.updated");
+    ws.owner().delete("/api/v1/work/risks/" + id);
+    assertThat(ws.owner().get("/api/v1/work/projects/" + p + "/activity").body().toString()).contains("risk.deleted", "Vendor delay");
+
+    // a private project's risk history stays hidden from someone who can't open it
+    String secret = project(ws.owner(), "RHX");
+    makePrivate(ws.owner(), secret);
+    String hidden = ws.owner().post("/api/v1/work/projects/" + secret + "/risks", Map.of("title", "Quiet", "likelihood", 1, "impact", 1)).text("id");
+    assertThat(kofi.get("/api/v1/work/risks/" + hidden + "/history").status()).isEqualTo(404);
+  }
 }

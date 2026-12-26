@@ -27,7 +27,7 @@ import {
 import { FormattedText } from '@/components/formatted-text';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
-import { addRisk, deleteRisk, HEALTH_LABEL, listReports, listRisks, postReport, updateRisk, type Health, type Risk } from '@/lib/portfolios';
+import { addRisk, deleteRisk, HEALTH_LABEL, listReports, listRisks, postReport, riskHistory, updateRisk, type Health, type Risk, type RiskEvent } from '@/lib/portfolios';
 import { sampleMembers } from '@/lib/sample-data';
 import { useData } from '@/lib/use-data';
 import { canEdit, type Project } from '@/lib/work';
@@ -38,11 +38,64 @@ const RISK_STATUS: Record<Risk['status'], string> = { open: 'Open', mitigating: 
 export const HEALTH_TONE: Record<Health, BadgeVariant> = { on_track: 'success', at_risk: 'warning', off_track: 'danger' };
 const blankRisk = { title: '', description: '', likelihood: 2, impact: 2, mitigation: '', ownerId: '' };
 
+const FIELD: Record<string, string> = { title: 'the title', likelihood: 'likelihood', impact: 'impact', status: 'status', owner: 'the owner', description: 'the details', mitigation: 'the plan' };
+
+/** What one risk event says, after the person's name: "raised status from Open to Mitigating". */
+export function describeRiskEvent(e: RiskEvent): string {
+  if (e.action === 'risk.created') return 'logged the risk';
+  if (e.action === 'risk.deleted') return 'deleted the risk';
+  const changes = Array.isArray(e.details.changes) ? (e.details.changes as { field?: string; from?: unknown; to?: unknown }[]) : [];
+  if (!changes.length) return 'edited the risk';
+  return changes.map((c) => {
+    const field = String(c.field ?? '');
+    const label = FIELD[field] ?? field;
+    if (field === 'description' || field === 'mitigation') return `updated ${label}`;
+    const word = (v: unknown) => (v == null || v === '' ? '' : field === 'status' ? RISK_STATUS[v as Risk['status']] ?? String(v) : field === 'likelihood' || field === 'impact' ? LEVEL[Number(v)] ?? String(v) : String(v));
+    const from = word(c.from), to = word(c.to);
+    if (!to) return `cleared ${label}`;
+    return from ? `changed ${label} from ${from} to ${to}` : `set ${label} to ${to}`;
+  }).join(', ');
+}
+
+/** A risk's history: who logged it and every change since, newest first. Anyone who can open the project reads it. */
+function RiskHistory({ risk, onClose }: { risk: Risk | null; onClose: () => void }) {
+  const history = useData(risk ? `risk-history-${risk.id}` : null, () => riskHistory(risk!.id), []);
+  const rows = Array.isArray(history.data) ? history.data : [];
+  return (
+    <Dialog open={risk !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>History of “{risk?.title}”</DialogTitle>
+          <DialogDescription>Every change to this risk, newest first.</DialogDescription>
+        </DialogHeader>
+        {history.error ? (
+          <p role="alert" className="py-4 text-sm text-destructive">{history.error}</p>
+        ) : history.data === null ? (
+          <p className="py-4 text-sm text-muted-foreground">Loading…</p>
+        ) : rows.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">No changes recorded yet.</p>
+        ) : (
+          <ol aria-label="Risk history" className="max-h-80 space-y-3 overflow-y-auto py-4">
+            {rows.map((e) => (
+              <li key={e.id} className="text-sm">
+                <span className="font-medium">{e.actorName}</span> {describeRiskEvent(e)}
+                <span className="block text-xs text-muted-foreground">{shortDate(e.at)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <DialogFooter><Button type="button" variant="ghost" onClick={onClose}>Close</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** A project's risks, worst first, and its status reports, newest first. */
 export function ProjectHealth({ project, onReported }: { project: Project; onReported?: () => void }) {
   const risks = useData(`risks-${project.id}`, () => listRisks(project.id), []);
   const reports = useData(`reports-list-${project.id}`, () => listReports(project.id), []);
   const [editing, setEditing] = useState<Risk | 'new' | null>(null);
+  const [historyOf, setHistoryOf] = useState<Risk | null>(null);
   const members = useData(editing ? 'members' : null, () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const [risk, setRisk] = useState(blankRisk);
   const [reporting, setReporting] = useState(false);
@@ -84,11 +137,14 @@ export function ProjectHealth({ project, onReported }: { project: Project; onRep
                 title={editable ? <button type="button" onClick={() => start(r)} className="max-w-full truncate rounded text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring">{r.title}</button> : r.title}
                 detail={`${LEVEL[r.likelihood]} likelihood, ${LEVEL[r.impact]!.toLowerCase()} impact${r.ownerName ? ` · ${r.ownerName}` : ''}`}
                 actions={
-                  editable ? (
-                    <Dropdown aria-label={`Status of ${r.title}`} size="sm" className="w-32" value={r.status} onChange={(status) => void run(updateRisk(r.id, { status }))} options={Object.entries(RISK_STATUS).map(([value, label]) => ({ value, label }))} />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">{RISK_STATUS[r.status]}</span>
-                  )
+                  <span className="flex items-center gap-1">
+                    {editable ? (
+                      <Dropdown aria-label={`Status of ${r.title}`} size="sm" className="w-32" value={r.status} onChange={(status) => void run(updateRisk(r.id, { status }))} options={Object.entries(RISK_STATUS).map(([value, label]) => ({ value, label }))} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{RISK_STATUS[r.status]}</span>
+                    )}
+                    <Button variant="ghost" size="sm" aria-label={`History of ${r.title}`} title="History" onClick={() => setHistoryOf(r)}><Icon name="history" size={16} /></Button>
+                  </span>
                 }
               />
             ))}
@@ -143,6 +199,8 @@ export function ProjectHealth({ project, onReported }: { project: Project; onRep
           </form>
         </DialogContent>
       </Dialog>
+
+      <RiskHistory key={historyOf?.id ?? 'none'} risk={historyOf} onClose={() => setHistoryOf(null)} />
 
       <Dialog open={reporting} onOpenChange={setReporting}>
         <DialogContent size="sm">
