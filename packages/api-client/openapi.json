@@ -4204,6 +4204,10 @@
       },
       "Department" : {
         "properties" : {
+          "headId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -4225,6 +4229,63 @@
           }
         },
         "required" : [ "id", "members", "name", "organisationId" ],
+        "type" : "object"
+      },
+      "DepartmentDetail" : {
+        "properties" : {
+          "canManage" : {
+            "type" : "boolean"
+          },
+          "departments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrgUnit"
+            },
+            "type" : "array"
+          },
+          "head" : {
+            "$ref" : "#/components/schemas/PersonRef"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "organisationName" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonRef"
+            },
+            "type" : "array"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonProject"
+            },
+            "type" : "array"
+          },
+          "teams" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrgUnit"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canManage", "departments", "id", "name", "organisationId", "organisationName", "people", "projects", "teams" ],
         "type" : "object"
       },
       "Dependencies" : {
@@ -4614,6 +4675,23 @@
           }
         },
         "required" : [ "body" ],
+        "type" : "object"
+      },
+      "EmploymentRecord" : {
+        "properties" : {
+          "employeeNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "employmentStatus" : {
+            "enum" : [ "active", "on_leave", "notice", "left" ],
+            "type" : "string"
+          },
+          "employmentType" : {
+            "enum" : [ "full_time", "part_time", "contractor", "intern" ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "employmentStatus" ],
         "type" : "object"
       },
       "EndBody" : {
@@ -6763,6 +6841,54 @@
         },
         "type" : "object"
       },
+      "JobChange" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "effectiveOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "employeeNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "employmentStatus" : {
+            "type" : [ "string", "null" ]
+          },
+          "employmentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "locationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "JobDetails" : {
         "properties" : {
           "departmentId" : {
@@ -6819,6 +6945,73 @@
           }
         },
         "required" : [ "job", "lastOk", "lastStartedAt", "runs", "stopped" ],
+        "type" : "object"
+      },
+      "JobSnapshot" : {
+        "properties" : {
+          "changed" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "departmentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "employmentStatus" : {
+            "type" : [ "string", "null" ]
+          },
+          "employmentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "managerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "organisationName" : {
+            "type" : [ "string", "null" ]
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recordedByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "teamName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "changed", "effectiveOn", "id", "recordedAt" ],
         "type" : "object"
       },
       "JsonNode" : { },
@@ -9121,6 +9314,97 @@
         "required" : [ "amountCents", "costCentreId", "description", "vendorId" ],
         "type" : "object"
       },
+      "OrgChartNode" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "departmentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "photoFileId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "membershipId", "name" ],
+        "type" : "object"
+      },
+      "OrgUnit" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "people" ],
+        "type" : "object"
+      },
+      "Organisation" : {
+        "properties" : {
+          "departments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "primary" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "departments", "id", "name", "people", "primary" ],
+        "type" : "object"
+      },
+      "OrganisationName" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "OutboundView" : {
         "properties" : {
           "attempts" : {
@@ -9392,6 +9676,61 @@
         "required" : [ "body", "cc", "createdAt", "id", "sendAfter", "status", "subject", "to" ],
         "type" : "object"
       },
+      "PeopleAnswer" : {
+        "properties" : {
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PeopleMatch"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "people" ],
+        "type" : "object"
+      },
+      "PeopleFeatures" : {
+        "properties" : {
+          "finder" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "finder" ],
+        "type" : "object"
+      },
+      "PeopleMatch" : {
+        "properties" : {
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photoFileId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "membershipId", "name", "reason" ],
+        "type" : "object"
+      },
+      "PeopleQuestion" : {
+        "properties" : {
+          "question" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "question" ],
+        "type" : "object"
+      },
       "PermissionAnswer" : {
         "properties" : {
           "allowed" : {
@@ -9456,6 +9795,104 @@
         "required" : [ "busy", "membershipId", "name" ],
         "type" : "object"
       },
+      "PersonCard" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "departmentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "employmentType" : {
+            "enum" : [ "full_time", "part_time", "contractor", "intern" ],
+            "type" : [ "string", "null" ]
+          },
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "locationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "locationName" : {
+            "type" : [ "string", "null" ]
+          },
+          "managerId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "organisationName" : {
+            "type" : [ "string", "null" ]
+          },
+          "photoFileId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "pronouns" : {
+            "type" : [ "string", "null" ]
+          },
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonSkill"
+            },
+            "type" : "array"
+          },
+          "teamId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "teamName" : {
+            "type" : [ "string", "null" ]
+          },
+          "timeZone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email", "membershipId", "name", "skills" ],
+        "type" : "object"
+      },
+      "PersonDetails" : {
+        "properties" : {
+          "bio" : {
+            "type" : [ "string", "null" ]
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "photoFileId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "pronouns" : {
+            "type" : [ "string", "null" ]
+          },
+          "removePhoto" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "timeZone" : {
+            "type" : [ "string", "null" ]
+          },
+          "workingHours" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "PersonLoad" : {
         "properties" : {
           "availableMinutes" : {
@@ -9494,6 +9931,180 @@
           }
         },
         "required" : [ "availableMinutes", "busyMinutes", "capacityMinutes", "estimatedMinutes", "loggedMinutes", "membershipId", "name", "overloaded", "unestimatedTasks" ],
+        "type" : "object"
+      },
+      "PersonProfile" : {
+        "properties" : {
+          "awayUntil" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "bio" : {
+            "type" : "string"
+          },
+          "canEditDetails" : {
+            "type" : "boolean"
+          },
+          "canEditJob" : {
+            "type" : "boolean"
+          },
+          "canEditRecords" : {
+            "type" : "boolean"
+          },
+          "canSeeRecords" : {
+            "type" : "boolean"
+          },
+          "card" : {
+            "$ref" : "#/components/schemas/PersonCard"
+          },
+          "employment" : {
+            "$ref" : "#/components/schemas/EmploymentRecord"
+          },
+          "manager" : {
+            "$ref" : "#/components/schemas/PersonRef"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "reports" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonRef"
+            },
+            "type" : "array"
+          },
+          "self" : {
+            "type" : "boolean"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "teams" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonRef"
+            },
+            "type" : "array"
+          },
+          "workingHours" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "bio", "canEditDetails", "canEditJob", "canEditRecords", "canSeeRecords", "card", "reports", "self", "teams" ],
+        "type" : "object"
+      },
+      "PersonProject" : {
+        "properties" : {
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "key", "name", "role", "status" ],
+        "type" : "object"
+      },
+      "PersonRef" : {
+        "properties" : {
+          "jobTitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photoFileId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "membershipId", "name" ],
+        "type" : "object"
+      },
+      "PersonSkill" : {
+        "properties" : {
+          "level" : {
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "level", "name", "skillId" ],
+        "type" : "object"
+      },
+      "PersonTask" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "key", "projectId", "projectName", "status", "title" ],
+        "type" : "object"
+      },
+      "PersonWorkSummary" : {
+        "properties" : {
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonProject"
+            },
+            "type" : "array"
+          },
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonTask"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "projects", "tasks" ],
         "type" : "object"
       },
       "Pipeline" : {
@@ -12917,6 +13528,52 @@
         "required" : [ "description", "maxSteps", "name", "tools" ],
         "type" : "object"
       },
+      "SkillLevel" : {
+        "properties" : {
+          "level" : {
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "level", "name" ],
+        "type" : "object"
+      },
+      "SkillOption" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "people" ],
+        "type" : "object"
+      },
+      "SkillsUpdate" : {
+        "properties" : {
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkillLevel"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "skills" ],
+        "type" : "object"
+      },
       "Skip" : {
         "properties" : {
           "occursAt" : {
@@ -14186,6 +14843,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "leadId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "memberIds" : {
             "items" : {
               "format" : "uuid",
@@ -14217,6 +14878,44 @@
           }
         },
         "required" : [ "balances", "personId", "personName" ],
+        "type" : "object"
+      },
+      "TeamDetail" : {
+        "properties" : {
+          "canManage" : {
+            "type" : "boolean"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lead" : {
+            "$ref" : "#/components/schemas/PersonRef"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonRef"
+            },
+            "type" : "array"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonProject"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canManage", "departmentId", "departmentName", "id", "name", "people", "projects" ],
         "type" : "object"
       },
       "TeamLeaveEntry" : {
@@ -14986,6 +15685,29 @@
         },
         "type" : "object"
       },
+      "UpdateDepartment" : {
+        "properties" : {
+          "headId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "organisationId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "UpdateGoal" : {
         "properties" : {
           "archived" : {
@@ -15363,6 +16085,25 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "UpdateTeam" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "leadId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "departmentId", "name" ],
         "type" : "object"
       },
       "Upload" : {
@@ -18622,7 +19363,7 @@
     },
     "/api/v1/assistant/ask" : {
       "post" : {
-        "operationId" : "ask",
+        "operationId" : "ask_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23381,6 +24122,86 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/departments/{id}" : {
+      "delete" : {
+        "operationId" : "deleteDepartment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "get" : {
+        "operationId" : "department",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DepartmentDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateDepartment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDepartment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Department"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
     "/api/v1/export-links/open" : {
       "post" : {
         "operationId" : "open",
@@ -24948,7 +25769,7 @@
     },
     "/api/v1/mail/features" : {
       "get" : {
-        "operationId" : "features_3",
+        "operationId" : "features_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -27797,7 +28618,7 @@
     },
     "/api/v1/operations/features" : {
       "get" : {
-        "operationId" : "features_2",
+        "operationId" : "features_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -29550,6 +30371,492 @@
           }
         },
         "tags" : [ "operations-controller" ]
+      }
+    },
+    "/api/v1/org/chart" : {
+      "get" : {
+        "operationId" : "chart",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "asOf",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "organisationId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrgChartNode"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/organisations" : {
+      "get" : {
+        "operationId" : "organisations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Organisation"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "post" : {
+        "operationId" : "createOrganisation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrganisationName"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Organisation"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/organisations/{id}" : {
+      "delete" : {
+        "operationId" : "deleteOrganisation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "put" : {
+        "operationId" : "renameOrganisation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrganisationName"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Organisation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/people" : {
+      "get" : {
+        "operationId" : "directory",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "organisationId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "departmentId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "locationId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "skillId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "employmentType",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PersonCard"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/ask" : {
+      "post" : {
+        "operationId" : "ask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeopleQuestion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeopleAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/features" : {
+      "get" : {
+        "operationId" : "features_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeopleFeatures"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/{membershipId}" : {
+      "get" : {
+        "operationId" : "profile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateDetails",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PersonDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/{membershipId}/history" : {
+      "get" : {
+        "operationId" : "history_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JobSnapshot"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/{membershipId}/job" : {
+      "put" : {
+        "operationId" : "changeJob",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JobChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/{membershipId}/skills" : {
+      "get" : {
+        "operationId" : "skills",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PersonSkill"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      },
+      "put" : {
+        "operationId" : "setSkills",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkillsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PersonSkill"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
+    "/api/v1/people/{membershipId}/work" : {
+      "get" : {
+        "operationId" : "work",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonWorkSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
       }
     },
     "/api/v1/platform/abuse-reports" : {
@@ -33436,6 +34743,35 @@
         "tags" : [ "search-controller" ]
       }
     },
+    "/api/v1/skills" : {
+      "get" : {
+        "operationId" : "skillOptions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SkillOption"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "person-controller" ]
+      }
+    },
     "/api/v1/studio/drafts" : {
       "get" : {
         "operationId" : "list_13",
@@ -33846,6 +35182,86 @@
         "tags" : [ "org-controller" ]
       }
     },
+    "/api/v1/teams/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTeam",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "get" : {
+        "operationId" : "team",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateTeam",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateTeam"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Team"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
     "/api/v1/teams/{teamId}/members" : {
       "post" : {
         "operationId" : "addTeamMember",
@@ -33868,6 +35284,34 @@
           },
           "required" : true
         },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "org-controller" ]
+      }
+    },
+    "/api/v1/teams/{teamId}/members/{membershipId}" : {
+      "delete" : {
+        "operationId" : "removeTeamMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
