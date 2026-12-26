@@ -43,9 +43,11 @@ public class WikiDocuments {
   private final JsonMapper json;
   private final WikiExtras extras;
   private final Notifications notifications;
+  private final WikiBlocks blocks;
 
   WikiDocuments(JdbcClient jdbc, WikiAccess access, WikiPages pages, LiveEvents live, SearchIndex search, JsonMapper json,
-      WikiExtras extras, Notifications notifications) {
+      WikiExtras extras, Notifications notifications, WikiBlocks blocks) {
+    this.blocks = blocks;
     this.extras = extras;
     this.notifications = notifications;
     this.jdbc = jdbc;
@@ -96,8 +98,10 @@ public class WikiDocuments {
     extras.requireUnlocked(pageId);
     byte[] bytes = decode(state, MAX_STATE_BYTES);
     if (text.length() > MAX_TEXT) throw ApiException.badRequest("too_long", "This page is too long to save.");
+    tools.jackson.databind.JsonNode tree;
     try {
-      if (!json.readTree(content).isObject()) throw new IllegalArgumentException();
+      tree = json.readTree(content);
+      if (!tree.isObject()) throw new IllegalArgumentException();
     } catch (JacksonException | IllegalArgumentException e) {
       throw ApiException.badRequest("bad_content", "The page content isn't valid.");
     }
@@ -112,6 +116,7 @@ public class WikiDocuments {
         .params(bytes, upToSeq, content, text, pageId).update();
     jdbc.sql("delete from wiki_page_updates where page_id = ? and seq <= ?").params(pageId, upToSeq).update();
     search.refreshPage(pageId);
+    blocks.sync(pageId, tree, me);
 
     Instant last = jdbc.sql("select max(created_at) from wiki_page_versions where page_id = ?").param(pageId)
         .query(OffsetDateTime.class).optional().map(OffsetDateTime::toInstant).orElse(null);

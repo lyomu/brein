@@ -36,7 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * contacts the linked site.
  */
 @Service
-class ChatPreviews {
+public class ChatPreviews {
   private static final Logger log = LoggerFactory.getLogger(ChatPreviews.class);
   static final int MAX_LINKS = 3;
   private static final Pattern LINK = Pattern.compile("https?://[^\\s<>()\\[\\]{}\"'`|\\\\^]+", Pattern.CASE_INSENSITIVE);
@@ -135,6 +135,35 @@ class ChatPreviews {
         }
       }
     });
+  }
+
+  /** A link's title, description and site name, for other modules (wiki bookmarks). */
+  public record LinkSummary(String title, String description, String siteName) {}
+
+  /**
+   * Reads one link's preview now, through the same guard (https only, public addresses, size and time
+   * limits). Null when previews are off or the page has none. Call it with no transaction open.
+   */
+  public @Nullable LinkSummary lookup(String url) {
+    if (!enabled || url == null || url.length() > 2000) return null;
+    URI uri;
+    try {
+      uri = URI.create(url.strip());
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+    String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+    if (uri.getHost() == null || !scheme.equals("https") && !(allowPlain && scheme.equals("http"))) return null;
+    try {
+      var r = pages.get(uri, "text/html,application/xhtml+xml", true);
+      String type = r.contentType() == null ? "" : r.contentType().toLowerCase(Locale.ROOT);
+      if (r.status() != 200 || !(type.contains("text/html") || type.contains("xhtml"))) return null;
+      Page page = parse(new String(r.bytes(), charset(type)), r.uri());
+      return page.title().isBlank() ? null : new LinkSummary(page.title(), page.description(), page.siteName());
+    } catch (IllegalArgumentException | IOException e) {
+      log.debug("Link lookup for {} failed: {}", url, e.getMessage());
+      return null;
+    }
   }
 
   /** Fetches one preview now (the background task, and tests). */

@@ -25,6 +25,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.calendar-sync.worker-enabled=false",
     "cb.automation.worker-enabled=false",
     "cb.knowledge.worker-enabled=false",
+    "cb.wiki.reminder-worker-enabled=false",
     "cb.alerts.worker-enabled=false",
     "cb.access.worker-enabled=false",
     "cb.reports.worker-enabled=false",

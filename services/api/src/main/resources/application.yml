@@ -234,6 +234,11 @@ cb:
   work:
     # "Create with Agent" for new projects. Off until decision d-06 (Anthropic's data terms) is settled.
     project-agent-enabled: ${WORK_PROJECT_AGENT_ENABLED:false}
+  wiki:
+    # Reminders set on dates in pages (ADR 0046) are sent by a worker each minute.
+    reminder-worker-enabled: ${WIKI_REMINDER_WORKER_ENABLED:true}
+    # The AI block in the page editor's insert menu. Off until decision d-06 (Anthropic's data terms) is settled.
+    ai-block-enabled: ${WIKI_AI_BLOCK_ENABLED:false}
   people:
     # "Who knows about X?" in the People directory. Off until decision d-06 (Anthropic's data terms) is settled.
     finder-enabled: ${PEOPLE_FINDER_ENABLED:false}

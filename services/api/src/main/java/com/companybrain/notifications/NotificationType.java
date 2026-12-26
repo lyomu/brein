@@ -19,6 +19,8 @@ public enum NotificationType {
       true, false),
   WIKI_UPDATED("wiki.updated", "Edits to pages you follow", "When someone edits a page you chose to follow with Notify me.",
       true, false),
+  WIKI_MENTION("wiki.mention", "Mentions in pages", "When someone mentions you in a wiki page you can open.", true, true),
+  WIKI_REMINDER("wiki.reminder", "Page reminders", "When a reminder you set on a date in a page is due.", true, true),
   TASK_ASSIGNED("task.assigned", "Tasks assigned to you", "When someone assigns a task to you.", true, true),
   TASK_COMMENT("task.comment", "Comments on your tasks", "When someone comments on a task you created or are assigned.",
       true, false),

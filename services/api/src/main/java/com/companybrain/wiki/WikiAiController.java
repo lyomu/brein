@@ -49,7 +49,7 @@ class WikiAiController {
    * @param instruction the person's own words, for "edit" and "ask"
    */
   public record WikiAiRequest(
-      @Schema(allowableValues = {"improve", "proofread", "reformat", "edit", "explain", "summarise", "actions", "ask"}) String skill,
+      @Schema(allowableValues = {"improve", "proofread", "reformat", "edit", "explain", "summarise", "actions", "ask", "write"}) String skill,
       @Schema(allowableValues = {"selection", "page"}) String scope,
       @Nullable String text,
       @Nullable String instruction) {}
