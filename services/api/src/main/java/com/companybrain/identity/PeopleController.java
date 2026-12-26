@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -58,8 +59,9 @@ class PeopleController {
   @GetMapping("/api/v1/members")
   List<Memberships.Member> members() {
     var me = CurrentUser.require();
-    permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_VIEW, Scope.TENANT);
-    return memberships.list();
+    var principal = Principal.membership(me.membershipId());
+    permissions.require(principal, Permissions.MEMBERS_VIEW, Scope.TENANT);
+    return memberships.list(permissions.can(principal, Permissions.MEMBERS_MANAGE, Scope.TENANT));
   }
 
   @PutMapping("/api/v1/members/{membershipId}/role")
@@ -127,9 +129,56 @@ class PeopleController {
 
   @GetMapping("/api/v1/audit")
   List<AuditLog.Entry> audit(@RequestParam(defaultValue = "100") int limit, @RequestParam(required = false) String action,
-      @RequestParam(required = false) String actor, @RequestParam(required = false) java.time.OffsetDateTime before) {
+      @RequestParam(required = false) String actor, @RequestParam(required = false) UUID actorId,
+      @RequestParam(required = false) String targetType, @RequestParam(required = false) java.time.OffsetDateTime from,
+      @RequestParam(required = false) java.time.OffsetDateTime to, @RequestParam(required = false) java.time.OffsetDateTime before) {
+    requireAudit();
+    return audit.find(Math.min(Math.max(limit, 1), 500), new AuditLog.Filter(action, actor, actorId, targetType, from, to, before));
+  }
+
+  record AuditFilters(List<AuditLog.AuditArea> areas, List<String> targetTypes) {}
+
+  @GetMapping("/api/v1/audit/filters")
+  AuditFilters auditFilters() {
+    requireAudit();
+    return new AuditFilters(audit.areas(), audit.targetTypes());
+  }
+
+  /** The filtered rows as CSV (at most 5,000, newest first). The export itself is written to the log. */
+  @GetMapping("/api/v1/audit/export.csv")
+  org.springframework.http.ResponseEntity<String> auditExport(@RequestParam(required = false) String action,
+      @RequestParam(required = false) String actor, @RequestParam(required = false) UUID actorId,
+      @RequestParam(required = false) String targetType, @RequestParam(required = false) java.time.OffsetDateTime from,
+      @RequestParam(required = false) java.time.OffsetDateTime to) {
+    requireAudit();
+    var rows = audit.find(5000, new AuditLog.Filter(action, actor, actorId, targetType, from, to, null));
+    var lines = rows.stream().map(e -> com.companybrain.shared.Csv.line(e.occurredAt(), e.actorName() == null ? e.actorType() : e.actorName(),
+        e.action(), e.targetType(), e.targetName() == null ? e.targetId() : e.targetName(), named(e.details(), e.names()))).toList();
+    var filters = new java.util.LinkedHashMap<String, Object>();
+    filters.put("rows", rows.size());
+    if (action != null && !action.isBlank()) filters.put("action", action);
+    if (targetType != null && !targetType.isBlank()) filters.put("targetType", targetType);
+    if (from != null) filters.put("from", from.toString());
+    if (to != null) filters.put("to", to.toString());
+    exportAudited(filters);
+    return org.springframework.http.ResponseEntity.ok()
+        .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"audit-log.csv\"")
+        .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=utf-8"))
+        .body(com.companybrain.shared.Csv.of("When,Who,Action,Record type,Record,Details\r\n", lines));
+  }
+
+  private void exportAudited(Map<String, Object> filters) {
+    audit.recordOnItsOwn("audit.exported", "tenant", com.companybrain.shared.TenantContext.require(), filters);
+  }
+
+  private static String named(String details, Map<String, String> names) {
+    String out = details == null ? "" : details;
+    for (var e : names.entrySet()) out = out.replace(e.getKey(), e.getValue());
+    return out;
+  }
+
+  private void requireAudit() {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.AUDIT_READ, Scope.TENANT);
-    return audit.find(limit, action, actor, before);
   }
 }

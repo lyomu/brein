@@ -25,8 +25,11 @@ class WorkspaceChanges {
   private final Invitations invitations;
   private final Mailer mailer;
   private final CbProperties props;
+  private final org.springframework.data.redis.core.StringRedisTemplate redis;
 
-  WorkspaceChanges(PlatformDb db, PlatformOps ops, StaffAudit audit, TenantDirectory directory, Invitations invitations, Mailer mailer, CbProperties props) {
+  WorkspaceChanges(PlatformDb db, PlatformOps ops, StaffAudit audit, TenantDirectory directory, Invitations invitations, Mailer mailer, CbProperties props,
+      org.springframework.data.redis.core.StringRedisTemplate redis) {
+    this.redis = redis;
     this.db = db;
     this.ops = ops;
     this.audit = audit;
@@ -34,6 +37,25 @@ class WorkspaceChanges {
     this.invitations = invitations;
     this.mailer = mailer;
     this.props = props;
+  }
+
+  /**
+   * The way back in for an owner who locked themselves out (ADR 0033 update): lifts the workspace's IP allow list and
+   * its two-step requirement. A reason is required, it is in the staff audit log, and the workspace is told.
+   */
+  void resetSecurity(UUID id, @Nullable String rawReason) {
+    String reason = StaffAudit.reason(rawReason);
+    var t = ops.require(id);
+    db.inTx(() -> {
+      db.jdbc().sql("select cb_reset_workspace_security(?)").param(id).query(Boolean.class).single();
+      audit.record("workspace.security_reset", t.forAudit(), null, reason, null, Map.of("ipAllow", "cleared", "requireMfa", false));
+      audit.tellWorkspace(id, "platform.workspace_security_reset", Map.of("ipAllow", "cleared", "requireMfa", false));
+    });
+    try {
+      redis.convertAndSend("cb:workspace-settings", id.toString());
+    } catch (RuntimeException e) {
+      // Other instances catch up within 30 seconds.
+    }
   }
 
   record WorkspaceNote(UUID id, OffsetDateTime createdAt, String authorName, String body) {}

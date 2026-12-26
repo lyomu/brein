@@ -64,10 +64,13 @@ public class Invitations {
   private final CbProperties props;
   private final SearchIndex search;
   private final Seats seats;
+  private final org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspace;
 
   Invitations(JdbcClient jdbc, PermissionService permissions, RoleAdministration roles, OrgStructure org,
       Memberships memberships, Users users, Passwords passwords, TenantDirectory tenants, AuditLog audit,
-      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search, Seats seats) {
+      Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search, Seats seats,
+      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspace) {
+    this.workspace = workspace;
     this.seats = seats;
     this.notifications = notifications;
     this.jdbc = jdbc;
@@ -85,17 +88,24 @@ public class Invitations {
     this.search = search;
   }
 
-  /** A signed-in member invites someone. Guests get no role; members default to "member". */
+  /** A signed-in member invites someone. Guests get no role; members start with the workspace's default role ("member" unless changed). */
   @Transactional
   public Created invite(String email, String kind, String roleKey, @Nullable JobDetails job) {
     var me = CurrentUser.require();
     permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_INVITE, Scope.TENANT);
-    String role = "guest".equals(kind) ? null : (roleKey == null || roleKey.isBlank() ? "member" : roleKey);
+    var settings = workspace.getIfAvailable();
+    String role = "guest".equals(kind) ? null
+        : (roleKey == null || roleKey.isBlank() ? (settings == null ? "member" : settings.defaultRole()) : roleKey);
     requireMayGrant(role);
     JobDetails details = job == null ? JobDetails.NONE : org.checkJob(job);
     if (!details.nothing()) {
       if (role == null) throw ApiException.badRequest("guest", "Guests don't have an employee profile.");
       permissions.require(Principal.membership(me.membershipId()), Permissions.MEMBERS_MANAGE, Scope.TENANT);
+    }
+    // The workspace's default location, unless the inviter chose one (ADR 0033 update).
+    UUID defaultLocation = role == null || details.locationId() != null || settings == null ? null : settings.defaultLocation();
+    if (defaultLocation != null) {
+      details = new JobDetails(details.jobTitle(), details.departmentId(), details.teamId(), details.managerId(), defaultLocation);
     }
     if (role != null) seats.requireRoom();
     return create(email, kind, role, me.name(), details);

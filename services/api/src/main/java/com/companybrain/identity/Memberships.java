@@ -17,7 +17,8 @@ public class Memberships {
 
   public record Member(UUID membershipId, UUID userId, String name, String email, @Schema(allowableValues = {"member", "guest"}) String kind,
       @Schema(allowableValues = {"active", "deactivated"}) String status, @Nullable String jobTitle,
-      @Nullable UUID departmentId, @Nullable UUID managerId, @Nullable UUID locationId, List<String> roles) {}
+      @Nullable UUID departmentId, @Nullable UUID managerId, @Nullable UUID locationId, List<String> roles,
+      List<UUID> teamIds, @Nullable java.time.LocalDate lastActive) {}
 
   private final JdbcClient jdbc;
 
@@ -71,6 +72,21 @@ public class Memberships {
   }
 
   public List<Member> list() {
+    return list(false);
+  }
+
+  /** Everyone in the workspace; the last day each was active only for people who manage members. */
+  public List<Member> list(boolean withActivity) {
+    var teams = jdbc.sql("select membership_id, team_id from team_members")
+        .query((rs, n) -> java.util.Map.entry(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))
+        .list().stream()
+        .collect(java.util.stream.Collectors.groupingBy(java.util.Map.Entry::getKey,
+            java.util.stream.Collectors.mapping(java.util.Map.Entry::getValue, java.util.stream.Collectors.toList())));
+    var active = withActivity
+        ? jdbc.sql("select membership_id, max(day) from daily_activity group by membership_id")
+            .query((rs, n) -> java.util.Map.entry(rs.getObject(1, UUID.class), rs.getObject(2, java.time.LocalDate.class)))
+            .list().stream().collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey, java.util.Map.Entry::getValue))
+        : java.util.Map.<UUID, java.time.LocalDate>of();
     var roles = jdbc.sql("""
             select a.principal_id, r.key from role_assignments a join roles r on r.id = a.role_id
             where a.principal_type = 'membership' and a.scope_type = 'tenant' and (a.expires_at is null or a.expires_at > now())""")
@@ -89,7 +105,7 @@ public class Memberships {
           UUID id = rs.getObject(1, UUID.class);
           return new Member(id, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
               rs.getString(6), rs.getString(7), rs.getObject(8, UUID.class), rs.getObject(9, UUID.class),
-              rs.getObject(10, UUID.class), roles.getOrDefault(id, List.of()));
+              rs.getObject(10, UUID.class), roles.getOrDefault(id, List.of()), teams.getOrDefault(id, List.of()), active.get(id));
         })
         .list();
   }

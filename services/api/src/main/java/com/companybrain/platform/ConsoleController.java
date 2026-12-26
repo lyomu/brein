@@ -99,6 +99,16 @@ class ConsoleController {
     return workspaces.detail(id);
   }
 
+  record SecurityResetBody(@Nullable String reason) {}
+
+  /** Lifts a workspace's IP allow list and two-step requirement, for an owner who locked themselves out. */
+  @PostMapping("/workspaces/{id}/security/reset")
+  @StaffOnly(StaffPermission.WORKSPACE_MANAGE)
+  Workspaces.WorkspaceDetail resetSecurity(@PathVariable UUID id, @RequestBody SecurityResetBody body) {
+    changes.resetSecurity(id, body.reason());
+    return workspaces.detail(id);
+  }
+
   /** The old address keeps sending people on for 90 days. */
   @PutMapping("/workspaces/{id}/address")
   @StaffOnly(value = StaffPermission.WORKSPACE_MANAGE, freshCode = true)

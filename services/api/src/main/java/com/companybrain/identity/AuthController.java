@@ -85,7 +85,13 @@ class AuthController {
 
   /** {@code termsToAccept} is the current terms version when this person is an owner who hasn't accepted it yet (ADR 0041 decision 23). */
   record Me(UserView user, TenantView tenant, List<String> roles, Set<String> permissions, List<Workspace> workspaces,
-      @Nullable Terms.TermsVersion termsToAccept, @Nullable MeSupport support) {}
+      @Nullable Terms.TermsVersion termsToAccept, @Nullable MeSupport support, @Nullable MeMfaNotice mfaNotice) {}
+
+  /**
+   * Set when the workspace requires two-step verification and this person hasn't turned it on (and didn't sign in
+   * through single sign-on). Before the deadline it is a reminder; after it, only account settings work until they do.
+   */
+  record MeMfaNotice(@Nullable java.time.OffsetDateTime deadline, boolean blocked) {}
 
   /** Set when this is a Company Brain support session (ADR 0041 decision 30): read-only, these areas, until this time. */
   record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt) {}
@@ -119,11 +125,15 @@ class AuthController {
   private final Terms terms;
   private final com.companybrain.tenancy.SignupSettings signupSettings;
 
+  private final org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings;
+
   AuthController(Users users, Memberships memberships, Passwords passwords, Totp totp, SecretBox secrets,
       SessionAuth sessions, LoginThrottle throttle, HandoffTokens handoffs, TenantProvisioning provisioning,
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
       CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
-      SearchIndex search, Sso sso, Terms terms, com.companybrain.tenancy.SignupSettings signupSettings) {
+      SearchIndex search, Sso sso, Terms terms, com.companybrain.tenancy.SignupSettings signupSettings,
+      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings) {
+    this.workspaceSettings = workspaceSettings;
     this.sso = sso;
     this.terms = terms;
     this.signupSettings = signupSettings;
@@ -197,6 +207,10 @@ class AuthController {
   SignInResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
     requireHost(http, RequestHost.Kind.TENANT);
     String scope = TenantContext.require().toString();
+    var policy = workspaceSettings.getIfAvailable();
+    if (policy != null && !IpRules.allowed(policy.policy().ipAllow(), IpRules.clientIp(http, props))) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "ip_not_allowed", "This workspace only allows sign-in from its office network.");
+    }
     throttle.check(scope, req.email());
     var user = users.findByEmail(req.email()).orElse(null);
     boolean ok = passwords.matches(req.password(), user == null ? null : user.passwordHash());
@@ -358,7 +372,7 @@ class AuthController {
 
   /** The signed-in person in this workspace, or 401. */
   @GetMapping("/me")
-  Me me() {
+  Me me(HttpServletRequest http) {
     var supportSession = com.companybrain.shared.SupportContext.current();
     if (supportSession.isPresent()) return supportMe(supportSession.get());
     var auth = SecurityContextHolder.getContext().getAuthentication();
@@ -378,7 +392,18 @@ class AuthController {
             user.mfaEnabled() ? recoveryCodes.remaining(user.id()) : 0, users.timeZone(user.id())),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()),
         permissions.tenantRoles(me.membershipId()), permissions.tenantPermissions(principal), workspaces,
-        permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null, null);
+        permissions.tenantRoles(me.membershipId()).contains("owner") ? terms.toAccept(me.membershipId()).orElse(null) : null, null,
+        mfaNotice(user.mfaEnabled(), http));
+  }
+
+  private @Nullable MeMfaNotice mfaNotice(boolean mfaOn, HttpServletRequest http) {
+    var provider = workspaceSettings.getIfAvailable();
+    if (mfaOn || provider == null) return null;
+    var policy = provider.policy();
+    var session = http.getSession(false);
+    if (!policy.requireMfa() || (session != null && Boolean.TRUE.equals(session.getAttribute(SessionFreshnessFilter.VIA_SSO)))) return null;
+    var deadline = policy.mfaGraceUntil() == null ? null : java.time.OffsetDateTime.ofInstant(policy.mfaGraceUntil(), java.time.ZoneOffset.UTC);
+    return new MeMfaNotice(deadline, policy.mfaEnforcedNow());
   }
 
   /** A support session: nobody in the workspace, no roles, and only what its areas open. */
@@ -388,7 +413,7 @@ class AuthController {
     return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0, null),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()), List.of(),
         permissions.tenantPermissions(Principal.membership(session.id())), List.of(), null,
-        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()));
+        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()), null);
   }
 
   /** An owner accepts the terms version they were shown. Allowed in read-only mode, so an owner is never stuck behind it. */

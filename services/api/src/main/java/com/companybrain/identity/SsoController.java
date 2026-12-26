@@ -54,6 +54,7 @@ class SsoController {
       var who = sso.callback(code, state);
       var principal = SessionUser.tenantUser(who.userId(), com.companybrain.shared.TenantContext.require(), who.membershipId(), who.name(), who.email());
       sessions.signIn(http, res, principal, Authorities.TENANT_USER);
+      http.getSession().setAttribute(SessionFreshnessFilter.VIA_SSO, true);
       users.touchLogin(who.userId());
       res.sendRedirect("/");
     } catch (ApiException e) {

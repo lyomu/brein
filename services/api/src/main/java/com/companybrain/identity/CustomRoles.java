@@ -37,7 +37,11 @@ public class CustomRoles {
     this.audit = audit;
   }
 
-  public record RoleView(String key, String name, String description, boolean system, List<String> permissions, int people) {}
+  /** holders: up to 12 of the people who hold the role now (by name), so the screen can show who they are. */
+  public record RoleView(String key, String name, String description, boolean system, List<String> permissions, int people,
+      List<RoleHolder> holders) {}
+
+  public record RoleHolder(UUID membershipId, String name) {}
 
   public record TemporaryGrant(UUID id, UUID membershipId, String memberName, String roleKey, String roleName, OffsetDateTime expiresAt, String grantedByName) {}
 
@@ -61,12 +65,21 @@ public class CustomRoles {
         .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2))).list();
     var counts = jdbc.sql("select role_id, count(distinct principal_id) from role_assignments where expires_at is null or expires_at > now() group by role_id")
         .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getInt(2))).list();
+    record Held(UUID roleId, UUID membershipId, String name) {}
+    var held = jdbc.sql("""
+            select distinct a.role_id, m.id, u.name from role_assignments a
+            join memberships m on m.id = a.principal_id and a.principal_type = 'membership'
+            join users u on u.id = m.user_id
+            where (a.expires_at is null or a.expires_at > now()) and m.status = 'active'
+            order by u.name""")
+        .query((rs, n) -> new Held(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3))).list();
     return jdbc.sql("select id, key, name, description, is_system from roles order by is_system desc, name")
         .query((rs, n) -> {
           UUID id = rs.getObject(1, UUID.class);
           return new RoleView(rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5),
               perms.stream().filter(p -> p.getKey().equals(id)).map(Map.Entry::getValue).toList(),
-              counts.stream().filter(c -> c.getKey().equals(id)).mapToInt(Map.Entry::getValue).sum());
+              counts.stream().filter(c -> c.getKey().equals(id)).mapToInt(Map.Entry::getValue).sum(),
+              held.stream().filter(h -> h.roleId().equals(id)).limit(12).map(h -> new RoleHolder(h.membershipId(), h.name())).toList());
         }).list();
   }
 
