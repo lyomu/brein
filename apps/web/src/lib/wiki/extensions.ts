@@ -2,13 +2,19 @@ import { mergeAttributes, Node, type AnyExtension } from '@tiptap/core';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { Emoji, gitHubEmojis } from '@tiptap/extension-emoji';
 import { Mathematics } from '@tiptap/extension-mathematics';
+import Mention from '@tiptap/extension-mention';
+import { TableKit } from '@tiptap/extension-table';
 import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
 
 import { filterQuery, taskHref, type SavedView } from '@/lib/work';
+
+import { BlockId } from './block-id';
+import { BLOCK_NODES, INLINE_NODES } from './nodes';
 
 /** The colours people can give text and highlights: names map to the `--wiki-*` design tokens. */
 export const WIKI_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'] as const;
@@ -48,11 +54,11 @@ export const Callout = Node.create({
   },
 });
 
-/** Two to four side-by-side columns, each holding any blocks. */
+/** Two to five side-by-side columns, each holding any blocks. */
 export const Columns = Node.create({
   name: 'columns',
   group: 'block',
-  content: 'column{2,4}',
+  content: 'column{2,5}',
   defining: true,
   isolating: true,
   parseHTML() {
@@ -365,7 +371,31 @@ export type MathEditor = (kind: 'inline' | 'block', latex: string, pos: number) 
 export function wikiExtensions({
   editable = true,
   onEditMath,
-}: { editable?: boolean; onEditMath?: MathEditor } = {}): AnyExtension[] {
+  overrides = [],
+}: {
+  editable?: boolean;
+  onEditMath?: MathEditor;
+  /** Interactive versions of the same nodes (the page editor's views), replacing those with the same name. */
+  overrides?: AnyExtension[];
+} = {}): AnyExtension[] {
+  const replaced = new Set(overrides.map((o) => o.name));
+  return [...baseExtensions({ editable, onEditMath }).filter((e) => !replaced.has(e.name)), ...overrides];
+}
+
+/** People mentioned in a page: "@Name". The editor adds the suggestion list; here it only reads and writes. */
+export const PersonMention = Mention.extend({
+  // Markdown export keeps the name; the person link only lives in the page
+  renderMarkdown: (node) => `@${node.attrs?.label ?? ''}`,
+}).configure({
+  HTMLAttributes: { class: 'mention' },
+  renderText: ({ node }) => `@${node.attrs.label ?? ''}`,
+  renderHTML: ({ node, options }) => ['span', { ...options.HTMLAttributes, 'data-type': 'mention', 'data-id': node.attrs.id, 'data-label': node.attrs.label }, `@${node.attrs.label ?? ''}`],
+  deleteTriggerWithBackspace: true,
+});
+
+export const WikiEmoji = Emoji.configure({ emojis: gitHubEmojis, enableEmoticons: true });
+
+function baseExtensions({ editable, onEditMath }: { editable: boolean; onEditMath?: MathEditor }): AnyExtension[] {
   return [
     // Undo and redo come from the collaboration extension, so they only undo your own changes.
     StarterKit.configure({
@@ -393,6 +423,12 @@ export function wikiExtensions({
       inlineOptions: editable && onEditMath ? { onClick: (node, pos) => onEditMath('inline', String(node.attrs.latex ?? ''), pos) } : undefined,
       blockOptions: editable && onEditMath ? { onClick: (node, pos) => onEditMath('block', String(node.attrs.latex ?? ''), pos) } : undefined,
     }),
+    TableKit.configure({ table: { resizable: editable } }),
+    PersonMention,
+    WikiEmoji,
+    ...BLOCK_NODES,
+    ...INLINE_NODES,
+    BlockId,
     Markdown,
   ];
 }

@@ -240,6 +240,85 @@
   color: var(--wiki-red);
 }
 
+/* ---- Wiki blocks and insert menu (ADR 0046) ---------------------------------------------------- */
+/* An empty line under the cursor says how to insert blocks. */
+.wiki-content :is(p, h1, h2, h3, h4).is-empty::before {
+  @apply pointer-events-none float-left h-0 text-muted-foreground/70;
+  content: attr(data-placeholder);
+}
+/* "Type to filter…" after a "/" typed on its own (the insert menu is open). */
+.wiki-content .slash-query.is-empty::after {
+  @apply rounded bg-secondary px-1 text-muted-foreground;
+  content: attr(data-decoration-content);
+}
+/* The "+" and drag handle beside the block under the pointer. */
+.wiki-gutter {
+  @apply z-10 transition-opacity;
+}
+.wiki-gutter[data-dragging='true'] {
+  @apply opacity-50;
+}
+.wiki-content .ProseMirror-selectednode {
+  @apply rounded outline-2 outline-offset-2 outline-primary/40;
+}
+/* A linked block flashes when the page opens on it. */
+.wiki-flash {
+  animation: wiki-flash 2s ease-out;
+}
+@keyframes wiki-flash {
+  0%, 30% { background: var(--primary-subtle); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wiki-flash { animation: none; outline: 2px solid var(--primary); }
+}
+/* Mentions and page links inside a line. */
+.wiki-content .mention,
+.wiki-content [data-type='page-mention'] {
+  @apply rounded bg-secondary px-1 text-primary no-underline;
+}
+/* Tables */
+.wiki-content table {
+  @apply w-full table-fixed border-collapse overflow-hidden text-sm;
+}
+.wiki-content th,
+.wiki-content td {
+  @apply relative min-w-16 border border-border px-2 py-1 align-top;
+}
+.wiki-content th {
+  @apply bg-secondary text-left font-semibold text-foreground;
+}
+.wiki-content td > p,
+.wiki-content th > p {
+  margin: 0;
+}
+.wiki-content .selectedCell::after {
+  @apply pointer-events-none absolute inset-0 bg-primary/10;
+  content: '';
+}
+.wiki-content .column-resize-handle {
+  @apply pointer-events-none absolute top-0 -right-px bottom-0 w-0.5 bg-primary;
+}
+.wiki-content .tableWrapper {
+  @apply overflow-x-auto;
+}
+.wiki-content.resize-cursor {
+  cursor: col-resize;
+}
+/* Figures */
+.wiki-content figure[data-type='media'] img {
+  @apply rounded-md;
+}
+/* Chart colours: the validated categorical order, light then dark steps (dataviz reference palette). */
+.wiki-chart {
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+}
+.dark .wiki-chart {
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+}
+
 /* Other people's cursors and selections (TipTap collaboration caret). */
 .collaboration-carets__caret {
   position: relative;

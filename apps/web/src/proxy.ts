@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { classifyHost, PREVIEW } from '@/lib/host';
+import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 
 /*
  * Routes by host (Next.js 16 "proxy", formerly middleware):
@@ -33,6 +34,7 @@ function policy(nonce: string) {
     "connect-src 'self' ws: wss:", // the chat gateway is another origin, reached by WebSocket
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
+    `frame-src 'self' blob: ${FRAME_HOSTS.join(' ')}`, // wiki embeds from allowed sites only (ADR 0046)
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

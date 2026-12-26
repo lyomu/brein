@@ -106,8 +106,8 @@ export function applyBlock(editor: Editor, kind: BlockKind, range?: Range) {
   }
 }
 
-/** Inserts 2 to 4 empty columns where the cursor is. */
-export function insertColumns(editor: Editor, count: 2 | 3 | 4, range?: Range) {
+/** Inserts 2 to 5 empty columns where the cursor is. */
+export function insertColumns(editor: Editor, count: 2 | 3 | 4 | 5, range?: Range) {
   const column: JSONContent = { type: 'column', content: [{ type: 'paragraph' }] };
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);
@@ -141,4 +141,41 @@ export function insertPageLink(editor: Editor, page: { id: string; title: string
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);
   chain.insertContent([{ type: 'pageLink', attrs: { pageId: page.id, title: page.title } }, { type: 'paragraph' }]).run();
+}
+
+/**
+ * Puts blocks where the cursor is: in place of the current line when it is empty (after removing the
+ * typed "/command"), otherwise on the lines below it. The cursor ends after them, on a fresh line when
+ * the last block is not text.
+ */
+export function insertBlocks(editor: Editor, blocks: JSONContent[], range?: Range) {
+  if (range) editor.chain().focus().deleteRange(range).run();
+  const { $from } = editor.state.selection;
+  const depth = Math.max(1, $from.depth);
+  const empty = $from.parent.isTextblock && $from.parent.content.size === 0;
+  const from = empty ? $from.before(depth) : $from.after(depth);
+  const to = empty ? $from.after(depth) : from;
+  const last = blocks[blocks.length - 1];
+  const needsLine = !last || !['paragraph', 'heading'].includes(last.type ?? '');
+  editor
+    .chain()
+    .focus()
+    .insertContentAt({ from, to }, needsLine ? [...blocks, { type: 'paragraph' }] : blocks)
+    .run();
+}
+
+/** Inserts an inline node (a mention, a date) at the cursor, after removing the typed "/command". */
+export function insertInline(editor: Editor, node: JSONContent, range?: Range) {
+  const chain = editor.chain().focus();
+  if (range) chain.deleteRange(range);
+  chain.insertContent([node, { type: 'text', text: ' ' }]).run();
+}
+
+/** Starts a suggestion (people "@", pages "[[", emoji ":") by typing its trigger. */
+export function typeTrigger(editor: Editor, trigger: string, range?: Range) {
+  const chain = editor.chain().focus();
+  if (range) chain.deleteRange(range);
+  const { $from } = editor.state.selection;
+  const before = $from.parent.textBetween(Math.max(0, $from.parentOffset - 1), $from.parentOffset);
+  chain.insertContent(before && before !== ' ' ? ` ${trigger}` : trigger).run();
 }

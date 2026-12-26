@@ -24,7 +24,8 @@ export const SKILLS: Record<WikiAiSkill, { label: string; changes: boolean; need
 };
 
 export interface WikiAiTask {
-  skill: WikiAiSkill;
+  /** "write" is the AI block's own skill (ADR 0046), not offered in the page's AI menu. */
+  skill: WikiAiSkill | 'write';
   scope: 'selection' | 'page';
   /** The selected text, for the selection scope. */
   text?: string;

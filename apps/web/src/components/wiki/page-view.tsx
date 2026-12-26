@@ -147,6 +147,7 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
   const [picker, setPicker] = useState<{ resolve: (page: PickedPage | null) => void } | null>(null);
   const [projectPicker, setProjectPicker] = useState<{ resolve: (project: PickedProject | null) => void } | null>(null);
   const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
+  const wikiFeatures = useData('wiki-features', () => unwrap(client.GET('/api/v1/wiki/features')), { aiBlock: false });
   const favourites = useData('wiki-favourites', () => unwrap(client.GET('/api/v1/wiki/favourites')), []);
   const { create } = useCreatePage();
 
@@ -283,9 +284,13 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
       pickPage: () => new Promise<PickedPage | null>((resolve) => setPicker({ resolve })),
       pickProject: () => new Promise<PickedProject | null>((resolve) => setProjectPicker({ resolve })),
       comment: () => setPanel('comments'),
+      pageId: page.id,
+      aiBlock: (wikiFeatures.data?.aiBlock ?? false),
+      onPagesChanged: () => void reloadTree(),
     }),
-    [page.id, reloadTree],
+    [page.id, reloadTree, (wikiFeatures.data?.aiBlock ?? false)],
   );
+  const editorPage = useMemo(() => ({ id: page.id, title, path: page.path }), [page.id, title, page.path]);
 
   const [aiTask, setAiTask] = useState<WikiAiTask | null>(null);
   const [suggesting, setSuggesting] = useState<string | null>(null);
@@ -512,7 +517,9 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
         {live && (
           <PageEditor
             live={live}
-            me={{ name: me.user.name, color }}
+            me={{ name: me.user.name, color, membershipId: me.user.membershipId }}
+            page={editorPage}
+            onShare={() => setSharing(true)}
             canComment={canComment && !page.archived}
             actions={editorActions}
             onAi={setAiTask}

@@ -8,7 +8,7 @@ import { csrfToken } from './assistant';
 const files = makeCall('/api/v1/files');
 
 export type RecordFile = Schema<'RecordFile'>;
-export type FileOwner = 'vendor' | 'invoice' | 'order' | 'customer' | 'contract' | 'asset' | 'expense' | 'task' | 'request' | 'person' | 'person_photo';
+export type FileOwner = 'vendor' | 'invoice' | 'order' | 'customer' | 'contract' | 'asset' | 'expense' | 'task' | 'request' | 'person' | 'person_photo' | 'wiki_page';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const listFiles = (type: FileOwner, id: string) => preview<RecordFile[]>([], async () => asList<RecordFile>(await files('GET', `/on/${type}/${id}`)));

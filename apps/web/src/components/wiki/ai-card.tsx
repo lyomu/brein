@@ -27,7 +27,7 @@ export function AiCard({
   canEdit: boolean;
   onClose: () => void;
 }) {
-  const skill = SKILLS[initial.skill];
+  const skill = SKILLS[initial.skill === 'write' ? 'edit' : initial.skill];
   const [task, setTask] = useState(initial);
   const [phase, setPhase] = useState<Phase>(skill.needsWords && !initial.instruction ? 'words' : 'running');
   const [words, setWords] = useState('');
