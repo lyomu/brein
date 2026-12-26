@@ -1,8 +1,10 @@
-package com.companybrain.organisation;
+package com.companybrain.people;
 
 import com.companybrain.ai.AiGateway;
 import com.companybrain.ai.AiRequest;
 import com.companybrain.audit.AuditLog;
+import com.companybrain.organisation.People;
+import com.companybrain.organisation.PersonWork;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;

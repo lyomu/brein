@@ -139,7 +139,7 @@ public class People {
   }
 
   /** True when `me` is the person's manager, or their manager's manager, and so on up. */
-  boolean managesUpTheChain(UUID me, UUID person) {
+  public boolean managesUpTheChain(UUID me, UUID person) {
     return jdbc.sql("""
             with recursive chain(id, depth) as (
               select manager_membership_id, 1 from employee_profiles where membership_id = ?
@@ -152,7 +152,7 @@ public class People {
   }
 
   /** Who may see someone's employee records: themselves, their managers up the chain, and holders of people.records. */
-  boolean canSeeRecords(UUID me, UUID person) {
+  public boolean canSeeRecords(UUID me, UUID person) {
     return me.equals(person) || holdsRecords(me) || managesUpTheChain(me, person);
   }
 

@@ -1,10 +1,11 @@
-package com.companybrain.organisation;
+package com.companybrain.people;
 
 import com.companybrain.access.PermissionService;
 import com.companybrain.access.Permissions;
 import com.companybrain.access.Principal;
 import com.companybrain.access.Scope;
 import com.companybrain.files.FileSubjects;
+import com.companybrain.organisation.People;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import java.util.Set;

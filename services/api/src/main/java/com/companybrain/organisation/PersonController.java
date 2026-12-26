@@ -2,7 +2,6 @@ package com.companybrain.organisation;
 
 import com.companybrain.shared.Nullable;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -11,28 +10,23 @@ import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** People: the directory, profiles, job changes and history, skills, the org chart and "who knows about X" (ADR 0045). */
+/** People: the directory, profiles, job changes and history, skills and the org chart (ADR 0045). */
 @RestController
 @RequestMapping("/api/v1")
 class PersonController {
   private final People people;
-  private final PeopleFinder finder;
 
-  PersonController(People people, PeopleFinder finder) {
+  PersonController(People people) {
     this.people = people;
-    this.finder = finder;
   }
 
   record SkillsUpdate(@NotNull @Size(max = 50) List<People.SkillLevel> skills) {}
-
-  record PeopleQuestion(@NotBlank @Size(max = 500) String question) {}
 
   /** The directory. q matches names, email addresses, job titles and skills. employmentType applies only with people.records. */
   @GetMapping("/people")
@@ -41,18 +35,6 @@ class PersonController {
       @RequestParam(required = false) @Nullable UUID locationId, @RequestParam(required = false) @Nullable UUID skillId,
       @RequestParam(required = false) @Nullable String employmentType) {
     return people.directory(new People.DirectoryQuery(q, organisationId, departmentId, teamId, locationId, skillId, employmentType));
-  }
-
-  /** What People can do in this deployment. */
-  @GetMapping("/people/features")
-  PeopleFinder.PeopleFeatures features() {
-    return finder.features();
-  }
-
-  /** Up to five people who can probably help with a question. Off unless switched on (decision d-06): 404 while off. */
-  @PostMapping("/people/ask")
-  PeopleFinder.PeopleAnswer ask(@Valid @RequestBody PeopleQuestion body) {
-    return finder.ask(body.question());
   }
 
   @GetMapping("/people/{membershipId}")

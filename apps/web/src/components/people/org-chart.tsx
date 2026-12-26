@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, Icon, Input, Segmented } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
@@ -19,6 +19,9 @@ export type TreeNode = {
   person?: OrgChartNode;
   children: TreeNode[];
 };
+
+/** One empty list, so a chart that hasn't loaded yet doesn't rebuild its tree on every render. */
+const NOBODY: OrgChartNode[] = [];
 
 const byLabel = (a: TreeNode, b: TreeNode) => (a.kind === b.kind ? a.label.localeCompare(b.label) : a.kind === 'department' ? -1 : 1);
 
@@ -43,7 +46,7 @@ export function buildOrgTree(people: OrgChartNode[]): TreeNode[] {
 
 /** Departments, nested, with their people inside; people in no department at the end. */
 export function buildDepartmentTree(people: OrgChartNode[], departments: Department[]): TreeNode[] {
-  const nodes = new Map(departments.map((d) => [d.id, { id: `d-${d.id}`, kind: 'department' as const, label: d.name, children: [] as TreeNode[] }]));
+  const nodes = new Map<string, TreeNode>(departments.map((d) => [d.id, { id: `d-${d.id}`, kind: 'department', label: d.name, children: [] }]));
   const roots: TreeNode[] = [];
   for (const d of departments) {
     const node = nodes.get(d.id)!;
@@ -57,7 +60,8 @@ export function buildDepartmentTree(people: OrgChartNode[], departments: Departm
   none.sub = `${none.children.length} ${none.children.length === 1 ? 'person' : 'people'}`;
   // Departments with nobody in them, at any depth, stay out of the way.
   const prune = (list: TreeNode[]): TreeNode[] => list.filter((n) => n.kind === 'person' || count(n) > 0).map((n) => ({ ...n, children: prune(n.children) }));
-  return sortTree([...prune(roots), ...(none.children.length ? [none] : [])]);
+  sortTree(none.children);
+  return [...sortTree(prune(roots)), ...(none.children.length ? [none] : [])];
 }
 
 function countPeople(node: TreeNode): number {
@@ -96,7 +100,7 @@ export function OrgChart() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const [open, setOpen] = useState<Set<string> | null>(null);
+  const [custom, setCustom] = useState<{ tree: TreeNode[]; open: Set<string> } | null>(null);
   const treeRef = useRef<HTMLUListElement>(null);
 
   const query = { asOf: asOf || undefined, organisationId: organisation || undefined };
@@ -104,19 +108,18 @@ export function OrgChart() {
   const departments = useData<Department[]>('departments', () => unwrap(client.GET('/api/v1/departments')), []);
   const orgs = useData<Organisation[]>('organisations', () => unwrap(client.GET('/api/v1/organisations')), []);
 
-  const people = chart.data ?? [];
+  const people = chart.data ?? NOBODY;
   const tree = useMemo(() => {
     if (view === 'manager') return buildOrgTree(people);
     const ds = (departments.data ?? []).filter((d) => !organisation || d.organisationId === organisation);
     return buildDepartmentTree(people, ds);
   }, [view, people, departments.data, organisation]);
 
-  // Opens the top two levels the first time, and again when the tree's shape changes.
-  useEffect(() => {
-    setOpen(new Set(tree.flatMap((n) => [n.id, ...n.children.filter((c) => c.children.length).map((c) => c.id)])));
-  }, [tree]);
-
-  const expanded = open ?? new Set<string>();
+  // The top two levels start open, and again whenever the tree's shape changes.
+  const opened = useMemo(() => new Set(tree.flatMap((n) => [n.id, ...n.children.filter((c) => c.children.length).map((c) => c.id)])), [tree]);
+  const expanded = custom && custom.tree === tree ? custom.open : opened;
+  const setOpen = (next: Set<string> | ((prev: Set<string>) => Set<string>)) =>
+    setCustom({ tree, open: typeof next === 'function' ? next(expanded) : next });
   const visible = flatten(tree, expanded);
   const byId = new Map(people.map((p) => [p.membershipId, p]));
   const chosen = selected ? byId.get(selected) : undefined;
@@ -124,7 +127,7 @@ export function OrgChart() {
 
   function toggle(id: string) {
     setOpen((prev) => {
-      const next = new Set(prev ?? []);
+      const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
@@ -142,7 +145,7 @@ export function OrgChart() {
     const hit = people.find((p) => p.name.toLowerCase().includes(q)) ?? people.find((p) => p.jobTitle?.toLowerCase().includes(q));
     if (!hit) return;
     const path = ancestorsOf(tree, hit.membershipId) ?? [];
-    setOpen((prev) => new Set([...(prev ?? []), ...path]));
+    setOpen((prev) => new Set([...prev, ...path]));
     setSelected(hit.membershipId);
     setLayout('tree');
     focus(hit.membershipId);
@@ -276,9 +279,11 @@ export function OrgChart() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 rounded-xl border border-border bg-card p-4">
-          {chart.data && people.length === 0 ? (
+          {!chart.data ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : people.length === 0 ? (
             <EmptyState icon="account_tree" title="Nobody here" description={asOf ? 'Nobody had joined by that date.' : 'Nobody matches.'} />
-          ) : chart.data && !anyLines ? (
+          ) : !anyLines ? (
             <EmptyState icon="account_tree" title="No reporting lines yet" description="Once people have managers on their profiles, the chart builds itself. Or arrange it by department." />
           ) : layout === 'tree' ? (
             <ul role="tree" aria-label="Org chart" ref={treeRef}>{renderNodes(tree, 1)}</ul>

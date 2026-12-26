@@ -3,19 +3,21 @@ import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@company-brain/design-system';
 
 import type { Member } from '@/lib/api';
+import type { OrgChartNode } from '@/lib/people';
 import { MembersAdmin } from '@/components/people/members-admin';
-import { buildOrgTree, OrgChart } from '@/components/people/org-chart';
+import { buildDepartmentTree, buildOrgTree, OrgChart } from '@/components/people/org-chart';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
 // The API client captures fetch when its module loads, so the stand-in must exist before any import.
 const api = vi.hoisted(() => {
-  const state = { routes: {} as Record<string, unknown>, calls: [] as { method: string; path: string }[] };
+  const state = { routes: {} as Record<string, unknown>, calls: [] as { method: string; path: string }[], urls: [] as string[] };
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, 'http://localhost').pathname;
     const method = input instanceof Request ? input.method : (init?.method ?? 'GET');
     state.calls.push({ method, path });
+    state.urls.push(url);
     if (method !== 'GET') return new Response(null, { status: 204 });
     return new Response(JSON.stringify(state.routes[path] ?? []), { status: 200, headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
@@ -55,26 +57,64 @@ const people: Member[] = [
 function stubApi(routes: Record<string, unknown>) {
   api.routes = routes;
   api.calls = [];
+  api.urls = [];
   return api.calls;
 }
 
+const node = (id: string, name: string, managerId: string | null, extra: Partial<OrgChartNode> = {}): OrgChartNode => ({
+  membershipId: id, name, jobTitle: null, managerId, departmentId: null, departmentName: null, teamId: null, organisationId: null, photoFileId: null, ...extra,
+});
+
+const chart: OrgChartNode[] = [
+  node('preview', 'Alex Morgan', null),
+  node('a', 'Amara Okafor', 'preview', { jobTitle: 'Head of Operations', departmentId: 'd-ops', departmentName: 'Operations' }),
+  node('k', 'Kofi Mensah', 'a', { departmentId: 'd-ops', departmentName: 'Operations' }),
+  node('t', 'Tomás Herrera', 'gone'),
+];
+
 describe('org chart', () => {
-  it('nests reports under their manager and leaves out guests and deactivated people', () => {
-    const tree = buildOrgTree(people);
-    expect(tree.map((n) => n.member.name)).toEqual(['Alex Morgan', 'Tomás Herrera']);
-    expect(tree[0]?.reports.map((n) => n.member.name)).toEqual(['Amara Okafor']);
-    expect(tree[0]?.reports[0]?.reports.map((n) => n.member.name)).toEqual(['Kofi Mensah']);
+  it('nests reports under their manager, and by department nests departments with their people', () => {
+    const tree = buildOrgTree(chart);
+    expect(tree.map((n) => n.label)).toEqual(['Alex Morgan', 'Tomás Herrera']);
+    expect(tree[0]?.children.map((n) => n.label)).toEqual(['Amara Okafor']);
+    expect(tree[0]?.children[0]?.children.map((n) => n.label)).toEqual(['Kofi Mensah']);
+    const byDept = buildDepartmentTree(chart, [
+      { id: 'd-ops', organisationId: 'o', parentId: null, name: 'Operations', members: 2 },
+      { id: 'd-empty', organisationId: 'o', parentId: null, name: 'Empty', members: 0 },
+    ]);
+    expect(byDept.map((n) => n.label)).toEqual(['Operations', 'No department']);
+    expect(byDept[0]?.children.map((n) => n.label)).toEqual(['Amara Okafor', 'Kofi Mensah']);
   });
 
-  it('shows the tree, collapses a team, and is accessible', async () => {
-    stubApi({ '/api/v1/members': people, '/api/v1/locations': [] });
+  it('shows the tree, collapses with the keyboard, finds someone, opens a side card, and is accessible', async () => {
+    stubApi({ '/api/v1/org/chart': chart, '/api/v1/departments': [], '/api/v1/organisations': [] });
     const { container } = render(<OrgChart />);
-    const reports = await screen.findByRole('list', { name: 'Reports to Alex Morgan' });
-    expect(within(reports).getByText('Amara Okafor')).toBeInTheDocument();
+    const tree = await screen.findByRole('tree', { name: 'Org chart' });
+    const alex = within(tree).getByRole('treeitem', { name: /^Alex Morgan/ });
+    expect(alex).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('1 direct · 2 in total')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide Alex Morgan’s team' }));
-    expect(screen.queryByRole('list', { name: 'Reports to Alex Morgan' })).not.toBeInTheDocument();
+
+    alex.focus();
+    fireEvent.keyDown(alex, { key: 'ArrowLeft' });
+    expect(alex).toHaveAttribute('aria-expanded', 'false');
+    expect(within(tree).queryByRole('treeitem', { name: /^Amara Okafor/ })).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('searchbox', { name: 'Find someone in the chart' }), 'kofi');
+    await user.click(screen.getByRole('button', { name: 'Find' }));
+    expect(await within(tree).findByRole('treeitem', { name: /^Kofi Mensah/ })).toHaveAttribute('aria-selected', 'true');
+    expect(within(screen.getByRole('complementary', { name: 'Selected person' })).getByRole('link', { name: 'View profile' })).toHaveAttribute('href', '/people/k');
+  });
+
+  it('asks for the chart as of a past date', async () => {
+    const calls = stubApi({ '/api/v1/org/chart': chart, '/api/v1/departments': [], '/api/v1/organisations': [] });
+    render(<OrgChart />);
+    await screen.findByRole('tree', { name: 'Org chart' });
+    fireEvent.change(screen.getByLabelText('As of'), { target: { value: '2025-01-31' } });
+    expect(await screen.findByText(/A past chart/)).toBeInTheDocument();
+    await waitFor(() => expect(api.urls.some((u) => u.includes('/api/v1/org/chart?asOf=2025-01-31'))).toBe(true));
+    expect(calls.filter((c) => c.path === '/api/v1/org/chart').length).toBeGreaterThan(1);
   });
 });
 
