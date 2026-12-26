@@ -198,7 +198,7 @@ class CrmIT extends IntegrationTest {
     var found = ws.owner().get("/api/v1/search?q=zelda&types=customer").body().path("results");
     assertThat(found).hasSize(2);
     assertThat(found.get(0).path("subtitle").asString()).startsWith("Contact at Northwind");
-    assertThat(found.get(0).path("link").asString()).isEqualTo("/operations/customers/" + c);
+    assertThat(found.get(0).path("link").asString()).isEqualTo("/operations/crm/" + c);
     assertThat(found.get(1).path("link").asString()).contains("tab=leads&lead=");
     assertThat(ws.owner().get("/api/v1/search?q=50%25_off&types=customer").body().path("results")).isEmpty(); // wildcards are taken literally
     assertThat(kofi.get("/api/v1/search?q=zelda&types=customer").body().path("results")).isEmpty();

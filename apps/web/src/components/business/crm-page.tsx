@@ -96,7 +96,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
 
   return (
     <Page
-      title="Customers"
+      title="CRM"
       description="Who you sell to, what is in the pipeline and what has been agreed."
       actions={
         <>
@@ -139,7 +139,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
             search={(x) => `${x.name} ${x.website} ${x.ownerName}`}
             initialSort={{ key: 'name' }}
             columns={[
-              { key: 'name', header: 'Customer', sort: (x) => x.name.toLowerCase(), cell: (x) => <Link href={`/operations/customers/${x.id}`} className="font-medium text-foreground hover:underline">{x.name}</Link> },
+              { key: 'name', header: 'Customer', sort: (x) => x.name.toLowerCase(), cell: (x) => <Link href={`/operations/crm/${x.id}`} className="font-medium text-foreground hover:underline">{x.name}</Link> },
               { key: 'owner', header: 'Owner', sort: (x) => x.ownerName, cell: (x) => x.ownerName },
               { key: 'open', header: 'In the pipeline', align: 'right', sort: (x) => x.openCents, cell: (x) => (x.openOpportunities ? `${money(x.openCents)} (${x.openOpportunities})` : '–') },
               { key: 'won', header: 'Won', align: 'right', sort: (x) => x.wonCents, cell: (x) => (x.wonCents ? money(x.wonCents) : '–') },
@@ -169,7 +169,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
                 header: '',
                 align: 'right',
                 cell: (x) => x.status === 'converted' ? (
-                  <Link href={`/operations/customers/${x.customerId}`} className="text-primary hover:underline">Open customer</Link>
+                  <Link href={`/operations/crm/${x.customerId}`} className="text-primary hover:underline">Open customer</Link>
                 ) : (
                   <div className="flex items-center justify-end gap-1">
                     {x.status !== 'lost' && <Button size="sm" variant="outline" aria-label={`Convert ${x.name}`} onClick={() => setForm({ what: 'convert', lead: x })}>Convert</Button>}
@@ -234,7 +234,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
         </TabsContent>
       </Tabs>
       {form?.what === 'add' && (tab === 'customers' ? (
-        <CustomerForm onClose={() => setForm(null)} onSaved={(id) => router.push(`/operations/customers/${id}`)} />
+        <CustomerForm onClose={() => setForm(null)} onSaved={(id) => router.push(`/operations/crm/${id}`)} />
       ) : tab === 'leads' ? (
         <LeadForm onClose={() => setForm(null)} onSaved={() => void reload()} />
       ) : tab === 'opportunities' ? (
@@ -255,7 +255,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
       ))}
       {form?.what === 'lead' && <LeadForm lead={form.lead} onClose={() => setForm(null)} onSaved={() => void reload()} />}
       {form?.what === 'convert' && (
-        <ConvertLeadForm lead={form.lead} customers={all.customers} onClose={() => setForm(null)} onSaved={(made) => { toast(`${form.lead.name} is now a contact at ${made.name}.`); router.push(`/operations/customers/${made.id}`); }} />
+        <ConvertLeadForm lead={form.lead} customers={all.customers} onClose={() => setForm(null)} onSaved={(made) => { toast(`${form.lead.name} is now a contact at ${made.name}.`); router.push(`/operations/crm/${made.id}`); }} />
       )}
       {form?.what === 'opportunity' && <OpportunityForm opportunity={form.opportunity} onClose={() => setForm(null)} onSaved={() => void reload()} />}
       {form?.what === 'lost' && <LostForm opportunity={form.opportunity} onClose={() => setForm(null)} onSaved={() => void reload()} />}

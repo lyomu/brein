@@ -21,7 +21,7 @@ export function ContractsTable({ contracts, reload, showCustomer = false, empty 
   const close = () => setOpen(null);
   const columns: DataColumn<Contract>[] = [
     { key: 'title', header: 'Contract', sort: (c) => c.title.toLowerCase(), cell: (c) => <span className="font-medium text-foreground">{c.title}</span> },
-    ...(showCustomer ? [{ key: 'customer', header: 'Customer', sort: (c: Contract) => c.customerName.toLowerCase(), cell: (c: Contract) => <Link href={`/operations/customers/${c.customerId}`} className="hover:underline">{c.customerName}</Link> }] : []),
+    ...(showCustomer ? [{ key: 'customer', header: 'Customer', sort: (c: Contract) => c.customerName.toLowerCase(), cell: (c: Contract) => <Link href={`/operations/crm/${c.customerId}`} className="hover:underline">{c.customerName}</Link> }] : []),
     { key: 'status', header: 'Status', sort: (c) => c.status, cell: (c) => <StatusBadge status={c.status} /> },
     { key: 'starts', header: 'Starts', sort: (c) => c.startsOn ?? null, cell: (c) => shortDate(c.startsOn) || '–' },
     { key: 'ends', header: 'Ends', sort: (c) => c.endsOn ?? null, cell: (c) => shortDate(c.endsOn) || '–' },

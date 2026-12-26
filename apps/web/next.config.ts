@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   devIndicators: { position: 'bottom-right' },
   // Do not announce the framework.
   poweredByHeader: false,
+  // Customers became CRM (ADR 0047); old links and bookmarks keep the rest of their path.
+  async redirects() {
+    return [{ source: '/operations/customers/:path*', destination: '/operations/crm/:path*', permanent: true }];
+  },
   // Browser hardening on every page (release gate p6-12, ADR 0035). A full script-src policy needs
   // per-request nonces and is listed as remaining work in docs/security-review.md.
   async headers() {

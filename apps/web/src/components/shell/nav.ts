@@ -150,7 +150,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Assets', href: '/operations/assets', icon: 'inventory_2' },
     { label: 'Finance', href: '/operations/finance', icon: 'payments' },
     { label: 'Procurement', href: '/operations/procurement', icon: 'shopping_cart' },
-    { label: 'Customers', href: '/operations/customers', icon: 'handshake' },
+    { label: 'CRM', href: '/operations/crm', icon: 'handshake' },
   ] }],
   insights: [{ links: [
     { label: 'Dashboards', href: '/insights/dashboards', icon: 'dashboard' },

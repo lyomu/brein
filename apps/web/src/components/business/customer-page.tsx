@@ -71,7 +71,7 @@ export function CustomerPage({ id }: { id: string }) {
   const mine = rows(opps.data).filter((o) => o.customerId === id);
   const d = c.data;
 
-  const crumb = <Link href="/operations/customers" className="hover:underline">Customers</Link>;
+  const crumb = <Link href="/operations/crm" className="hover:underline">CRM</Link>;
   if (!d) return <Page title={c.error ? 'Customer' : 'Loading…'} breadcrumb={crumb}>{c.error && <p role="alert" className="text-sm text-destructive">{c.error}</p>}</Page>;
 
   return (

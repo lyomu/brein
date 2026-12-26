@@ -69,7 +69,7 @@ export function PipelineBoard({ opportunities, onMove, onEdit, onDelete }: {
                       ]}
                     />
                   </div>
-                  <Link href={`/operations/customers/${o.customerId}`} draggable={false} className="block truncate text-muted-foreground hover:underline">{o.customerName}</Link>
+                  <Link href={`/operations/crm/${o.customerId}`} draggable={false} className="block truncate text-muted-foreground hover:underline">{o.customerName}</Link>
                   <p className="font-medium tabular-nums text-foreground">{money(o.amountCents)}</p>
                   <p className="text-xs text-muted-foreground">{o.ownerName}{o.expectedClose ? ` · ${shortDate(o.expectedClose)}` : ''}{stage !== 'won' && stage !== 'lost' ? ` · ${o.probability}%` : ''}</p>
                   {o.stage === 'lost' && o.lostReason && <p className="text-xs text-muted-foreground">Lost: {o.lostReason}</p>}

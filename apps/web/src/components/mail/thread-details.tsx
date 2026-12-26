@@ -105,7 +105,7 @@ export function ThreadDetails({
                 <li key={l.id} className="flex items-center gap-2 text-sm">
                   <span className="w-16 shrink-0 capitalize text-muted-foreground">{l.type}</span>
                   {l.type === 'customer' && l.visible ? (
-                    <Link href={`/operations/customers/${l.entityId}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{l.label}</Link>
+                    <Link href={`/operations/crm/${l.entityId}`} className="min-w-0 flex-1 truncate text-foreground hover:underline">{l.label}</Link>
                   ) : (
                     <span className="min-w-0 flex-1 truncate text-foreground">{l.label ?? 'Private item'}</span>
                   )}

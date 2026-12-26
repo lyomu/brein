@@ -78,7 +78,7 @@ export function QuotePage({ id }: { id: string }) {
   const act = useAct(q.reload);
   const d = q.data;
 
-  const crumb = <Link href="/operations/customers?tab=quotes" className="hover:underline">Quotes</Link>;
+  const crumb = <Link href="/operations/crm?tab=quotes" className="hover:underline">Quotes</Link>;
   if (!d) return <Page title={q.error ? 'Quote' : 'Loading…'} breadcrumb={crumb}>{q.error && <p role="alert" className="text-sm text-destructive">{q.error}</p>}</Page>;
 
   const open = OPEN.includes(d.opportunityStage);
@@ -87,7 +87,7 @@ export function QuotePage({ id }: { id: string }) {
   return (
     <Page
       title={`${quoteNumber(d.number)} · ${d.title}`}
-      breadcrumb={<>{crumb} · <Link href={`/operations/customers/${d.customerId}`} className="hover:underline">{d.customerName}</Link></>}
+      breadcrumb={<>{crumb} · <Link href={`/operations/crm/${d.customerId}`} className="hover:underline">{d.customerName}</Link></>}
       description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={d.status} /> {d.opportunityName}</span>}
       actions={
         <>
@@ -100,7 +100,7 @@ export function QuotePage({ id }: { id: string }) {
     >
       <style>{PRINT_CSS}</style>
       {d.status === 'draft' && (
-        <QuoteEditor key={`${d.id}-${d.lines.length}-${d.totalCents}`} quote={d} onSaved={q.reload} onDeleted={() => router.push(`/operations/customers/${d.customerId}`)} />
+        <QuoteEditor key={`${d.id}-${d.lines.length}-${d.totalCents}`} quote={d} onSaved={q.reload} onDeleted={() => router.push(`/operations/crm/${d.customerId}`)} />
       )}
       {d.status === 'expired' && <p className="text-sm text-muted-foreground">This quote passed its valid-until date. Revise it to send a new one.</p>}
       <div className={d.status === 'draft' ? 'hidden print:block' : undefined}>
