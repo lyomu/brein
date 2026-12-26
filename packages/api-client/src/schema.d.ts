@@ -2868,6 +2868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/briefings": {
         parameters: {
             query?: never;
@@ -2900,6 +2916,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goals_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["money"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/overview": {
         parameters: {
             query?: never;
@@ -2908,6 +2956,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["overview_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["people"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3005,6 +3069,70 @@ export interface paths {
         };
         get?: never;
         put: operations["schedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sprints/{id}/burndown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["burndown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["work_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -10785,6 +10913,24 @@ export interface components {
             /** Format: int32 */
             skipped: number;
         };
+        BurndownDay: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            completed?: number | null;
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            ideal: number;
+            /** Format: int32 */
+            remaining?: number | null;
+            /** Format: double */
+            remainingHours?: number | null;
+            /** Format: int32 */
+            removed: number;
+            /** Format: int32 */
+            scope: number;
+        };
         BusyRequest: {
             /** Format: date-time */
             from: string;
@@ -11139,6 +11285,12 @@ export interface components {
             /** Format: uuid */
             workspaceId: string;
             workspaceName: string;
+        };
+        CountBucket: {
+            /** Format: int32 */
+            count: number;
+            key: string;
+            label: string;
         };
         CreateBriefing: {
             period?: string | null;
@@ -11548,6 +11700,14 @@ export interface components {
             selfReviews?: boolean | null;
             /** Format: date */
             startsOn: string;
+        };
+        DashboardAccess: {
+            goals: boolean;
+            manager: boolean;
+            money: boolean;
+            people: boolean;
+            requests: boolean;
+            work: boolean;
         };
         DatasetInfo: {
             groups: string[];
@@ -12173,6 +12333,16 @@ export interface components {
             updatedBy: string;
             workspaces: string[];
         };
+        FlowDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            inProgress: number;
+            /** Format: int32 */
+            todo: number;
+        };
         FocusAcceptRequest: {
             blocks: components["schemas"]["FocusPick"][];
         };
@@ -12326,6 +12496,13 @@ export interface components {
             /** Format: int32 */
             progress?: number | null;
         };
+        GoalDashboard: {
+            behind: components["schemas"]["NamedCount"][];
+            checkInAge: components["schemas"]["CountBucket"][];
+            headline: components["schemas"]["GoalHeadline"];
+            health: components["schemas"]["NamedCount"][];
+            progress: components["schemas"]["GoalLine"][];
+        };
         GoalDetail: {
             canEdit: boolean;
             description: string;
@@ -12333,6 +12510,30 @@ export interface components {
             keyResults: components["schemas"]["KeyResult"][];
             portfolios: components["schemas"]["GoalPortfolio"][];
             projects: components["schemas"]["GoalProject"][];
+        };
+        GoalHeadline: {
+            /** Format: int32 */
+            averageProgress: number;
+            /** Format: int32 */
+            behind: number;
+            /** Format: int32 */
+            goals: number;
+            /** Format: int32 */
+            staleCheckIns: number;
+        };
+        GoalLine: {
+            /** Format: uuid */
+            goalId: string;
+            points: components["schemas"]["GoalPoint"][];
+            /** Format: int32 */
+            progress: number;
+            title: string;
+        };
+        GoalPoint: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            progress: number;
         };
         GoalPortfolio: {
             /** Format: uuid */
@@ -12556,6 +12757,14 @@ export interface components {
             id: string;
             name: string;
             slug: string;
+        };
+        InsightsDay: {
+            /** Format: int32 */
+            created: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            resolved: number;
         };
         InstallRow: {
             /** Format: int32 */
@@ -13560,6 +13769,27 @@ export interface components {
             /** Format: int32 */
             percent: number;
         };
+        MoneyDashboard: {
+            byCategory: components["schemas"]["NamedCount"][];
+            headline: components["schemas"]["MoneyHeadline"];
+            /** Format: int64 */
+            monthlyPace: number;
+            pendingByAge: components["schemas"]["CountBucket"][];
+            spendByMonth: components["schemas"]["MonthFigure"][];
+        };
+        MoneyHeadline: {
+            /** Format: int64 */
+            budget: number;
+            currency: string;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int32 */
+            pendingCount: number;
+            /** Format: int64 */
+            spent: number;
+            /** Format: int64 */
+            spentBefore: number;
+        };
         Month: {
             /** Format: int64 */
             invoicedCents: number;
@@ -13568,6 +13798,13 @@ export interface components {
             /** Format: int64 */
             paidCents: number;
         };
+        MonthFigure: {
+            /** Format: int64 */
+            a: number;
+            /** Format: int64 */
+            b: number;
+            month: string;
+        };
         MoveTask: {
             /** Format: double */
             position: number;
@@ -13575,6 +13812,12 @@ export interface components {
         };
         MyEventReminders: {
             off: boolean;
+        };
+        NamedCount: {
+            /** Format: int32 */
+            count: number;
+            key: string;
+            name: string;
         };
         NewContract: {
             autoRenew?: boolean | null;
@@ -13959,8 +14202,28 @@ export interface components {
         PeopleAnswer: {
             people: components["schemas"]["PeopleMatch"][];
         };
+        PeopleDashboard: {
+            headline: components["schemas"]["PeopleHeadline"];
+            joinedByMonth: components["schemas"]["MonthFigure"][];
+            leaveDaysByMonth: components["schemas"]["MonthFigure"][];
+            lifecycle: components["schemas"]["NamedCount"][];
+        };
         PeopleFeatures: {
             finder: boolean;
+        };
+        PeopleHeadline: {
+            /** Format: int32 */
+            joined: number;
+            /** Format: int32 */
+            joinedBefore: number;
+            /** Format: int32 */
+            leavePending: number;
+            /** Format: int32 */
+            members: number;
+            /** Format: int32 */
+            offboarding: number;
+            /** Format: int32 */
+            onboarding: number;
         };
         PeopleMatch: {
             jobTitle?: string | null;
@@ -14023,6 +14286,13 @@ export interface components {
             teamId?: string | null;
             teamName?: string | null;
             timeZone?: string | null;
+        };
+        PersonCount: {
+            /** Format: int32 */
+            count: number;
+            name: string;
+            /** Format: uuid */
+            personId: string;
         };
         PersonDetails: {
             bio?: string | null;
@@ -14483,6 +14753,13 @@ export interface components {
         };
         ProjectCommentRequest: {
             body: string;
+        };
+        ProjectCount: {
+            /** Format: int32 */
+            count: number;
+            name: string;
+            /** Format: uuid */
+            projectId: string;
         };
         ProjectGoal: {
             /** Format: uuid */
@@ -14980,6 +15257,31 @@ export interface components {
             days: number;
             reason: string;
             roleKey: string;
+        };
+        RequestDashboard: {
+            createdResolved: components["schemas"]["InsightsDay"][];
+            headline: components["schemas"]["RequestHeadline"];
+            onTime: components["schemas"]["NamedCount"][];
+            openByAge: components["schemas"]["CountBucket"][];
+            openByForm: components["schemas"]["NamedCount"][];
+            timeToResolve: components["schemas"]["CountBucket"][];
+            weekly: boolean;
+        };
+        RequestHeadline: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            createdBefore: number;
+            /** Format: int32 */
+            late: number;
+            /** Format: double */
+            medianHours?: number | null;
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            resolved: number;
+            /** Format: int32 */
+            resolvedBefore: number;
         };
         RequestReport: {
             /** Format: int32 */
@@ -15534,6 +15836,33 @@ export interface components {
             /** Format: int32 */
             taskCount: number;
         };
+        SprintBurndown: {
+            /** Format: int32 */
+            completed: number;
+            days: components["schemas"]["BurndownDay"][];
+            hasEstimates: boolean;
+            /** Format: int32 */
+            remaining: number;
+            /** Format: double */
+            remainingHours: number;
+            /** Format: int32 */
+            scope: number;
+            sprint: components["schemas"]["SprintChoice"];
+        };
+        SprintChoice: {
+            /** Format: date */
+            endsOn?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            projectId: string;
+            projectName: string;
+            /** Format: date */
+            startsOn?: string | null;
+            /** @enum {string} */
+            status: "planned" | "active" | "completed";
+        };
         SprintRequest: {
             /** Format: date */
             endsOn?: string | null;
@@ -15541,6 +15870,17 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn?: string | null;
+        };
+        SprintVelocity: {
+            /** Format: int32 */
+            committed: number;
+            /** Format: int32 */
+            completed: number;
+            /** Format: date */
+            endsOn?: string | null;
+            name: string;
+            /** Format: uuid */
+            sprintId: string;
         };
         SsoStatus: {
             enabled: boolean;
@@ -16866,6 +17206,24 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        WorkDashboard: {
+            completedByPerson: components["schemas"]["PersonCount"][];
+            createdResolved: components["schemas"]["WorkDay"][];
+            cycleTime: components["schemas"]["CountBucket"][];
+            flow: components["schemas"]["FlowDay"][];
+            headline: components["schemas"]["WorkHeadline"];
+            overdueByProject: components["schemas"]["ProjectCount"][];
+            velocity: components["schemas"]["SprintVelocity"][];
+            weekly: boolean;
+        };
+        WorkDay: {
+            /** Format: int32 */
+            created: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            resolved: number;
+        };
         WorkFeatures: {
             projectAgent: boolean;
         };
@@ -16894,6 +17252,22 @@ export interface components {
             subjectId: string;
             /** @enum {string} */
             subjectType: "membership" | "team";
+        };
+        WorkHeadline: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            createdBefore: number;
+            /** Format: double */
+            medianCycleDays?: number | null;
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            overdue: number;
+            /** Format: int32 */
+            resolved: number;
+            /** Format: int32 */
+            resolvedBefore: number;
         };
         WorkItem: {
             /** Format: date-time */
@@ -23080,6 +23454,26 @@ export interface operations {
             };
         };
     };
+    access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardAccess"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: never;
@@ -23146,6 +23540,55 @@ export interface operations {
             };
         };
     };
+    goals_1: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                teamId?: string | null;
+                personId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDashboard"];
+                };
+            };
+        };
+    };
+    money: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MoneyDashboard"];
+                };
+            };
+        };
+    };
     overview_3: {
         parameters: {
             query?: never;
@@ -23162,6 +23605,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    people: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                teamId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeopleDashboard"];
                 };
             };
         };
@@ -23317,6 +23784,104 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    requests_1: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                category?: "hr" | "it" | "leave" | "procurement" | "other" | null;
+                teamId?: string | null;
+                personId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RequestDashboard"];
+                };
+            };
+        };
+    };
+    sprints: {
+        parameters: {
+            query?: {
+                projectId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SprintChoice"][];
+                };
+            };
+        };
+    };
+    burndown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SprintBurndown"];
+                };
+            };
+        };
+    };
+    work_1: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                projectId?: string | null;
+                teamId?: string | null;
+                personId?: string | null;
+                type?: "task" | "story" | "bug" | "epic" | null;
+                priority?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkDashboard"];
                 };
             };
         };
