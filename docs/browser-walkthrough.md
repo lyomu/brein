@@ -44,7 +44,8 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/people/teams` (Teams & departments): new organisation, edit a department (move it, set a head), edit a team (set a lead), delete an empty one. A department page and a team page list people, sub-units and projects you can see. An old `/people/teams#team-…` link opens the team's page.
 
 ## 2. Calendar and meetings
-- [ ] `/calendar`: week view opens on a time grid with a red now line. Switch Day / Week / Month / Agenda (also `d` `w` `m` `a`); `t` today, `j`/`k` next and previous; the mini-month jumps to a date.
+- [ ] `/calendar`: week view opens on a time grid with a now line. Switch Day / Week / Month / Agenda (also `d` `w` `m` `a`); `t` today, `j`/`k` next and previous; the mini-month jumps to a date.
+- [ ] `/calendar`, its own look: "New event" in the header; days read "Mon 14" with a load bar ("2h of 8h"); the now line is the brand colour with the time beside it; the sidebar's Today panel shows Up next (Join for a call), free time left and tasks due; the agenda lists free stretches between events; the month has week numbers that open the week. Every shortcut (d, w, m, a, t, j, k, c, ?) and dragging still work.
 - [ ] Drag on empty time: a quick-create popover appears at the slot; save it. Drag the event to another day, drag its bottom edge to resize. In month view, drag an event to another day.
 - [ ] Click an event: the peek shows time, repeat in words, Join for a video link, attendees; answer Going / Maybe / Not going.
 - [ ] Create an event in the full editor (`c` or Create): invite kofi, add an outside guest email, a custom repeat (every Mon and Wed, ends after 5), a reminder, a video link. kofi sees it and can answer; the guest email (Mailpit) has an .ics and a link whose page shows no attendees.

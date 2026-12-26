@@ -33,3 +33,13 @@ The "Not built here" list above is now mostly built. What changed (V61, V62, V63
 - **Screens.** Day, week (a real time grid with a now line), month and agenda views; a mini-month; drag on empty time to create, drag to move, drag the bottom edge to resize; a quick-create popover and a peek popover; a full editor page with a custom repeat dialog and a scheduling assistant; "My calendar" and "Team calendars" now filter, and the team view can overlay colleagues' busy blocks (times only); keyboard shortcuts.
 
 **Still not built:** searching events, room maps, booking pages for outsiders, managing someone else's calendar.
+
+## Update (2026-12-26): its own look
+The rebuilt calendar looked almost exactly like Google Calendar. The screens now follow this product's own design, with nothing taken away: every view, drag, popover, repeat choice, setting and keyboard shortcut works as before, and the API is unchanged.
+- **Header:** "New event" sits in the page header like New project or New goal (no round Create button). The range and week number ("14 – 20 Dec 2026 · week 51") sit under the title; the toolbar has one `‹ Today ›` group, then the views.
+- **Days:** day headers read "Mon 14" on one line; today has a bar along the top and a "Today" label instead of a filled circle. The now line is the brand colour, with the time in the hours column, instead of a red line and dot. Events are a light tint with ordinary text and a coloured edge; invitations you haven't answered have a dashed edge.
+- **How full a day is:** under each day in the day and week views, a bar and "4h of 8h": time booked within working hours (the settings' working day), overlaps counted once, leaving out declined events, out of office and focus time. Above 85% it turns to the warning colour. The month view shows the same as a thin strip, and has week numbers that open the week.
+- **Today panel** in the sidebar (not in Team calendars): the next event with how long until it starts and a Join button, free working time left today, and your tasks due today. When today isn't on screen it fetches today's events alone.
+- **Agenda** is a schedule: a heading per day, and the free stretches of working time between events (30 minutes or more) as their own rows.
+- **Calendars list:** plain checkboxes with a colour swatch beside each name.
+- The figures are worked out in the browser from events already loaded (`lib/calendar-load.ts`).
