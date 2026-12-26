@@ -14,7 +14,7 @@ export interface GoalSummary { id: string; parentId: string | null; level: 'comp
 export interface KeyLink { type: 'project' | 'task' | 'milestone'; id: string; visible: boolean; label: string | null; progress: number }
 export interface KeyResult { id: string; title: string; progress: number; overridden: boolean; links: KeyLink[]; kind?: 'percent' | 'metric'; startValue?: number | null; targetValue?: number | null; currentValue?: number | null; unit?: string }
 export interface GoalProject { id: string; visible: boolean; key: string | null; name: string | null }
-export interface GoalDetail { goal: GoalSummary; description: string; keyResults: KeyResult[]; projects?: GoalProject[]; canEdit: boolean }
+export interface GoalDetail { goal: GoalSummary; description: string; keyResults: KeyResult[]; projects?: GoalProject[]; portfolios?: { id: string; name: string }[]; canEdit: boolean }
 export interface AgendaItem { id: string; title: string; minutes: number | null; ownerName: string | null; done: boolean }
 export interface MeetingAction { id: string; title: string; assigneeId?: string | null; assigneeName: string | null; dueDate: string | null; taskId: string | null; taskKey: string | null }
 export interface MeetingRef { id: string; eventId: string; title: string; startsAt: string }

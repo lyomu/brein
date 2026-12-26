@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   Badge,
@@ -205,7 +206,8 @@ export function GoalsPage() {
   const goals = useData(`goals-${filter.archived}`, () => listGoals(filter.archived), []);
   const list = Array.isArray(goals.data) ? goals.data : [];
   const shown = filterGoals(list, filter);
-  const [chosen, setOpen] = useState<string | null>(null);
+  const asked = useSearchParams()?.get('goal') ?? null;
+  const [chosen, setOpen] = useState<string | null>(asked);
   // The first goal is open until another is chosen, so the page never starts half empty.
   const open = chosen ?? (shown.find((g) => !g.parentId) ?? shown[0])?.id ?? null;
   const detail = useData(open ? `goal-${open}` : null, () => getGoal(open!), null as GoalDetail | null);
@@ -347,6 +349,18 @@ export function GoalsPage() {
                         </form>
                       )}
                     </Section>
+                    {(d.portfolios ?? []).length > 0 && (
+                      <Section title="Portfolios serving this goal" size="card">
+                        <ul className="space-y-1.5 text-sm">
+                          {(d.portfolios ?? []).map((p) => (
+                            <li key={p.id} className="flex items-center gap-2">
+                              <Icon name="folder" size={16} className="text-muted-foreground" />
+                              <Link href={`/work/portfolios?portfolio=${p.id}`} className="hover:underline">{p.name}</Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </Section>
+                    )}
                     {(d.projects ?? []).length > 0 && (
                       <Section title="Projects serving this goal" size="card">
                         <ul className="space-y-1.5 text-sm">

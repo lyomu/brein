@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   Badge,
@@ -34,9 +35,14 @@ const projectCount = (n: number) => `${n} ${n === 1 ? 'project' : 'projects'}`;
 export function PortfoliosPage() {
   const list = useData('portfolios', () => listPortfolios(), []);
   const rows = Array.isArray(list.data) ? list.data : [];
-  const [chosen, setOpen] = useState<string | null>(null);
+  const asked = useSearchParams()?.get('portfolio') ?? null;
+  const [chosen, setOpen] = useState<string | null>(asked);
+  // Programmes first, each followed by the portfolios inside it.
+  const known = new Set(rows.map((p) => p.id));
+  const tops = rows.filter((p) => !p.parentId || !known.has(p.parentId));
+  const ordered = tops.flatMap((t) => [t, ...rows.filter((c) => c.parentId === t.id)]);
   // The first portfolio is open until another is chosen, so the page never starts half empty.
-  const open = chosen ?? rows[0]?.id ?? null;
+  const open = chosen ?? ordered[0]?.id ?? null;
   const detail = useData(open ? `portfolio-${open}` : null, () => getPortfolio(open!), null as PortfolioDetail | null);
   const [form, setForm] = useState<'new' | 'edit' | null>(null);
   const d = open && detail.data?.portfolio?.id === open ? detail.data : null;
@@ -64,11 +70,11 @@ export function PortfoliosPage() {
       {rows.length > 0 && (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <ul className="space-y-1">
-            {rows.map((p) => (
-              <li key={p.id}>
+            {ordered.map((p) => (
+              <li key={p.id} className={cn(p.parentId && known.has(p.parentId) && 'ml-4 border-l border-border pl-2')}>
                 <button type="button" onClick={() => setOpen(p.id)} aria-current={open === p.id || undefined} className={cn('w-full rounded-lg px-3 py-2 text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring', open === p.id && 'bg-secondary')}>
                   <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
-                  <span className="block text-xs text-muted-foreground">{projectCount(p.visibleProjects)} · {p.doneTasks} of {p.doneTasks + p.openTasks} tasks done</span>
+                  <span className="block text-xs text-muted-foreground">{(p.childCount ?? 0) > 0 && `Programme of ${p.childCount} · `}{projectCount(p.visibleProjects)} · {p.doneTasks} of {p.doneTasks + p.openTasks} tasks done</span>
                 </button>
               </li>
             ))}
@@ -97,6 +103,12 @@ export function PortfoliosPage() {
                       </DropdownMenu>
                     )}
                   </div>
+                  {d.parentName && d.portfolio.parentId && (
+                    <p className="text-xs text-muted-foreground">
+                      Part of{' '}
+                      <Button variant="link" className="h-auto p-0 text-xs" onClick={() => setOpen(d.portfolio.parentId!)}>{d.parentName}</Button>
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     Owner {d.portfolio.ownerName}. {d.portfolio.hiddenProjects > 0 && `${d.portfolio.hiddenProjects} more you can't open are not counted.`}
                   </p>
@@ -104,14 +116,46 @@ export function PortfoliosPage() {
                 </div>
                 <StatGroup
                   stats={[
-                    { label: 'Projects', value: d.projects.length },
+                    { label: 'Projects', value: d.portfolio.visibleProjects, sub: (d.children?.length ?? 0) > 0 ? 'Across the programme' : undefined },
                     { label: 'Tasks done', value: `${d.portfolio.doneTasks} of ${d.portfolio.doneTasks + d.portfolio.openTasks}` },
-                    { label: 'Open risks', value: d.projects.reduce((n, p) => n + p.openRisks, 0) },
-                    { label: 'Need attention', value: d.projects.filter((p) => p.health === 'at_risk' || p.health === 'off_track').length, sub: 'At risk or off track' },
+                    { label: 'Open risks', value: d.portfolio.openRisks ?? d.projects.reduce((n, p) => n + p.openRisks, 0) },
+                    { label: 'Need attention', value: d.portfolio.needAttention ?? d.projects.filter((p) => p.health === 'at_risk' || p.health === 'off_track').length, sub: 'At risk or off track' },
                   ]}
                 />
+                {(d.goals ?? []).length > 0 && (
+                  <div className="space-y-2">
+                    <Heading size="card">Goals it serves</Heading>
+                    <ul className="flex flex-wrap gap-2">
+                      {(d.goals ?? []).map((g) => (
+                        <li key={g.id}>
+                          <Link href={`/work/goals?goal=${g.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm hover:bg-secondary">
+                            <Icon name="flag" size={14} className="text-muted-foreground" />
+                            {g.title}
+                            <span className="text-xs tabular-nums text-muted-foreground">{g.progress}%</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {(d.children ?? []).length > 0 && (
+                  <div className="space-y-2">
+                    <Heading size="card">Portfolios in this programme</Heading>
+                    <List>
+                      {(d.children ?? []).map((c) => (
+                        <ListRow
+                          key={c.id}
+                          title={<button type="button" className="text-left hover:underline" onClick={() => setOpen(c.id)}>{c.name}</button>}
+                          detail={`${projectCount(c.visibleProjects)} · ${c.doneTasks} of ${c.doneTasks + c.openTasks} tasks done · ${c.openRisks ?? 0} open ${c.openRisks === 1 ? 'risk' : 'risks'}`}
+                          meta={(c.needAttention ?? 0) > 0 ? <Badge variant="warning" dot>{c.needAttention} need attention</Badge> : undefined}
+                        />
+                      ))}
+                    </List>
+                  </div>
+                )}
+                {d.projects.length > 0 && (d.children ?? []).length > 0 && <Heading size="card">Its own projects</Heading>}
                 {d.projects.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No projects in this portfolio yet.{d.canEdit && ' Choose “Edit portfolio” to add some.'}</p>
+                  (d.children ?? []).length === 0 && <p className="text-sm text-muted-foreground">No projects in this portfolio yet.{d.canEdit && ' Choose “Edit portfolio” to add some.'}</p>
                 ) : (
                   <List>
                     {d.projects.map((p) => (
@@ -130,7 +174,7 @@ export function PortfoliosPage() {
           </div>
         </div>
       )}
-      <PortfolioForm open={form !== null} portfolio={form === 'edit' ? (d ?? undefined) : undefined} onClose={() => setForm(null)} onSaved={(id) => { void list.reload(); if (id === open) void detail.reload(); else setOpen(id); }} />
+      <PortfolioForm open={form !== null} portfolio={form === 'edit' ? (d ?? undefined) : undefined} portfolios={rows} onClose={() => setForm(null)} onSaved={(id) => { void list.reload(); if (id === open) void detail.reload(); else setOpen(id); }} />
     </Page>
   );
 }

@@ -144,4 +144,62 @@ class PortfoliosIT extends IntegrationTest {
     assertThat(kofi.post("/api/v1/work/portfolios", Map.of("name", "Sneaky", "projectIds", List.of(hidden))).status()).isEqualTo(404);
     assertThat(ws.owner().get("/api/v1/work/portfolios").body().toString()).doesNotContain("Sneaky");
   }
+
+  @Test
+  void aProgrammeRollsUpItsPortfoliosCountingEachProjectOnce() {
+    var ws = signUp("pf-programme");
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "member", null);
+    String a = project(ws.owner(), "PRA");
+    String b = project(ws.owner(), "PRB");
+    String hidden = project(ws.owner(), "PRH");
+    makePrivate(ws.owner(), hidden);
+    ws.owner().post("/api/v1/work/projects/" + a + "/tasks", Map.of("title", "One"));
+    ws.owner().post("/api/v1/work/projects/" + b + "/tasks", Map.of("title", "Two"));
+    ws.owner().post("/api/v1/work/projects/" + b + "/status-reports", Map.of("health", "at_risk", "summary", "Late"));
+    String programme = ws.owner().post("/api/v1/work/portfolios", Map.of("name", "2027 programme", "projectIds", List.of(a)))
+        .body().path("portfolio").path("id").asString();
+    var child = ws.owner().post("/api/v1/work/portfolios", Map.of("name", "Launch", "parentId", programme, "projectIds", List.of(a, b, hidden)));
+    assertThat(child.status()).as(child.toString()).isEqualTo(201);
+    assertThat(child.body().path("parentName").asString()).isEqualTo("2027 programme");
+    String launch = child.body().path("portfolio").path("id").asString();
+
+    var top = kofi.get("/api/v1/work/portfolios/" + programme).body();
+    assertThat(top.path("projects")).hasSize(1); // its own projects
+    assertThat(top.path("children")).hasSize(1);
+    var roll = top.path("portfolio");
+    assertThat(roll.path("visibleProjects").asInt()).isEqualTo(2); // a counted once, b, and not the hidden one
+    assertThat(roll.path("hiddenProjects").asInt()).isEqualTo(1);
+    assertThat(roll.path("openTasks").asInt()).isEqualTo(2);
+    assertThat(roll.path("needAttention").asInt()).isEqualTo(1);
+    assertThat(roll.path("childCount").asInt()).isEqualTo(1);
+
+    // one level deep, never inside itself, and only into a programme you may change
+    String other = ws.owner().post("/api/v1/work/portfolios", Map.of("name", "Other")).body().path("portfolio").path("id").asString();
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + other, Map.of("parentId", launch)).status()).isEqualTo(400);
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + programme, Map.of("parentId", other)).status()).isEqualTo(400);
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + other, Map.of("parentId", other)).status()).isEqualTo(400);
+    String kofis = kofi.post("/api/v1/work/portfolios", Map.of("name", "Kofi's")).body().path("portfolio").path("id").asString();
+    assertThat(kofi.patch("/api/v1/work/portfolios/" + kofis, Map.of("parentId", programme)).status()).isEqualTo(403);
+    // leaving the programme, and deleting a programme frees its portfolios
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + launch, Map.of("clearParent", true)).body().path("portfolio").path("parentId").isNull()).isTrue();
+    ws.owner().patch("/api/v1/work/portfolios/" + other, Map.of("parentId", programme));
+    assertThat(ws.owner().delete("/api/v1/work/portfolios/" + programme).status()).isEqualTo(204);
+    assertThat(ws.owner().get("/api/v1/work/portfolios/" + other).body().path("portfolio").path("parentId").isNull()).isTrue();
+  }
+
+  @Test
+  void aPortfolioNamesTheGoalsItServesAndTheGoalShowsIt() {
+    var ws = signUp("pf-goals");
+    String goal = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Win the market")).body().path("goal").path("id").asString();
+    String old = ws.owner().post("/api/v1/work/goals", Map.of("level", "company", "title", "Old")).body().path("goal").path("id").asString();
+    ws.owner().patch("/api/v1/work/goals/" + old, Map.of("archived", true));
+    var made = ws.owner().post("/api/v1/work/portfolios", Map.of("name", "Growth", "goalIds", List.of(goal)));
+    assertThat(made.status()).as(made.toString()).isEqualTo(201);
+    assertThat(made.body().path("goals").get(0).path("title").asString()).isEqualTo("Win the market");
+    String pf = made.body().path("portfolio").path("id").asString();
+    assertThat(ws.owner().get("/api/v1/work/goals/" + goal).body().path("portfolios").get(0).path("name").asString()).isEqualTo("Growth");
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + pf, Map.of("goalIds", List.of(old))).status()).isEqualTo(400);
+    assertThat(ws.owner().patch("/api/v1/work/portfolios/" + pf, Map.of("goalIds", List.of())).body().path("goals")).isEmpty();
+    assertThat(ws.owner().get("/api/v1/work/goals/" + goal).body().path("portfolios")).isEmpty();
+  }
 }

@@ -69,7 +69,11 @@ public class Goals {
   /** A project that names this goal as one it serves (an initiative). Shown only; it doesn't count toward progress. */
   public record GoalProject(UUID id, boolean visible, @Nullable String key, @Nullable String name) {}
 
-  public record GoalDetail(GoalSummary goal, String description, List<KeyResult> keyResults, List<GoalProject> projects, boolean canEdit) {}
+  /** A portfolio that names this goal as one it serves. Every member can see portfolios, so these always show by name. */
+  public record GoalPortfolio(UUID id, String name) {}
+
+  public record GoalDetail(GoalSummary goal, String description, List<KeyResult> keyResults, List<GoalProject> projects,
+      List<GoalPortfolio> portfolios, boolean canEdit) {}
 
   private record Row(UUID id, @Nullable UUID parent, String level, String title, String description, UUID owner, String ownerName,
       @Nullable UUID dept, @Nullable UUID team, @Nullable LocalDate start, @Nullable LocalDate end, @Nullable Integer manual, boolean archived) {}
@@ -113,7 +117,7 @@ public class Goals {
     requireMember(me.membershipId());
     var r = load(id);
     var kids = jdbc.sql(SELECT + " where g.parent_id = ? and g.archived_at is null").param(id).query((rs, n) -> row(rs)).list();
-    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>(), latest(id)), r.description(), keyResults(id), projects(id, me.membershipId()),
+    return new GoalDetail(summary(r, Map.of(id, kids), new java.util.HashSet<>(), latest(id)), r.description(), keyResults(id), projects(id, me.membershipId()), portfolios(id),
         r.owner().equals(me.membershipId()) || manages(me.membershipId()));
   }
 
@@ -127,6 +131,11 @@ public class Goals {
           boolean visible = access.of(id, me).isPresent();
           return new GoalProject(id, visible, visible ? rs.getString(2) : null, visible ? rs.getString(3) : null);
         }).list();
+  }
+
+  private List<GoalPortfolio> portfolios(UUID goalId) {
+    return jdbc.sql("select p.id, p.name from portfolio_goals pg join portfolios p on p.id = pg.portfolio_id where pg.goal_id = ? order by lower(p.name)")
+        .param(goalId).query((rs, n) -> new GoalPortfolio(rs.getObject(1, UUID.class), rs.getString(2))).list();
   }
 
   private Row load(UUID id) {
