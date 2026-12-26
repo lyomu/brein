@@ -27,7 +27,7 @@ export const logTime = (taskId: string, minutes: number, note?: string) => work<
 export const deleteTime = (id: string) => work<void>('DELETE', `/time/${id}`);
 export const getTimeline = (projectId: string) => preview<Timeline>({ tasks: [], edges: [], criticalDays: 0 }, () => work('GET', `/projects/${projectId}/timeline`));
 export const getWorkload = (from: string, weeks = 4) => preview<WeekLoad[]>([], async () => asList<WeekLoad>(await work('GET', `/workload?from=${from}&weeks=${weeks}`)));
-export const listGoals = () => preview<GoalSummary[]>([], async () => asList<GoalSummary>(await work('GET', '/goals')));
+export const listGoals = (includeArchived = false) => preview<GoalSummary[]>([], async () => asList<GoalSummary>(await work('GET', includeArchived ? '/goals?includeArchived=true' : '/goals')));
 export const getGoal = (id: string) => work<GoalDetail>('GET', `/goals/${id}`);
 export interface GoalActivityEntry { id: string; kind: 'event' | 'update'; action: string; actorId: string | null; actorName: string; at: string; body: string; details: Record<string, unknown>; health: 'on_track' | 'at_risk' | 'off_track' | null; progress: number | null; mine: boolean }
 export const goalActivity = (id: string) => preview<GoalActivityEntry[]>([], async () => asList<GoalActivityEntry>(await work('GET', `/goals/${id}/activity`)));

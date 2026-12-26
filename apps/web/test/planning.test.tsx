@@ -19,6 +19,9 @@ vi.hoisted(() => {
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
     if (url.includes('/auth/csrf')) return json({ token: 't' });
     state.calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    if (url.endsWith('/work/goals?includeArchived=true')) return json([
+      { id: 'g1', parentId: null, level: 'company', title: 'Grow revenue', ownerId: 'm1', ownerName: 'Amara Okafor', progress: 40, overridden: false, archived: false, health: 'at_risk' },
+      { id: 'g9', parentId: null, level: 'team', title: 'Old roadmap', ownerId: 'm2', ownerName: 'Kofi Mensah', progress: 100, overridden: false, archived: true, health: null }]);
     if (url.endsWith('/work/goals/g1/activity')) return json([
       { id: 'u1', kind: 'update', action: 'goal.checked_in', actorId: 'm2', actorName: 'Kofi Mensah', at: '2026-12-20T09:00:00Z', body: 'Payments slipped.', details: {}, health: 'at_risk', progress: 30, mine: false },
       { id: 'e2', kind: 'event', action: 'goal.linked', actorId: 'm1', actorName: 'Amara Okafor', at: '2026-12-19T09:00:00Z', body: '', details: { type: 'project', label: 'Private work', keyResult: 'Ship launch' }, health: null, progress: null, mine: true },
@@ -179,6 +182,24 @@ describe('planning screens', () => {
     await userEvent.type(screen.getByLabelText('Note'), 'Vendor gone quiet.');
     await userEvent.click(screen.getByRole('button', { name: 'Post check-in' }));
     await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/work/goals/g1/updates'))?.body).toEqual({ health: 'off_track', body: 'Vendor gone quiet.' }));
+  });
+
+  it('sums up the goals shown and filters them, with archived ones on request', async () => {
+    render(<GoalsPage />);
+    await screen.findByRole('button', { name: /Grow revenue/ });
+    expect(screen.getByText('Average progress').parentElement).toHaveTextContent('40%');
+    expect(screen.getByText('Need attention').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('No check-in for 30 days').parentElement).toHaveTextContent('1');
+    await choose(screen.getByLabelText('Who it is for'), 'Teams');
+    expect(await screen.findByText(/No goals match these filters/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByRole('button', { name: /Grow revenue/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Show archived' }));
+    const old = await screen.findByRole('button', { name: /Old roadmap/ });
+    expect(old).toHaveTextContent('Archived');
+    expect(screen.getByText('Goals shown').parentElement).toHaveTextContent('1'); // archived goals aren't counted
+    await choose(screen.getByLabelText('Owner'), 'Kofi Mensah');
+    expect(screen.queryByRole('button', { name: /Grow revenue/ })).toBeNull();
   });
 
   it('flags an overloaded person', async () => {

@@ -57,6 +57,7 @@ import { useData } from '@/lib/use-data';
 import { listMilestones, type Milestone } from '@/lib/work';
 import { GoalActivity } from './goal-activity';
 import { GoalForm } from './goal-form';
+import { filterGoals, GoalFilters, GoalStats, NO_FILTER, type GoalFilter } from './goal-summary';
 import { KeyResultDialog, measureText, type KeyResultBody } from './key-result-dialog';
 
 const LEVEL = { company: 'Company', department: 'Department', team: 'Team', individual: 'Personal' };
@@ -81,7 +82,7 @@ function Tree({ goals, parent, open, onOpen }: { goals: GoalSummary[]; parent: s
               <span className="block truncate text-sm font-medium text-foreground">{g.title}</span>
               <span className="block truncate text-xs text-muted-foreground">{LEVEL[g.level]} · {g.ownerName}</span>
             </span>
-            {g.health && <Badge variant={HEALTH_TONE[g.health]} dot className="shrink-0">{HEALTH_LABEL[g.health]}</Badge>}
+            {g.archived ? <Badge variant="neutral" className="shrink-0">Archived</Badge> : g.health && <Badge variant={HEALTH_TONE[g.health]} dot className="shrink-0">{HEALTH_LABEL[g.health]}</Badge>}
             <Bar value={g.progress} label={`${g.title} progress`} />
             <span className="w-9 text-right text-sm tabular-nums text-foreground">{g.progress}%</span>
           </button>
@@ -200,11 +201,13 @@ function Actions({ label, children }: { label: string; children: React.ReactNode
 
 /** Work → Goals: the company, department and team goal tree, with key results and calculated progress. */
 export function GoalsPage() {
-  const goals = useData('goals', () => listGoals(), []);
+  const [filter, setFilter] = useState<GoalFilter>(NO_FILTER);
+  const goals = useData(`goals-${filter.archived}`, () => listGoals(filter.archived), []);
   const list = Array.isArray(goals.data) ? goals.data : [];
+  const shown = filterGoals(list, filter);
   const [chosen, setOpen] = useState<string | null>(null);
   // The first goal is open until another is chosen, so the page never starts half empty.
-  const open = chosen ?? (list.find((g) => !g.parentId) ?? list[0])?.id ?? null;
+  const open = chosen ?? (shown.find((g) => !g.parentId) ?? shown[0])?.id ?? null;
   const detail = useData(open ? `goal-${open}` : null, () => getGoal(open!), null as GoalDetail | null);
   const [form, setForm] = useState<'new' | 'sub' | 'edit' | null>(null);
   const [tab, setTab] = useState<'overview' | 'activity'>('overview');
@@ -240,8 +243,20 @@ export function GoalsPage() {
         <EmptyState icon="flag" title="No goals yet" description="Set a goal, then link key results to projects and tasks." cta={{ label: 'Add your first goal', onClick: () => setForm('new') }} />
       )}
       {list.length > 0 && (
+        <div className="space-y-4">
+          <GoalStats goals={shown} />
+          <GoalFilters goals={list} value={filter} onChange={setFilter} />
+        </div>
+      )}
+      {list.length > 0 && shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No goals match these filters.{' '}
+          <Button variant="link" className="h-auto p-0" onClick={() => setFilter(NO_FILTER)}>Clear filters</Button>
+        </p>
+      )}
+      {shown.length > 0 && (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
-          <section aria-label="Goal tree"><Tree goals={list} parent={null} open={open} onOpen={setOpen} /></section>
+          <section aria-label="Goal tree"><Tree goals={shown} parent={null} open={open} onOpen={setOpen} /></section>
           <section aria-label="Goal detail" className="rounded-lg border border-border bg-card p-5">
             {!d && <p className={cn('text-sm', detail.error ? 'text-destructive' : 'text-muted-foreground')}>{detail.error ?? 'Loading…'}</p>}
             {d && (
@@ -255,7 +270,11 @@ export function GoalsPage() {
                         <DropdownMenuItem onSelect={() => setForm('edit')}><Icon name="edit" size={16} /> Edit goal</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setForm('sub')}><Icon name="add" size={16} /> Add a sub-goal</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => setProgress('goal')}><Icon name="percent" size={16} /> Set progress</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => gone(updateGoal(d.goal.id, { archived: true }))}><Icon name="archive" size={16} /> Archive goal</DropdownMenuItem>
+                        {d.goal.archived ? (
+                          <DropdownMenuItem onSelect={() => void run(updateGoal(d.goal.id, { archived: false }))}><Icon name="unarchive" size={16} /> Restore goal</DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem onSelect={() => gone(updateGoal(d.goal.id, { archived: true }))}><Icon name="archive" size={16} /> Archive goal</DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onSelect={() => window.confirm(`Delete “${d.goal.title}” and its key results?`) && gone(deleteGoal(d.goal.id))}><Icon name="delete" size={16} /> Delete goal</DropdownMenuItem>
                       </Actions>
                     )}
