@@ -29,6 +29,7 @@ import org.testcontainers.utility.DockerImageName;
     "cb.alerts.worker-enabled=false",
     "cb.access.worker-enabled=false",
     "cb.reports.worker-enabled=false",
+    "cb.briefings.worker-enabled=false",
     "cb.reminders.worker-enabled=false",
     "cb.service-desk.worker-enabled=false",
     "cb.fx.worker-enabled=false",

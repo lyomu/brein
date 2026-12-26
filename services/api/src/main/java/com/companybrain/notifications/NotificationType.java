@@ -49,6 +49,7 @@ public enum NotificationType {
   MAIL_MAILBOX("mail.mailbox", "Mailbox needs attention", "When a connected mailbox stops syncing.", true, true),
   MAIL_ASSIGNED("mail.assigned", "Shared inbox assignments and mentions", "When a conversation in a shared inbox is assigned to you or you are mentioned in a note.", true, true),
   REPORT_READY("report.ready", "Scheduled reports", "When a report you scheduled has run.", true, false),
+  BRIEFING("briefing.ready", "Briefings", "When a scheduled briefing is written for you or someone shares a briefing with you.", true, false),
   ACCESS_REQUESTED("access.requested", "Access requests", "When someone asks for a role and you can decide it.", true, false),
   ACCESS_DECIDED("access.decided", "Access request answers", "When your request for a role is approved or turned down.", true, false),
   CHAT_MENTION("chat.mention", "Chat mentions and direct messages", "When someone mentions you in chat or sends you a direct message.", true, false);

@@ -208,6 +208,9 @@ cb:
   reports:
     worker-enabled: ${REPORTS_WORKER_ENABLED:true}
     poll-millis: 600000
+  briefings:
+    worker-enabled: ${BRIEFINGS_WORKER_ENABLED:true}
+    poll-millis: 600000
   reminders:
     worker-enabled: ${REMINDERS_WORKER_ENABLED:true}
     poll-millis: 3600000
