@@ -121,6 +121,20 @@ public class ApprovalChain {
     }
   }
 
+  /**
+   * Throws away the steps of something changed or asked for again and copies the chain afresh, since its
+   * amount may now need different people. Earlier decisions stay in the audit log.
+   */
+  public void restart(String kind, UUID subjectId, long homeCents, boolean hasOwner, boolean extraManager) {
+    jdbc.sql("delete from approval_steps where subject_type = ? and subject_id = ?").params(kind, subjectId).update();
+    start(kind, subjectId, homeCents, hasOwner, extraManager);
+  }
+
+  /** Steps nobody needs to take any more, because what they were for was withdrawn. */
+  public void skipPending(String kind, UUID subjectId) {
+    jdbc.sql("update approval_steps set status = 'skipped' where subject_type = ? and subject_id = ? and status = 'pending'").params(kind, subjectId).update();
+  }
+
   @Transactional(readOnly = true)
   public List<ApprovalStep> steps(String kind, UUID subjectId) {
     return jdbc.sql("""

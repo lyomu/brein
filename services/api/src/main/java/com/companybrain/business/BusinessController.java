@@ -44,23 +44,45 @@ class BusinessController {
 
   record CostCentreUpdate(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, boolean active, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
 
-  record InvoiceUpdate(@Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String note, @Nullable String currency, @Nullable Integer taxRateBp) {}
+  /** Without lines and amountCents, the invoice keeps its lines. */
+  record InvoiceUpdate(@Nullable UUID poId, @NotBlank String number, @Nullable Long amountCents, @Nullable LocalDate dueOn, @Nullable String note, @Nullable String currency,
+      @Nullable Integer taxRateBp, @Nullable LocalDate issuedOn, @Nullable List<Procurement.InvoiceLineInput> lines) {}
 
-  record InvoiceStatusRequest(@NotBlank String status, @Nullable String note) {}
+  /** paidOn, paymentMethod and paymentReference: when marking it paid. */
+  record InvoiceStatusRequest(@NotBlank String status, @Nullable String note, @Nullable LocalDate paidOn, @Nullable String paymentMethod, @Nullable String paymentReference) {}
 
-  record VendorRequest(@NotBlank String name, @Nullable String contactEmail, @Nullable String notes) {}
+  record VendorRequest(@NotBlank String name, @Nullable String contactEmail, @Nullable String notes, @Nullable String phone, @Nullable String website, @Nullable String address,
+      @Nullable String taxId, @Nullable Integer paymentTermsDays, @Nullable String defaultCurrency) {
+    Procurement.VendorInput input() {
+      return new Procurement.VendorInput(name, contactEmail, notes, phone, website, address, taxId, paymentTermsDays, defaultCurrency);
+    }
+  }
 
   record BizStatusRequest(@NotBlank String status) {}
 
-  record OrderRequest(@NotNull UUID vendorId, @NotNull UUID costCentreId, @NotBlank String description, long amountCents, @Nullable String currency, @Nullable Integer taxRateBp) {}
+  /** Without lines, amountCents and taxRateBp make one line from the description. */
+  record OrderRequest(@NotNull UUID vendorId, @NotNull UUID costCentreId, @NotBlank String description, @Nullable Long amountCents, @Nullable String currency, @Nullable Integer taxRateBp,
+      @Nullable List<Procurement.OrderLineInput> lines, @Nullable LocalDate expectedOn, @Nullable String deliveryAddress, @Nullable String vendorReference, @Nullable String notes) {
+    Procurement.OrderInput input() {
+      return new Procurement.OrderInput(vendorId, costCentreId, description, currency, lines, amountCents, taxRateBp, expectedOn, deliveryAddress, vendorReference, notes);
+    }
+  }
+
+  record ReceiveRequest(@NotNull List<Procurement.ReceiveLine> lines) {}
+
+  record CancelRequest(@Nullable String note) {}
 
   record DecisionRequest(boolean approve, @Nullable String note) {}
 
-  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @NotBlank String number, long amountCents, @Nullable LocalDate dueOn, @Nullable String currency, @Nullable Integer taxRateBp) {}
+  /** Without lines, amountCents and taxRateBp make one line. dueOn: the vendor's payment terms after issuedOn when left out. */
+  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @NotBlank String number, @Nullable Long amountCents, @Nullable LocalDate dueOn, @Nullable String currency,
+      @Nullable Integer taxRateBp, @Nullable LocalDate issuedOn, @Nullable List<Procurement.InvoiceLineInput> lines, @Nullable String note) {}
 
   record LeadRequest(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source) {}
 
-  record CustomerRequest(@NotBlank String name, @Nullable String website) {}
+  /** ownerId: whoever adds it when left out. */
+  record CustomerRequest(@NotBlank String name, @Nullable String website, @Nullable String notes, @Nullable UUID ownerId, @Nullable String email, @Nullable String phone,
+      @Nullable String address, @Nullable String industry) {}
 
   record OpportunityRequest(@NotNull UUID customerId, @NotBlank String name, long amountCents, @Nullable LocalDate expectedClose) {}
 
@@ -99,12 +121,12 @@ class BusinessController {
   @PostMapping("/vendors")
   @ResponseStatus(HttpStatus.CREATED)
   List<Procurement.Vendor> addVendor(@Valid @RequestBody VendorRequest r) {
-    return procurement.addVendor(r.name(), r.contactEmail(), r.notes());
+    return procurement.addVendor(r.input());
   }
 
   @PutMapping("/vendors/{id}")
   List<Procurement.Vendor> updateVendor(@PathVariable UUID id, @Valid @RequestBody VendorRequest r) {
-    return procurement.updateVendor(id, r.name(), r.contactEmail(), r.notes());
+    return procurement.updateVendor(id, r.input());
   }
 
   @PatchMapping("/vendors/{id}")
@@ -120,7 +142,27 @@ class BusinessController {
   @PostMapping("/orders")
   @ResponseStatus(HttpStatus.CREATED)
   Procurement.PurchaseOrder requestOrder(@Valid @RequestBody OrderRequest r) {
-    return procurement.requestOrder(r.vendorId(), r.costCentreId(), r.description(), r.amountCents(), r.currency(), r.taxRateBp());
+    return procurement.requestOrder(r.input());
+  }
+
+  @GetMapping("/orders/{id}")
+  Procurement.PurchaseOrder order(@PathVariable UUID id) {
+    return procurement.order(id);
+  }
+
+  @PutMapping("/orders/{id}")
+  Procurement.PurchaseOrder updateOrder(@PathVariable UUID id, @Valid @RequestBody OrderRequest r) {
+    return procurement.updateOrder(id, r.input());
+  }
+
+  @PostMapping("/orders/{id}/receive")
+  Procurement.PurchaseOrder receive(@PathVariable UUID id, @Valid @RequestBody ReceiveRequest r) {
+    return procurement.receive(id, r.lines());
+  }
+
+  @PostMapping("/orders/{id}/cancel")
+  Procurement.PurchaseOrder cancel(@PathVariable UUID id, @RequestBody(required = false) @Nullable CancelRequest r) {
+    return procurement.cancel(id, r == null ? null : r.note());
   }
 
   @PostMapping("/orders/{id}/decision")
@@ -152,17 +194,23 @@ class BusinessController {
   @PostMapping("/invoices")
   @ResponseStatus(HttpStatus.CREATED)
   List<Procurement.Invoice> addInvoice(@Valid @RequestBody InvoiceRequest r) {
-    return procurement.addInvoice(r.vendorId(), r.poId(), r.number(), r.amountCents(), r.dueOn(), r.currency(), r.taxRateBp());
+    return procurement.addInvoice(new Procurement.InvoiceInput(r.vendorId(), r.poId(), r.number(), r.issuedOn(), r.dueOn(), r.currency(), r.lines(), r.amountCents(), r.taxRateBp(), r.note()));
+  }
+
+  @GetMapping("/invoices/{id}")
+  Procurement.Invoice invoice(@PathVariable UUID id) {
+    return procurement.invoice(id);
   }
 
   @PutMapping("/invoices/{id}")
   List<Procurement.Invoice> updateInvoice(@PathVariable UUID id, @Valid @RequestBody InvoiceUpdate r) {
-    return procurement.updateInvoice(id, r.poId(), r.number(), r.amountCents(), r.dueOn(), r.note(), r.currency(), r.taxRateBp());
+    // The vendor stays; the service reads it from the invoice.
+    return procurement.updateInvoice(id, new Procurement.InvoiceInput(new UUID(0, 0), r.poId(), r.number(), r.issuedOn(), r.dueOn(), r.currency(), r.lines(), r.amountCents(), r.taxRateBp(), r.note()));
   }
 
   @PatchMapping("/invoices/{id}")
   List<Procurement.Invoice> invoiceStatus(@PathVariable UUID id, @Valid @RequestBody InvoiceStatusRequest r) {
-    return procurement.setInvoiceStatus(id, r.status(), r.note());
+    return procurement.setInvoiceStatus(id, r.status(), r.note(), r.paidOn(), r.paymentMethod(), r.paymentReference());
   }
 
   @GetMapping("/spending")
@@ -215,7 +263,7 @@ class BusinessController {
   @PostMapping("/crm/customers")
   @ResponseStatus(HttpStatus.CREATED)
   Crm.Customer addCustomer(@Valid @RequestBody CustomerRequest r) {
-    return crm.addCustomer(r.name(), r.website());
+    return crm.addCustomer(new Crm.CustomerInput(r.name(), r.website(), r.notes(), r.ownerId(), r.email(), r.phone(), r.address(), r.industry()));
   }
 
   @GetMapping("/crm/customers/{id}/onboarding")

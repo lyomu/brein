@@ -37,18 +37,18 @@ class CrmSearchSource implements LiveSearchSource {
     return jdbc.sql("""
         select id, title, subtitle, link from (
           select c.id, c.name as title, case when c.archived_at is null then 'Customer' else 'Customer, archived' end as subtitle,
-                 '/operations/customers/' || c.id as link, 0 as rank, lower(c.name) as sort
+                 '/operations/crm/' || c.id as link, 0 as rank, lower(c.name) as sort
           from crm_customers c where c.name ilike :q or c.website ilike :q
           union all
           select k.id, k.name, 'Contact at ' || c.name,
-                 '/operations/customers/' || c.id, 1, lower(k.name)
+                 '/operations/crm/' || c.id, 1, lower(k.name)
           from crm_contacts k join crm_customers c on c.id = k.customer_id where k.name ilike :q or k.email ilike :q
           union all
-          select o.id, o.name, 'Opportunity with ' || c.name, '/operations/customers/' || c.id, 2, lower(o.name)
+          select o.id, o.name, 'Opportunity with ' || c.name, '/operations/crm/' || c.id, 2, lower(o.name)
           from crm_opportunities o join crm_customers c on c.id = o.customer_id where o.name ilike :q
           union all
           select l.id, l.name, 'Lead' || case when l.company <> '' then ' · ' || l.company else '' end,
-                 case when l.customer_id is not null then '/operations/customers/' || l.customer_id else '/operations/customers?tab=leads&lead=' || l.id end, 3, lower(l.name)
+                 case when l.customer_id is not null then '/operations/crm/' || l.customer_id else '/operations/crm?tab=leads&lead=' || l.id end, 3, lower(l.name)
           from crm_leads l where l.name ilike :q or l.company ilike :q or l.email ilike :q
         ) found order by rank, sort limit :lim""")
         .param("q", like).param("lim", Math.max(1, limit))

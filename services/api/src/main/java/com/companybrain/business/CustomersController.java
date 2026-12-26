@@ -40,14 +40,19 @@ class CustomersController {
 
   record LeadUpdate(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source, @NotNull UUID ownerId) {}
 
-  record CustomerUpdate(@NotBlank String name, @Nullable String website, @Nullable String notes, @NotNull UUID ownerId) {}
+  /** email, phone, address and industry: kept as they are when left out. */
+  record CustomerUpdate(@NotBlank String name, @Nullable String website, @Nullable String notes, @NotNull UUID ownerId, @Nullable String email, @Nullable String phone,
+      @Nullable String address, @Nullable String industry) {}
 
   /** probability: null to use the stage's default. */
   record OpportunityUpdate(@NotBlank String name, long amountCents, @Nullable LocalDate expectedClose, @NotNull UUID ownerId, @Nullable Integer probability, @Nullable String notes) {}
 
-  record NewContract(@NotNull UUID customerId, @NotBlank String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {}
+  record NewContract(@NotNull UUID customerId, @NotBlank String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn, @Nullable String notes,
+      @Nullable Boolean autoRenew, @Nullable Integer noticeDays) {}
 
-  record ContractUpdate(@NotBlank String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {}
+  /** notes, autoRenew and noticeDays: kept as they are when left out. */
+  record ContractUpdate(@NotBlank String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn, @Nullable String notes, @Nullable Boolean autoRenew,
+      @Nullable Integer noticeDays) {}
 
   record ContactRequest(@NotBlank String name, @Nullable String email, @Nullable String phone, @Nullable String jobTitle, boolean main) {}
 
@@ -114,12 +119,34 @@ class CustomersController {
   @PostMapping("/contracts")
   @ResponseStatus(HttpStatus.CREATED)
   List<Crm.Contract> addContract(@Valid @RequestBody NewContract r) {
-    return crm.addContract(r.customerId(), r.title(), r.valueCents(), r.startsOn(), r.endsOn());
+    return crm.addContract(r.customerId(), new Crm.ContractInput(r.title(), r.valueCents(), r.startsOn(), r.endsOn(), r.notes(), r.autoRenew(), r.noticeDays()));
+  }
+
+  @GetMapping("/contracts/{id}")
+  Crm.Contract contract(@PathVariable UUID id) {
+    return crm.contract(id);
+  }
+
+  /** A new draft that continues this contract from the day after it ends. */
+  @PostMapping("/contracts/{id}/renew")
+  @ResponseStatus(HttpStatus.CREATED)
+  Crm.Contract renewContract(@PathVariable UUID id) {
+    return crm.renewContract(id);
+  }
+
+  @GetMapping("/leads/{id}")
+  CustomerBook.LeadDetail lead(@PathVariable UUID id) {
+    return book.lead(id);
+  }
+
+  @GetMapping("/opportunities/{id}")
+  Crm.Opportunity opportunity(@PathVariable UUID id) {
+    return crm.opportunityFor(id);
   }
 
   @PutMapping("/contracts/{id}")
   List<Crm.Contract> updateContract(@PathVariable UUID id, @Valid @RequestBody ContractUpdate r) {
-    return crm.updateContract(id, r.title(), r.valueCents(), r.startsOn(), r.endsOn());
+    return crm.updateContract(id, new Crm.ContractInput(r.title(), r.valueCents(), r.startsOn(), r.endsOn(), r.notes(), r.autoRenew(), r.noticeDays()));
   }
 
   @GetMapping("/customers/{id}")
@@ -129,7 +156,7 @@ class CustomersController {
 
   @PutMapping("/customers/{id}")
   Crm.Customer updateCustomer(@PathVariable UUID id, @Valid @RequestBody CustomerUpdate r) {
-    return crm.updateCustomer(id, r.name(), r.website(), r.notes(), r.ownerId());
+    return crm.updateCustomer(id, new Crm.CustomerInput(r.name(), r.website(), r.notes(), r.ownerId(), r.email(), r.phone(), r.address(), r.industry()));
   }
 
   @PostMapping("/customers/{id}/onboarding")

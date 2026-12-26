@@ -145,7 +145,16 @@ class OperationsController {
 
   record BudgetRequest(@NotBlank String name, @Nullable UUID departmentId, int year, long amountCents, @Nullable UUID ownerId) {}
 
-  record ExpenseRequest(@Nullable UUID budgetId, long amountCents, @NotBlank String category, @Nullable String description, @Nullable String currency, @Nullable Long taxCents) {}
+  /** Without lines, amountCents, category and taxCents make one line. */
+  record ExpenseRequest(@Nullable UUID budgetId, @Nullable Long amountCents, @Nullable String category, @Nullable String description, @Nullable String currency, @Nullable Long taxCents,
+      @Nullable LocalDate spentOn, @Nullable String merchant, @Nullable List<Finance.ExpenseLineInput> lines) {
+    Finance.ExpenseInput input() {
+      return new Finance.ExpenseInput(budgetId, currency, spentOn, merchant, description, lines, amountCents, category, taxCents);
+    }
+  }
+
+  /** paidOn: today when left out. */
+  record ExpensePaid(@Nullable LocalDate paidOn, @Nullable String reference) {}
 
   record HomeCurrencyRequest(@NotBlank String currency) {}
 
@@ -534,7 +543,23 @@ class OperationsController {
   @PostMapping("/expenses")
   @ResponseStatus(HttpStatus.CREATED)
   Finance.Expense requestExpense(@Valid @RequestBody ExpenseRequest req) {
-    return finance.requestExpense(req.budgetId(), req.amountCents(), req.category(), req.description(), req.currency(), req.taxCents());
+    return finance.requestExpense(req.input());
+  }
+
+  @PutMapping("/expenses/{id}")
+  Finance.Expense updateExpense(@PathVariable UUID id, @Valid @RequestBody ExpenseRequest req) {
+    return finance.updateExpense(id, req.input(), false);
+  }
+
+  /** Sends a declined or withdrawn claim again, with its details as given. */
+  @PostMapping("/expenses/{id}/resubmit")
+  Finance.Expense resubmitExpense(@PathVariable UUID id, @Valid @RequestBody ExpenseRequest req) {
+    return finance.updateExpense(id, req.input(), true);
+  }
+
+  @PostMapping("/expenses/{id}/withdraw")
+  Finance.Expense withdrawExpense(@PathVariable UUID id) {
+    return finance.withdrawExpense(id);
   }
 
   @GetMapping("/expenses/{id}")
@@ -609,7 +634,7 @@ class OperationsController {
   }
 
   @PostMapping("/expenses/{id}/paid")
-  Finance.Expense paid(@PathVariable UUID id) {
-    return finance.markPaid(id);
+  Finance.Expense paid(@PathVariable UUID id, @RequestBody(required = false) @Nullable ExpensePaid req) {
+    return finance.markPaid(id, req == null ? null : req.paidOn(), req == null ? null : req.reference());
   }
 }

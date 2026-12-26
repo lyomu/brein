@@ -34,8 +34,10 @@ public class CustomerBook {
   private final AuditLog audit;
   private final Tasks tasks;
   private final CustomerMail mail;
+  private final Crm crm;
 
-  CustomerBook(JdbcClient jdbc, Access access, AuditLog audit, Tasks tasks, CustomerMail mail) {
+  CustomerBook(JdbcClient jdbc, Access access, AuditLog audit, Tasks tasks, CustomerMail mail, Crm crm) {
+    this.crm = crm;
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
@@ -49,6 +51,9 @@ public class CustomerBook {
       @Nullable String contactName, @Nullable String authorName, Instant happenedAt, @Nullable String link, boolean canDelete) {}
 
   public record FollowUp(UUID taskId, String key, String title, String projectName, String statusName, boolean done, @Nullable String assigneeName, @Nullable LocalDate dueDate) {}
+
+  /** A lead with the mail exchanged with its address, from mailboxes the person can open. */
+  public record LeadDetail(Crm.Lead lead, List<HistoryItem> mail) {}
 
   /** hidden: follow-ups in projects this person can't open. */
   public record FollowUps(List<FollowUp> items, int hidden) {}
@@ -96,6 +101,20 @@ public class CustomerBook {
   // ---- History --------------------------------------------------------------------------------------
 
   /** What people wrote down and the mail this person can see, newest first. */
+  @Transactional(readOnly = true)
+  public LeadDetail lead(UUID id) {
+    var lead = crm.lead(id);
+    UUID me = access.me();
+    var items = new ArrayList<HistoryItem>();
+    if (!lead.email().isBlank()) {
+      for (var t : mail.with(List.of(lead.email()), me, HISTORY)) {
+        items.add(new HistoryItem(t.threadId(), "mail", t.subject(), t.snippet(), null, null, t.lastMessageAt(), "/mail?mailbox=" + t.mailboxId() + "&folder=all&thread=" + t.threadId(), false));
+      }
+    }
+    items.sort(Comparator.comparing(HistoryItem::happenedAt).reversed());
+    return new LeadDetail(lead, items);
+  }
+
   @Transactional(readOnly = true)
   public List<HistoryItem> history(UUID customerId) {
     UUID me = guard(customerId);

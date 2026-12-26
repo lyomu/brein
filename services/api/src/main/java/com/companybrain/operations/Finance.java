@@ -78,9 +78,22 @@ public class Finance {
    * homeAmountCents is amountCents in the home currency at fxRate. waitingOn names who the next approval waits for.
    */
   public record Expense(UUID id, UUID requesterId, String requesterName, @Nullable UUID budgetId, @Nullable String budgetName, long amountCents, String category, String description,
-      @Schema(allowableValues = {"pending", "approved", "rejected", "paid"}) String status, boolean overBudget, boolean canDecide, String decisionNote,
+      @Schema(allowableValues = {"pending", "approved", "rejected", "paid", "withdrawn"}) String status, boolean overBudget, boolean canDecide, String decisionNote,
       LocalDate requestedOn, @Nullable String decidedByName, String currency, BigDecimal fxRate, long taxCents, long homeAmountCents,
-      @Schema(allowableValues = {"owner", "finance", "manager"}) @Nullable String waitingOn, @Nullable Instant paidAt, Instant requestedAt) {}
+      @Schema(allowableValues = {"owner", "finance", "manager"}) @Nullable String waitingOn, @Nullable Instant paidAt, Instant requestedAt,
+      @Nullable LocalDate spentOn, String merchant, String paymentReference, List<ExpenseLine> lines, boolean canEdit, boolean canResubmit) {}
+
+  /** One thing on a claim: amountCents is what it cost, tax included; taxCents is the tax within it. */
+  public record ExpenseLine(UUID id, String category, String description, long amountCents, long taxCents) {}
+
+  public record ExpenseLineInput(String category, @Nullable String description, long amountCents, @Nullable Long taxCents) {}
+
+  /**
+   * A claim: when and where the money was spent, and what on, line by line. Without lines, amountCents,
+   * category and taxCents make one line, as before claims had lines.
+   */
+  public record ExpenseInput(@Nullable UUID budgetId, @Nullable String currency, @Nullable LocalDate spentOn, @Nullable String merchant, @Nullable String description,
+      @Nullable List<ExpenseLineInput> lines, @Nullable Long amountCents, @Nullable String category, @Nullable Long taxCents) {}
 
   public record ExpenseDetail(Expense expense, List<ApprovalChain.ApprovalStep> steps, @Nullable UUID budgetOwnerId) {}
 
@@ -526,20 +539,110 @@ public class Finance {
             com.companybrain.shared.Csv.money(e.taxCents()), e.fxRate().stripTrailingZeros().toPlainString(), com.companybrain.shared.Csv.money(e.homeAmountCents()), e.status(), e.decidedByName(), e.decisionNote())).toList());
   }
 
-  public Expense requestExpense(@Nullable UUID budgetId, long amountCents, String category, @Nullable String description, @Nullable String currency, @Nullable Long taxCents) {
+  /** A checked claim: its lines, their totals, and the category the claim shows (the lines' own, or Several). */
+  private record Claim(List<ExpenseLineInput> lines, long amountCents, long taxCents, String category, @Nullable LocalDate spentOn, String merchant, String description) {}
+
+  private static Claim claim(ExpenseInput in) {
+    var lines = new java.util.ArrayList<ExpenseLineInput>();
+    if (in.lines() == null || in.lines().isEmpty()) {
+      if (in.amountCents() == null) throw ApiException.badRequest("bad_expense", "Give an amount above zero and a category.");
+      lines.add(new ExpenseLineInput(in.category(), in.description(), in.amountCents(), in.taxCents()));
+    } else {
+      lines.addAll(in.lines());
+    }
+    if (lines.size() > 50) throw ApiException.badRequest("too_many_lines", "A claim holds up to 50 lines.");
+    long amount = 0;
+    long tax = 0;
+    var clean = new java.util.ArrayList<ExpenseLineInput>();
+    for (int i = 0; i < lines.size(); i++) {
+      var l = lines.get(i);
+      String where = lines.size() > 1 ? "Line " + (i + 1) + ": " : "";
+      if (l.amountCents() < 1 || l.category() == null || l.category().isBlank() || l.category().strip().length() > 40) {
+        throw ApiException.badRequest("bad_expense", where + "give an amount above zero and a category.");
+      }
+      long t = l.taxCents() == null ? 0 : l.taxCents();
+      if (t < 0 || t > l.amountCents()) throw ApiException.badRequest("bad_tax", where + "the tax is part of the amount, so it can't be more than it.");
+      String d = l.description() == null ? "" : l.description().strip();
+      if (d.length() > 300) throw ApiException.badRequest("too_long", where + "keep the description under 300 characters.");
+      amount += l.amountCents();
+      tax += t;
+      clean.add(new ExpenseLineInput(l.category().strip(), d, l.amountCents(), t));
+    }
+    if (in.spentOn() != null && in.spentOn().isAfter(LocalDate.now().plusDays(1))) throw ApiException.badRequest("bad_date", "The day it was spent can't be in the future.");
+    String merchant = in.merchant() == null ? "" : in.merchant().strip();
+    if (merchant.length() > 120) throw ApiException.badRequest("too_long", "Keep the merchant under 120 characters.");
+    String description = in.description() == null ? "" : in.description().strip();
+    if (description.length() > 1000) throw ApiException.badRequest("too_long", "Keep the description under 1,000 characters.");
+    String category = clean.stream().map(ExpenseLineInput::category).distinct().count() == 1 ? clean.get(0).category() : "Several";
+    return new Claim(clean, amount, tax, category, in.spentOn(), merchant, description);
+  }
+
+  private void writeLines(UUID expenseId, List<ExpenseLineInput> lines) {
+    jdbc.sql("delete from expense_lines where expense_id = ?").param(expenseId).update();
+    UUID tenant = TenantContext.require();
+    for (int i = 0; i < lines.size(); i++) {
+      var l = lines.get(i);
+      jdbc.sql("insert into expense_lines (id, tenant_id, expense_id, category, description, amount_cents, tax_cents, position) values (?, ?, ?, ?, ?, ?, ?, ?)")
+          .params(UUID.randomUUID(), tenant, expenseId, l.category(), l.description(), l.amountCents(), l.taxCents(), i).update();
+    }
+  }
+
+  public Expense requestExpense(ExpenseInput in) {
     UUID me = me();
     if (!staff.isMember(me)) throw ApiException.forbidden("Expense requests are for members of the workspace.");
-    if (amountCents < 1 || category == null || category.isBlank() || category.strip().length() > 40) throw ApiException.badRequest("bad_expense", "Give an amount above zero and a category.");
-    long tax = taxCents == null ? 0 : taxCents;
-    if (tax < 0 || tax > amountCents) throw ApiException.badRequest("bad_tax", "The tax is part of the amount, so it can't be more than it.");
-    Budget budget = budgetId == null ? null : budget(budgetId);
-    var converted = fx.convert(currency, amountCents, LocalDate.now());
+    var c = claim(in);
+    Budget budget = in.budgetId() == null ? null : budget(in.budgetId());
+    var converted = fx.convert(in.currency(), c.amountCents(), LocalDate.now());
     boolean over = budget != null && budget.remainingCents() < converted.homeCents();
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into expense_requests (id, tenant_id, requester_id, budget_id, amount_cents, category, description, currency, fx_rate, tax_cents, home_amount_cents) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .params(id, TenantContext.require(), me, budgetId, amountCents, category.strip(), description == null ? "" : description.strip(), converted.currency(), converted.rate(), tax, converted.homeCents()).update();
+    jdbc.sql("""
+        insert into expense_requests (id, tenant_id, requester_id, budget_id, amount_cents, category, description, currency, fx_rate, tax_cents, home_amount_cents, spent_on, merchant)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, TenantContext.require(), me, in.budgetId(), c.amountCents(), c.category(), c.description(), converted.currency(), converted.rate(), c.taxCents(),
+            converted.homeCents(), c.spentOn() == null ? LocalDate.now() : c.spentOn(), c.merchant()).update();
+    writeLines(id, c.lines());
     chain.start(ApprovalChain.EXPENSE, id, converted.homeCents(), budget != null, over);
-    tellNext(id, budget == null ? null : budget.ownerId(), staff.name(me) + " asked to spend " + money(amountCents) + " " + converted.currency() + " on " + category.strip());
+    tellNext(id, budget == null ? null : budget.ownerId(), staff.name(me) + " asked to spend " + money(c.amountCents()) + " " + converted.currency() + " on " + c.category());
+    return expense(id);
+  }
+
+  /**
+   * Changes a claim still waiting for a decision, or sends one that was declined or withdrawn again, by whoever
+   * made it. Either way its approvals start afresh; earlier decisions stay in the audit log.
+   */
+  public Expense updateExpense(UUID id, ExpenseInput in, boolean resubmit) {
+    UUID me = me();
+    var e = expense(id);
+    if (!e.requesterId().equals(me)) throw ApiException.forbidden("Only whoever made the claim can change it.");
+    if (resubmit ? !e.canResubmit() : !e.canEdit()) {
+      throw ApiException.conflict("bad_status", resubmit ? "Only a declined or withdrawn claim can be sent again." : "Only a claim waiting for a decision can change.");
+    }
+    var c = claim(in);
+    Budget budget = in.budgetId() == null ? null : budget(in.budgetId());
+    String code = in.currency() == null || in.currency().isBlank() ? e.currency() : in.currency().strip().toUpperCase(java.util.Locale.ROOT);
+    BigDecimal rate = code.equals(e.currency()) && !resubmit ? e.fxRate() : fx.rateToHome(code, LocalDate.now());
+    long home = BigDecimal.valueOf(c.amountCents()).multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+    boolean over = budget != null && budget.remainingCents() < home;
+    jdbc.sql("""
+        update expense_requests set budget_id = ?, amount_cents = ?, category = ?, description = ?, currency = ?, fx_rate = ?, tax_cents = ?, home_amount_cents = ?, spent_on = ?,
+               merchant = ?, status = 'pending', decided_by = null, decided_at = null, decision_note = '' where id = ?""")
+        .params(in.budgetId(), c.amountCents(), c.category(), c.description(), code, rate, c.taxCents(), home, c.spentOn() == null ? e.spentOn() : c.spentOn(), c.merchant(), id).update();
+    writeLines(id, c.lines());
+    chain.restart(ApprovalChain.EXPENSE, id, home, budget != null, over);
+    audit.record(resubmit ? "expense.resubmitted" : "expense.updated", "expense", id, java.util.Map.of("fromCents", e.amountCents(), "amountCents", c.amountCents()));
+    tellNext(id, budget == null ? null : budget.ownerId(), staff.name(me) + (resubmit ? " sent again a claim for " : " changed a claim to ") + money(c.amountCents()) + " " + code + " on " + c.category());
+    return expense(id);
+  }
+
+  /** Takes back a claim still waiting for a decision. It can be changed and sent again later. */
+  public Expense withdrawExpense(UUID id) {
+    UUID me = me();
+    var e = expense(id);
+    if (!e.requesterId().equals(me)) throw ApiException.forbidden("Only whoever made the claim can withdraw it.");
+    if (!"pending".equals(e.status())) throw ApiException.conflict("bad_status", "Only a claim waiting for a decision can be withdrawn.");
+    jdbc.sql("update expense_requests set status = 'withdrawn' where id = ?").param(id).update();
+    chain.skipPending(ApprovalChain.EXPENSE, id);
+    audit.record("expense.withdrawn", "expense", id, java.util.Map.of("amountCents", e.amountCents()));
     return expense(id);
   }
 
@@ -558,13 +661,15 @@ public class Finance {
   private static final String EXPENSE = """
       select e.id, e.requester_id, u.name, e.budget_id, b.name, e.amount_cents, e.category, e.description, e.status, e.decision_note, b.owner_id,
              (b.id is not null and b.amount_cents - (select coalesce(sum(x.home_amount_cents), 0) from expense_requests x where x.budget_id = b.id and x.status in ('approved', 'paid')) < e.home_amount_cents),
-             e.created_at, du.name, e.currency, e.fx_rate, e.tax_cents, e.home_amount_cents, e.paid_at
+             e.created_at, du.name, e.currency, e.fx_rate, e.tax_cents, e.home_amount_cents, e.paid_at, e.spent_on, e.merchant, e.payment_reference
       from expense_requests e join memberships m on m.id = e.requester_id join users u on u.id = m.user_id left join budgets b on b.id = e.budget_id
         left join memberships dm on dm.id = e.decided_by left join users du on du.id = dm.user_id where e.id = ?""";
 
   private Expense expense(UUID id) {
     UUID me = me();
     boolean manager = staff.manages(me);
+    var lines = jdbc.sql("select id, category, description, amount_cents, tax_cents from expense_lines where expense_id = ? order by position, id").param(id)
+        .query((rs, n) -> new ExpenseLine(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getLong(5))).list();
     return jdbc.sql(EXPENSE).param(id)
         .query((rs, n) -> {
           UUID expenseId = rs.getObject(1, UUID.class);
@@ -581,7 +686,8 @@ public class Finance {
           var paid = rs.getObject(19, OffsetDateTime.class);
           return new Expense(expenseId, requester, rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getLong(6), rs.getString(7), rs.getString(8), status, over, canDecide,
               rs.getString(10), created.toLocalDate(), rs.getString(14), rs.getString(15), rs.getBigDecimal(16), rs.getLong(17), rs.getLong(18), next,
-              paid == null ? null : paid.toInstant(), created.toInstant());
+              paid == null ? null : paid.toInstant(), created.toInstant(), rs.getObject(20, LocalDate.class), rs.getString(21), rs.getString(22), lines,
+              "pending".equals(status) && requester.equals(me), List.of("rejected", "withdrawn").contains(status) && requester.equals(me));
         }).optional().orElseThrow(() -> ApiException.notFound("That expense doesn't exist."));
   }
 
@@ -646,11 +752,15 @@ public class Finance {
     return expense(id);
   }
 
-  public Expense markPaid(UUID id) {
+  /** paidOn: today when left out; reference: the payment's reference, such as a bank transfer's. */
+  public Expense markPaid(UUID id, @Nullable LocalDate paidOn, @Nullable String reference) {
     requireManager();
     var e = expense(id);
     if (!"approved".equals(e.status())) throw ApiException.conflict("not_approved", "Only approved expenses can be marked paid.");
-    jdbc.sql("update expense_requests set status = 'paid', paid_at = now() where id = ?").param(id).update();
+    if (paidOn != null && paidOn.isAfter(LocalDate.now())) throw ApiException.badRequest("bad_date", "The payment date can't be in the future.");
+    String ref = reference == null ? "" : reference.strip();
+    if (ref.length() > 120) throw ApiException.badRequest("too_long", "Keep the reference under 120 characters.");
+    jdbc.sql("update expense_requests set status = 'paid', paid_at = coalesce(cast(? as date)::timestamptz, now()), payment_reference = ? where id = ?").params(paidOn, ref, id).update();
     audit.record("expense.paid", "expense", id, java.util.Map.of("amountCents", e.amountCents()));
     return expense(id);
   }

@@ -43,8 +43,14 @@ public class Crm {
   public record Lead(UUID id, String name, String company, String email, String source,
       @Schema(allowableValues = {"new", "contacted", "qualified", "lost", "converted"}) String status, UUID ownerId, String ownerName, @Nullable UUID customerId, LocalDate createdOn) {}
 
+  /** invoicedCents: invoices issued or paid; paidCents: those paid; outstandingCents: issued and not yet paid. */
   public record Customer(UUID id, String name, String website, String notes, UUID ownerId, String ownerName, int openOpportunities, long openCents, long wonCents,
-      int onboardingDone, int onboardingTotal, LocalDate createdOn, boolean archived) {}
+      int onboardingDone, int onboardingTotal, LocalDate createdOn, boolean archived, String email, String phone, String address, String industry,
+      long invoicedCents, long paidCents, long outstandingCents) {}
+
+  /** ownerId: whoever adds it when left out. email, phone, address and industry: kept as they are on an update when left out. */
+  public record CustomerInput(String name, @Nullable String website, @Nullable String notes, @Nullable UUID ownerId, @Nullable String email, @Nullable String phone,
+      @Nullable String address, @Nullable String industry) {}
 
   /** probability: the figure in use; ownProbability: one set for this deal, or null when the stage's default applies. */
   public record Opportunity(UUID id, UUID customerId, String customerName, String name, long amountCents,
@@ -54,8 +60,14 @@ public class Crm {
   /** A first deal made while converting a lead. */
   public record NewDeal(String name, long amountCents, @Nullable LocalDate expectedClose) {}
 
+  /** noticeDays: how long before the end either side must say it won't renew. renewedFromId: the contract this one renews; renewedById: the one renewing it. */
   public record Contract(UUID id, UUID customerId, String customerName, String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn,
-      @Schema(allowableValues = {"draft", "active", "expired", "terminated"}) String status) {}
+      @Schema(allowableValues = {"draft", "active", "expired", "terminated"}) String status, @Nullable UUID opportunityId, @Nullable String opportunityName, String notes,
+      boolean autoRenew, int noticeDays, @Nullable UUID renewedFromId, LocalDate createdOn, @Nullable UUID renewedById) {}
+
+  /** notes, autoRenew and noticeDays: kept as they are when left out. */
+  public record ContractInput(String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn, @Nullable String notes, @Nullable Boolean autoRenew,
+      @Nullable Integer noticeDays) {}
 
   public record Owner(UUID id, String name) {}
 
@@ -77,6 +89,11 @@ public class Crm {
     guard();
     return jdbc.sql("select l.id, l.name, l.company, l.email, l.source, l.status, l.owner_id, u.name, l.customer_id, l.created_at::date from crm_leads l join memberships m on m.id = l.owner_id join users u on u.id = m.user_id order by l.created_at desc")
         .query((rs, n) -> new Lead(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8), rs.getObject(9, UUID.class), rs.getObject(10, LocalDate.class))).list();
+  }
+
+  @Transactional(readOnly = true)
+  public Lead lead(UUID id) {
+    return leads().stream().filter(l -> l.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That lead doesn't exist."));
   }
 
   public List<Lead> addLead(String name, @Nullable String company, @Nullable String email, @Nullable String source) {
@@ -187,11 +204,15 @@ public class Crm {
                    coalesce((select sum(o.amount_cents) from crm_opportunities o where o.customer_id = c.id and o.stage in ('prospecting', 'proposal', 'negotiation')), 0),
                    coalesce((select sum(o.amount_cents) from crm_opportunities o where o.customer_id = c.id and o.stage = 'won'), 0),
                    (select count(*) from crm_onboarding_items i where i.customer_id = c.id and i.done),
-                   (select count(*) from crm_onboarding_items i where i.customer_id = c.id), c.created_at::date, c.archived_at is not null
+                   (select count(*) from crm_onboarding_items i where i.customer_id = c.id), c.created_at::date, c.archived_at is not null,
+                   c.email, c.phone, c.address, c.industry,
+                   coalesce((select sum(v.total_cents) from crm_invoices v where v.customer_id = c.id and v.status in ('issued', 'paid')), 0),
+                   coalesce((select sum(v.total_cents) from crm_invoices v where v.customer_id = c.id and v.status = 'paid'), 0)
             from crm_customers c join memberships m on m.id = c.owner_id join users u on u.id = m.user_id
             """ + " " + where).param(param)
         .query((rs, n) -> new Customer(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getInt(7), rs.getLong(8), rs.getLong(9),
-            rs.getInt(10), rs.getInt(11), rs.getObject(12, LocalDate.class), rs.getBoolean(13))).list();
+            rs.getInt(10), rs.getInt(11), rs.getObject(12, LocalDate.class), rs.getBoolean(13), rs.getString(14), rs.getString(15), rs.getString(16), rs.getString(17),
+            rs.getLong(18), rs.getLong(19), rs.getLong(18) - rs.getLong(19))).list();
   }
 
   /** Nothing new is sold to or agreed with an archived customer. */
@@ -214,22 +235,36 @@ public class Crm {
     return customer(id);
   }
 
-  public Customer addCustomer(String name, @Nullable String website) {
+  public Customer addCustomer(CustomerInput in) {
     UUID me = guard();
-    return customer(createCustomer(name, website, me));
+    UUID owner = in.ownerId() == null ? me : in.ownerId();
+    if (!owner.equals(me)) requireOwner(owner);
+    UUID id = createCustomer(in.name(), in.website(), owner);
+    writeContactDetails(id, in.notes(), in.email(), in.phone(), in.address(), in.industry());
+    audit.record("customer.created", "crm_customer", id, Map.of("name", in.name().strip()));
+    return customer(id);
   }
 
-  public Customer updateCustomer(UUID id, String name, @Nullable String website, @Nullable String notes, UUID ownerId) {
+  /** Notes, email, phone, address and industry, checked and saved. */
+  private void writeContactDetails(UUID id, @Nullable String notes, @Nullable String email, @Nullable String phone, @Nullable String address, @Nullable String industry) {
+    jdbc.sql("update crm_customers set notes = ?, email = ?, phone = ?, address = ?, industry = ? where id = ?")
+        .params(Text.optional(notes, 5000, "Keep the notes under 5,000 characters."), Text.email(email), Text.optional(phone, 40, "Keep the phone number under 40 characters."),
+            Text.optional(address, 500, "Keep the address under 500 characters."), Text.optional(industry, 80, "Keep the industry under 80 characters."), id).update();
+  }
+
+  public Customer updateCustomer(UUID id, CustomerInput in) {
     guard();
     var before = customer(id);
+    UUID ownerId = in.ownerId() == null ? before.ownerId() : in.ownerId();
     requireOwner(ownerId);
     try {
-      jdbc.sql("update crm_customers set name = ?, website = ?, notes = ?, owner_id = ? where id = ?")
-          .params(Text.required(name, 120, "bad_customer", "Give the customer a name."), Text.optional(website, 200, "Keep the website under 200 characters."),
-              Text.optional(notes, 5000, "Keep the notes under 5,000 characters."), ownerId, id).update();
+      jdbc.sql("update crm_customers set name = ?, website = ?, owner_id = ? where id = ?")
+          .params(Text.required(in.name(), 120, "bad_customer", "Give the customer a name."), Text.optional(in.website(), 200, "Keep the website under 200 characters."), ownerId, id).update();
     } catch (DuplicateKeyException e) {
       throw ApiException.conflict("customer_exists", "A customer with that name already exists.");
     }
+    writeContactDetails(id, in.notes(), in.email() == null ? before.email() : in.email(), in.phone() == null ? before.phone() : in.phone(),
+        in.address() == null ? before.address() : in.address(), in.industry() == null ? before.industry() : in.industry());
     if (!before.ownerId().equals(ownerId)) audit.record("customer.owner_changed", "crm_customer", id, Map.of("from", before.ownerId().toString(), "to", ownerId.toString()));
     return customer(id);
   }
@@ -260,6 +295,13 @@ public class Crm {
             + " from crm_opportunities o join crm_customers c on c.id = o.customer_id join memberships m on m.id = o.owner_id join users u on u.id = m.user_id order by o.expected_close nulls last, lower(o.name)")
         .query((rs, n) -> new Opportunity(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getString(6), rs.getObject(7, LocalDate.class), rs.getObject(8, UUID.class), rs.getString(9),
             rs.getInt(10), rs.getObject(11, Integer.class), rs.getString(12), rs.getString(13), rs.getObject(14, LocalDate.class))).list();
+  }
+
+  /** One opportunity, for someone who works in the CRM. */
+  @Transactional(readOnly = true)
+  public Opportunity opportunityFor(UUID id) {
+    guard();
+    return opportunity(id);
   }
 
   @Transactional(readOnly = true)
@@ -351,30 +393,75 @@ public class Crm {
     guard();
     return jdbc.sql("""
             select k.id, k.customer_id, c.name, k.title, k.value_cents, k.starts_on, k.ends_on,
-                   case when k.status = 'active' and k.ends_on < current_date then 'expired' else k.status end
-            from crm_contracts k join crm_customers c on c.id = k.customer_id order by lower(k.title)""")
-        .query((rs, n) -> new Contract(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getObject(6, LocalDate.class), rs.getObject(7, LocalDate.class), rs.getString(8))).list();
+                   case when k.status = 'active' and k.ends_on < current_date then 'expired' else k.status end,
+                   k.opportunity_id, o.name, k.notes, k.auto_renew, k.notice_days, k.renewed_from, k.created_at::date,
+                   (select r.id from crm_contracts r where r.renewed_from = k.id order by r.created_at limit 1)
+            from crm_contracts k join crm_customers c on c.id = k.customer_id left join crm_opportunities o on o.id = k.opportunity_id order by lower(k.title)""")
+        .query((rs, n) -> new Contract(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getObject(6, LocalDate.class),
+            rs.getObject(7, LocalDate.class), rs.getString(8), rs.getObject(9, UUID.class), rs.getString(10), rs.getString(11), rs.getBoolean(12), rs.getInt(13),
+            rs.getObject(14, UUID.class), rs.getObject(15, LocalDate.class), rs.getObject(16, UUID.class))).list();
+  }
+
+  @Transactional(readOnly = true)
+  public Contract contract(UUID id) {
+    return contracts().stream().filter(k -> k.id().equals(id)).findFirst().orElseThrow(() -> ApiException.notFound("That contract doesn't exist."));
+  }
+
+  /**
+   * A new draft continuing an active or ended contract: the same customer, title, value and terms, starting the
+   * day after it ends and lasting as long. Each contract is renewed once.
+   */
+  public Contract renewContract(UUID id) {
+    guard();
+    var k = contract(id);
+    if (!List.of("active", "expired").contains(k.status())) throw ApiException.conflict("not_active", "Only an active or ended contract can be renewed.");
+    if (k.startsOn() == null || k.endsOn() == null) throw ApiException.badRequest("bad_dates", "The contract needs a start and an end date to be renewed.");
+    if (k.renewedById() != null) throw ApiException.conflict("already_renewed", "This contract has already been renewed.");
+    requireOpen(customer(k.customerId()));
+    LocalDate starts = k.endsOn().plusDays(1);
+    LocalDate ends = starts.plusDays(java.time.temporal.ChronoUnit.DAYS.between(k.startsOn(), k.endsOn()));
+    UUID made = UUID.randomUUID();
+    jdbc.sql("""
+        insert into crm_contracts (id, tenant_id, customer_id, opportunity_id, title, value_cents, starts_on, ends_on, notes, auto_renew, notice_days, renewed_from)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(made, TenantContext.require(), k.customerId(), k.opportunityId(), k.title(), k.valueCents(), starts, ends, k.notes(), k.autoRenew(), k.noticeDays(), id).update();
+    audit.record("contract.renewed", "crm_contract", id, Map.of("into", made.toString()));
+    return contract(made);
   }
 
   /** A contract that didn't come from a won opportunity. It starts as a draft. */
-  public List<Contract> addContract(UUID customerId, String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {
+  public List<Contract> addContract(UUID customerId, ContractInput in) {
     guard();
     requireOpen(customer(customerId));
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into crm_contracts (id, tenant_id, customer_id, title, value_cents, starts_on, ends_on) values (?, ?, ?, ?, ?, ?, ?)")
-        .params(id, TenantContext.require(), customerId, contractTitle(title, valueCents, startsOn, endsOn), valueCents, startsOn, endsOn).update();
-    audit.record("contract.created", "crm_contract", id, Map.of("valueCents", valueCents));
+    jdbc.sql("insert into crm_contracts (id, tenant_id, customer_id, title, value_cents, starts_on, ends_on, notes, auto_renew, notice_days) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(id, TenantContext.require(), customerId, contractTitle(in.title(), in.valueCents(), in.startsOn(), in.endsOn()), in.valueCents(), in.startsOn(), in.endsOn(),
+            contractNotes(in.notes()), Boolean.TRUE.equals(in.autoRenew()), noticeDays(in.noticeDays(), 30)).update();
+    audit.record("contract.created", "crm_contract", id, Map.of("valueCents", in.valueCents()));
     return contracts();
   }
 
-  public List<Contract> updateContract(UUID id, String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {
+  public List<Contract> updateContract(UUID id, ContractInput in) {
     guard();
-    String clean = contractTitle(title, valueCents, startsOn, endsOn);
+    String clean = contractTitle(in.title(), in.valueCents(), in.startsOn(), in.endsOn());
     String status = contractStatus(id);
-    if ("active".equals(status) && (startsOn == null || endsOn == null)) throw ApiException.badRequest("bad_dates", "An active contract needs a start and an end date.");
-    jdbc.sql("update crm_contracts set title = ?, value_cents = ?, starts_on = ?, ends_on = ? where id = ?").params(clean, valueCents, startsOn, endsOn, id).update();
-    audit.record("contract.updated", "crm_contract", id, Map.of("valueCents", valueCents));
+    if ("active".equals(status) && (in.startsOn() == null || in.endsOn() == null)) throw ApiException.badRequest("bad_dates", "An active contract needs a start and an end date.");
+    var before = contract(id);
+    jdbc.sql("update crm_contracts set title = ?, value_cents = ?, starts_on = ?, ends_on = ?, notes = ?, auto_renew = ?, notice_days = ? where id = ?")
+        .params(clean, in.valueCents(), in.startsOn(), in.endsOn(), in.notes() == null ? before.notes() : contractNotes(in.notes()),
+            in.autoRenew() == null ? before.autoRenew() : in.autoRenew(), noticeDays(in.noticeDays(), before.noticeDays()), id).update();
+    audit.record("contract.updated", "crm_contract", id, Map.of("valueCents", in.valueCents()));
     return contracts();
+  }
+
+  private static String contractNotes(@Nullable String notes) {
+    return Text.optional(notes, 5000, "Keep the notes under 5,000 characters.");
+  }
+
+  private static int noticeDays(@Nullable Integer days, int otherwise) {
+    int d = days == null ? otherwise : days;
+    if (d < 0 || d > 365) throw ApiException.badRequest("bad_notice", "The notice period is from 0 to 365 days.");
+    return d;
   }
 
   private static String contractTitle(String title, long valueCents, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {

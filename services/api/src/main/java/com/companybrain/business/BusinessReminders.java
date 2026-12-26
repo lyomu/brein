@@ -20,8 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Tells people about contracts that are about to end, invoices about to fall due and follow-ups that are
- * due (ADR 0040). Each is said once; moving the date later means it is said again in time.
+ * Tells people about contracts that are about to end, invoices about to fall due, invoices to customers that
+ * are overdue (ADR 0047) and follow-ups that are due (ADR 0040). Each is said once; moving the date later means it is said again in time.
  */
 @Service
 @Transactional
@@ -49,7 +49,13 @@ class BusinessReminders {
         update crm_contracts k set reminded_on = current_date from crm_customers c
         where c.id = k.customer_id and k.status = 'active' and k.ends_on between current_date and current_date + ? and (k.reminded_on is null or k.reminded_on < k.ends_on - ?)
         returning k.id, k.title, k.ends_on, c.owner_id, c.id::text""", CONTRACT_DAYS, CONTRACT_DAYS)) {
-      notifications.notify(c.who(), NotificationType.REMINDER, "A contract ends on " + c.on() + ": " + c.title(), null, "/operations/customers/" + c.extra(), null);
+      notifications.notify(c.who(), NotificationType.REMINDER, "A contract ends on " + c.on() + ": " + c.title(), null, "/operations/crm/contracts/" + c.id(), null);
+    }
+    for (var v : due("""
+        update crm_invoices v set reminded_on = current_date from crm_customers c
+        where c.id = v.customer_id and v.status = 'issued' and v.due_on < current_date and (v.reminded_on is null or v.reminded_on < v.due_on)
+        returning v.id, 'INV-' || lpad(v.number::text, 4, '0'), v.due_on, c.owner_id, c.name""")) {
+      notifications.notify(v.who(), NotificationType.REMINDER, "Invoice " + v.title() + " to " + v.extra() + " was due on " + v.on() + " and isn't paid", null, "/operations/crm/invoices/" + v.id(), null);
     }
     var invoices = due("""
         update invoices i set reminded_on = current_date from vendors v

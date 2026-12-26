@@ -44,7 +44,8 @@ public class Quotes {
   }
 
   /** used: on at least one quote, so it can be made inactive but not removed. */
-  public record Product(UUID id, String name, String code, String description, long unitPriceCents, boolean active, boolean used) {}
+  /** unit: what one of it is, such as seat or hour. taxRateBp: the tax rate it is usually sold at. */
+  public record Product(UUID id, String name, String code, String description, long unitPriceCents, boolean active, boolean used, String unit, int taxRateBp) {}
 
   public record QuoteLine(UUID id, @Nullable UUID productId, String description, BigDecimal quantity, long unitPriceCents, int discountBp, long totalCents) {}
 
@@ -101,14 +102,19 @@ public class Quotes {
   public List<Product> products() {
     guard();
     return jdbc.sql("""
-            select p.id, p.name, p.code, p.description, p.unit_price_cents, p.active, exists (select 1 from crm_quote_lines l where l.product_id = p.id)
+            select p.id, p.name, p.code, p.description, p.unit_price_cents, p.active,
+                   exists (select 1 from crm_quote_lines l where l.product_id = p.id) or exists (select 1 from crm_invoice_lines l where l.product_id = p.id), p.unit, p.tax_rate_bp
             from crm_products p order by p.active desc, lower(p.name)""")
-        .query((rs, n) -> new Product(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getBoolean(6), rs.getBoolean(7))).list();
+        .query((rs, n) -> new Product(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getLong(5), rs.getBoolean(6), rs.getBoolean(7),
+            rs.getString(8), rs.getInt(9))).list();
   }
 
   /** Adds a product, or changes the one with this id. */
-  public List<Product> saveProduct(@Nullable UUID id, String name, @Nullable String code, @Nullable String description, long unitPriceCents, boolean active) {
+  public List<Product> saveProduct(@Nullable UUID id, String name, @Nullable String code, @Nullable String description, long unitPriceCents, boolean active,
+      @Nullable String unit, @Nullable Integer taxRateBp) {
     guard();
+    String u = Text.optional(unit, 30, "Keep the unit under 30 characters.");
+    int tax = taxRate(taxRateBp == null ? 0 : taxRateBp);
     String n = Text.required(name, 120, "bad_product", "Give the product a name under 120 characters.");
     String c = Text.optional(code, 40, "Keep the code under 40 characters.");
     String d = Text.optional(description, 1000, "Keep the description under 1,000 characters.");
@@ -116,11 +122,12 @@ public class Quotes {
     try {
       if (id == null) {
         UUID made = UUID.randomUUID();
-        jdbc.sql("insert into crm_products (id, tenant_id, name, code, description, unit_price_cents, active) values (?, ?, ?, ?, ?, ?, ?)")
-            .params(made, TenantContext.require(), n, c, d, unitPriceCents, active).update();
+        jdbc.sql("insert into crm_products (id, tenant_id, name, code, description, unit_price_cents, active, unit, tax_rate_bp) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .params(made, TenantContext.require(), n, c, d, unitPriceCents, active, u, tax).update();
         audit.record("product.created", "crm_product", made, Map.of("name", n, "unitPriceCents", unitPriceCents));
       } else {
-        if (jdbc.sql("update crm_products set name = ?, code = ?, description = ?, unit_price_cents = ?, active = ? where id = ?").params(n, c, d, unitPriceCents, active, id).update() == 0) {
+        if (jdbc.sql("update crm_products set name = ?, code = ?, description = ?, unit_price_cents = ?, active = ?, unit = ?, tax_rate_bp = ? where id = ?")
+            .params(n, c, d, unitPriceCents, active, u, tax, id).update() == 0) {
           throw ApiException.notFound("That product doesn't exist.");
         }
         audit.record("product.updated", "crm_product", id, Map.of("name", n, "unitPriceCents", unitPriceCents, "active", active));
@@ -238,23 +245,31 @@ public class Quotes {
     return Text.required(t, 160, "bad_quote", "Give the quote a title under 160 characters.");
   }
 
-  private static int taxRate(int bp) {
+  static int taxRate(int bp) {
     if (bp < 0 || bp > 10_000) throw ApiException.badRequest("bad_tax", "The tax rate is between 0 and 100%.");
     return bp;
   }
 
-  private static String notes(@Nullable String v) {
+  static String notes(@Nullable String v) {
     return Text.optional(v, 5000, "Keep the notes under 5,000 characters.");
   }
 
-  private static String terms(@Nullable String v) {
+  static String terms(@Nullable String v) {
     return Text.optional(v, 5000, "Keep the terms under 5,000 characters.");
   }
 
-  private void writeLines(UUID quoteId, @Nullable List<LineInput> lines) {
-    if (lines == null) return;
-    if (lines.size() > MAX_LINES) throw ApiException.badRequest("too_many_lines", "A quote holds up to " + MAX_LINES + " lines.");
-    UUID tenant = TenantContext.require();
+  /** A line checked and ready to store; a product's name stands in for an empty description. */
+  record CheckedLine(@Nullable UUID productId, String description, BigDecimal quantity, long unitPriceCents, int discountBp) {
+    long totalCents() {
+      return lineTotal(quantity, unitPriceCents, discountBp);
+    }
+  }
+
+  /** Checks lines for a quote or an invoice (what names it in the message). */
+  static List<CheckedLine> checkLines(JdbcClient jdbc, @Nullable List<LineInput> lines, String what) {
+    if (lines == null) return List.of();
+    if (lines.size() > MAX_LINES) throw ApiException.badRequest("too_many_lines", "A " + what + " holds up to " + MAX_LINES + " lines.");
+    var out = new ArrayList<CheckedLine>();
     for (int i = 0; i < lines.size(); i++) {
       var l = lines.get(i);
       String where = "Line " + (i + 1) + ": ";
@@ -271,8 +286,18 @@ public class Quotes {
       }
       if (l.unitPriceCents() < 0) throw ApiException.badRequest("bad_price", where + "the price can't be negative.");
       if (l.discount() < 0 || l.discount() > 10_000) throw ApiException.badRequest("bad_discount", where + "the discount is between 0 and 100%.");
+      out.add(new CheckedLine(l.productId(), description, q, l.unitPriceCents(), l.discount()));
+    }
+    return out;
+  }
+
+  private void writeLines(UUID quoteId, @Nullable List<LineInput> lines) {
+    UUID tenant = TenantContext.require();
+    var checked = checkLines(jdbc, lines, "quote");
+    for (int i = 0; i < checked.size(); i++) {
+      var l = checked.get(i);
       jdbc.sql("insert into crm_quote_lines (id, tenant_id, quote_id, product_id, description, quantity, unit_price_cents, discount_bp, position) values (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .params(UUID.randomUUID(), tenant, quoteId, l.productId(), description, q, l.unitPriceCents(), l.discount(), i).update();
+          .params(UUID.randomUUID(), tenant, quoteId, l.productId(), l.description(), l.quantity(), l.unitPriceCents(), l.discountBp(), i).update();
     }
   }
 

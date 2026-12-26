@@ -27,7 +27,8 @@ class QuotesController {
     this.quotes = quotes;
   }
 
-  record ProductRequest(@NotBlank String name, @Nullable String code, @Nullable String description, long unitPriceCents, @Nullable Boolean active) {}
+  record ProductRequest(@NotBlank String name, @Nullable String code, @Nullable String description, long unitPriceCents, @Nullable Boolean active, @Nullable String unit,
+      @Nullable Integer taxRateBp) {}
 
   /** markWon: also win the deal; false when left out. */
   record QuoteAcceptRequest(@Nullable Boolean markWon) {}
@@ -40,12 +41,12 @@ class QuotesController {
   @PostMapping("/products")
   @ResponseStatus(HttpStatus.CREATED)
   List<Quotes.Product> addProduct(@Valid @RequestBody ProductRequest r) {
-    return quotes.saveProduct(null, r.name(), r.code(), r.description(), r.unitPriceCents(), r.active() == null || r.active());
+    return quotes.saveProduct(null, r.name(), r.code(), r.description(), r.unitPriceCents(), r.active() == null || r.active(), r.unit(), r.taxRateBp());
   }
 
   @PutMapping("/products/{id}")
   List<Quotes.Product> updateProduct(@PathVariable UUID id, @Valid @RequestBody ProductRequest r) {
-    return quotes.saveProduct(id, r.name(), r.code(), r.description(), r.unitPriceCents(), r.active() == null || r.active());
+    return quotes.saveProduct(id, r.name(), r.code(), r.description(), r.unitPriceCents(), r.active() == null || r.active(), r.unit(), r.taxRateBp());
   }
 
   @DeleteMapping("/products/{id}")
