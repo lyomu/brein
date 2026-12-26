@@ -127,7 +127,7 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/admin/members`, `/admin/roles` (make a custom role, give temporary access, request access as kofi), `/admin/locations`.
 - [ ] `/admin/sso`: shows the settings form (no real identity provider to test).
 - [ ] `/admin/data`: retention rules, export, erasure request.
-- [ ] `/admin/integrations`: provider cards show "not configured" cleanly; MCP panel adds a server.
+- [ ] `/admin/integrations`: a card per service (Connected, Ready to connect, Needs setup); a card opens its settings dialog. As an admin, Setup shows the redirect address and scopes to copy, and saving a client ID and secret moves the service to Ready to connect; Connect signs in and reopens the dialog; Disconnect says whether the service withdrew access; Webhook shows the address and a secret once; History lists syncs. MCP panel adds a server.
 - [ ] `/admin/billing`: shows the plan and "no provider configured".
 - [ ] On `admin.<domain>` (staff login only): `/` overview, `/workspaces` and each workspace's tabs (`/workspaces/<id>/usage`, `/timeline`, `/notes`, `/danger`…), `/users`, `/staff`, `/approvals`, `/audit`, `/account`; `/join`, `/forgot-password` and `/reset-password` from their emails.
 - [ ] On the main site: `/workspace-export` from an owner’s export email.

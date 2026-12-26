@@ -27,3 +27,5 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0044](0044-crm-completion.md) | Finishing the CRM: removing and archiving, quotes and products, CSV, search and mail | Accepted |
 | [0045](0045-people-and-organisation.md) | People and organisation: profiles, job history, skills and structure | Accepted |
 | [0046](0046-wiki-blocks-and-insert-menu.md) | Wiki blocks, the insert menu and document export | Accepted |
+| [0047](0047-business-documents.md) | Business documents: line items, receiving and matching, invoices to customers, real PDFs, and CRM | Accepted |
+| [0048](0048-integration-setup-in-the-app.md) | Setting up integrations in the app: workspace apps, revoking on disconnect, settings dialogs | Accepted |

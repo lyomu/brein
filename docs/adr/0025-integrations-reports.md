@@ -54,3 +54,6 @@ API: IntegrationsIT (sign-in single use and person-bound, sealed tokens, who may
   - Responses are counts and sums, plus names the viewer could already open (projects, sprints, forms, goals, and people for managers). Never task titles.
   - The overview endpoint stays for the briefings that use it.
 - **Tests.** InsightsIT covers a burndown rebuilt with work planned before the start, added mid-sprint and finished on day two, in tasks and hours; velocity; a member not counting a private project; filters; bad ranges; 403 on people and money; and workspace isolation. Web tests cover tabs, filters sent and kept in the address, the burndown with hours, a member without People & money, and money in the home currency. Not tried by eye in a browser.
+
+## Update (2026-12-27): set up in the app
+See ADR 0048. Each workspace can now enter its own client ID and secret for a service in the service's settings dialog. The environment variables above are optional: they give an app every workspace can use. Disconnecting now also withdraws the grant at the provider where it allows that.
