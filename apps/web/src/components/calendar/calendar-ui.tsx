@@ -77,13 +77,14 @@ export function AnchoredPopover({
 
 // ---- Colours -----------------------------------------------------------------------------------
 
+/* A light tint of the calendar's colour with ordinary text and a coloured edge: quieter than solid fills. */
 const TONES = [
-  { block: 'bg-info-subtle text-info-subtle-foreground border-info', dot: 'bg-info' },
-  { block: 'bg-success-subtle text-success-subtle-foreground border-success', dot: 'bg-success' },
-  { block: 'bg-warning-subtle text-warning-subtle-foreground border-warning', dot: 'bg-warning' },
-  { block: 'bg-destructive-subtle text-destructive-subtle-foreground border-destructive', dot: 'bg-destructive' },
+  { block: 'bg-info-subtle/60 text-foreground border-info', dot: 'bg-info' },
+  { block: 'bg-success-subtle/60 text-foreground border-success', dot: 'bg-success' },
+  { block: 'bg-warning-subtle/60 text-foreground border-warning', dot: 'bg-warning' },
+  { block: 'bg-destructive-subtle/60 text-foreground border-destructive', dot: 'bg-destructive' },
 ];
-const PERSONAL = { block: 'bg-primary-subtle text-primary-subtle-foreground border-primary', dot: 'bg-primary' };
+const PERSONAL = { block: 'bg-primary-subtle/60 text-foreground border-primary', dot: 'bg-primary' };
 const FOCUS = { block: 'bg-secondary text-foreground border-foreground border-dashed', dot: 'bg-foreground' };
 const AWAY = {
   block:
@@ -114,9 +115,9 @@ function hash(s: string) {
 /** Classes for an event's block: its colour, plus how your answer shows (declined struck through, unanswered outlined). */
 export function blockClasses(e: CalendarEvent, calendars: CalendarInfo[]) {
   return cn(
-    'border-l-[3px]',
+    'border-l-[3px] ring-1 ring-inset ring-border/60',
     eventTone(e, calendars).block,
-    e.myResponse === 'pending' && 'bg-card',
+    e.myResponse === 'pending' && 'bg-card border-dashed',
     e.myResponse === 'declined' && 'line-through opacity-60',
   );
 }

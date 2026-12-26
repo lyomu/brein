@@ -32,6 +32,7 @@ import {
   type CalendarEvent,
   type Scope,
 } from '@/lib/calendar';
+import { isoWeek } from '@/lib/calendar-load';
 import { useCalendarPrefs } from '@/lib/calendar-prefs';
 import { browserZone, dayLabel, instantOf, keyAdd, monthKeys, todayKey, validZone, wall, weekStartKey } from '@/lib/calendar-time';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -47,6 +48,7 @@ import { EventPeek } from './event-peek';
 import { AgendaView, MiniMonth, MonthView } from './month-view';
 import { QuickCreate } from './quick-create';
 import { TimeGrid, type DueTask, type Slot } from './time-grid';
+import { TodayPanel } from './today-panel';
 
 export type CalendarView = 'day' | 'week' | 'month' | 'agenda';
 export type CalendarMode = 'all' | 'me' | 'teams';
@@ -65,9 +67,9 @@ const shiftMonth = (key: string, n: number) => {
 };
 
 /**
- * The calendar, in the manner of Google Calendar and Outlook: a sidebar with a small month and your
- * calendars, a toolbar with Day / Week / Month / Agenda, and the view itself. "My calendar" shows your
- * own events and invitations; "Team calendars" the shared ones, with colleagues' busy times laid over.
+ * The calendar: a sidebar with today at a glance, a small month and your calendars; a toolbar with
+ * Day / Week / Month / Agenda; and the view itself, which shows how full each day is. "My calendar" shows
+ * your own events and invitations; "Team calendars" the shared ones, with colleagues' busy times laid over.
  */
 export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMode; initial?: { view?: string; date?: string; event?: string } }) {
   const me = useMe();
@@ -117,13 +119,14 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
   const allCalendars = Array.isArray(calendars.data) ? calendars.data : [];
   const shownCalendars = allCalendars.filter((c) => (mode === 'me' ? c.kind === 'personal' : mode === 'teams' ? c.kind !== 'personal' : true));
   const known = new Set(allCalendars.map((c) => c.id));
-  const visible = (Array.isArray(events.data) ? events.data : []).filter((e) => {
+  const keep = (e: CalendarEvent) => {
     if (mode === 'me' && !(e.calendarKind === 'personal' || e.myResponse)) return false;
     if (mode === 'teams' && e.calendarKind === 'personal') return false;
     if (e.kind === 'out_of_office') return prefs.showAway;
     if (e.kind === 'focus' && !prefs.showFocus) return false;
     return !(known.has(e.calendarId) && prefs.hidden.includes(e.calendarId));
-  });
+  };
+  const visible = (Array.isArray(events.data) ? events.data : []).filter(keep);
   const due = useMemo(() => {
     const map = new Map<string, DueTask[]>();
     if (!showTasks) return map;
@@ -278,6 +281,7 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
         : view === 'agenda'
           ? `${dayLabel(fromKey, { day: 'numeric', month: 'short' })} – ${dayLabel(keyAdd(toKey, -1), { day: 'numeric', month: 'short', year: 'numeric' })}`
           : rangeLabel(gridDays[0]!, gridDays[gridDays.length - 1]!);
+  const weekNote = view === 'month' ? '' : view === 'agenda' ? 'next 30 days' : `week ${isoWeek(view === 'day' ? cursor : gridDays[0]!)}`;
   const unit = view === 'day' ? 'day' : view === 'month' ? 'month' : view === 'agenda' ? 'period' : 'week';
   const onScreen = new Set(view === 'month' ? monthDays.filter((k) => k.startsWith(cursor.slice(0, 7))) : view === 'agenda' ? [] : gridDays);
   const weekdays = monthDays.slice(0, 7).map((k) => dayLabel(k, { weekday: 'short' }));
@@ -286,14 +290,39 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
   );
 
   return (
-    <Page title={TITLES[mode]} body="fill" bodyClassName="flex min-h-0">
-      {/* sidebar */}
-      <aside aria-label="Calendar sidebar" className="hidden w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border px-4 py-4 lg:flex">
-        <Button asChild className="self-start rounded-full px-5 shadow-sm">
+    <Page
+      title={TITLES[mode]}
+      description={
+        <span aria-live="polite">
+          {title}
+          {weekNote && <span className="text-muted-foreground"> · {weekNote}</span>}
+        </span>
+      }
+      actions={
+        <Button asChild size="sm">
           <Link href={newHref()}>
-            <Icon name="add" size={18} /> Create
+            <Icon name="add" size={16} /> New event
           </Link>
         </Button>
+      }
+      body="fill"
+      bodyClassName="flex min-h-0"
+    >
+      {/* sidebar */}
+      <aside aria-label="Calendar sidebar" className="hidden w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border px-4 py-4 lg:flex">
+        {mode !== 'teams' && (
+          <TodayPanel
+            events={visible}
+            inRange={today >= fromKey && today < toKey}
+            keep={keep}
+            zone={zone}
+            today={today}
+            dayStart={prefs.dayStart}
+            dayEnd={prefs.dayEnd}
+            dueToday={due.get(today)?.length ?? 0}
+            onOpen={open}
+          />
+        )}
         <MiniMonth month={mini} weekStart={prefs.weekStart} today={today} selected={onScreen} onMonth={setMini} onPick={(k) => go(k)} />
         <section aria-label={mode === 'teams' ? 'Shared calendars' : 'My calendars'} className="space-y-1.5">
           <Heading size="card">{mode === 'teams' ? 'Shared calendars' : mode === 'me' ? 'My calendar' : 'Calendars'}</Heading>
@@ -301,14 +330,14 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
             const tone = toneOf(c.id, c.kind, allCalendars);
             const on = !prefs.hidden.includes(c.id);
             return (
-              <label key={c.id} htmlFor={`cal-${c.id}`} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <label key={c.id} htmlFor={`cal-${c.id}`} className={cn('flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-secondary', on ? 'text-foreground' : 'text-muted-foreground')}>
                 <Checkbox
                   id={`cal-${c.id}`}
                   checked={on}
-                  className={cn(on && tone.dot, on && 'border-transparent')}
                   onCheckedChange={(v) => setPrefs({ hidden: v === true ? prefs.hidden.filter((h) => h !== c.id) : [...prefs.hidden, c.id] })}
                 />
-                <span className="truncate">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-sm', tone.dot, !on && 'opacity-30')} />
               </label>
             );
           })}
@@ -364,25 +393,17 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
       {/* toolbar and view */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 md:px-6">
-          <Button variant="secondary" size="sm" onClick={() => go(today)}>
-            Today
-          </Button>
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon-sm" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
-              <Icon name="chevron_left" size={20} />
+          <div role="group" aria-label="Move through the calendar" className="mr-auto flex items-center rounded-md border border-border">
+            <Button variant="ghost" size="icon-sm" className="rounded-r-none" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
+              <Icon name="chevron_left" size={18} />
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label={`Next ${unit}`} onClick={() => step(1)}>
-              <Icon name="chevron_right" size={20} />
+            <Button variant="ghost" size="sm" className="rounded-none border-x border-border" onClick={() => go(today)}>
+              Today
+            </Button>
+            <Button variant="ghost" size="icon-sm" className="rounded-l-none" aria-label={`Next ${unit}`} onClick={() => step(1)}>
+              <Icon name="chevron_right" size={18} />
             </Button>
           </div>
-          <Heading size="section" aria-live="polite" className="mr-auto">
-            {title}
-          </Heading>
-          <Button asChild size="sm" className="lg:hidden">
-            <Link href={newHref()} aria-label="Create">
-              <Icon name="add" size={16} />
-            </Link>
-          </Button>
           <Segmented label="View" value={view} options={VIEWS} onChange={setView} />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -418,13 +439,16 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
             due={due}
             today={today}
             weekdays={weekdays}
+            dayStart={prefs.dayStart}
+            dayEnd={prefs.dayEnd}
             onOpen={open}
             onCreate={create}
             onMove={move}
             onPickDay={(k) => go(k, 'day')}
+            onPickWeek={(k) => go(k, 'week')}
           />
         ) : view === 'agenda' ? (
-          <AgendaView from={cursor} zone={zone} events={visible} calendars={allCalendars} due={due} today={today} onOpen={open} />
+          <AgendaView from={cursor} zone={zone} events={visible} calendars={allCalendars} due={due} today={today} dayStart={prefs.dayStart} dayEnd={prefs.dayEnd} onOpen={open} />
         ) : (
           <TimeGrid
             days={gridDays}

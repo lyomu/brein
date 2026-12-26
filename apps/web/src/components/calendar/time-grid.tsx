@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn, Icon } from '@company-brain/design-system';
 
 import type { Block, CalendarEvent, CalendarInfo } from '@/lib/calendar';
+import { dayLoad, durationLabel } from '@/lib/calendar-load';
 import {
   allDayKeys,
   dayLabel,
@@ -105,6 +106,8 @@ export function TimeGrid({
   }, [events, zone]);
 
   const nowWall = wall(now, zone);
+  const loads = useMemo(() => new Map(days.map((k) => [k, dayLoad(events, k, zone, dayStart, dayEnd)])), [days, events, zone, dayStart, dayEnd]);
+  const nowOnScreen = days.includes(nowWall.key);
   const minuteAt = (clientY: number, el: Element) => {
     const r = el.getBoundingClientRect();
     return Math.max(0, Math.min(1440, snap(((clientY - r.top) / HOUR_PX) * 60)));
@@ -201,20 +204,29 @@ export function TimeGrid({
         <div className="grid" style={cols}>
           {days.map((k) => {
             const isToday = k === today;
+            const load = loads.get(k)!;
+            const share = load.capacity ? Math.min(1, load.booked / load.capacity) : 0;
             return (
-              <div key={k} className="flex flex-col items-center gap-0.5 border-l border-border py-1.5">
-                <span className={cn('text-[11px] font-medium uppercase', isToday ? 'text-primary' : 'text-muted-foreground')}>{dayLabel(k, { weekday: 'short' })}</span>
+              <div key={k} className={cn('relative flex flex-col gap-1 border-l border-border px-2 pb-1.5 pt-2', isToday && 'bg-primary-subtle/40')}>
+                {isToday && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
                 <button
                   type="button"
                   onClick={() => onPickDay(k)}
                   aria-label={`${dayLabel(k, { weekday: 'long', day: 'numeric', month: 'long' })}, show the day`}
-                  className={cn(
-                    'grid size-8 place-items-center rounded-full text-lg font-medium hover:bg-secondary',
-                    isToday ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'text-foreground',
-                  )}
+                  className="flex items-baseline gap-1.5 self-start rounded px-1 -mx-1 text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {Number(k.slice(8))}
+                  <span className={cn('text-xs font-medium', isToday ? 'text-primary' : 'text-muted-foreground')}>{dayLabel(k, { weekday: 'short' })}</span>
+                  <span className={cn('text-base font-semibold tabular-nums', isToday ? 'text-primary' : 'text-foreground')}>{Number(k.slice(8))}</span>
+                  {isToday && <span className="text-[10px] font-medium uppercase tracking-wide text-primary">Today</span>}
                 </button>
+                <div className="flex items-center gap-1.5" title={`${durationLabel(load.booked)} booked of ${durationLabel(load.capacity)} working time`}>
+                  <span className="h-1 flex-1 overflow-hidden rounded-full bg-secondary">
+                    <span className={cn('block h-full rounded-full', share > 0.85 ? 'bg-warning' : 'bg-primary/60')} style={{ width: `${share * 100}%` }} />
+                  </span>
+                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                    {durationLabel(load.booked)} of {durationLabel(load.capacity)}
+                  </span>
+                </div>
               </div>
             );
           })}
@@ -267,11 +279,16 @@ export function TimeGrid({
           {secondZone && <HourGutter zone={secondZone} base={zone} day={days[0]!} />}
           <div aria-hidden="true" className="relative">
             {hours.map((h) =>
-              h === 0 ? null : (
-                <span key={h} className="absolute right-1.5 -translate-y-1/2 text-[10px] text-muted-foreground" style={{ top: h * HOUR_PX }}>
+              h === 0 || (nowOnScreen && Math.abs(nowWall.minutes - h * 60) < 15) ? null : (
+                <span key={h} className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-muted-foreground" style={{ top: h * HOUR_PX }}>
                   {hourLabel(h)}
                 </span>
               ),
+            )}
+            {nowOnScreen && (
+              <span className="absolute right-1 z-20 -translate-y-1/2 rounded bg-primary px-1 text-[10px] font-medium tabular-nums text-primary-foreground" style={{ top: (nowWall.minutes / 60) * HOUR_PX }}>
+                {minutesLabel(nowWall.minutes)}
+              </span>
             )}
           </div>
           <div ref={columns} className="relative grid" style={cols}>
@@ -317,7 +334,7 @@ export function TimeGrid({
                         type="button"
                         aria-label={`${x.e.title}, ${timeIn(x.e.startsAt, zone)} to ${timeIn(x.e.endsAt, zone)}${x.e.recurring ? ', repeats' : ''}`}
                         className={cn(
-                          'absolute overflow-hidden rounded-md px-1.5 text-left text-xs shadow-sm outline-none ring-card hover:z-10 hover:ring-2 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
+                          'absolute overflow-hidden rounded px-1.5 text-left text-xs outline-none ring-card hover:z-10 hover:ring-2 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
                           short ? 'flex items-center gap-1 py-0' : 'py-0.5',
                           blockClasses(x.e, calendars),
                           editable(x.e) ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
@@ -338,17 +355,17 @@ export function TimeGrid({
                           else if (!editable(x.e)) onOpen(x.e, anchorOf(e.currentTarget));
                         }}
                       >
+                        {!short && (
+                          <span className="block truncate text-[10px] tabular-nums opacity-75">
+                            {timeIn(x.e.startsAt, zone)} – {timeIn(x.e.endsAt, zone)}
+                          </span>
+                        )}
                         <span className="block truncate font-medium">
                           {x.e.kind === 'focus' && <Icon name="center_focus_strong" size={12} className="mr-0.5 inline align-[-2px]" />}
                           {x.e.title}
                           {x.e.recurring && <Icon name="repeat" size={11} className="ml-1 inline align-[-1px] opacity-70" />}
                         </span>
-                        {!short && (
-                          <span className="block truncate opacity-80">
-                            {timeIn(x.e.startsAt, zone)} – {timeIn(x.e.endsAt, zone)}
-                            {x.e.location ? `, ${x.e.location}` : ''}
-                          </span>
-                        )}
+                        {!short && x.e.location && <span className="block truncate opacity-75">{x.e.location}</span>}
                         {editable(x.e) && (
                           <span
                             aria-hidden="true"
@@ -363,7 +380,7 @@ export function TimeGrid({
                     <div
                       data-ghost
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-1 rounded-md border-l-[3px] border-primary bg-primary-subtle px-1.5 py-0.5 text-xs text-primary-subtle-foreground shadow-overlay"
+                      className="pointer-events-none absolute inset-x-1 rounded border-l-[3px] border-primary bg-primary-subtle px-1.5 py-0.5 text-xs text-primary-subtle-foreground shadow-overlay"
                       style={{ top: (drag.from / 60) * HOUR_PX, height: Math.max(18, ((drag.to - drag.from) / 60) * HOUR_PX) }}
                     >
                       {minutesLabel(drag.from)} – {minutesLabel(drag.to)}
@@ -372,7 +389,7 @@ export function TimeGrid({
                   {drag && drag.kind !== 'create' && drag.moved && targetDay(drag, days) === k && (
                     <div
                       aria-hidden="true"
-                      className={cn('pointer-events-none absolute inset-x-1 rounded-md px-1.5 py-0.5 text-xs shadow-overlay', blockClasses(drag.event, calendars))}
+                      className={cn('pointer-events-none absolute inset-x-1 rounded px-1.5 py-0.5 text-xs shadow-overlay', blockClasses(drag.event, calendars))}
                       style={ghostStyle(drag)}
                     >
                       <span className="block truncate font-medium">{drag.event.title}</span>
@@ -380,10 +397,7 @@ export function TimeGrid({
                     </div>
                   )}
                   {k === nowWall.key && (
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: (nowWall.minutes / 60) * HOUR_PX }}>
-                      <span className="-ml-1.5 size-3 rounded-full bg-destructive" />
-                      <span className="h-0.5 flex-1 bg-destructive" />
-                    </div>
+                    <div data-now-line aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-20 h-px bg-primary" style={{ top: (nowWall.minutes / 60) * HOUR_PX }} />
                   )}
                   {i === 0 && <span className="sr-only">Drag on empty time to create an event, or press C.</span>}
                 </div>

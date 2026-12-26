@@ -139,9 +139,31 @@ describe('calendar page', () => {
     const today = await screen.findByRole('group', { name: todayLabel() });
     expect(await within(today).findByRole('button', { name: /^Design review, / })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Previous week' })).toBeInTheDocument();
-    expect(today.querySelector('.bg-destructive')).not.toBeNull(); // the red now line
+    expect(today.querySelector('[data-now-line]')).not.toBeNull(); // the now line
     expect(screen.getByRole('checkbox', { name: 'Company' })).toBeChecked();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows how full each day is, today at a glance, and the free time between events in the agenda', async () => {
+    state.events = [
+      occurrence({ myResponse: 'accepted' }),
+      occurrence({ eventId: 'e-2', title: 'Planning', occursAt: at(14), startsAt: at(14), endsAt: at(15), myResponse: 'accepted' }),
+      occurrence({ eventId: 'e-3', title: 'Skipped', occursAt: at(15), startsAt: at(15), endsAt: at(16), myResponse: 'declined' }),
+    ];
+    const { container } = mount();
+    expect(await screen.findByText('2h of 8h')).toBeInTheDocument(); // the declined one doesn't count
+    const panel = screen.getByRole('region', { name: 'Today' });
+    expect(within(panel).getByText('Up next')).toBeInTheDocument();
+    expect(within(panel).getByText('Free time left')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: '0' })).toHaveAttribute('href', '/work/my-tasks');
+    expect(screen.getByRole('link', { name: /New event/ })).toHaveAttribute('href', expect.stringContaining('/calendar/events/new'));
+    await userEvent.keyboard('a');
+    const agenda = await screen.findByRole('list', { name: 'Agenda' });
+    expect(within(agenda).getByText('3h free')).toBeInTheDocument(); // 11:00 to 14:00
+    expect(within(agenda).getByText('2h free')).toBeInTheDocument(); // 15:00 to 17:00, the declined event leaves it free
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.keyboard('m');
+    expect(await screen.findAllByRole('button', { name: /^Week \d+, show the week$/ })).toHaveLength(6);
   });
 
   it('switches views with the keyboard: day, month and agenda', async () => {
@@ -153,7 +175,7 @@ describe('calendar page', () => {
     expect(await screen.findByRole('button', { name: 'Previous month' })).toBeInTheDocument();
     await userEvent.keyboard('a');
     expect(await screen.findByRole('button', { name: 'Previous period' })).toBeInTheDocument();
-    expect(await screen.findByText('Design review')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('list', { name: 'Agenda' })).findByText('Design review')).toBeInTheDocument();
     await userEvent.keyboard('?');
     expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });

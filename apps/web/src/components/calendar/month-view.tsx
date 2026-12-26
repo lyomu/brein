@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { Button, cn, Icon, Popover, PopoverContent, PopoverTrigger } from '@company-brain/design-system';
 
 import type { CalendarEvent, CalendarInfo } from '@/lib/calendar';
-import { allDayKeys, dayLabel, instantOf, keyAdd, keyDiff, segments, timeIn, wall } from '@/lib/calendar-time';
+import { dayLoad, durationLabel, freeGaps, isoWeek } from '@/lib/calendar-load';
+import { allDayKeys, dayLabel, instantOf, keyAdd, keyDiff, minutesLabel, segments, timeIn, wall } from '@/lib/calendar-time';
 
 import { anchorOf, blockClasses, eventTone, type Anchor } from './calendar-ui';
 import type { DueTask, Slot } from './time-grid';
@@ -32,10 +33,13 @@ export function MonthView({
   due,
   today,
   weekdays,
+  dayStart,
+  dayEnd,
   onOpen,
   onCreate,
   onMove,
   onPickDay,
+  onPickWeek,
 }: {
   days: string[];
   /** YYYY-MM of the month shown; days outside it are dimmed. */
@@ -46,10 +50,14 @@ export function MonthView({
   due: Map<string, DueTask[]>;
   today: string;
   weekdays: string[];
+  dayStart: number;
+  dayEnd: number;
   onOpen: (e: CalendarEvent, anchor: Anchor) => void;
   onCreate: (slot: Slot, anchor: Anchor) => void;
   onMove: (e: CalendarEvent, startsAt: string, endsAt: string) => void;
   onPickDay: (key: string) => void;
+  /** Opens the week that starts on this day. */
+  onPickWeek: (key: string) => void;
 }) {
   const map = useMemo(() => byDay(events, zone), [events, zone]);
   const [dragging, setDragging] = useState<CalendarEvent | null>(null);
@@ -99,24 +107,40 @@ export function MonthView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid shrink-0 grid-cols-7 border-b border-border text-center text-[11px] font-medium uppercase text-muted-foreground" aria-hidden="true">
+      <div className="grid shrink-0 grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] border-b border-border text-xs font-medium text-muted-foreground" aria-hidden="true">
+        <div className="py-1.5 text-center text-[10px]">Wk</div>
         {weekdays.map((d) => (
-          <div key={d} className="py-1.5">
+          <div key={d} className="border-l border-border px-2 py-1.5">
             {d}
           </div>
         ))}
       </div>
-      <ol aria-label={dayLabel(`${month}-15`, { month: 'long', year: 'numeric' })} className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 overflow-y-auto">
-        {days.map((k) => {
+      <ol aria-label={dayLabel(`${month}-15`, { month: 'long', year: 'numeric' })} className="grid min-h-0 flex-1 auto-rows-fr grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] overflow-y-auto">
+        {days.flatMap((k, i) => {
+          const week =
+            i % 7 === 0 ? (
+              <li key={`w-${k}`} className="border-b border-border">
+                <button
+                  type="button"
+                  onClick={() => onPickWeek(k)}
+                  aria-label={`Week ${isoWeek(k)}, show the week`}
+                  className="w-full py-1.5 text-center text-[10px] tabular-nums text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {isoWeek(k)}
+                </button>
+              </li>
+            ) : null;
           const list = map.get(k) ?? [];
           const tasks = due.get(k) ?? [];
           const outside = !k.startsWith(month);
           const full = dayLabel(k, { weekday: 'long', day: 'numeric', month: 'long' });
-          return (
+          const load = dayLoad(events, k, zone, dayStart, dayEnd);
+          const share = load.capacity ? Math.min(1, load.booked / load.capacity) : 0;
+          return [week, (
             <li
               key={k}
               aria-label={full}
-              className={cn('flex min-h-24 flex-col gap-0.5 border-b border-l border-border p-1', outside && 'bg-secondary/40', over === k && 'bg-primary-subtle')}
+              className={cn('relative flex min-h-24 flex-col gap-0.5 border-b border-l border-border p-1', outside && 'bg-secondary/40', k === today && 'bg-primary-subtle/40', over === k && 'bg-primary-subtle')}
               onDragOver={(e) => {
                 if (!dragging) return;
                 e.preventDefault();
@@ -132,23 +156,25 @@ export function MonthView({
                 onCreate({ startsAt: `${k}T00:00:00.000Z`, endsAt: `${keyAdd(k, 1)}T00:00:00.000Z`, allDay: true }, anchorOf(e.currentTarget));
               }}
             >
+              {k === today && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
               <div className="flex items-center justify-between">
                 <button
                   type="button"
                   aria-label={`${full}, show the day`}
                   onClick={() => onPickDay(k)}
                   className={cn(
-                    'grid size-6 place-items-center rounded-full text-xs font-medium hover:bg-secondary',
-                    k === today ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : outside ? 'text-muted-foreground' : 'text-foreground',
+                    'flex items-baseline gap-1.5 rounded px-1 text-xs font-semibold tabular-nums hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring',
+                    k === today ? 'text-primary' : outside ? 'text-muted-foreground' : 'text-foreground',
                   )}
                 >
                   {Number(k.slice(8))}
+                  {k === today && <span className="text-[10px] font-medium uppercase tracking-wide">Today</span>}
                 </button>
                 <button
                   type="button"
                   aria-label={`Add an event on ${full}`}
                   onClick={(e) => onCreate({ startsAt: instantOf(k, 9 * 60, zone).toISOString(), endsAt: instantOf(k, 10 * 60, zone).toISOString(), allDay: false }, anchorOf(e.currentTarget))}
-                  className="grid size-6 place-items-center rounded-full text-muted-foreground opacity-0 hover:bg-secondary focus-visible:opacity-100 [li:hover_&]:opacity-100"
+                  className="grid size-6 place-items-center rounded text-muted-foreground opacity-0 hover:bg-secondary focus-visible:opacity-100 [li:hover_&]:opacity-100"
                 >
                   <Icon name="add" size={14} />
                 </button>
@@ -192,15 +218,20 @@ export function MonthView({
                   </li>
                 ))}
               </ul>
+              {load.booked > 0 && (
+                <span className="mt-auto block h-0.5 overflow-hidden rounded-full bg-secondary" title={`${durationLabel(load.booked)} booked of ${durationLabel(load.capacity)}`}>
+                  <span className={cn('block h-full', share > 0.85 ? 'bg-warning' : 'bg-primary/60')} style={{ width: `${share * 100}%` }} />
+                </span>
+              )}
             </li>
-          );
+          )];
         })}
       </ol>
     </div>
   );
 }
 
-/** The next 30 days as a list, grouped by day, with Join buttons. */
+/** The next 30 days as a schedule: a heading per day, its events in order, and the free stretches of working time between them. */
 export function AgendaView({
   from,
   zone,
@@ -208,6 +239,8 @@ export function AgendaView({
   calendars,
   due,
   today,
+  dayStart,
+  dayEnd,
   onOpen,
 }: {
   from: string;
@@ -216,6 +249,8 @@ export function AgendaView({
   calendars: CalendarInfo[];
   due: Map<string, DueTask[]>;
   today: string;
+  dayStart: number;
+  dayEnd: number;
   onOpen: (e: CalendarEvent, anchor: Anchor) => void;
 }) {
   const map = useMemo(() => byDay(events, zone), [events, zone]);
@@ -224,18 +259,35 @@ export function AgendaView({
     return <p className="p-8 text-center text-sm text-muted-foreground">Nothing in the next 30 days.</p>;
   }
   return (
-    <ol aria-label="Agenda" className="min-h-0 flex-1 overflow-y-auto px-4 py-2 md:px-6">
-      {keys.map((k) => (
-        <li key={k} className="flex gap-4 border-b border-border py-3">
-          <div className="w-24 shrink-0">
-            <p className={cn('text-2xl font-medium leading-none', k === today ? 'text-primary' : 'text-foreground')}>{Number(k.slice(8))}</p>
-            <p className="mt-1 text-xs uppercase text-muted-foreground">{dayLabel(k, { weekday: 'short', month: 'short' })}</p>
-          </div>
-          <ul className="flex min-w-0 flex-1 flex-col gap-1" aria-label={dayLabel(k, { weekday: 'long', day: 'numeric', month: 'long' })}>
-            {(map.get(k) ?? []).map((e) => (
+    <ol aria-label="Agenda" className="min-h-0 flex-1 overflow-y-auto pb-4">
+      {keys.map((k) => {
+        const list = map.get(k) ?? [];
+        // free stretches of working time, placed among the day's timed events
+        const gaps = freeGaps(list, k, zone, dayStart, dayEnd, 30).map((g) => ({ gap: g, at: instantOf(k, g.from, zone).toISOString() }));
+        const rows: ({ e: CalendarEvent } | { gap: { from: number; to: number }; at: string })[] = [
+          ...list.map((e) => ({ e })),
+          ...(list.some((e) => !e.allDay) ? gaps : []),
+        ].sort((a, b) => {
+          const t = (r: typeof a) => ('e' in r ? (r.e.allDay ? -Infinity : Date.parse(r.e.startsAt)) : Date.parse(r.at));
+          return t(a) - t(b);
+        });
+        return (
+        <li key={k}>
+          <h3 className={cn('sticky top-0 z-10 flex items-baseline gap-2 border-b border-border bg-background/95 px-4 py-2 text-sm font-semibold backdrop-blur md:px-6', k === today ? 'text-primary' : 'text-foreground')}>
+            {dayLabel(k, { weekday: 'short', day: 'numeric', month: 'short' })}
+            {k === today && <span className="text-[10px] font-medium uppercase tracking-wide">Today</span>}
+          </h3>
+          <ul className="flex min-w-0 flex-col gap-1 px-4 py-2 md:px-6" aria-label={dayLabel(k, { weekday: 'long', day: 'numeric', month: 'long' })}>
+            {rows.map((r) => 'gap' in r ? (
+              <li key={`gap-${r.gap.from}`} className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span aria-hidden="true" className="w-2.5 shrink-0 border-t border-dashed border-border" />
+                <span className="w-32 shrink-0 tabular-nums">{minutesLabel(r.gap.from)} – {minutesLabel(r.gap.to)}</span>
+                <span>{durationLabel(r.gap.to - r.gap.from)} free</span>
+              </li>
+            ) : ((e) => (
               <li key={`${e.eventId}-${e.occursAt ?? e.startsAt}`} className="flex items-center gap-3">
-                <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', eventTone(e, calendars).dot)} />
-                <span className="w-32 shrink-0 text-sm text-muted-foreground">{e.allDay ? 'All day' : `${timeIn(e.startsAt, zone)} – ${timeIn(e.endsAt, zone)}`}</span>
+                <span aria-hidden="true" className={cn('h-4 w-1 shrink-0 rounded-full', eventTone(e, calendars).dot)} />
+                <span className="w-32 shrink-0 text-sm tabular-nums text-muted-foreground">{e.allDay ? 'All day' : `${timeIn(e.startsAt, zone)} – ${timeIn(e.endsAt, zone)}`}</span>
                 <button
                   type="button"
                   onClick={(ev) => onOpen(e, anchorOf(ev.currentTarget))}
@@ -252,10 +304,10 @@ export function AgendaView({
                   </Button>
                 )}
               </li>
-            ))}
+            ))(r.e))}
             {(due.get(k) ?? []).map((t) => (
               <li key={t.id} className="flex items-center gap-3">
-                <Icon name="flag" size={12} className="shrink-0 text-muted-foreground" />
+                <Icon name="flag" size={12} className="w-2.5 shrink-0 text-muted-foreground" />
                 <span className="w-32 shrink-0 text-sm text-muted-foreground">Due</span>
                 <Link href={`/work/tasks/${t.key}`} className="truncate text-sm text-foreground hover:underline">
                   {t.key} {t.title}
@@ -264,7 +316,8 @@ export function AgendaView({
             ))}
           </ul>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }
@@ -308,7 +361,7 @@ export function MiniMonth({
           <span key={i}>{n}</span>
         ))}
       </div>
-      <div className="grid grid-cols-7 text-center">
+      <div className="grid grid-cols-7 gap-y-0.5 text-center">
         {days.map((k) => (
           <button
             key={k}
@@ -317,10 +370,10 @@ export function MiniMonth({
             aria-label={dayLabel(k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
             aria-current={k === today ? 'date' : undefined}
             className={cn(
-              'mx-auto grid size-7 place-items-center rounded-full text-xs hover:bg-secondary',
+              'grid h-7 w-full place-items-center text-xs tabular-nums hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring',
               !k.startsWith(month) && 'text-faint-foreground',
-              selected.has(k) && 'bg-primary-subtle text-primary-subtle-foreground',
-              k === today && 'bg-primary font-medium text-primary-foreground hover:bg-primary-hover',
+              selected.has(k) && 'bg-primary-subtle text-primary-subtle-foreground hover:bg-primary-subtle',
+              k === today && 'rounded font-semibold text-primary ring-1 ring-inset ring-primary',
             )}
           >
             {Number(k.slice(8))}
