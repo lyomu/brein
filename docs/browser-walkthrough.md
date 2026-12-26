@@ -27,7 +27,12 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] Assign a task to an AI agent (needs the agents flag): the panel shows the run; its changes wait in `/workforce/approvals`.
 - [ ] In a wiki page, type `/Task list`, pick a project and "Assigned to the reader"; the block shows only your tasks, and as another user it shows theirs.
 - [ ] `/work/workload`: weekly hours against calendar busy time; overload is flagged (give one person more estimated hours than a week).
-- [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project; progress moves; manual override works.
+- [ ] `/work/goals`: company > department > team goal tree; add a key result; link a project, a task and a milestone (Link work); progress moves; manual override works. Save a new goal: the panel shows it at once (no "Loading…").
+- [ ] Goals, measures and check-ins: add a key result "With a target…" (0 → 50 customers), then Update value to 12: it reads "12 / 50 customers" and the goal moves. As kofi, create a "Just me (personal)" goal (the owner is fixed to kofi). As amara, Check in "At risk" with a note on kofi's goal: kofi gets a notification; Activity lists the check-in and the earlier changes. A link to a private project shows as "Private work" for kofi.
+- [ ] Goals page figures and filters: the counts match the tree; filter by level, owner and "Running now"; "Show archived", then Restore an archived goal. Open `/work/goals?goal=<id>`. A project's initiative goal lists the project under "Projects serving this goal".
+- [ ] `/work/portfolios`: new portfolio with an owner, projects and goals; put a second portfolio "Part of" the first: the list nests it, the first reads "Programme of 1" and its figures count a project in both only once. The goal chips open the goal, and the goal lists the portfolio. As kofi: read only, and a private project is only counted as "more you can't open".
+- [ ] Work → Projects → Templates: rename a template, add a milestone (day 30) and a subtask under a task, save; start a new project from it: the milestone's date and the subtask are there. As kofi (not the author): read only.
+- [ ] On a project's Overview, change a risk's status and likelihood, then press its History button: both changes show with from and to; the project's Activity lists them too.
 
 ## 1a. People (amara and kofi)
 - [ ] `/people/directory`: cards and Table, filters by department, team, location and skill (Employment as amara only), Group by, search a skill. Reload: the choices are still there.
