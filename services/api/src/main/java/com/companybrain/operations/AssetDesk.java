@@ -53,10 +53,10 @@ public class AssetDesk {
   public record LicenceDetail(Finance.Licence licence, List<Finance.SeatHolder> holders, List<LicenceEvent> history, boolean canEdit) {}
 
   /** One line of an import: line is the spreadsheet's own line number, counting the header as 1. */
-  public record ImportRow(int line, boolean ok, String message) {}
+  public record AssetImportRow(int line, boolean ok, String message) {}
 
   /** saved says whether anything was added: never in a check, and never when a line has a problem. */
-  public record ImportResult(int created, boolean saved, List<ImportRow> rows) {}
+  public record AssetImportResult(int created, boolean saved, List<AssetImportRow> rows) {}
 
   /** What one person holds. canReturn is for managers, who can take it all back. */
   public record Equipment(UUID personId, String personName, List<Finance.Asset> assets, List<Finance.Licence> licences, boolean canReturn) {}
@@ -95,7 +95,7 @@ public class AssetDesk {
    * Adds assets from CSV. Every line is checked first; if any has a problem, nothing is added and each
    * problem is said. With check, nothing is added either way.
    */
-  public ImportResult importAssets(String csv, boolean check) {
+  public AssetImportResult importAssets(String csv, boolean check) {
     requireManager();
     var rows = Csv.parse(csv);
     if (rows.isEmpty()) throw ApiException.badRequest("empty_file", "The file is empty.");
@@ -116,7 +116,7 @@ public class AssetDesk {
     var taken = new HashSet<String>();
     for (String t : jdbc.sql("select lower(tag) from assets").query(String.class).list()) taken.add(t);
     var inFile = new HashSet<String>();
-    var report = new ArrayList<ImportRow>();
+    var report = new ArrayList<AssetImportRow>();
     var ready = new ArrayList<Map.Entry<Finance.AssetFields, UUID>>();
     for (int r = 1; r < rows.size(); r++) {
       var row = rows.get(r);
@@ -137,13 +137,13 @@ public class AssetDesk {
         }
         UUID holder = person(cell.apply("assigned_to"));
         ready.add(Map.entry(clean, holder == null ? new UUID(0, 0) : holder));
-        report.add(new ImportRow(line, true, clean.tag().isEmpty() ? "Ready: " + clean.name() + " (gets the next tag)" : "Ready: " + clean.name() + " (" + clean.tag() + ")"));
+        report.add(new AssetImportRow(line, true, clean.tag().isEmpty() ? "Ready: " + clean.name() + " (gets the next tag)" : "Ready: " + clean.name() + " (" + clean.tag() + ")"));
       } catch (ApiException e) {
-        report.add(new ImportRow(line, false, e.getMessage()));
+        report.add(new AssetImportRow(line, false, e.getMessage()));
       }
     }
     boolean problems = report.stream().anyMatch(x -> !x.ok());
-    if (check || problems) return new ImportResult(0, false, report);
+    if (check || problems) return new AssetImportResult(0, false, report);
     var none = new UUID(0, 0);
     // Lines with their own tag go first, so a tag picked for a blank line never takes one the file asks for.
     ready.sort(java.util.Comparator.comparing(e -> e.getKey().tag().isEmpty()));
@@ -152,7 +152,7 @@ public class AssetDesk {
       if (!entry.getValue().equals(none)) finance.assignAsset(id, entry.getValue(), null, null);
     }
     audit.record("assets.imported", "asset", "import", Map.of("count", ready.size()));
-    return new ImportResult(ready.size(), true, report);
+    return new AssetImportResult(ready.size(), true, report);
   }
 
   private static @Nullable LocalDate date(String v, String column) {

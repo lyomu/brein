@@ -413,7 +413,7 @@ class OperationsController {
 
   /** csv is the file as text. With check, nothing is added. */
   @PostMapping("/assets/import")
-  AssetDesk.ImportResult importAssets(@Valid @RequestBody AssetImport req) {
+  AssetDesk.AssetImportResult importAssets(@Valid @RequestBody AssetImport req) {
     return assetDesk.importAssets(req.csv(), Boolean.TRUE.equals(req.check()));
   }
 

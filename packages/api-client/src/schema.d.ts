@@ -10274,6 +10274,18 @@ export interface components {
             check?: boolean | null;
             csv: string;
         };
+        AssetImportResult: {
+            /** Format: int32 */
+            created: number;
+            rows: components["schemas"]["AssetImportRow"][];
+            saved: boolean;
+        };
+        AssetImportRow: {
+            /** Format: int32 */
+            line: number;
+            message: string;
+            ok: boolean;
+        };
         AssetRequest: {
             category?: string | null;
             condition?: string | null;
@@ -12114,14 +12126,22 @@ export interface components {
         ImportResult: {
             /** Format: int32 */
             created: number;
+            /** Format: int32 */
+            errors: number;
+            /** @enum {string} */
+            kind: "leads" | "customers" | "contacts";
             rows: components["schemas"]["ImportRow"][];
             saved: boolean;
+            /** Format: int32 */
+            skipped: number;
         };
         ImportRow: {
+            /** @enum {string} */
+            action: "create" | "skip" | "error";
+            label: string;
             /** Format: int32 */
             line: number;
             message: string;
-            ok: boolean;
         };
         Inbox: {
             items: components["schemas"]["Notification"][];
@@ -25037,7 +25057,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ImportResult"];
+                    "*/*": components["schemas"]["AssetImportResult"];
                 };
             };
         };

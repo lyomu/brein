@@ -1513,6 +1513,41 @@
         "required" : [ "csv" ],
         "type" : "object"
       },
+      "AssetImportResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AssetImportRow"
+            },
+            "type" : "array"
+          },
+          "saved" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "created", "rows", "saved" ],
+        "type" : "object"
+      },
+      "AssetImportRow" : {
+        "properties" : {
+          "line" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "line", "message", "ok" ],
+        "type" : "object"
+      },
       "AssetRequest" : {
         "properties" : {
           "category" : {
@@ -6566,6 +6601,14 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "enum" : [ "leads", "customers", "contacts" ],
+            "type" : "string"
+          },
           "rows" : {
             "items" : {
               "$ref" : "#/components/schemas/ImportRow"
@@ -6574,25 +6617,33 @@
           },
           "saved" : {
             "type" : "boolean"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "created", "rows", "saved" ],
+        "required" : [ "created", "errors", "kind", "rows", "saved", "skipped" ],
         "type" : "object"
       },
       "ImportRow" : {
         "properties" : {
+          "action" : {
+            "enum" : [ "create", "skip", "error" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
           "line" : {
             "format" : "int32",
             "type" : "integer"
           },
           "message" : {
             "type" : "string"
-          },
-          "ok" : {
-            "type" : "boolean"
           }
         },
-        "required" : [ "line", "message", "ok" ],
+        "required" : [ "action", "label", "line", "message" ],
         "type" : "object"
       },
       "Inbox" : {
@@ -29071,7 +29122,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ImportResult"
+                  "$ref" : "#/components/schemas/AssetImportResult"
                 }
               }
             },
