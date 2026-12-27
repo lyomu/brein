@@ -55,6 +55,8 @@ export const workspaceTabs = [
   { path: 'danger', label: 'Danger zone' },
 ] as const;
 type Tab = (typeof workspaceTabs)[number]['path'];
+/** Tabs only our cloud has (ADR 0043): a self-hosted install has no billing with us, and no Company Brain support inside it. */
+const cloudOnlyTabs = new Set(['billing', 'support']);
 
 type StatusShape = Pick<WorkspaceDetail, 'status' | 'deleteAfter' | 'holdId'>;
 
@@ -115,7 +117,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       }
       toolbar={
         <TabNav label="Workspace">
-          {workspaceTabs.filter((t) => !(me.selfHosted && t.path === 'billing')).map((t) => (
+          {workspaceTabs.filter((t) => !(me.selfHosted && cloudOnlyTabs.has(t.path))).map((t) => (
             <TabNavItem key={t.path} current={current === t.path}>
               <Link href={t.path ? `${base}/${t.path}` : base}>{t.label}</Link>
             </TabNavItem>
@@ -133,7 +135,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       {current === 'health' && <Health ws={ws} />}
       {current === 'health' && <WorkspaceOperations ws={ws} ask={setAction} then={then} />}
       {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
-      {current === 'support' && <WorkspaceSupport ws={ws} />}
+      {current === 'support' && !me.selfHosted && <WorkspaceSupport ws={ws} />}
       {current === 'timeline' && <Timeline id={id} />}
       {current === 'notes' && <Notes id={id} />}
       {current === 'danger' && <Danger ws={ws} ask={setAction} then={then} />}

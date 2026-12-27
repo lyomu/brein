@@ -367,8 +367,8 @@ public class Tasks {
     var me = CurrentUser.require();
     access.require(projectOf(taskId), me.membershipId(), ProjectAccess.VIEWER, true);
     return jdbc.sql("""
-            select e.id, u.name, e.field, e.old_value, e.new_value, e.created_at
-            from task_events e join memberships m on m.id = e.actor_id join users u on u.id = m.user_id
+            select e.id, coalesce(u.name, 'Company Brain support'), e.field, e.old_value, e.new_value, e.created_at
+            from task_events e left join memberships m on m.id = e.actor_id left join users u on u.id = m.user_id
             where e.task_id = ? order by e.created_at, e.id""")
         .param(taskId).query((rs, n) -> new WorkTaskEvent(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
             rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class).toInstant())).list();

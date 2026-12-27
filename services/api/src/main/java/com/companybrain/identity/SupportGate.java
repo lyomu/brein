@@ -13,8 +13,8 @@ public interface SupportGate {
   /** The session, if it is still open in this workspace: not left, not revoked and not past its end. Checked on every request. */
   Optional<SupportContext.Session> check(UUID sessionId, UUID tenantId);
 
-  /** Whether a support session that opened these areas may make this request. Anything not listed is refused. */
-  boolean allows(String method, String path, Set<String> areas);
+  /** Whether this support session, with the areas and repairs it was given, may make this request. Anything not listed is refused. */
+  boolean allows(String method, String path, SupportContext.Session session);
 
   /** Records a read the session made, in the workspace's and the staff audit logs. */
   void viewed(SupportContext.Session session, String path);

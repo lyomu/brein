@@ -19,7 +19,7 @@ class Incidents {
   static final Set<String> STATUSES = Set.of("investigating", "identified", "monitoring", "resolved");
 
   record IncidentRow(UUID id, String title, int severity, @Schema(allowableValues = {"investigating", "identified", "monitoring", "resolved"}) String status,
-      OffsetDateTime startedAt, @Nullable OffsetDateTime resolvedAt, int workspaces, String createdBy) {}
+      OffsetDateTime startedAt, @Nullable OffsetDateTime resolvedAt, int workspaces, String createdBy, boolean onStatusPage) {}
 
   record IncidentNote(UUID id, String status, String message, String createdBy, OffsetDateTime createdAt) {}
 
@@ -27,25 +27,27 @@ class Incidents {
 
   record IncidentView(IncidentRow incident, String review, List<IncidentNote> updates, List<IncidentWorkspace> affected) {}
 
-  record IncidentOpen(String title, int severity, String message, String reason) {}
+  record IncidentOpen(String title, int severity, String message, String reason, @Nullable Boolean onStatusPage) {}
 
   record IncidentPost(String status, String message) {}
 
-  record IncidentChange(@Nullable Integer severity, @Nullable String review, @Nullable List<UUID> affected, String reason) {}
+  record IncidentChange(@Nullable Integer severity, @Nullable String review, @Nullable List<UUID> affected, String reason, @Nullable Boolean onStatusPage) {}
 
   private final PlatformDb db;
   private final StaffAudit audit;
   private final PlatformOps ops;
+  private final StatusPage statusPage;
 
-  Incidents(PlatformDb db, StaffAudit audit, PlatformOps ops) {
+  Incidents(PlatformDb db, StaffAudit audit, PlatformOps ops, StatusPage statusPage) {
     this.db = db;
     this.audit = audit;
     this.ops = ops;
+    this.statusPage = statusPage;
   }
 
   private static final String ROW = """
       select i.id, i.title, i.severity, i.status, i.started_at, i.resolved_at,
-             (select count(*)::int from platform.incident_workspaces w where w.incident_id = i.id), i.created_by
+             (select count(*)::int from platform.incident_workspaces w where w.incident_id = i.id), i.created_by, i.on_status_page
       from platform.incidents i""";
 
   List<IncidentRow> list() {
@@ -74,11 +76,13 @@ class Incidents {
     UUID id = UUID.randomUUID();
     db.inTx(() -> {
       String me = audit.me().name();
-      db.jdbc().sql("insert into platform.incidents (id, title, severity, created_by) values (?, ?, ?, ?)").params(id, title, severity, me).update();
+      db.jdbc().sql("insert into platform.incidents (id, title, severity, created_by, on_status_page) values (?, ?, ?, ?, ?)")
+          .params(id, title, severity, me, Boolean.TRUE.equals(body.onStatusPage())).update();
       db.jdbc().sql("insert into platform.incident_updates (id, incident_id, status, message, created_by) values (?, ?, 'investigating', ?, ?)")
           .params(UUID.randomUUID(), id, message, me).update();
-      audit.record("incident.declared", null, title, reason, null, Map.of("severity", severity));
+      audit.record("incident.declared", null, title, reason, null, Map.of("severity", severity, "onStatusPage", Boolean.TRUE.equals(body.onStatusPage())));
     });
+    statusPage.publishSoon();
     return get(id);
   }
 
@@ -101,6 +105,7 @@ class Incidents {
         for (UUID w : affectedIds(id)) audit.tellWorkspace(w, "platform.incident_resolved", Map.of("incident", title));
       }
     });
+    statusPage.publishSoon();
     return get(id);
   }
 
@@ -114,6 +119,7 @@ class Incidents {
       String title = db.jdbc().sql("select title from platform.incidents where id = ? for update").param(id).query(String.class).optional()
           .orElseThrow(() -> ApiException.notFound("Incident not found."));
       if (body.severity() != null) db.jdbc().sql("update platform.incidents set severity = ?, updated_at = now() where id = ?").params(severity(body.severity()), id).update();
+      if (body.onStatusPage() != null) db.jdbc().sql("update platform.incidents set on_status_page = ?, updated_at = now() where id = ?").params(body.onStatusPage(), id).update();
       if (body.review() != null) db.jdbc().sql("update platform.incidents set review = ?, updated_at = now() where id = ?").params(body.review().strip(), id).update();
       if (body.affected() != null) {
         var before = Set.copyOf(affectedIds(id));
@@ -124,8 +130,10 @@ class Incidents {
         for (UUID w : after) if (!before.contains(w)) audit.tellWorkspace(w, "platform.incident_affects", Map.of("incident", title));
       }
       audit.record("incident.changed", null, title, reason, null, Map.of("severity", String.valueOf(body.severity()), "review", body.review() != null,
-          "affected", body.affected() == null ? "unchanged" : String.valueOf(body.affected().size())));
+          "affected", body.affected() == null ? "unchanged" : String.valueOf(body.affected().size()),
+          "onStatusPage", String.valueOf(body.onStatusPage())));
     });
+    statusPage.publishSoon();
     return get(id);
   }
 
@@ -135,7 +143,7 @@ class Incidents {
 
   private static IncidentRow row(java.sql.ResultSet rs) throws java.sql.SQLException {
     return new IncidentRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getString(4), rs.getObject(5, OffsetDateTime.class),
-        rs.getObject(6, OffsetDateTime.class), rs.getInt(7), rs.getString(8));
+        rs.getObject(6, OffsetDateTime.class), rs.getInt(7), rs.getString(8), rs.getBoolean(9));
   }
 
   private static int severity(int s) {

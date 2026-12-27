@@ -38,6 +38,7 @@ import {
   type Banner,
   type IncidentRow,
   type Pause,
+  type StatusPageState,
 } from '@/lib/platform';
 
 import { ActionDialog, type StaffAction } from './action-dialog';
@@ -422,6 +423,7 @@ export function IncidentsPage() {
                       title: latest.current.title.trim(),
                       severity: Number(latest.current.severity),
                       message: latest.current.message.trim(),
+                      onStatusPage: latest.current.onStatusPage,
                     },
                     r,
                   ),
@@ -434,6 +436,7 @@ export function IncidentsPage() {
         )
       }
     >
+      <StatusPagePanel />
       {!data ? (
         <LoadState error={error} retry={reload} />
       ) : data.length === 0 ? (
@@ -445,7 +448,12 @@ export function IncidentsPage() {
               key={i.id}
               title={<Link href={`/incidents/${i.id}`}>{i.title}</Link>}
               detail={`Started ${dateTime(i.startedAt)}${i.resolvedAt ? ` · resolved ${dateTime(i.resolvedAt)}` : ''} · ${i.workspaces} workspaces · ${i.createdBy}`}
-              meta={<IncidentStatus row={i} />}
+              meta={
+                <span className="flex items-center gap-2">
+                  {i.onStatusPage && <Badge variant="outline">On status page</Badge>}
+                  <IncidentStatus row={i} />
+                </span>
+              }
             />
           ))}
         </List>
@@ -457,8 +465,81 @@ export function IncidentsPage() {
   );
 }
 
-type IncidentForm = { title: string; severity: string; message: string };
-const emptyIncident: IncidentForm = { title: '', severity: '2', message: '' };
+type IncidentForm = { title: string; severity: string; message: string; onStatusPage: boolean };
+const emptyIncident: IncidentForm = { title: '', severity: '2', message: '', onStatusPage: false };
+
+const overallNames: Record<StatusPageState['overall'], string> = {
+  operational: 'All systems operational',
+  degraded: 'Degraded',
+  partial_outage: 'Partial outage',
+  major_outage: 'Major outage',
+};
+
+/** The public status page (ADR 0050): what it says now, when it was last published, a preview, and publishing now. */
+function StatusPagePanel() {
+  const { may } = useStaff();
+  const { data, error, reload } = useLoad(() => platform.statusPage());
+  const [busy, setBusy] = useState(false);
+  const publish = async () => {
+    setBusy(true);
+    try {
+      const s = await platform.publishStatusPage();
+      if (s.ok) toast.success('Status page published.');
+      else toast(s.detail);
+      await reload();
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section
+      title="Public status page"
+      description="Shows the services' health and the incidents you choose, with every update to them. Never anything about a workspace."
+      actions={
+        <span className="flex gap-2">
+          <Button size="sm" variant="secondary" asChild>
+            <a href="/api/v1/platform/status-page/preview" target="_blank" rel="noopener noreferrer">
+              Preview
+            </a>
+          </Button>
+          {may('WORKSPACE_MANAGE') && (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void publish()}>
+              {busy ? 'Publishing…' : 'Publish now'}
+            </Button>
+          )}
+        </span>
+      }
+    >
+      {!data ? (
+        <LoadState error={error} retry={reload} />
+      ) : (
+        <div className="space-y-1 text-sm">
+          <p>
+            <span className="font-medium">{overallNames[data.overall]}</span>
+            {' · '}
+            {data.incidents === 1 ? '1 incident shown' : `${data.incidents} incidents shown`}
+          </p>
+          <p className="text-muted-foreground">
+            {data.publishedAt ? `Last built ${dateTime(data.publishedAt)}. ` : 'Not built yet. '}
+            {data.detail}
+          </p>
+          {data.publicUrl ? (
+            <p>
+              Public address:{' '}
+              <a className="underline" href={data.publicUrl} target="_blank" rel="noopener noreferrer">
+                {data.publicUrl}
+              </a>
+            </p>
+          ) : (
+            <p className="text-muted-foreground">No public address yet: point separate hosting at the published files, then set it.</p>
+          )}
+        </div>
+      )}
+    </Section>
+  );
+}
 
 function IncidentFields({ form, setForm }: { form: IncidentForm; setForm: (f: IncidentForm) => void }) {
   const set = (patch: Partial<IncidentForm>) => setForm({ ...form, ...patch });
@@ -480,6 +561,9 @@ function IncidentFields({ form, setForm }: { form: IncidentForm; setForm: (f: In
           onChange={(e) => set({ message: e.target.value })}
         />
       </Field>
+      <CheckField id="incident-public" label="Show on the public status page" hint="Its title and every update will be public.">
+        <Checkbox id="incident-public" checked={form.onStatusPage} onCheckedChange={(v) => set({ onStatusPage: v === true })} />
+      </CheckField>
     </>
   );
 }
@@ -570,6 +654,37 @@ export function IncidentPage({ id }: { id: string }) {
           </form>
         )}
       </Section>
+
+      <Section
+        title="Public status page"
+        description={
+          i.onStatusPage
+            ? 'Shown on the public status page, with every update. Write updates for customers.'
+            : 'Not on the public status page. Only staff see it.'
+        }
+        actions={
+          manage && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                setAction({
+                  title: i.onStatusPage ? 'Take it off the status page' : 'Show it on the status page',
+                  description: i.onStatusPage
+                    ? 'The page is published again without it.'
+                    : 'Its title and every update, including earlier ones, become public.',
+                  confirmLabel: i.onStatusPage ? 'Take off' : 'Show',
+                  run: change(i.onStatusPage ? 'Taken off the status page.' : 'Shown on the status page.', (r) =>
+                    platform.changeIncident(id, { onStatusPage: !i.onStatusPage }, r),
+                  ),
+                })
+              }
+            >
+              {i.onStatusPage ? 'Take off the status page' : 'Show on the status page'}
+            </Button>
+          )
+        }
+      />
 
       <Section
         title="Affected workspaces"
