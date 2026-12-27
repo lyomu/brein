@@ -17,6 +17,7 @@ import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
 import { useMobileChrome } from './mobile-chrome';
+import { MobileCreate } from './mobile-create';
 import { ThemeToggle } from './theme-toggle';
 
 /** The classic top bar: search, theme, notifications and account. On small screens it also holds the organisation switcher, which the sidebar carries from md up. */
@@ -70,6 +71,7 @@ export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) 
         <div className="max-sm:hidden">
           <ThemeToggle />
         </div>
+        <MobileCreate />
         <NotificationBell />
         <div className="ml-1">
           <AccountMenu side="bottom" />

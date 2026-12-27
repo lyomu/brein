@@ -229,7 +229,7 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
           </div>
         </div>
 
-        <div className={cn('overflow-y-auto px-5 pt-1', wide ? 'max-h-[70vh]' : 'max-h-[60vh]')}>
+        <div className={cn('overflow-y-auto px-5 pt-1 max-sm:min-h-0 max-sm:flex-1', wide ? 'max-h-[70vh]' : 'max-h-[60vh]', 'max-sm:max-h-none')}>
           {projects.data && choices.length === 0 && (
             <p role="alert" className="mb-2 text-sm text-muted-foreground">Every task belongs to a project, and you can’t add tasks to any yet. Create a project first.</p>
           )}
@@ -374,7 +374,7 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
           </DropdownMenu>
         </div>
 
-        <div className="flex items-center gap-3 rounded-b-xl bg-secondary/40 px-5 py-3">
+        <div className="flex items-center gap-3 rounded-b-xl bg-secondary/40 px-5 py-3 max-sm:rounded-none">
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <Checkbox checked={more} onCheckedChange={(v) => setMore(v === true)} aria-label="Add another after this one" /> Add another after this one
           </label>

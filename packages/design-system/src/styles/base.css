@@ -176,6 +176,10 @@
   table[data-stack] > tbody > tr > td[data-label=''] {
     justify-content: flex-end;
   }
+  /* Cells that only make sense on a wide screen (a tick box for picking several) leave the card. */
+  table[data-stack] > tbody > tr > td[data-stack-hide] {
+    display: none;
+  }
   /* A one-cell row (empty state, loading) is just text. */
   table[data-stack] > tbody > tr > td[colspan] {
     display: block;

@@ -429,11 +429,11 @@ export function ProjectTasks() {
         </div>
         <FilterMenu filter={filter} onChange={setFilter} statuses={statuses} people={people} labels={labelChoices} meId={meId} />
         {view === 'list' && <GroupMenu group={group} onChange={setGroup} />}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <Segmented label="View" value={view} onChange={setView}
             options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }]} />
           {editable && <Button size="sm" onClick={() => setCreating({})}><Icon name="add" size={16} /> New task</Button>}
-          <Button variant="ghost" size="icon-sm" aria-label="Keyboard shortcuts (?)" onClick={() => setHelp(true)}><Icon name="keyboard" size={18} /></Button>
+          <Button variant="ghost" size="icon-sm" className="touch:hidden" aria-label="Keyboard shortcuts (?)" onClick={() => setHelp(true)}><Icon name="keyboard" size={18} /></Button>
         </div>
       </div>
       <div className="mt-2"><FilterChips filter={filter} onChange={setFilter} statuses={statuses} names={names} /></div>

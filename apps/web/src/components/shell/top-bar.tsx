@@ -6,6 +6,7 @@ import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
 import { useMobileChrome } from './mobile-chrome';
+import { MobileCreate } from './mobile-create';
 
 /**
  * Slim bar above the content, on the same surface as the sidebar. The
@@ -33,6 +34,7 @@ export function TopBar({ onOpenCommand }: { onOpenCommand: () => void }) {
       </button>
 
       <div className="flex items-center gap-1">
+        <MobileCreate />
         <NotificationBell />
         <div className="md:hidden">
           <AccountMenu side="bottom" />

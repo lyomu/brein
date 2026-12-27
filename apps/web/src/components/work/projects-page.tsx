@@ -250,7 +250,8 @@ function Group({
         const on = selected.includes(p.id);
         return (
           <TableRow key={p.id} className="group cursor-pointer" data-state={on ? 'selected' : undefined} onClick={() => onOpen(p.id)}>
-            <TableCell onClick={(e) => e.stopPropagation()}>
+            {/* Picking several projects is a desktop job: the card on a phone leaves the tick box out. */}
+            <TableCell data-stack-hide="" onClick={(e) => e.stopPropagation()}>
               <Checkbox
                 aria-label={`Select ${p.name}`}
                 checked={on}
@@ -258,8 +259,8 @@ function Group({
                 className={cn('opacity-0 touch:opacity-100 focus-visible:opacity-100 group-hover:opacity-100', on && 'opacity-100')}
               />
             </TableCell>
-            <TableCell>
-              <span className="flex min-w-0 items-center gap-2">
+            <TableCell data-stack-title="">
+              <span className="flex min-w-0 flex-wrap items-center gap-2">
                 <ProjectIcon icon={p.icon} color={p.color} />
                 <Link href={`/work/projects/${p.id}`} onClick={(e) => e.stopPropagation()} className="truncate font-medium text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                   {p.name}

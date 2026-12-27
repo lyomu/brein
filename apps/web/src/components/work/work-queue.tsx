@@ -173,7 +173,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   const empty = data && !data.incomplete && items.length === 0 && drafts.length === 0;
 
   return (
-    <Page title={copy.title} description={copy.description} body="fill">
+    <Page title={copy.title} description={copy.description} body="fill" className={cn(selected && 'max-md:[&>header]:hidden max-md:[&>div]:border-t-0')}>
       <div className="flex h-full min-h-0">
         <div className={cn('flex min-h-0 w-full flex-col border-border md:w-[380px] md:shrink-0 md:border-r', selected && 'hidden md:flex')}>
           {error && <p role="alert" className="px-4 pt-3 text-sm text-destructive">{error}</p>}
