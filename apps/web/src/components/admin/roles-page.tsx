@@ -1,11 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Badge,
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -17,9 +16,7 @@ import {
   Heading,
   Icon,
   Input,
-  Label,
   Page,
-  Textarea,
   toast,
 } from '@company-brain/design-system';
 
@@ -27,11 +24,13 @@ import { PersonAvatar } from '@/components/people/person-avatar';
 
 import { errorMessage } from '@/lib/api';
 import {
-  PERMISSIONS, askForRole, cancelRequest, decideRequest, deleteRole, getRequests, getRoles, getTemporary, revokeTemporary, saveRole,
+  PERMISSIONS, askForRole, cancelRequest, decideRequest, getRequests, getRoles, getTemporary, revokeTemporary,
   type RoleView,
 } from '@/lib/access';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+
+import { DeleteRoleDialog, RoleDialog, type RoleDialogMode } from './role-dialog';
 
 
 /** Administration → Roles and permissions: custom roles, temporary access and access requests (ADR 0033). */
@@ -41,10 +40,9 @@ export function RolesPage() {
   const roles = useData('access-roles', () => getRoles(), []);
   const temp = useData('access-temp', () => (manager ? getTemporary() : Promise.resolve([])), []);
   const requests = useData('access-requests', () => getRequests(), []);
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
+  const mine = useMemo(() => me?.permissions ?? [], [me]);
+  const [dialog, setDialog] = useState<RoleDialogMode | null>(null);
+  const [deleting, setDeleting] = useState<RoleView | null>(null);
   const [askRole, setAskRole] = useState('');
   const [askDays, setAskDays] = useState(7);
   const [askWhy, setAskWhy] = useState('');
@@ -56,10 +54,7 @@ export function RolesPage() {
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try { await fn(); if (done) toast(done); void roles.reload(); void requests.reload(); void temp.reload(); } catch (e) { toast(errorMessage(e)); }
   };
-  const edit = (r: RoleView | null) => {
-    setEditing(r ? r.key : 'new'); setName(r?.name ?? ''); setDescription(r?.description ?? ''); setPicked(r?.permissions ?? []);
-  };
-  const save = () => run(async () => { await saveRole(editing === 'new' ? null : editing, { name, description, permissions: picked }); setEditing(null); }, 'Role saved.');
+  const reloadAll = () => { void roles.reload(); void requests.reload(); void temp.reload(); };
 
   return (
     <Page title="Roles and permissions"
@@ -67,7 +62,7 @@ export function RolesPage() {
       actions={
         <>
           <Button size="sm" variant="secondary" onClick={() => setAsking(true)}>Ask for a role</Button>
-          {manager && <Button size="sm" onClick={() => edit(null)}>New role</Button>}
+          {manager && <Button size="sm" onClick={() => setDialog({ kind: 'new' })}>New role</Button>}
         </>
       }>
         {(roles.error || requests.error) && <p role="alert" className="text-sm text-destructive">{roles.error ?? requests.error}</p>}
@@ -84,12 +79,19 @@ export function RolesPage() {
                       <div className="flex flex-col items-center gap-1">
                         <span>{r.name}</span>
                         <Badge variant={r.system ? 'neutral' : 'info'}>{r.system ? 'Built in' : 'Custom'}</Badge>
-                        {manager && !r.system && (
-                          <span className="flex gap-0.5">
-                            <Button size="icon-sm" variant="ghost" onClick={() => edit(r)} aria-label={`Edit ${r.name}`}><Icon name="edit" size={16} /></Button>
-                            <Button size="icon-sm" variant="ghost" onClick={() => void run(() => deleteRole(r.key), 'Role deleted.')} aria-label={`Delete ${r.name}`}><Icon name="delete" size={16} /></Button>
-                          </span>
-                        )}
+                        <span className="flex gap-0.5">
+                          {manager && !r.system ? (
+                            <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'edit', role: r })} aria-label={`Edit ${r.name}`} title="Edit"><Icon name="edit" size={16} /></Button>
+                          ) : (
+                            <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'view', role: r })} aria-label={`See ${r.name}`} title="See what it allows"><Icon name="visibility" size={16} /></Button>
+                          )}
+                          {manager && (
+                            <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'new', from: r })} aria-label={`Copy ${r.name}`} title="Copy to a new role"><Icon name="content_copy" size={16} /></Button>
+                          )}
+                          {manager && !r.system && (
+                            <Button size="icon-sm" variant="ghost" onClick={() => setDeleting(r)} aria-label={`Delete ${r.name}`} title="Delete"><Icon name="delete" size={16} /></Button>
+                          )}
+                        </span>
                       </div>
                     </th>
                   ))}
@@ -136,22 +138,17 @@ export function RolesPage() {
             ))}
           </ul>
         </section>
-        {editing && manager && (
-          <section aria-label="Role editor" className="space-y-5 rounded-md border border-border p-3">
-            <Heading size="section">{editing === 'new' ? 'New role' : 'Edit role'}</Heading>
-            <Field id="role-name" label="Name"><Input id="role-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field id="role-desc" label="What it is for"><Textarea id="role-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-            <fieldset className="space-y-1"><legend className="font-semibold text-foreground">What it allows</legend>
-              {PERMISSIONS.map((p) => (
-                <div key={p.key} className="flex items-center gap-2">
-                  <Checkbox id={`perm-${p.key}`} checked={picked.includes(p.key)} onCheckedChange={(v) => setPicked(v === true ? [...picked, p.key] : picked.filter((x) => x !== p.key))} />
-                  <Label htmlFor={`perm-${p.key}`}>{p.label}</Label>
-                </div>
-              ))}
-            </fieldset>
-            <p className="text-muted-foreground">You can only give permissions you hold yourself.</p>
-            <div className="flex gap-1"><Button size="sm" disabled={!name.trim() || picked.length === 0} onClick={() => void save()}>Save role</Button><Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></div>
-          </section>
+        {dialog && (
+          <RoleDialog
+            mode={dialog}
+            mine={mine}
+            onClose={() => setDialog(null)}
+            onDuplicate={(r) => setDialog({ kind: 'new', from: r })}
+            onSaved={(m) => { setDialog(null); toast(m); reloadAll(); }}
+          />
+        )}
+        {deleting && (
+          <DeleteRoleDialog role={deleting} roles={list} onClose={() => setDeleting(null)} onDeleted={() => { setDeleting(null); toast('Role deleted.'); reloadAll(); }} />
         )}
         <Dialog open={asking} onOpenChange={setAsking}>
           <DialogContent>

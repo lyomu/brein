@@ -127,10 +127,31 @@ public class CustomRoles {
   }
 
   public void delete(String key) {
+    delete(key, null);
+  }
+
+  /**
+   * Deletes a custom role. People who still hold it move to {@code moveTo} first, at the same scope; without one the
+   * delete is refused. The new role can't be owner, and its permissions must all be the deleter's own.
+   */
+  public void delete(String key, @Nullable String moveTo) {
     requireManage();
     UUID id = customId(key);
-    if (jdbc.sql("select count(*) from role_assignments where role_id = ?").param(id).query(Integer.class).single() > 0) {
-      throw ApiException.conflict("role_in_use", "Someone still holds this role. Change their role first.");
+    int held = jdbc.sql("select count(*) from role_assignments where role_id = ?").param(id).query(Integer.class).single();
+    if (held > 0) {
+      if (moveTo == null || moveTo.isBlank()) throw ApiException.conflict("role_in_use", "Someone still holds this role. Choose a role to move them to.");
+      if ("owner".equals(moveTo) || moveTo.equals(key)) throw ApiException.badRequest("bad_role", "Choose another role, not owner.");
+      UUID target = jdbc.sql("select id from roles where key = ?").param(moveTo).query(UUID.class).optional()
+          .orElseThrow(() -> ApiException.badRequest("unknown_role", "That role doesn't exist."));
+      var targetPerms = jdbc.sql("select permission from role_permissions where role_id = ?").param(target).query(String.class).list();
+      if (!mine().containsAll(targetPerms)) throw ApiException.forbidden("You can't move people to a role with permissions you don't have yourself.");
+      // Someone who already holds the new role at the same scope just loses the old one.
+      jdbc.sql("""
+          delete from role_assignments a where a.role_id = ? and exists (
+            select 1 from role_assignments b where b.role_id = ? and b.principal_type = a.principal_type and b.principal_id = a.principal_id
+              and b.scope_type = a.scope_type and b.scope_id is not distinct from a.scope_id)""").params(id, target).update();
+      jdbc.sql("update role_assignments set role_id = ? where role_id = ?").params(target, id).update();
+      audit.record("role.holders_moved", "role", id, Map.of("key", key, "to", moveTo, "people", held));
     }
     jdbc.sql("delete from roles where id = ?").param(id).update();
     audit.record("role.deleted", "role", id, Map.of("key", key));

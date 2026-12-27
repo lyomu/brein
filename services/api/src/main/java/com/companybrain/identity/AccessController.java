@@ -53,8 +53,8 @@ class AccessController {
 
   @DeleteMapping("/roles/{key}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void delete(@PathVariable String key) {
-    roles.delete(key);
+  void delete(@PathVariable String key, @org.springframework.web.bind.annotation.RequestParam(required = false) @com.companybrain.shared.Nullable String moveTo) {
+    roles.delete(key, moveTo);
   }
 
   @GetMapping("/temporary")
