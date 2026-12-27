@@ -291,6 +291,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p6-14 | Observability, incident response and service-level objectives | In review. Request id in every log line and response header, slow-request log, metrics for platform operators only, docs/operations.md with signals, proposed SLOs, incident steps, release and rollback. Open: metrics pipeline and alerting (needs a library and a monitoring service); real SLOs are d-14. | §10.3 |
 | [ ] | p6-15 | Design partners onboarded and using it | Not started. Needs you: choose design partners (d-09), onboard and listen. Nothing to build. | §19.3 |
 | [ ] | p6-16 | Production deployment and CI/CD release pipeline | In review. Jenkinsfile (types, web, design system, whole API suite, chat tests, dependency audit, images, smoke test with load and restore check, manual deploy approval) and docs/operations.md. Never run on a real Jenkins; Helm chart never installed; no staging or production environment exists. | §20 |
+| [ ] | p6-18 | Public site: landing page, product pages, pricing, security, FAQ | In review (ADR 0051). Built 2026-12-27 on `site/landing`: the bare domain's `/` shows the landing page (sign-up stays at `/start`), six product pages, how it works, security, FAQ and a privacy frame; workspace addresses refuse them. `site.test.tsx` (axe on every page), `site-routing.test.ts`. Needs you: the privacy policy text, the contact address and a logo | §17 |
 
 ## Decisions tracker
 
