@@ -15,7 +15,7 @@ export function AuthCard({
   className?: string;
 }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-4">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <span aria-hidden className="flex size-6 items-center justify-center rounded-md bg-primary text-xs text-primary-foreground">
           CB

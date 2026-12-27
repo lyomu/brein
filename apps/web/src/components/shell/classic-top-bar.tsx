@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   Button,
   DropdownMenu,
@@ -9,9 +8,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
   Icon,
-  Sheet,
-  SheetContent,
-  SheetTitle,
 } from '@company-brain/design-system';
 
 import { useMe } from '@/lib/session';
@@ -20,27 +16,20 @@ import { switchWorkspace } from '@/lib/workspaces';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
-import { Brand, SidebarNav } from './sidebar-nav';
+import { useMobileChrome } from './mobile-chrome';
 import { ThemeToggle } from './theme-toggle';
 
 /** The classic top bar: search, theme, notifications and account. On small screens it also holds the organisation switcher, which the sidebar carries from md up. */
 export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { openNav } = useMobileChrome();
   const me = useMe();
   const org = me.tenant;
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
-      <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}>
+    <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-3 pt-safe max-md:min-h-[calc(3.25rem+env(safe-area-inset-top))] md:h-16 md:gap-3 md:px-6">
+      <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation" onClick={openNav}>
         <Icon name="menu" size={22} />
       </Button>
-      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-64 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <Brand />
-          <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
-        </SheetContent>
-      </Sheet>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -73,12 +62,14 @@ export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) 
         className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-input hover:text-body focus-visible:ring-2 focus-visible:ring-ring md:max-w-md"
       >
         <Icon name="search" size={18} />
-        <span className="flex-1 truncate text-left">Search or ask Company AI…</span>
-        <kbd className="hidden rounded border border-border bg-background px-1.5 py-0.5 font-sans text-xs sm:inline">⌘K</kbd>
+        <span className="flex-1 truncate text-left"><span className="sm:hidden">Search or ask…</span><span className="max-sm:hidden">Search or ask Company AI…</span></span>
+        <kbd className="hidden touch:!hidden rounded border border-border bg-background px-1.5 py-0.5 font-sans text-xs sm:inline">⌘K</kbd>
       </button>
 
       <div className="ml-auto flex items-center gap-1">
-        <ThemeToggle />
+        <div className="max-sm:hidden">
+          <ThemeToggle />
+        </div>
         <NotificationBell />
         <div className="ml-1">
           <AccountMenu side="bottom" />

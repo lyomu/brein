@@ -51,13 +51,13 @@ export function SetupBanner() {
   };
 
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-primary-subtle px-4 py-2 text-sm text-foreground">
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-primary-subtle px-4 py-2 sm:gap-x-4 text-sm text-foreground">
       <Icon name="checklist" size={18} className="shrink-0 text-primary" />
       <p className="min-w-0">
         Set up your workspace: <span className="font-medium">{p.dealtWith} of {p.total} done</span>
       </p>
       <div
-        className="h-1.5 w-32 overflow-hidden rounded-full bg-border"
+        className="h-1.5 w-32 overflow-hidden rounded-full bg-border max-sm:hidden"
         role="progressbar"
         aria-label="Setup progress"
         aria-valuemin={0}

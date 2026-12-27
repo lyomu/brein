@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { cn } from '@company-brain/design-system';
 
 import { ClassicSidebar } from './classic-sidebar';
 import { ClassicTopBar } from './classic-top-bar';
@@ -10,6 +12,9 @@ import { NAV_LAYOUT_KEY, NavLayoutContext, type NavLayout } from './nav-layout';
 import { useHomeCurrency } from '@/components/operations/ops-parts';
 
 import { MfaBanner } from './mfa-banner';
+import { MobileChromeContext } from './mobile-chrome';
+import { MobileNav } from './mobile-nav';
+import { MobileTabBar } from './mobile-tab-bar';
 import { PlatformBanner } from './platform-banner';
 import { SetupBanner } from './setup-banner';
 import { Sidebar } from './sidebar';
@@ -27,6 +32,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [layout, setLayoutState] = useState<NavLayout>('rail');
+  const [navOpen, setNavOpen] = useState(false);
+  const [tabBarHidden, setTabBarHidden] = useState(false);
 
   // Restore after mount, so server and first client render match.
   useEffect(() => {
@@ -48,9 +55,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const openCommand = () => setCommandOpen(true);
+  const openNav = useCallback(() => setNavOpen(true), []);
+  const chrome = useMemo(() => ({ openNav, setTabBarHidden }), [openNav]);
 
   return (
     <NavLayoutContext.Provider value={{ layout, setLayout }}>
+      <MobileChromeContext.Provider value={chrome}>
       <CreateProvider>
       <div className="flex h-dvh overflow-hidden bg-background">
         <a
@@ -70,13 +80,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MfaBanner />
           <SetupBanner />
           <CurrencyKeeper />
-          <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
+          {/* On a phone the bottom tab bar covers the last 56px (plus the home bar); the page keeps clear of it. */}
+          <main
+            id="main"
+            tabIndex={-1}
+            className={cn(
+              'relative min-h-0 flex-1 overflow-y-auto outline-none',
+              !tabBarHidden && 'max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
+            )}
+          >
             {children}
           </main>
         </div>
         <CommandCentre open={commandOpen} onOpenChange={setCommandOpen} />
+        <MobileNav open={navOpen} onOpenChange={setNavOpen} />
+        <MobileTabBar onSearch={openCommand} onMore={openNav} hidden={tabBarHidden || commandOpen} />
       </div>
       </CreateProvider>
+      </MobileChromeContext.Provider>
     </NavLayoutContext.Provider>
   );
 }
