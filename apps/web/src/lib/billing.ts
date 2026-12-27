@@ -1,12 +1,25 @@
-/* Subscription and invoices. Shapes mirror services/api billing. */
+/* Subscription and invoices (ADR 0034, ADR 0049). Types come from the API's OpenAPI document. */
+import type { Schema } from '@company-brain/api-client';
+
 import { makeCall, preview } from './api-call';
 
 const call = makeCall('/api/v1/billing');
 
-export interface PlanInfo { key: string; name: string; seatPriceCents: number; aiAllowanceCents: number; selfServe: boolean; summary: string }
-export interface BillingInvoice { id: string; description: string; amountCents: number; status: string; createdAt: string }
-export interface BillingStatus { configured: boolean; canManage: boolean; plan: string; status: 'none' | 'active' | 'past_due' | 'cancelled'; seatsBilled: number | null; seatsUsed: number; currentPeriodEnd: string | null; monthlyCents: number; plans: PlanInfo[]; invoices: BillingInvoice[]; paymentStage: 'none' | 'reminders' | 'read_only' | 'suspended'; paymentDay: number | null }
+export type PlanInfo = Schema<'PlanInfo'>;
+export type BillingInvoice = Schema<'BillingInvoice'>;
+export type BillingContact = Schema<'BillingContact'>;
+export type BillingStatus = Schema<'BillingStatus'>;
+export type CheckoutResult = Schema<'CheckoutResult'>;
+export type BillingInterval = 'month' | 'year';
 
 export const getBilling = () => preview<BillingStatus | null>(null, () => call<BillingStatus>('GET', ''));
-export const subscribe = (plan: string, seats: number) => call<BillingStatus>('POST', '/subscribe', { plan, seats });
+
+/** Paystack or Stripe: returns the provider's page to pay on. The stand-in changes the plan at once (url null). */
+export const checkout = (plan: string, seats: number, interval: BillingInterval) => call<CheckoutResult>('POST', '/checkout', { plan, seats, interval });
+export const changeSeats = (seats: number) => call<BillingStatus>('POST', '/seats', { seats });
+export const manageLink = () => call<{ url: string }>('POST', '/manage', {});
+export const saveContact = (c: BillingContact) => call<BillingStatus>('PUT', '/contact', c);
+/** Stops renewal; the paid period keeps working. */
 export const cancelSubscription = () => call<BillingStatus>('POST', '/cancel', {});
+
+export const PROVIDER_NAME: Record<string, string> = { paystack: 'Paystack', stripe: 'Stripe', rest: 'the payment provider' };
