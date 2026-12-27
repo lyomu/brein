@@ -8,7 +8,7 @@ export interface TimeEntry { id: string; membershipId: string; personName: strin
 export interface TaskEffort { startDate: string | null; dueDate: string | null; estimateMinutes: number | null; loggedMinutes: number; entries: TimeEntry[] }
 export interface TimelineTask { id: string; key: string; title: string; parentId: string | null; startDate: string | null; dueDate: string | null; statusKind: string; estimateMinutes: number | null; assigneeName: string | null; critical: boolean }
 export interface Timeline { tasks: TimelineTask[]; edges: { blockerId: string; blockedId: string }[]; criticalDays: number }
-export interface PersonLoad { membershipId: string; name: string; estimatedMinutes: number; unestimatedTasks: number; loggedMinutes: number; busyMinutes: number; capacityMinutes: number; availableMinutes: number; overloaded: boolean }
+export interface PersonLoad { membershipId: string; name: string; estimatedMinutes: number; unestimatedTasks: number; loggedMinutes: number; busyMinutes: number; leaveMinutes: number; capacityMinutes: number; availableMinutes: number; overloaded: boolean }
 export interface WeekLoad { weekStart: string; people: PersonLoad[] }
 export interface GoalSummary { id: string; parentId: string | null; level: 'company' | 'department' | 'team' | 'individual'; title: string; ownerId: string; ownerName: string; progress: number; overridden: boolean; archived: boolean; departmentId?: string | null; teamId?: string | null; periodStart: string | null; periodEnd: string | null; health?: 'on_track' | 'at_risk' | 'off_track' | null; lastUpdateAt?: string | null }
 export interface KeyLink { type: 'project' | 'task' | 'milestone'; id: string; visible: boolean; label: string | null; progress: number }
