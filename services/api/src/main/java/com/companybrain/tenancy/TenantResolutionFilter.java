@@ -61,7 +61,7 @@ class TenantResolutionFilter extends OncePerRequestFilter {
         return;
       }
       // The payment provider's signed events still arrive, so paying restores a workspace suspended for a late payment.
-      if (!tenant.active() && !"/api/v1/webhooks/billing".equals(request.getRequestURI())) {
+      if (!tenant.active() && !request.getRequestURI().startsWith("/api/v1/webhooks/billing")) {
         problem(response, 403, "tenant_suspended", "This organisation is suspended. Contact Company Brain support.");
         return;
       }

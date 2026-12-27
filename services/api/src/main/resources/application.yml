@@ -188,7 +188,18 @@ cb:
   install:
     check-in-url: ${INSTALL_CHECK_IN_URL:}
     check-in-token: ${INSTALL_CHECK_IN_TOKEN:}
+  # Payments (ADR 0049, decision d-14): paystack or stripe, or rest for the test stand-in. Left empty, the first with keys
+  # is used. Catalogue prices are per seat per month in the billing currency; a year costs yearly-months months.
+  # Webhooks: point Paystack or Stripe at https://<root domain>/api/v1/webhooks/billing/paystack (or /stripe).
   billing:
+    provider: ${BILLING_PROVIDER:}
+    currency: ${BILLING_CURRENCY:USD}
+    yearly-months: ${BILLING_YEARLY_MONTHS:12}
+    paystack:
+      secret-key: ${PAYSTACK_SECRET_KEY:}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
     provider-url: ${BILLING_PROVIDER_URL:}
     api-key: ${BILLING_API_KEY:}
     webhook-secret: ${BILLING_WEBHOOK_SECRET:}

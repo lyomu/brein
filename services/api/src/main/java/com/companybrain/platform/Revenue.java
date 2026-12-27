@@ -21,8 +21,8 @@ import org.springframework.stereotype.Service;
 /**
  * Monthly recurring revenue, churn and trial conversion (ADR 0043). Revenue is seats billed times the price each workspace
  * pays, saved once an hour for today, so a past month keeps the figure it had. New subscriptions and cancellations come
- * from each workspace's own audit log, kind and time only. Until a payment provider is chosen (d-14) the figures come from
- * test events.
+ * from each workspace's own audit log, kind and time only, written when Paystack or Stripe confirms a payment (ADR 0049).
+ * A yearly subscription counts at its monthly seat price, so the figure stays monthly.
  */
 @Service
 class Revenue {

@@ -15,7 +15,7 @@ public final class ReadOnlyMode {
   public static final List<Pattern> ALLOWED = List.of(
       Pattern.compile("/api/v1/auth/(login|logout|handoff|switch|mfa/.*|password/.*|terms/accept)"),
       Pattern.compile("/api/v1/billing(/.*)?"),
-      Pattern.compile("/api/v1/webhooks/billing"),
+      Pattern.compile("/api/v1/webhooks/billing(/(paystack|stripe))?"),
       Pattern.compile("/api/v1/webhooks/mail/.*"),
       Pattern.compile("/api/v1/realtime/token"),
       Pattern.compile("/api/v1/(chat/channels|wiki/pages)/[^/]+/realtime"),
