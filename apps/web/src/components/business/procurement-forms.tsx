@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, Dropdown, Field, FormRow, Icon, Input, Textarea } from '@company-brain/design-system';
 
 import { FormDialog, FormPart } from '@/components/records/form-dialog';
+import { shortDate } from '@/lib/dates';
 import { rows, useDepartments, usePeople } from '@/components/records/parts';
 import { RecordForm, type FormFieldSpec } from '@/components/records/record-form';
 import {
@@ -260,7 +261,7 @@ export function InvoiceForm({ invoice, vendorId: fixedVendor, order, onClose, on
         </FormRow>
         <FormRow>
           <Field id="inv-issued" label="Issued"><Input id="inv-issued" type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} /></Field>
-          <Field id="inv-due" label={<>Due <Optional /></>} hint={dueOn || !issuedOn ? undefined : `Left empty, ${addDays(issuedOn, terms)}: ${terms} days' terms.`}>
+          <Field id="inv-due" label={<>Due <Optional /></>} hint={dueOn || !issuedOn ? undefined : `Left empty: ${shortDate(addDays(issuedOn, terms))} (${terms} days' terms).`}>
             <Input id="inv-due" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
           </Field>
           {!chosen && <Field id="inv-cur" label="Currency"><Dropdown id="inv-cur" value={cur} onChange={setCurrency} options={m.options} /></Field>}

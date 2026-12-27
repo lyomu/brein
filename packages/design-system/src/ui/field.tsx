@@ -51,9 +51,24 @@ function CheckField({ id, label, hint, className, children, ...props }: Omit<Fie
   );
 }
 
-/** Fields and buttons side by side: controls share a baseline, and wrap on narrow screens. */
+/**
+ * Fields and buttons side by side, wrapping on narrow screens. Fields line up by their top edge, so
+ * labels share a line and controls share a line however long a field's hint is. Anything else in a
+ * row of fields, such as a button, drops by the label's height (20px line plus the 8px gap) to sit
+ * level with the controls.
+ */
 function FormRow({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="form-row" className={cn('flex flex-wrap items-end gap-4', className)} {...props} />;
+  return (
+    <div
+      data-slot="form-row"
+      className={cn(
+        'flex flex-wrap items-start gap-4',
+        'has-[>[data-slot=field]]:[&>:not([data-slot=field])]:mt-7',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /** Fields stacked, with more room between fields than between a label and its own field. */

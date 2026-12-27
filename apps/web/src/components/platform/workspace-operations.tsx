@@ -194,7 +194,7 @@ export function TrialSection({ ws, ask, then }: Props) {
       }
     >
       {may('BILLING_MANAGE') && (
-        <FormRow className="items-end">
+        <FormRow>
           <Field id="trial-ends" label="Trial ends on" className="w-48">
             <Input id="trial-ends" type="date" value={ends} onChange={(e) => setEnds(e.target.value)} />
           </Field>

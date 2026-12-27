@@ -615,7 +615,7 @@ export function IncidentPage({ id }: { id: string }) {
           </List>
         )}
         {manage && (
-          <FormRow className="mt-4 items-end">
+          <FormRow className="mt-4">
             <Field id="incident-add" label="Add workspaces" hint="Addresses, separated by commas" className="w-80">
               <Input
                 id="incident-add"
