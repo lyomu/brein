@@ -13,6 +13,7 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
+  useIsMobile,
 } from '@company-brain/design-system';
 
 import type { CalendarEvent, CalendarInfo, Scope } from '@/lib/calendar';
@@ -43,6 +44,18 @@ export function AnchoredPopover({
   className?: string;
   children: React.ReactNode;
 }) {
+  // A phone has no room beside the tapped spot: the same panel slides up from the bottom instead.
+  const mobile = useIsMobile();
+  if (mobile) {
+    return (
+      <Dialog open={anchor !== null} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent showCloseButton={false} className={cn('gap-0 p-0 max-sm:px-0 max-sm:pt-5', className)}>
+          <DialogTitle className="sr-only">{label}</DialogTitle>
+          {children}
+        </DialogContent>
+      </Dialog>
+    );
+  }
   return (
     <Popover open={anchor !== null} onOpenChange={(o) => !o && onClose()}>
       <PopoverAnchor asChild>

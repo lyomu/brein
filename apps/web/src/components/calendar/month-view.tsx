@@ -107,15 +107,15 @@ export function MonthView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid shrink-0 grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] border-b border-border text-xs font-medium text-muted-foreground" aria-hidden="true">
+      <div className="grid shrink-0 grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] border-b border-border text-xs font-medium text-muted-foreground max-sm:grid-cols-[1.5rem_repeat(7,minmax(0,1fr))]" aria-hidden="true">
         <div className="py-1.5 text-center text-[10px]">Wk</div>
         {weekdays.map((d) => (
-          <div key={d} className="border-l border-border px-2 py-1.5">
+          <div key={d} className="border-l border-border px-2 py-1.5 max-sm:px-0 max-sm:text-center">
             {d}
           </div>
         ))}
       </div>
-      <ol aria-label={dayLabel(`${month}-15`, { month: 'long', year: 'numeric' })} className="grid min-h-0 flex-1 auto-rows-fr grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] overflow-y-auto">
+      <ol aria-label={dayLabel(`${month}-15`, { month: 'long', year: 'numeric' })} className="grid min-h-0 flex-1 auto-rows-fr grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] overflow-y-auto max-sm:grid-cols-[1.5rem_repeat(7,minmax(0,1fr))]">
         {days.flatMap((k, i) => {
           const week =
             i % 7 === 0 ? (
@@ -140,7 +140,7 @@ export function MonthView({
             <li
               key={k}
               aria-label={full}
-              className={cn('relative flex min-h-24 flex-col gap-0.5 border-b border-l border-border p-1', outside && 'bg-secondary/40', k === today && 'bg-primary-subtle/40', over === k && 'bg-primary-subtle')}
+              className={cn('relative flex min-h-24 flex-col gap-0.5 border-b border-l border-border p-1 max-sm:min-h-16 max-sm:items-center max-sm:p-0.5', outside && 'bg-secondary/40', k === today && 'bg-primary-subtle/40', over === k && 'bg-primary-subtle')}
               onDragOver={(e) => {
                 if (!dragging) return;
                 e.preventDefault();
@@ -157,7 +157,9 @@ export function MonthView({
               }}
             >
               {k === today && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
-              <div className="flex items-center justify-between">
+              {/* On a phone the whole day is the tap target: it opens the day. */}
+              <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => onPickDay(k)} className="absolute inset-0 z-10 sm:hidden" />
+              <div className="flex items-center justify-between max-sm:justify-center">
                 <button
                   type="button"
                   aria-label={`${full}, show the day`}
@@ -168,18 +170,28 @@ export function MonthView({
                   )}
                 >
                   {Number(k.slice(8))}
-                  {k === today && <span className="text-[10px] font-medium uppercase tracking-wide">Today</span>}
+                  {k === today && <span className="text-[10px] font-medium uppercase tracking-wide max-sm:hidden">Today</span>}
                 </button>
                 <button
                   type="button"
                   aria-label={`Add an event on ${full}`}
                   onClick={(e) => onCreate({ startsAt: instantOf(k, 9 * 60, zone).toISOString(), endsAt: instantOf(k, 10 * 60, zone).toISOString(), allDay: false }, anchorOf(e.currentTarget))}
-                  className="grid size-6 place-items-center rounded text-muted-foreground opacity-0 hover:bg-secondary focus-visible:opacity-100 [li:hover_&]:opacity-100"
+                  className="grid size-6 place-items-center rounded text-muted-foreground opacity-0 hover:bg-secondary focus-visible:opacity-100 max-sm:hidden [li:hover_&]:opacity-100"
                 >
                   <Icon name="add" size={14} />
                 </button>
               </div>
-              <ul className="flex flex-col gap-0.5">
+              {/* On a phone a dot per event (and a grey one per task due), as a day's title wouldn't fit. */}
+              {(list.length > 0 || tasks.length > 0) && (
+                <span aria-hidden="true" className="flex flex-wrap justify-center gap-0.5 pt-0.5 sm:hidden">
+                  {list.slice(0, 4).map((e) => (
+                    <span key={`${e.eventId}-${e.occursAt ?? e.startsAt}`} className={cn('size-1.5 rounded-full', eventTone(e, calendars).dot)} />
+                  ))}
+                  {tasks.length > 0 && list.length < 4 && <span className="size-1.5 rounded-full bg-muted-foreground/50" />}
+                  {list.length > 4 && <span className="text-[9px] leading-none text-muted-foreground">+{list.length - 4}</span>}
+                </span>
+              )}
+              <ul className="flex flex-col gap-0.5 max-sm:hidden">
                 {list.slice(0, LIMIT).map((e) => (
                   <li key={`${e.eventId}-${e.occursAt ?? e.startsAt}`}>{chip(e)}</li>
                 ))}
@@ -219,7 +231,7 @@ export function MonthView({
                 ))}
               </ul>
               {load.booked > 0 && (
-                <span className="mt-auto block h-0.5 overflow-hidden rounded-full bg-secondary" title={`${durationLabel(load.booked)} booked of ${durationLabel(load.capacity)}`}>
+                <span className="mt-auto block h-0.5 max-sm:hidden overflow-hidden rounded-full bg-secondary" title={`${durationLabel(load.booked)} booked of ${durationLabel(load.capacity)}`}>
                   <span className={cn('block h-full', share > 0.85 ? 'bg-warning' : 'bg-primary/60')} style={{ width: `${share * 100}%` }} />
                 </span>
               )}
