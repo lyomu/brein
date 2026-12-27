@@ -42,6 +42,7 @@ import { useData } from '@/lib/use-data';
 import { JobTab } from './job-panel';
 import { PersonAvatar } from './person-avatar';
 import { SkillsEditor } from './skills-editor';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 const TAB_LABELS: Record<ProfileTab, string> = { about: 'About', job: 'Job', work: 'Work', documents: 'Documents', history: 'History' };
 
@@ -261,7 +262,6 @@ function DetailsForm({ profile, onDone }: { profile: PersonProfile; onDone: (p: 
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -289,8 +289,7 @@ function DetailsForm({ profile, onDone }: { profile: PersonProfile; onDone: (p: 
         <Field id="details-hours" label="Working hours"><Input id="details-hours" maxLength={80} placeholder="09:00–17:30, Mon–Fri" value={form.workingHours} onChange={(e) => setForm({ ...form, workingHours: e.target.value })} /></Field>
         {profile.self && (
           <Field id="details-zone" label="Time zone">
-            <Input id="details-zone" list="details-zones" maxLength={64} value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })} />
-            <datalist id="details-zones">{zones.map((z) => <option key={z} value={z} />)}</datalist>
+            <TimeZonePicker id="details-zone" noneLabel="Workspace time zone" value={form.timeZone} onChange={(v) => setForm({ ...form, timeZone: v })} />
           </Field>
         )}
       </div>

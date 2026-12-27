@@ -7,6 +7,7 @@ import { FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
 import { localZone, TRIGGERS, WEEKDAYS } from '@/lib/workflow-graph';
 import type { Schedule, Trigger } from '@/lib/workflows';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 export interface Settings { name: string; trigger: Trigger; schedule?: Schedule }
 
@@ -59,7 +60,7 @@ export function WorkflowSettings({ title, submitLabel, initial, onSubmit, onClos
                   {schedule.frequency === 'monthly' && <Field id="wf-day" label="On day" className="flex-1"><Dropdown id="wf-day" value={String(schedule.day ?? 1)} onChange={(v) => set({ day: Number(v) })} options={DAYS_OF_MONTH} /></Field>}
                   <Field id="wf-time" label="At" className="w-32"><Input id="wf-time" type="time" required value={schedule.time} onChange={(e) => set({ time: e.target.value })} /></Field>
                 </FormRow>
-                <Field id="wf-zone" label="Time zone" hint="For example Europe/London or Africa/Lagos."><Input id="wf-zone" required value={schedule.timeZone} onChange={(e) => set({ timeZone: e.target.value })} /></Field>
+                <Field id="wf-zone" label="Time zone"><TimeZonePicker id="wf-zone" value={schedule.timeZone} onChange={(v) => set({ timeZone: v })} /></Field>
               </>
             )}
             {trigger === 'webhook.received' && <p className="text-sm text-muted-foreground">You get a private web address to give the outside system once the workflow is made.</p>}

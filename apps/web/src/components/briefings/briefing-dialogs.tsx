@@ -14,6 +14,7 @@ import {
 } from '@/lib/insights-ai';
 import { useData } from '@/lib/use-data';
 import { listProjects } from '@/lib/work';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 /** The company, a team or a project to write about; the company only for people who manage the workspace. */
 function ScopePicker({ id, manager, kind, scopeId, onChange }: { id: string; manager: boolean; kind: BriefingScope; scopeId: string; onChange: (k: BriefingScope, id: string) => void }) {
@@ -208,7 +209,7 @@ export function ScheduleForm({ schedule, manager, me, onClose, onSaved }: { sche
               <Dropdown id="bs-hour" value={String(v.atHour)} options={HOURS} onChange={(h) => setV({ ...v, atHour: Number(h) })} />
             </Field>
             <Field id="bs-zone" label="Time zone" className="col-span-2 sm:col-span-1">
-              <Input id="bs-zone" value={v.timezone} maxLength={60} onChange={(e) => setV({ ...v, timezone: e.target.value })} />
+              <TimeZonePicker id="bs-zone" value={v.timezone} onChange={(z) => setV({ ...v, timezone: z })} />
             </Field>
             <div className="col-span-2 space-y-4">
               <ScopePicker id="bs" manager={manager} kind={v.scopeKind} scopeId={v.scopeId ?? ''} onChange={(k, i) => setV({ ...v, scopeKind: k, scopeId: i })} />

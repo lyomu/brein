@@ -35,8 +35,9 @@ import {
   type WeekDay,
 } from '@/lib/calendar';
 import type { CalendarPrefs } from '@/lib/calendar-prefs';
-import { allZones, browserZone, dayLabel, hourLabel, timeIn, wall } from '@/lib/calendar-time';
+import { browserZone, dayLabel, hourLabel, timeIn, wall } from '@/lib/calendar-time';
 import { useOptionalSession } from '@/lib/session';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 // ---- Custom repeat -----------------------------------------------------------------------------
 
@@ -316,7 +317,6 @@ export function CalendarSettings({
   const session = useOptionalSession(); // absent in the gallery and component tests
   const [mine, setMine] = useState(zone);
   const [busy, setBusy] = useState(false);
-  const zones = allZones();
   const hours = Array.from({ length: 25 }, (_, h) => ({ value: String(h), label: h === 24 ? 'Midnight' : hourLabel(h) }));
   useEffect(() => setMine(zone), [zone, open]);
 
@@ -343,15 +343,10 @@ export function CalendarSettings({
         </DialogHeader>
         <div className="space-y-4">
           <Field id="cs-zone" label="Your time zone">
-            <Dropdown id="cs-zone" value={mine} disabled={busy} onChange={(v) => void saveZone(v)} options={zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))} />
+            <TimeZonePicker id="cs-zone" value={mine} disabled={busy} onChange={(v) => void saveZone(v)} />
           </Field>
           <Field id="cs-second" label="Second time zone (shown beside the hours)">
-            <Dropdown
-              id="cs-second"
-              value={prefs.secondZone}
-              onChange={(v) => onPrefs({ secondZone: v })}
-              options={[{ value: '', label: 'None' }, ...zones.filter((z) => z !== zone).map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))]}
-            />
+            <TimeZonePicker id="cs-second" noneLabel="None" value={prefs.secondZone} onChange={(v) => onPrefs({ secondZone: v })} />
           </Field>
           <div>
             <p className="mb-1 text-xs text-muted-foreground">Week starts on</p>

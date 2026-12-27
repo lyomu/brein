@@ -22,6 +22,7 @@ import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleLocations } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 /** Administration → Locations: the offices (and "Remote") people can be based at. */
 export function LocationsAdmin() {
@@ -76,7 +77,7 @@ export function LocationsAdmin() {
               <Input id="location-name" required maxLength={120} placeholder="Nairobi office" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field id="location-tz" label="Time zone (optional)">
-              <Input id="location-tz" placeholder="Africa/Nairobi" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
+              <TimeZonePicker id="location-tz" noneLabel="Workspace time zone" value={timezone} onChange={setTimezone} />
             </Field>
             <Button type="submit" disabled={busy}>
               <Icon name="add" size={18} /> Add
@@ -144,8 +145,8 @@ export function LocationsAdmin() {
               <Field id="edit-location-name" label="Name">
                 <Input id="edit-location-name" required maxLength={120} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
               </Field>
-              <Field id="edit-location-tz" label="Time zone (optional)" hint="For example Africa/Nairobi.">
-                <Input id="edit-location-tz" value={editing.timezone} onChange={(e) => setEditing({ ...editing, timezone: e.target.value })} />
+              <Field id="edit-location-tz" label="Time zone (optional)">
+                <TimeZonePicker id="edit-location-tz" noneLabel="Workspace time zone" value={editing.timezone} onChange={(v) => setEditing({ ...editing, timezone: v })} />
               </Field>
               <FormError message={editError} />
             </form>

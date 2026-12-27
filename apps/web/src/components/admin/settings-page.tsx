@@ -15,10 +15,10 @@ import {
   removeLogo,
   sampleGeneral,
   saveWorkspaceSettings,
-  timeZones,
   uploadLogo,
   type WorkspaceGeneral,
 } from '@/lib/workspace';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 
 const WEEK_STARTS = [
   { value: 'mon', label: 'Monday' },
@@ -41,7 +41,6 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const zones = timeZones();
 
   useEffect(() => { if (loaded.data) setForm(loaded.data); }, [loaded.data]);
   useEffect(() => {
@@ -166,8 +165,7 @@ export function SettingsPage() {
         <Section title="Time and calendar" description="Used for new people, the calendar's working hours and day-load bars, and schedules.">
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
             <Field id="ws-zone" label="Default time zone">
-              <Dropdown id="ws-zone" aria-label="Default time zone" value={form.timeZone} disabled={!canEdit}
-                options={zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))} onChange={(v) => set('timeZone', v)} />
+              <TimeZonePicker id="ws-zone" aria-label="Default time zone" value={form.timeZone} disabled={!canEdit} onChange={(v) => set('timeZone', v)} />
             </Field>
             <Field id="ws-week" label="The week starts on">
               <Dropdown id="ws-week" aria-label="The week starts on" value={form.weekStart} disabled={!canEdit} options={WEEK_STARTS}
