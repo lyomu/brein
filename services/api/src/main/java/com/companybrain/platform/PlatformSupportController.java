@@ -1,5 +1,6 @@
 package com.companybrain.platform;
 
+import com.companybrain.shared.DeploymentOnly;
 import com.companybrain.shared.Nullable;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Platform console, stage 5: support access (ADR 0041 decisions 29-35). */
 @RestController
+@DeploymentOnly(DeploymentOnly.Deployment.CLOUD) // support access is ours, on our cloud (ADR 0043)
 @RequestMapping("/api/v1/platform/workspaces/{id}/support")
 class PlatformSupportController {
   private final PlatformSupport support;

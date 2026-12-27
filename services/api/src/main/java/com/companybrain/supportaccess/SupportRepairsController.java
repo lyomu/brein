@@ -1,5 +1,6 @@
 package com.companybrain.supportaccess;
 
+import com.companybrain.shared.DeploymentOnly;
 import com.companybrain.shared.Nullable;
 import com.companybrain.work.WorkRepairs;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Repairs in a support session (ADR 0050). The security chain lets a session reach only the repairs its workspace allowed. */
 @RestController
+@DeploymentOnly(DeploymentOnly.Deployment.CLOUD) // support access is ours, on our cloud (ADR 0043)
 @RequestMapping("/api/v1/support/repairs")
 class SupportRepairsController {
   private final SupportRepairs repairs;

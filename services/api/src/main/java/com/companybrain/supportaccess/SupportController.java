@@ -1,6 +1,7 @@
 package com.companybrain.supportaccess;
 
 import com.companybrain.shared.ApiException;
+import com.companybrain.shared.DeploymentOnly;
 import com.companybrain.shared.Nullable;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Support access, on the workspace's own address (ADR 0041 decisions 30-32). */
 @RestController
+@DeploymentOnly(DeploymentOnly.Deployment.CLOUD) // support access is ours, on our cloud (ADR 0043)
 @RequestMapping("/api/v1")
 class SupportController {
   private final SupportGrants grants;

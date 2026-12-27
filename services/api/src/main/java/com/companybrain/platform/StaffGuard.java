@@ -2,6 +2,7 @@ package com.companybrain.platform;
 
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.DeploymentOnly;
 import com.companybrain.tenancy.Licence;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -45,12 +46,10 @@ class StaffGuard implements WebMvcConfigurer, HandlerInterceptor {
     if (needs == null) throw ApiException.forbidden("This isn't available.");
     var me = accounts.active(CurrentUser.require().id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
     if (!me.role().may(needs.value())) throw ApiException.forbidden("Your role doesn't allow that. Ask an Owner.");
+    // After the role, before asking for a code: no code is needed for something this install doesn't have.
+    if (DeploymentOnly.missing(method, licence.selfHosted())) throw ApiException.notFound("This isn't part of this installation.");
     if (needs.freshCode() && !fresh(request)) {
       throw new ApiException(HttpStatus.PRECONDITION_REQUIRED, "fresh_code_required", "Enter a code from your authenticator app to continue.");
-    }
-    var only = method.getMethodAnnotation(DeploymentOnly.class);
-    if (only != null && (only.value() == DeploymentOnly.Deployment.SELF_HOSTED) != licence.selfHosted()) {
-      throw ApiException.notFound("This isn't part of this installation.");
     }
     return true;
   }

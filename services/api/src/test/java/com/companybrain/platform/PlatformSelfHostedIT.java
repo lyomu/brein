@@ -99,4 +99,21 @@ class PlatformSelfHostedIT extends IntegrationTest {
     assertThat(RECEIVED.get()).contains("\"installId\":\"" + installId + "\"").contains("\"version\":\"1.0.0\"");
     assertThat(RECEIVED.get().replaceAll("\"(installId|version|workspaces|people)\":(\"[^\"]*\"|\\d+)", "").replaceAll("[{},\\s]", "")).isEmpty();
   }
+
+  @Test
+  void supportAccessIsOnlyOnOurCloud() {
+    var p = platform();
+    String console = "/api/v1/platform/workspaces/" + java.util.UUID.randomUUID() + "/support";
+    assertThat(p.get(console).status()).isEqualTo(404);
+    assertThat(p.post(console + "/requests", Map.of("reason", "a customer asked")).status()).isEqualTo(404);
+    assertThat(p.post(console + "/break-glass", Map.of("reason", "an incident")).status()).isEqualTo(404);
+
+    var ws = signUp("sh-support");
+    assertThat(ws.owner().get("/api/v1/support-access").status()).isEqualTo(404);
+    assertThat(ws.owner().post("/api/v1/support-access/offers", Map.of()).status()).isEqualTo(404);
+    assertThat(browser(ws.host()).post("/api/v1/support/enter", Map.of("token", "made-up")).status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/support/repairs").status()).isEqualTo(404);
+    // the rest of the workspace still answers
+    assertThat(ws.owner().get("/api/v1/auth/me").status()).isEqualTo(200);
+  }
 }
