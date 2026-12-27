@@ -1,42 +1,96 @@
 /*
- * The public site's own styles (ADR 0051): only what the app's type scale and utilities don't cover. The app is
- * dense and quiet; a landing page needs larger display type and a little atmosphere, still on the same tokens, so
- * it looks like the same product in light and dark.
+ * The public site's own styles (ADR 0051): what the app's type scale and utilities don't cover. The site is always
+ * dark. It uses the app's dark tokens with a deeper background, large tight headings, small monospaced labels,
+ * hairline grids, and one blue-to-teal glow kept for the moments that matter.
  */
+
+.site-theme {
+  color-scheme: dark;
+  --background: #08090b;
+  --card: #0f1114;
+  --popover: #121418;
+  --border: #23262c;
+  --site-glow-a: #2f6bff;
+  --site-glow-b: #22c7c0;
+}
 
 .site .site-display {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.5rem, 1.5rem + 4.4vw, 5.25rem);
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
 .site .site-heading {
   font-family: var(--font-display);
-  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem);
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);
+  line-height: 1.05;
+  font-weight: 650;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
-/* A faint dot grid that fades out: the "connected" idea, without a stock photo. */
-.site .site-hero {
-  background-image:
-    radial-gradient(ellipse 70% 60% at 75% 30%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%),
-    radial-gradient(color-mix(in oklab, var(--border) 90%, transparent) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    22px 22px;
-  background-position: center;
+.site .site-subheading {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
-.site .site-closing {
-  background: radial-gradient(ellipse 60% 80% at 50% 100%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 70%);
+.site .site-label {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.02em;
 }
 
-.site :target {
-  scroll-margin-top: 4rem;
+/* Light rising from the bottom edge of a band. */
+.site .site-glow {
+  background:
+    radial-gradient(ellipse 45% 75% at 32% 112%, color-mix(in oklab, var(--site-glow-a) 60%, transparent), transparent 72%),
+    radial-gradient(ellipse 45% 70% at 68% 114%, color-mix(in oklab, var(--site-glow-b) 45%, transparent), transparent 72%);
+}
+
+/* The lit panel behind a product picture. */
+.site .site-lit {
+  background:
+    radial-gradient(ellipse 80% 90% at 10% 0%, color-mix(in oklab, var(--site-glow-a) 75%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 90% at 95% 100%, color-mix(in oklab, var(--site-glow-b) 60%, transparent), transparent 70%),
+    #0d1626;
+}
+
+/* A quieter light inside a grid cell. */
+.site .site-cell-light {
+  background-image: radial-gradient(ellipse 70% 60% at 50% 100%, color-mix(in oklab, var(--site-glow-a) 20%, transparent), transparent 75%);
+}
+
+/* The lines that carry each part of the product into the brain. */
+.site .site-wire {
+  fill: none;
+  stroke: color-mix(in oklab, var(--site-glow-a) 45%, var(--border));
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.site .site-pulse {
+  fill: none;
+  stroke: var(--site-glow-b);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 94;
+  vector-effect: non-scaling-stroke;
+  animation: site-pulse 4.5s linear infinite;
+}
+
+@keyframes site-pulse {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site .site-pulse { animation: none; opacity: 0; }
 }

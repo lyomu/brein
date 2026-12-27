@@ -4,18 +4,22 @@ import { Icon } from '@company-brain/design-system';
 
 import { Hero } from './components/hero';
 import {
+  AbilitiesSection,
+  Cells,
   ClosingSection,
   DeploymentSection,
   FaqList,
   FaqSection,
   FeatureCard,
   PricingSection,
-  ProblemSection,
   ProductSection,
-  ProofStrip,
   Section,
+  SecurityGrid,
   SecuritySection,
+  StatementSection,
   StepsSection,
+  StoriesSection,
+  WorkersSection,
 } from './components/sections';
 import { PageHero } from './components/site-shell';
 import { CONTACT_EMAIL, modules, security, type Module } from './content';
@@ -25,13 +29,14 @@ export function LandingPage() {
   return (
     <>
       <Hero />
-      <ProofStrip />
-      <ProblemSection />
+      <AbilitiesSection />
+      <StoriesSection />
+      <WorkersSection />
+      <StatementSection />
       <ProductSection />
-      <StepsSection />
-      <PricingSection />
+      <SecuritySection />
       <DeploymentSection />
-      <SecuritySection limit={3} />
+      <PricingSection />
       <FaqSection />
       <ClosingSection />
     </>
@@ -43,14 +48,14 @@ export function ModulePage({ module: m }: { module: Module }) {
   return (
     <>
       <PageHero eyebrow={m.name} title={m.headline} text={m.intro} />
-      <Section title={`What ${m.name.toLowerCase()} does`}>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="What it does">
+        <Cells className="sm:grid-cols-2">
           {m.features.map((f) => (
             <FeatureCard key={f.title} {...f} />
           ))}
-        </div>
+        </Cells>
       </Section>
-      <Section muted title="Better because it’s connected">
+      <Section title="Better because it’s connected">
         <ul className="grid gap-4 md:grid-cols-3">
           {m.connects.map((c) => (
             <li key={c} className="flex items-start gap-3 rounded-lg border border-border bg-background p-5 text-sm text-body">
@@ -85,12 +90,12 @@ export function HowItWorksPage() {
         text="Most companies run on a dozen tools that each keep their own copy of the truth. Company Brain keeps one: your pages, tasks, people, messages and records are all part of the same model, so each part can see the others and so can the brain."
       />
       <StepsSection />
-      <Section muted title="Three layers, one product">
-        <div className="grid gap-4 md:grid-cols-3">
+      <Section title="Three layers, one product">
+        <Cells className="md:grid-cols-3">
           <FeatureCard icon="apps" title="Company operations" text="The tools people use every day: the wiki, projects, chat, mail, calendar, people and operations." />
           <FeatureCard icon="neurology" title="Company intelligence" text="The knowledge and context that tie it together: search, answers with sources, summaries and memory." />
           <FeatureCard icon="smart_toy" title="AI workforce" text="Agents that do authorised work alongside people, with every change approved and recorded." />
-        </div>
+        </Cells>
       </Section>
       <ProductSection />
       <DeploymentSection />
@@ -102,8 +107,10 @@ export function HowItWorksPage() {
 export function SecurityPage() {
   return (
     <>
-      <PageHero eyebrow="Security" title={security.title} text={security.text} cta={false} />
-      <SecuritySection />
+      <PageHero eyebrow="Security" title={`${security.title} ${security.accent}`} text={security.text} cta={false} />
+      <Section title="How we protect it">
+        <SecurityGrid />
+      </Section>
       <DeploymentSection />
       <Section title="Questions about security?">
         <p className="max-w-2xl text-sm text-body">
@@ -126,7 +133,7 @@ export function FaqPage() {
   return (
     <>
       <PageHero eyebrow="FAQ" title="Questions people ask." text="If yours isn’t here, write to us and we’ll answer it." cta={false} />
-      <Section title="Everything else">
+      <Section title="The answers">
         <FaqList />
       </Section>
       <ClosingSection />

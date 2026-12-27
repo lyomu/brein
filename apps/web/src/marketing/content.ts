@@ -14,6 +14,8 @@ export type Feature = { title: string; text: string; icon: string };
 export type Module = {
   slug: string;
   name: string;
+  /** One word, for small chips. */
+  short: string;
   icon: string;
   summary: string;
   /** The module's own page. */
@@ -28,6 +30,7 @@ export const modules: Module[] = [
   {
     slug: 'knowledge',
     name: 'Knowledge',
+    short: 'Knowledge',
     icon: 'menu_book',
     summary: 'A wiki with a rich editor, page trees, templates and live editing together.',
     headline: 'Write it down once. Find it from anywhere.',
@@ -44,6 +47,7 @@ export const modules: Module[] = [
   {
     slug: 'work',
     name: 'Projects and tasks',
+    short: 'Projects',
     icon: 'view_kanban',
     summary: 'Projects, boards, lists, timelines and workloads, with your own task statuses.',
     headline: 'Plan the work and see it move.',
@@ -60,6 +64,7 @@ export const modules: Module[] = [
   {
     slug: 'brain',
     name: 'Company AI',
+    short: 'AI',
     icon: 'neurology',
     summary: 'Answers with sources, drafts and summaries, and AI workers that act with approval.',
     headline: 'A brain that knows how your company works.',
@@ -76,6 +81,7 @@ export const modules: Module[] = [
   {
     slug: 'communication',
     name: 'Chat, mail and calendar',
+    short: 'Chat and mail',
     icon: 'forum',
     summary: 'Channels and direct messages, shared inboxes and a calendar that syncs both ways.',
     headline: 'Talk where the work is.',
@@ -92,6 +98,7 @@ export const modules: Module[] = [
   {
     slug: 'people',
     name: 'People',
+    short: 'People',
     icon: 'badge',
     summary: 'Profiles, teams and structure, leave, reviews and one-to-ones.',
     headline: 'Everyone, and how they fit together.',
@@ -108,6 +115,7 @@ export const modules: Module[] = [
   {
     slug: 'operations',
     name: 'Operations',
+    short: 'Operations',
     icon: 'precision_manufacturing',
     summary: 'Service desk, assets, money, CRM and approvals on the same data.',
     headline: 'Run the business side without another tool.',
@@ -132,28 +140,53 @@ export const nav = [
 ];
 
 export const hero = {
-  eyebrow: 'The AI-native operating system for modern organisations',
-  title: 'Your docs, work and people, finally in one brain.',
-  text: 'Company Brain puts your wiki, projects, chat, people and operations on one shared model, and adds an AI that understands all of it. Fewer tools, less copying, and answers you can check.',
+  eyebrow: 'Company Brain',
+  title: 'The brain your',
+  titleAccent: 'company runs on.',
+  text: 'Your docs, projects, chat, people and operations on one shared model, with an AI that understands all of it and shows its sources.',
 };
 
-/** What sets Company Brain apart in one line each: the strip under the hero. */
-export const proofPoints = [
-  { icon: 'shield_lock', text: 'Each workspace isolated on its own address' },
-  { icon: 'quick_reference_all', text: 'AI answers always show their sources' },
-  { icon: 'dns', text: 'Our cloud or your own servers' },
-  { icon: 'history', text: 'Every sensitive change in the audit log' },
+export type Visual = 'sources' | 'tasks' | 'approve' | 'models' | 'search' | 'permissions' | 'doc' | 'workload' | 'desk';
+
+/** The grid under the hero: what the brain does, each with a small picture drawn from the product. */
+export const abilities: { label: string; text: string; visual: Visual }[] = [
+  { label: 'Answers with sources', text: 'Ask anything about the company. Every answer shows the pages, tasks and messages it came from.', visual: 'sources' },
+  { label: 'Specs into tasks', text: 'Turn a page into tasks in one step. Each task keeps a link back to the page it came from.', visual: 'tasks' },
+  { label: 'AI workers that ask first', text: 'Agents prepare the work. Anything that changes data waits for a person to approve it.', visual: 'approve' },
+  { label: 'Your choice of model', text: 'Use the providers you trust, or models on your own servers, with a budget you set.', visual: 'models' },
+  { label: 'One search', text: 'Pages, tasks, people, mail, chat and records, from one box.', visual: 'search' },
+  { label: 'Permissions everywhere', text: 'Search and the brain only show what the person asking may open. Private stays private.', visual: 'permissions' },
 ];
 
-export const problem = {
-  title: 'The work is connected. Your tools aren’t.',
-  text: 'A decision is made in chat, written up in a doc, tracked in a project tool and followed up by mail. Every hand-off between tools loses something, and no single tool can tell you what is really going on.',
-  points: [
-    { icon: 'content_copy', title: 'Copying between tools', text: 'The same facts typed into four places, and out of date in three of them.' },
-    { icon: 'travel_explore', title: 'Hunting for context', text: 'Why was this decided? Which doc? Who knows? The answer is somewhere, in someone else’s tool.' },
-    { icon: 'smart_toy', title: 'AI that only sees one tool', text: 'An assistant that can read your docs but not your tasks or your people only knows a fraction of the story.' },
-  ],
-};
+export const statement = { title: 'An AI that knows', accent: 'your company', text: 'Not a chatbot beside your work. A brain inside it.' };
+
+/** The alternating rows: three things that only work because everything is on one model. */
+export const stories: { title: string; text: string; visual: Visual }[] = [
+  {
+    title: 'Docs that turn into work',
+    text: 'Write the plan once, then make its tasks from the page itself. The page and the tasks stay linked, so nobody copies between a wiki and a project tool.',
+    visual: 'doc',
+  },
+  {
+    title: 'Plans that know who’s in',
+    text: 'Leave, working hours and every project are on the same model, so you can see who is away or already full before you give them more.',
+    visual: 'workload',
+  },
+  {
+    title: 'Operations on the same data',
+    text: 'A request to IT, a new starter’s laptop, a purchase that needs approval: each one knows the person, the team and the budget it belongs to.',
+    visual: 'desk',
+  },
+];
+
+/** Sample runs by AI workers. They only read, draft and propose: a person approves every change (ADR 0029). */
+export const workerLog = [
+  { what: 'Summarised the support inbox for Monday', who: 'Support agent', at: '9:02', state: 'done' as const },
+  { what: 'Drafted 6 tasks from “Autumn launch plan”', who: 'Planning agent', at: '9:14', state: 'done' as const },
+  { what: 'Wants to move 3 tasks to next week', who: 'Planning agent', at: '9:15', state: 'waiting' as const },
+  { what: 'Found 2 invoices that don’t match their orders', who: 'Finance agent', at: '9:31', state: 'done' as const },
+  { what: 'Asked to reassign a task: declined by Mei Lin', who: 'Planning agent', at: '9:40', state: 'declined' as const },
+];
 
 export const steps = [
   { title: 'Create your workspace', text: `Pick an address like acme.${BASE_DOMAIN}. It is yours alone: separate data, separate sign-in.` },
@@ -172,7 +205,7 @@ export const plans: Plan[] = [
     price: '$8',
     per: 'per person per month',
     summary: 'Everything in one workspace.',
-    features: ['Knowledge, projects, chat, mail and calendar', 'People, service desk, assets and money', 'Company AI with a monthly allowance', 'Two-step verification and an audit log'],
+    features: ['Knowledge, projects, chat, mail and calendar', 'People, service desk, assets and money', 'Company AI and AI workers, with a monthly allowance', 'Two-step verification, security policy and audit log'],
     cta: { label: 'Create your workspace', href: SIGN_UP_PATH },
   },
   {
@@ -181,7 +214,7 @@ export const plans: Plan[] = [
     price: '$15',
     per: 'per person per month',
     summary: 'For teams that lean on the brain.',
-    features: ['Everything in Team', 'A higher AI allowance and AI workers', 'Security policy: session length, IP allow list', 'Priority support'],
+    features: ['Everything in Team', 'Two and a half times the AI allowance', 'Priority support'],
     cta: { label: 'Create your workspace', href: SIGN_UP_PATH },
     featured: true,
   },
@@ -189,15 +222,16 @@ export const plans: Plan[] = [
     key: 'enterprise',
     name: 'Enterprise',
     price: 'Let’s talk',
-    per: 'annual agreement',
-    summary: 'Single sign-on, your own terms, your own servers.',
-    features: ['Everything in Business', 'Single sign-on and automatic provisioning', 'Custom roles and data retention', 'Self-hosted on your servers, if you prefer'],
+    per: 'on your own terms',
+    summary: 'For your own terms and servers.',
+    features: ['Everything in Business', 'Single sign-on', 'Custom roles', 'Self-hosted on your servers, if you prefer'],
     cta: { label: 'Talk to us', href: TALK_TO_US },
   },
 ];
 
 export const deployment = {
-  title: 'Our cloud, or your own servers.',
+  title: 'Our cloud,',
+  accent: 'or your own servers',
   text: 'Most teams start on our cloud in minutes. When your data has to stay inside your walls, the Enterprise edition runs the same product on your servers.',
   options: [
     {
@@ -214,8 +248,9 @@ export const deployment = {
 };
 
 export const security = {
-  title: 'Built so you can trust it with everything.',
-  text: 'A company’s brain holds its most sensitive knowledge. Security is in the design, not added afterwards.',
+  title: 'Built to be trusted',
+  accent: 'with everything',
+  text: 'A company’s brain holds its most sensitive knowledge, so security is in the design.',
   points: [
     { icon: 'shield_lock', title: 'Isolation in the database', text: 'Every workspace’s rows are fenced off by the database itself, not only by the application.' },
     { icon: 'key', title: 'Sign-in you control', text: 'Two-step verification, single sign-on, automatic provisioning, session limits and IP allow lists.' },
@@ -238,7 +273,7 @@ export const faq = [
 ];
 
 export const closing = {
-  title: 'Give your company a brain.',
+  title: 'Give your company a brain',
   text: 'Create a workspace in a couple of minutes. Bring your team when you’re ready.',
 };
 
