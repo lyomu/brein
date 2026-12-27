@@ -34,9 +34,12 @@ function avatarColourIndex(key: string): number {
 }
 
 /** "Amara Okafor" → AO, "leo" → LE, "noah.peters@example.com" → NP. */
+/** The name without notes such as "(you)" or "[guest]", which belong beside it, not in the initials. */
+const bareName = (name: string) => name.replace(/\s*[([][^)\]]*[)\]]/g, '').trim() || name.trim();
+
 function getInitials(name: string): string {
-  const local = name.trim().split('@')[0] ?? '';
-  const parts = local.split(/[\s._-]+/).filter(Boolean);
+  const local = bareName(name).split('@')[0] ?? '';
+  const parts = local.split(/[\s._-]+/).filter((p) => /^\p{L}/u.test(p));
   if (parts.length >= 2) return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
   return local.slice(0, 2).toUpperCase();
 }
@@ -97,7 +100,7 @@ function AvatarFallback({
   style,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Fallback> & { name?: string }) {
-  const key = name ?? (typeof children === 'string' ? children : undefined);
+  const key = name ? bareName(name) : typeof children === 'string' ? children : undefined;
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
