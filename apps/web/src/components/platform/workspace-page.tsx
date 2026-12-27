@@ -293,7 +293,7 @@ function Usage({ id }: { id: string }) {
               { label: 'Errors', value: total((d) => d.errors), sub: `${total((d) => d.mailSent ?? 0)} emails sent` },
             ]}
           />
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Day</TableHead>

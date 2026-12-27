@@ -77,7 +77,7 @@ export function MailAdminPage() {
               <Button size="sm" variant="secondary" className="ml-auto" onClick={() => void run(checkDomain(d.id), () => void domains.reload())}>Check now</Button>
               <Button size="sm" variant="ghost" aria-label={`Remove ${d.domain}`} onClick={() => void run(removeDomain(d.id), () => void domains.reload())}>Remove</Button>
             </div>
-            <Table aria-label={`DNS records for ${d.domain}`}>
+            <Table stack aria-label={`DNS records for ${d.domain}`}>
               <TableHeader><TableRow><TableHead scope="col">Type</TableHead><TableHead scope="col">Host</TableHead><TableHead scope="col">Value</TableHead><TableHead scope="col">State</TableHead></TableRow></TableHeader>
               <TableBody>
                 {d.records.map((r, i) => (

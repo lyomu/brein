@@ -13,6 +13,7 @@ import { useData } from '@/lib/use-data';
 
 import { BrowseChannels, NewChat, type NewKind } from './chat-dialogs';
 import { ChatText } from './chat-markdown';
+import { useHideTabBar } from '@/components/shell/mobile-chrome';
 import { ChatSidebar, type ChatView } from './chat-sidebar';
 import { Conversation } from './conversation';
 import { fullDate, relativeDay, timeOf } from './message-item';
@@ -85,6 +86,8 @@ export function ChatPage({ mode }: { mode: ChatMode }) {
   const channels = useData('chat-channels', () => listChannels(), []);
   const all = Array.isArray(channels.data) ? channels.data : [];
   const current = all.find((c) => c.id === sel) ?? null;
+  // An open conversation has its composer at the bottom: on a phone it takes the tab bar's place.
+  useHideTabBar(!!current);
   const { typers, sendTyping } = useRoom(sel);
 
   // the "+" menu's New message arrives here with ?new=1; the address is tidied so a refresh doesn't ask again

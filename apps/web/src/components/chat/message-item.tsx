@@ -184,8 +184,10 @@ export function MessageItem({ m, channel, meId, compact, highlight, inThread, ed
     <li
       id={`msg-${m.id}`}
       aria-label={`${m.authorName}, ${timeOf(m.createdAt)}`}
+      // On a phone there is no hover: tapping a message focuses it, which shows its actions.
+      tabIndex={-1}
       className={cn(
-        'group relative flex gap-2 px-5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60',
+        'group relative flex gap-2 px-3 outline-none sm:px-5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60',
         compact ? 'py-0.5' : 'mt-2 pt-1.5 pb-0.5',
         m.pinned && 'bg-warning-subtle/40 hover:bg-warning-subtle/60',
         highlight && 'bg-warning-subtle animate-pulse [animation-iteration-count:2]',
@@ -294,7 +296,7 @@ export function MessageItem({ m, channel, meId, compact, highlight, inThread, ed
             <span className="font-semibold text-primary">{m.replyCount === 1 ? '1 reply' : `${m.replyCount} replies`}</span>
             {m.lastReplyAt && <span className="text-muted-foreground group-hover/thread:hidden">Last reply {relativeDay(m.lastReplyAt).toLowerCase()} at {timeOf(m.lastReplyAt)}</span>}
             <span className="hidden text-muted-foreground group-hover/thread:inline">View thread</span>
-            <Icon name="chevron_right" size={16} className="ml-auto text-muted-foreground opacity-0 group-hover/thread:opacity-100" />
+            <Icon name="chevron_right" size={16} className="ml-auto text-muted-foreground opacity-0 touch:opacity-100 group-hover/thread:opacity-100" />
           </button>
         )}
       </div>
@@ -303,7 +305,7 @@ export function MessageItem({ m, channel, meId, compact, highlight, inThread, ed
         <div
           role="toolbar"
           aria-label="Message actions"
-          className="absolute -top-4 right-4 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 opacity-0 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100"
+          className="absolute -top-4 right-4 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 opacity-0 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 touch:group-focus-within:opacity-100 touch:right-2 has-[[data-state=open]]:opacity-100"
         >
           {!archived && REACTIONS.map((e) => <ToolButton key={e} label={`React with ${e}`} onClick={() => void toggleReaction(e)}>{e}</ToolButton>)}
           {!archived && (

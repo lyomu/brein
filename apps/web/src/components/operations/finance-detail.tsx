@@ -79,7 +79,7 @@ export function ExpensePage({ id }: { id: string }) {
           />
         </Section>
         <Section title="What it was for">
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Category</TableHead>

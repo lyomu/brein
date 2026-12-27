@@ -15,10 +15,16 @@ import {
   PopoverContent,
   PopoverTrigger,
   Segmented,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
   toast,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useIsMobile,
 } from '@company-brain/design-system';
 
 import { asPickable, PeoplePicker } from '@/components/people/people-picker';
@@ -94,6 +100,12 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
   const [quick, setQuick] = useState<{ slot: Slot; anchor: Anchor } | null>(null);
   const [scopeAsk, setScopeAsk] = useState<ScopeAsk | null>(null);
   const [settings, setSettings] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  // A phone starts on the agenda, a list of what's coming, unless the address asked for a view.
+  const mobile = useIsMobile();
+  useEffect(() => {
+    if (mobile && !isView(initial.view)) setView('agenda');
+  }, [mobile, initial.view]);
   const [shortcuts, setShortcuts] = useState(false);
   const [focus, setFocus] = useState(false);
 
@@ -295,27 +307,9 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
     (m) => m.membershipId !== me.user.membershipId && m.status === 'active' && ((m as { kind?: string }).kind ?? 'member') === 'member',
   );
 
-  return (
-    <Page
-      title={TITLES[mode]}
-      description={
-        <span aria-live="polite">
-          {title}
-          {weekNote && <span className="text-muted-foreground"> · {weekNote}</span>}
-        </span>
-      }
-      actions={
-        <Button asChild size="sm">
-          <Link href={newHref()}>
-            <Icon name="add" size={16} /> New event
-          </Link>
-        </Button>
-      }
-      body="fill"
-      bodyClassName="flex min-h-0"
-    >
-      {/* sidebar */}
-      <aside aria-label="Calendar sidebar" className="hidden w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border px-4 py-4 lg:flex">
+  // The sidebar's panels: beside the calendar on large screens, in a sheet (the Calendars button) on phones and tablets.
+  const sidebar = (
+    <>
         {mode !== 'teams' && (
           <TodayPanel
             events={visible}
@@ -390,6 +384,31 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
             <Icon name="center_focus_strong" size={16} /> Plan focus time
           </Button>
         )}
+    </>
+  );
+
+  return (
+    <Page
+      title={TITLES[mode]}
+      description={
+        <span aria-live="polite">
+          {title}
+          {weekNote && <span className="text-muted-foreground"> · {weekNote}</span>}
+        </span>
+      }
+      actions={
+        <Button asChild size="sm">
+          <Link href={newHref()}>
+            <Icon name="add" size={16} /> New event
+          </Link>
+        </Button>
+      }
+      body="fill"
+      bodyClassName="flex min-h-0"
+    >
+      {/* sidebar */}
+      <aside aria-label="Calendar sidebar" className="hidden w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border px-4 py-4 lg:flex">
+        {sidebar}
       </aside>
 
       {/* toolbar and view */}
@@ -406,7 +425,18 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
               <Icon name="chevron_right" size={18} />
             </Button>
           </div>
-          <Segmented label="View" value={view} options={VIEWS} onChange={setView} />
+          <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Calendars and today" onClick={() => setSidebarOpen(true)}>
+            <Icon name="side_navigation" size={18} />
+          </Button>
+          <div className="max-sm:order-last max-sm:w-full max-sm:overflow-x-auto">
+            <Segmented label="View" value={view} options={VIEWS} onChange={setView} />
+          </div>
+          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <SheetContent side="left" className="gap-0 p-0">
+              <SheetHeader><SheetTitle>Calendars</SheetTitle></SheetHeader>
+              <SheetBody className="flex flex-col gap-5 pb-6">{sidebar}</SheetBody>
+            </SheetContent>
+          </Sheet>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Calendar settings" onClick={() => setSettings(true)}>
@@ -417,7 +447,7 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>
+              <Button variant="ghost" size="icon-sm" className="touch:hidden" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}>
                 <Icon name="keyboard" size={18} />
               </Button>
             </TooltipTrigger>

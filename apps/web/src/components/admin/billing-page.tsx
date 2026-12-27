@@ -350,7 +350,7 @@ export function BillingPage() {
             <p className="text-muted-foreground">No invoices yet.</p>
           ) : (
             <Card>
-              <Table>
+              <Table stack>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>

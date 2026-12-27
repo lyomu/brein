@@ -189,7 +189,7 @@ export function OperationsPage() {
         {health.jobs.length === 0 ? (
           <EmptyState icon="schedule" title="No runs recorded yet" description="Jobs appear here after their first run." />
         ) : (
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Job</TableHead>
@@ -288,7 +288,7 @@ export function OperationsPage() {
         {integrations.length === 0 ? (
           <p className="text-sm text-muted-foreground">Every connection is working.</p>
         ) : (
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Workspace</TableHead>
@@ -330,7 +330,7 @@ export function DeadEvents({
 }) {
   if (events.length === 0) return <p className="text-sm text-muted-foreground">No failed events.</p>;
   return (
-    <Table>
+    <Table stack>
       <TableHeader>
         <TableRow>
           <TableHead>Type</TableHead>
@@ -1146,7 +1146,7 @@ export function SettingsPage() {
                   onChange={(e) => setTerms({ ...terms, version: e.target.value })}
                 />
               </Field>
-              <Field id="terms-summary" label="What changed" className="w-96">
+              <Field id="terms-summary" label="What changed" className="w-full sm:w-96">
                 <Input
                   id="terms-summary"
                   maxLength={500}

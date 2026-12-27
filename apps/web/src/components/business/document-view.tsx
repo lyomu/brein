@@ -30,7 +30,7 @@ export function DocumentView({ doc }: { doc: BusinessDocument }) {
         <Party label={doc.to.label} name={doc.to.name} lines={doc.to.lines} />
       </div>
       {doc.lines.length > 0 && (
-        <Table>
+        <Table stack>
           <TableHeader>
             <TableRow>
               <TableHead>Item</TableHead>

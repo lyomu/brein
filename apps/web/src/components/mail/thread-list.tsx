@@ -250,7 +250,7 @@ export function ThreadList({
               <span className="absolute bottom-2.5 right-3">
                 <button type="button" aria-label={t.starred ? `Remove star from ${t.subject}` : `Star ${t.subject}`} aria-pressed={t.starred}
                   onClick={() => onAction([t.id], t.starred ? 'unstar' : 'star')}
-                  className={cn('flex size-7 items-center justify-center rounded-full hover:bg-card', t.starred ? 'text-warning' : 'text-muted-foreground opacity-0 focus:opacity-100 group-hover:opacity-100')}>
+                  className={cn('flex size-7 items-center justify-center rounded-full hover:bg-card', t.starred ? 'text-warning' : 'text-muted-foreground opacity-0 touch:opacity-100 focus:opacity-100 group-hover:opacity-100')}>
                   <Icon name="star" filled={t.starred} size={18} />
                 </button>
               </span>

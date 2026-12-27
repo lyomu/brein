@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Editor } from '@tiptap/react';
-import { avatarColourIndex, Button, cn, EmptyState, Heading, Icon, toast } from '@company-brain/design-system';
+import { avatarColourIndex, Button, cn, EmptyState, Heading, Icon, Sheet, SheetBody, SheetContent, SheetTitle, toast } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { client, errorMessage, unwrap, type WikiPage } from '@/lib/api';
@@ -112,6 +112,7 @@ export function editedLabel(iso: string, now = new Date()): string {
 function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: () => Promise<void>; savedCopy: number | null; scope: string }) {
   const me = useMe();
   const [offlineOn, setOfflineOn] = useState(() => isAvailableOffline(scope, page.id));
+  const [treeOpen, setTreeOpen] = useState(false);
   const router = useRouter();
   const socket = useRealtimeSocket();
   const isMember = me.user.kind !== 'guest';
@@ -328,9 +329,9 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
 
   const pageUrl = `${typeof window === 'undefined' ? '' : window.location.origin}/knowledge/wiki/${page.id}`;
 
-  return (
-    <div className="flex min-h-full">
-      <aside aria-label="Wiki pages" className="hidden w-60 shrink-0 space-y-3 border-r border-border p-2 xl:block">
+  // The page tree: beside the page on wide screens, in a sheet (the Pages button) on phones and tablets.
+  const pagesTree = (
+    <>
         <Link href="/knowledge/wiki" className="flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
           <Icon name="menu_book" size={16} /> Wiki
         </Link>
@@ -340,6 +341,13 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
         {tree.data && (
           <WikiTree pages={tree.data} currentId={page.id} onAddChild={isMember ? (id) => void create(id) : undefined} />
         )}
+    </>
+  );
+
+  return (
+    <div className="flex min-h-full">
+      <aside aria-label="Wiki pages" className="hidden w-60 shrink-0 space-y-3 border-r border-border p-2 xl:block">
+        {pagesTree}
       </aside>
 
       <article
@@ -350,6 +358,15 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
       >
         <header className="space-y-3">
           <div className="flex items-center gap-1.5">
+            <Button variant="ghost" size="icon-sm" className="-ml-1 xl:hidden" aria-label="Wiki pages" onClick={() => setTreeOpen(true)}>
+              <Icon name="account_tree" size={18} />
+            </Button>
+            <Sheet open={treeOpen} onOpenChange={setTreeOpen}>
+              <SheetContent side="left" className="gap-0 p-0">
+                <SheetTitle className="sr-only">Wiki pages</SheetTitle>
+                <SheetBody className="space-y-3 px-2 py-3" onClick={(e) => (e.target as HTMLElement).closest('a') && setTreeOpen(false)}>{pagesTree}</SheetBody>
+              </SheetContent>
+            </Sheet>
             <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
               <ol className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                 <li>

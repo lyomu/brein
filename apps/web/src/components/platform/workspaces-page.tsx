@@ -120,7 +120,7 @@ export function WorkspacesPage() {
               <EmptyState icon="domain" title="No workspaces yet" description="Create the first one, or wait for a company to sign up." />
             )
           ) : (
-            <Table aria-label="Workspaces">
+            <Table stack aria-label="Workspaces">
               <TableHeader>
                 <TableRow>
                   <TableHead>Workspace</TableHead>

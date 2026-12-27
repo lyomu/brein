@@ -192,7 +192,7 @@ export function ProjectsPage({ initial = {} }: { initial?: ProjectsQuery }) {
       )}
       {projects.length > 0 && shown.length === 0 && <p className="text-sm text-muted-foreground">No projects match these filters.</p>}
       {shown.length > 0 && (
-        <Table aria-label="Projects">
+        <Table stack aria-label="Projects">
           <TableHeader>
             <TableRow>
               <TableHead className="w-8"><span className="sr-only">Select</span></TableHead>
@@ -255,7 +255,7 @@ function Group({
                 aria-label={`Select ${p.name}`}
                 checked={on}
                 onCheckedChange={(v) => onSelect(p.id, v === true)}
-                className={cn('opacity-0 focus-visible:opacity-100 group-hover:opacity-100', on && 'opacity-100')}
+                className={cn('opacity-0 touch:opacity-100 focus-visible:opacity-100 group-hover:opacity-100', on && 'opacity-100')}
               />
             </TableCell>
             <TableCell>

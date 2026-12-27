@@ -188,7 +188,7 @@ function ResizableImage({ src, alt, width, editable, onWidth }: { src: string; a
             if (e.key === 'ArrowLeft') onWidth(Math.max(20, width - 5));
             if (e.key === 'ArrowRight') onWidth(Math.min(100, width + 5));
           }}
-          className="absolute top-1/2 right-1 h-10 w-1.5 -translate-y-1/2 cursor-ew-resize rounded-full bg-foreground/50 opacity-0 group-hover:opacity-100 focus:opacity-100"
+          className="absolute top-1/2 right-1 h-10 w-1.5 -translate-y-1/2 cursor-ew-resize rounded-full bg-foreground/50 opacity-0 touch:opacity-100 group-hover:opacity-100 focus:opacity-100"
         />
       )}
     </div>

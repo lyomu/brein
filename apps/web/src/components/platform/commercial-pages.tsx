@@ -119,7 +119,7 @@ export function PlansPage() {
       {plans.length === 0 ? (
         <EmptyState title="No plans" description="Add the first plan to start." />
       ) : (
-        <Table>
+        <Table stack>
           <TableHeader>
             <TableRow>
               <TableHead>Plan</TableHead>
@@ -547,7 +547,7 @@ export function BillingPage() {
             <p className="text-sm text-muted-foreground">
               {money(cost.data.totalMicros)} from {shortDate(cost.data.from)} to {shortDate(cost.data.to)}.
             </p>
-            <Table>
+            <Table stack>
               <TableHeader>
                 <TableRow>
                   <TableHead>Workspace</TableHead>
@@ -572,7 +572,7 @@ export function BillingPage() {
                 ))}
               </TableBody>
             </Table>
-            <Table>
+            <Table stack>
               <TableHeader>
                 <TableRow>
                   <TableHead>Workspace</TableHead>

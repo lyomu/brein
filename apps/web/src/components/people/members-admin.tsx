@@ -352,7 +352,7 @@ export function MembersAdmin() {
       </div>
 
       <Card padding="none">
-        <Table>
+        <Table stack>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>

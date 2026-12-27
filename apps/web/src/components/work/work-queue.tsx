@@ -17,6 +17,7 @@ import { useMe } from '@/lib/session';
 import { shortcutBlocked } from '@/lib/task-nav';
 import { useData } from '@/lib/use-data';
 import { discardProjectDraft, listProjectDrafts, type Project } from '@/lib/work';
+import { useHideTabBar } from '@/components/shell/mobile-chrome';
 import { ProjectIcon } from './project-bits';
 import { TaskPage } from './task-page';
 
@@ -117,6 +118,8 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
   // Keep the open item while it leaves the list (a mention marked read, a task finished).
   const [held, setHeld] = useState<WorkItem | null>(null);
   const selected = items.find((i) => itemKey(i) === selectedKey) ?? (held && itemKey(held) === selectedKey ? held : null);
+  // On a phone the open item takes the whole screen, tab bar included; Back returns to the list.
+  useHideTabBar(!!selected);
   const listRef = useRef<HTMLUListElement>(null);
 
   const select = useCallback(
@@ -190,7 +193,7 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
                       <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">Project draft{p.summary ? ` · ${p.summary}` : ''}</span>
                     </Link>
-                    <Button size="sm" variant="ghost" className="relative z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Discard: ${p.name}`}
+                    <Button size="sm" variant="ghost" className="relative z-10 opacity-0 touch:opacity-100 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Discard: ${p.name}`}
                       onClick={() => window.confirm(`Discard the draft “${p.name}”?`) && void act(discardProjectDraft(p.id).then(() => projectDrafts.reload()))}>
                       Discard
                     </Button>
@@ -220,8 +223,8 @@ export function WorkQueuePage({ view }: { view: QueueView }) {
         <div className={cn('min-h-0 min-w-0 flex-1', !selected && 'hidden md:block')}>
           {selected ? (
             <div className="flex h-full min-h-0 flex-col">
-              <div className="flex shrink-0 items-center border-b border-border px-3 py-1.5 md:hidden">
-                <Button variant="ghost" size="sm" onClick={() => select(null)}><Icon name="arrow_back" size={16} /> {copy.title}</Button>
+              <div className="flex shrink-0 items-center border-b border-border px-2 py-1.5 md:hidden">
+                <Button variant="ghost" size="md" className="h-10" onClick={() => select(null)}><Icon name="arrow_back" size={16} /> {copy.title}</Button>
               </div>
               <div className="min-h-0 flex-1">
                 {taskKeyOf(selected) ? (

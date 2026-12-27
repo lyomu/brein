@@ -110,7 +110,7 @@ export function TaskFiles({ files, uploading, editable, onUpload, onRemoved }: {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button size="icon-sm" variant="secondary" aria-label={`Remove ${f.name}`} onClick={() => void remove(f)}
-                    className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+                    className="absolute top-1 right-1 opacity-0 touch:opacity-100 group-hover:opacity-100 focus-visible:opacity-100">
                     <Icon name="delete" size={16} />
                   </Button>
                 </TooltipTrigger>

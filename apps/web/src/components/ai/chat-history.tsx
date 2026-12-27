@@ -86,7 +86,7 @@ export function ChatHistory({ onOpen, className }: { onOpen?: () => void; classN
                 type="button"
                 onClick={() => void remove(chat)}
                 aria-label={`Delete chat: ${chat.title}`}
-                className="absolute top-1 right-1 flex size-7 items-center justify-center rounded text-sidebar-muted opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute top-1 right-1 flex size-7 items-center justify-center rounded text-sidebar-muted opacity-0 touch:opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon name="delete" size={16} />
               </button>

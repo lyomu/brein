@@ -169,7 +169,7 @@ function TaskRow({ task: t, depth, statuses, cursor, selected, selecting, onMove
         style={{ paddingLeft: 8 + depth * 24 }}
       >
         <Checkbox aria-label={`Select ${t.key}`} checked={selected.has(t.id)} onCheckedChange={() => onSelect(t.id)}
-          className={cn(!selecting && !selected.has(t.id) && 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100')} />
+          className={cn(!selecting && !selected.has(t.id) && 'opacity-0 touch:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100')} />
         {depth > 0 && <Icon name="subdirectory_arrow_right" size={16} className="shrink-0 text-faint-foreground" />}
         <Icon name={p.icon} size={16} label={`Priority: ${p.label}`} className={cn('shrink-0', p.className)} />
         <span className="hidden w-16 shrink-0 text-xs text-muted-foreground sm:inline">{t.key}</span>
@@ -504,7 +504,7 @@ export function ProjectTasks() {
         ) : view === 'calendar' ? (
           <TaskCalendar tasks={all} editable={editable} onMove={(t, dueDate) => void updateTask(t.id, { dueDate }).then(refresh, (e) => toast(errorMessage(e)))} />
         ) : (
-          <div className="flex items-start gap-3 overflow-x-auto pb-3">
+          <div className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-3 max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4 sm:snap-none">
             {statuses.map((s) => {
               const items = top.filter((t) => t.status === s.key).sort((a, b) => a.position - b.position);
               return (
@@ -520,7 +520,7 @@ export function ProjectTasks() {
                     setOver(null);
                     if (task) void move(task, s.key, index);
                   }}
-                  className={cn('flex w-72 shrink-0 flex-col rounded-lg bg-secondary/60', over?.status === s.key && 'ring-2 ring-ring')}
+                  className={cn('flex w-72 shrink-0 snap-start flex-col rounded-lg bg-secondary/60 max-sm:w-[82vw]', over?.status === s.key && 'ring-2 ring-ring')}
                 >
                   <div className="flex h-9 items-center gap-2 px-3">
                     <Icon name={KIND_INFO[s.kind].icon} size={16} className={statusColor(s.kind, s.name)} />

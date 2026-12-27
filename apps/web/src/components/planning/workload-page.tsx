@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { cn, DataList, Dropdown, EmptyState, FormRow, Input, Page, StatGroup } from '@company-brain/design-system';
+import { useEffect, useMemo, useState } from 'react';
+import { cn, DataList, Dropdown, EmptyState, FormRow, Input, Page, StatGroup, useIsMobile } from '@company-brain/design-system';
 
 import { plural, rows, StatusBadge } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
@@ -73,14 +73,14 @@ function Grid({ weeks, filter, overOnly }: { weeks: { weekStart: string; people:
         <caption className="sr-only">Estimated work against free time, per person and week</caption>
         <thead>
           <tr className="border-b border-border">
-            <th scope="col" className="w-48 px-3 py-2 text-left font-medium text-muted-foreground">Person</th>
+            <th scope="col" className="sticky left-0 z-10 w-32 bg-card px-3 py-2 text-left font-medium text-muted-foreground sm:w-48">Person</th>
             {weeks.map((w) => <th key={w.weekStart} scope="col" className="px-2 py-2 text-left font-medium text-muted-foreground">Week of {shortDate(w.weekStart)}</th>)}
           </tr>
         </thead>
         <tbody>
           {shown.map((p) => (
             <tr key={p.id} className="border-b border-border last:border-b-0">
-              <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">{p.name}</th>
+              <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-medium text-foreground">{p.name}</th>
               {weeks.map((w) => <Cell key={w.weekStart} l={p.weeks.get(w.weekStart)} />)}
             </tr>
           ))}
@@ -103,6 +103,11 @@ function Grid({ weeks, filter, overOnly }: { weeks: { weekStart: string; people:
 export function WorkloadPage() {
   const [period, setPeriod] = useState('0');
   const [view, setView] = useState('grid');
+  // A phone is too narrow for weeks side by side: it starts on the list (the grid is still one tap away).
+  const mobile = useIsMobile();
+  useEffect(() => {
+    if (mobile) setView('list');
+  }, [mobile]);
   const [filter, setFilter] = useState('');
   const [overOnly, setOverOnly] = useState(false);
   const from = monday(Number(period));

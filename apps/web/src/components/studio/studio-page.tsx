@@ -90,7 +90,7 @@ export function StudioPage({ draft }: { draft?: string } = {}) {
           <Field id="st-prompt" label="What it should say">
             <Textarea id="st-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} /></Field>
           {needsText && <Field id="st-source" label="Your text"><Textarea id="st-source" value={sourceText} onChange={(e) => setSourceText(e.target.value)} rows={4} /></Field>}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field id="st-tone" label="Tone"><Input id="st-tone" value={tone} onChange={(e) => setTone(e.target.value)} /></Field>
             <Field id="st-aud" label="Audience"><Input id="st-aud" value={audience} onChange={(e) => setAudience(e.target.value)} /></Field>
             <Field id="st-lang" label="Language"><Input id="st-lang" value={language} onChange={(e) => setLanguage(e.target.value)} /></Field>

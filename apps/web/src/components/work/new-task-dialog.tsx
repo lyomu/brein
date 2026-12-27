@@ -209,7 +209,7 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
   const where = parent ? `Sub-task of ${parent.key}` : 'New task';
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="lg" className={cn('gap-0 p-0', wide && 'max-w-4xl')} showCloseButton={false}
+      <DialogContent size="lg" mobile="full" className={cn('gap-0 p-0 max-sm:p-0 max-sm:pt-safe max-sm:pb-safe', wide && 'max-w-4xl')} showCloseButton={false}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();

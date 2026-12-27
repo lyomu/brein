@@ -39,15 +39,16 @@ export function PipelineBoard({ opportunities, onMove, onEdit, onDelete }: {
     if (o && o.stage !== stage) onMove(o, stage);
   };
   return (
-    <div className="overflow-x-auto pb-2">
-      <div className="grid min-w-[60rem] grid-cols-5 items-start gap-3">
+    // On a phone one stage fills most of the screen and the next peeks in; swipe between them.
+    <div className="snap-x snap-mandatory overflow-x-auto pb-2 max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4 sm:snap-none">
+      <div className="grid w-max auto-cols-[82vw] grid-flow-col items-start gap-3 sm:w-auto sm:min-w-[60rem] sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-5">
         {STAGES.map((stage) => {
           const cards = opportunities.filter((o) => o.stage === stage);
           return (
             <section
               key={stage}
               aria-label={words(stage)}
-              className={cn('min-h-48 space-y-2 rounded-lg border-t-[3px] bg-secondary/60 p-2', STAGE_COLOR[stage].edge, over === stage && 'ring-2 ring-ring')}
+              className={cn('min-h-48 snap-start space-y-2 rounded-lg border-t-[3px] bg-secondary/60 p-2', STAGE_COLOR[stage].edge, over === stage && 'ring-2 ring-ring')}
               onDragOver={(e) => { e.preventDefault(); setOver(stage); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
               onDrop={(e) => { e.preventDefault(); drop(stage); }}

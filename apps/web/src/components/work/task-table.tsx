@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { cn, Icon } from '@company-brain/design-system';
+import { useMemo, useRef, useState } from 'react';
+import { cn, Icon, useStackLabels } from '@company-brain/design-system';
 
 import { dueLabel, isOverdue, KIND_INFO, statusColor, KINDS, priorityOf, taskHref, type WorkTask } from '@/lib/work';
 
@@ -39,6 +39,9 @@ function value(t: WorkTask, k: Key): string | number {
 
 /** Every task of a project, subtasks included, as a sortable table. */
 export function TaskTable({ tasks }: { tasks: WorkTask[] }) {
+  // On a phone each task is a card (title first, then Status, Due…); see <Table stack>.
+  const table = useRef<HTMLTableElement>(null);
+  useStackLabels(table, true);
   const [sort, setSort] = useState<{ key: Key; dir: 'ascending' | 'descending' }>({ key: 'key', dir: 'ascending' });
   const rows = useMemo(() => {
     const sign = sort.dir === 'ascending' ? 1 : -1;
@@ -51,7 +54,7 @@ export function TaskTable({ tasks }: { tasks: WorkTask[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      <table ref={table} data-stack="" className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">
             {COLUMNS.map((c) => (
@@ -75,7 +78,7 @@ export function TaskTable({ tasks }: { tasks: WorkTask[] }) {
             return (
               <tr key={t.id} className="border-b border-border hover:bg-secondary/60">
                 <td className="px-2 py-2 text-xs text-muted-foreground">{t.key}</td>
-                <td className="max-w-md px-2 py-2">
+                <td data-stack-title="" className="max-w-md px-2 py-2">
                   <Link href={taskHref(t.key)} className="rounded text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                     {t.title}
                   </Link>

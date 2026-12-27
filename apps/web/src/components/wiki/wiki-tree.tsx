@@ -139,7 +139,7 @@ export function WikiTree({
                     type="button"
                     aria-label={`Add a page inside ${pageTitle(p.title)}`}
                     onClick={() => onAddChild(p.id)}
-                    className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-card hover:text-foreground focus-visible:opacity-100"
+                    className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 touch:opacity-100 group-hover:opacity-100 hover:bg-card hover:text-foreground focus-visible:opacity-100"
                   >
                     <Icon name="add" size={16} />
                   </button>

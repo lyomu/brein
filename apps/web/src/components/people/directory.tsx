@@ -173,7 +173,7 @@ export function Directory({ initial = {} }: { initial?: DirectoryQuery }) {
             </ul>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">
-              <Table>
+              <Table stack>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>

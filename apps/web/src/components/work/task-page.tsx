@@ -176,7 +176,7 @@ function Description({ task, editable, editing, setEditing, people, names, onPic
     <div className="group/desc relative">
       <FormattedText text={task.description} names={names} className="max-w-prose" />
       {editable && (
-        <Button variant="ghost" size="icon-sm" aria-label="Edit description (E)" onClick={() => setEditing(true)} className="absolute -top-1 -right-1 opacity-0 group-hover/desc:opacity-100 focus-visible:opacity-100">
+        <Button variant="ghost" size="icon-sm" aria-label="Edit description (E)" onClick={() => setEditing(true)} className="absolute -top-1 -right-1 opacity-0 touch:opacity-100 group-hover/desc:opacity-100 focus-visible:opacity-100">
           <Icon name="edit" size={16} />
         </Button>
       )}
@@ -321,6 +321,7 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
   const [minutes, setMinutes] = useState('');
   const [note, setNote] = useState('');
   const [subtaskDialog, setSubtaskDialog] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   useRealtimeEvent((e) => {
     if (e.type !== 'work.task_changed' || (e.payload.projectId && e.payload.projectId !== task.projectId)) return;
@@ -366,7 +367,19 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
   return (
     <div className="@container">
     <div className="grid items-start gap-x-10 gap-y-8 @4xl:grid-cols-[minmax(0,1fr)_18rem]">
-      <aside aria-label="Properties" className="border-b border-border pb-6 @4xl:sticky @4xl:top-0 @4xl:order-last @4xl:border-b-0 @4xl:border-l @4xl:pb-0 @4xl:pl-8">
+      <aside aria-label="Properties" className="border-b border-border pb-6 max-sm:pb-3 @4xl:sticky @4xl:top-0 @4xl:order-last @4xl:border-b-0 @4xl:border-l @4xl:pb-0 @4xl:pl-8">
+        {/* On a phone the properties fold under one row, so the description comes first on screen. */}
+        <button
+          type="button"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((o) => !o)}
+          className="flex h-10 w-full items-center gap-2 text-sm font-medium text-body sm:hidden"
+        >
+          <Icon name="tune" size={18} className="text-muted-foreground" />
+          <span className="flex-1 text-left">Details</span>
+          <Icon name={detailsOpen ? 'expand_less' : 'expand_more'} size={18} className="text-muted-foreground" />
+        </button>
+        <div className={cn(!detailsOpen && 'max-sm:hidden')}>
         <TaskProperties
           task={task}
           statuses={statuses}
@@ -380,6 +393,7 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
           onOpen={setOpenProperty}
           onSave={async (patch) => void (await run(updateTask(task.id, patch), onChanged))}
         />
+        </div>
       </aside>
 
       <div className="min-w-0 space-y-8">
@@ -694,7 +708,7 @@ export function TaskPage({ taskKey, embedded = false, onClose }: {
   if (embedded) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-5 text-xs text-muted-foreground">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 text-xs text-muted-foreground sm:px-5">
           <div className="min-w-0 flex-1 truncate">{breadcrumb}</div>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -704,15 +718,15 @@ export function TaskPage({ taskKey, embedded = false, onClose }: {
           </Tooltip>
           {taskActions}
           {onClose && (
-            <Tooltip>
+            <span className="max-md:hidden"><Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="Close (Esc)" onClick={onClose}><Icon name="close" size={18} /></Button>
               </TooltipTrigger>
               <TooltipContent>Close (Esc)</TooltipContent>
-            </Tooltip>
+            </Tooltip></span>
           )}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10 pt-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
           <Heading size="page" className="mb-6">{titleNode}</Heading>
           {content}
         </div>

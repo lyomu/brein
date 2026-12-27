@@ -69,7 +69,7 @@ export function RevenuePage() {
             {data.plans.length === 0 ? (
               <EmptyState title="No workspaces yet" description="Plans appear here once a workspace is on one." />
             ) : (
-              <Table aria-label="Revenue by plan">
+              <Table stack aria-label="Revenue by plan">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Plan</TableHead>
@@ -101,7 +101,7 @@ export function RevenuePage() {
                 : 'Revenue is saved daily from today.'
             }
           >
-            <Table aria-label="Revenue by month">
+            <Table stack aria-label="Revenue by month">
               <TableHeader>
                 <TableRow>
                   <TableHead>Month</TableHead>
@@ -257,7 +257,7 @@ export function InstallsPage() {
             {data.installs.length === 0 ? (
               <EmptyState title="No installs have checked in" description="Check-in is off on an install until its owner turns it on." />
             ) : (
-              <Table aria-label="Installs">
+              <Table stack aria-label="Installs">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Customer</TableHead>

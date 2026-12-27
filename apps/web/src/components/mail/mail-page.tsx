@@ -28,6 +28,7 @@ import { useData } from '@/lib/use-data';
 import { Composer, type ComposeInit } from './composer';
 import { FOLDERS, FolderRail, type FolderId } from './folder-rail';
 import { ShortcutsDialog } from './shortcuts-dialog';
+import { useHideTabBar } from '@/components/shell/mobile-chrome';
 import { ThreadList } from './thread-list';
 import { ThreadView, type ThreadViewHandle } from './thread-view';
 
@@ -58,6 +59,7 @@ export function MailPage() {
   const box = boxes.find((b) => b.id === boxId) ?? boxes[0];
   const [folder, setFolder] = useState<FolderId>((FOLDERS.find((f) => f.id === linked.get('folder'))?.id ?? 'inbox') as FolderId);
   const [open, setOpen] = useState<string | null>(linked.get('thread'));
+  useHideTabBar(!!open);
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ unread: false, attachments: false });
@@ -318,7 +320,7 @@ export function MailPage() {
 
       {/* phones: the list only, as an open conversation has its own Reply and Forward */}
       {box && !compose && !open && (
-        <Button size="lg" className="fixed bottom-6 right-6 z-30 rounded-2xl shadow-lg lg:hidden" onClick={newMessage}>
+        <Button size="lg" className="fixed bottom-6 right-4 z-30 rounded-2xl shadow-lg max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden" onClick={newMessage}>
           <Icon name="edit" size={20} />Compose
         </Button>
       )}

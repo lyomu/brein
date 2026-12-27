@@ -115,7 +115,7 @@ const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 
 /** Each line as ordered, with how much of it has arrived and how much is invoiced. */
 function OrderLinesTable({ order: o }: { order: PurchaseOrder }) {
   return (
-    <Table>
+    <Table stack>
       <TableHeader>
         <TableRow>
           <TableHead>Item</TableHead>
@@ -291,7 +291,7 @@ export function InvoicePage({ id }: { id: string }) {
         }
       >
         <Section title="Lines">
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>

@@ -376,7 +376,7 @@ export function BillingTab({ ws, ask, then }: Props) {
         {data.invoices.length === 0 ? (
           <EmptyState title="No invoices" description="Paid invoices from the payment provider appear here." />
         ) : (
-          <Table>
+          <Table stack>
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
