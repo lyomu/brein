@@ -16420,6 +16420,15 @@
         "required" : [ "domain", "recordName", "recordValue" ],
         "type" : "object"
       },
+      "SsoDomainBody" : {
+        "properties" : {
+          "domain" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "domain" ],
+        "type" : "object"
+      },
       "SsoStatus" : {
         "properties" : {
           "enabled" : {
@@ -21438,6 +21447,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "moveTo",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
         } ],
         "responses" : {
           "204" : {
@@ -21681,7 +21697,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/DomainBody"
+                "$ref" : "#/components/schemas/SsoDomainBody"
               }
             }
           },

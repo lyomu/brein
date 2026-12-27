@@ -141,7 +141,7 @@ class SsoController {
     return sso.removeCertificate(fingerprint);
   }
 
-  record DomainBody(String domain) {}
+  record SsoDomainBody(String domain) {}
 
   @GetMapping("/access/sso/domains")
   List<SsoDomains.SsoDomain> domains() {
@@ -150,7 +150,7 @@ class SsoController {
 
   @PostMapping("/access/sso/domains")
   @ResponseStatus(HttpStatus.CREATED)
-  SsoDomains.SsoDomain addDomain(@RequestBody DomainBody body) {
+  SsoDomains.SsoDomain addDomain(@RequestBody SsoDomainBody body) {
     return sso.addDomain(body.domain());
   }
 

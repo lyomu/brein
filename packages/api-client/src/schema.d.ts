@@ -16708,6 +16708,9 @@ export interface components {
             /** Format: date-time */
             verifiedAt?: string | null;
         };
+        SsoDomainBody: {
+            domain: string;
+        };
         SsoStatus: {
             enabled: boolean;
             enforced: boolean;
@@ -18695,7 +18698,9 @@ export interface operations {
     };
     delete_4: {
         parameters: {
-            query?: never;
+            query?: {
+                moveTo?: string | null;
+            };
             header?: never;
             path: {
                 key: string;
@@ -18914,7 +18919,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DomainBody"];
+                "application/json": components["schemas"]["SsoDomainBody"];
             };
         };
         responses: {

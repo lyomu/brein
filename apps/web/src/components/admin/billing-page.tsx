@@ -259,7 +259,7 @@ export function BillingPage() {
 
   const reload = () => void b.reload();
   const current = s.plans.find((p) => p.key === s.plan);
-  const status = STATUS[s.status] ?? STATUS.none;
+  const status = STATUS[s.status] ?? STATUS.none!;
   const subscribed = s.status === 'active' || s.status === 'past_due';
   const seatPct = s.seatsBilled ? Math.min(100, (s.seatsUsed / s.seatsBilled) * 100) : 0;
   const provider = PROVIDER_NAME[s.provider ?? 'rest'];

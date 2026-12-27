@@ -713,7 +713,7 @@ export function TaskPage({ taskKey, embedded = false, onClose }: {
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10 pt-6">
-          <Heading size="title" className="mb-6">{titleNode}</Heading>
+          <Heading size="page" className="mb-6">{titleNode}</Heading>
           {content}
         </div>
       </div>

@@ -36,7 +36,7 @@ export function SsoSetupDialog({ config, preset, onClose, onSaved }: {
   onClose: () => void;
   onSaved: (c: SsoConfig) => void;
 }) {
-  const p = PRESETS.find((x) => x.key === preset) ?? PRESETS[PRESETS.length - 1];
+  const p = PRESETS.find((x) => x.key === preset) ?? PRESETS[PRESETS.length - 1]!;
   const editing = config.preset === preset && (config.issuer !== '' || config.hasSecret);
   const [protocol, setProtocol] = useState<SsoProtocol>(editing ? (config.protocol as SsoProtocol) : p.protocol);
   const [source, setSource] = useState<SamlSource>(editing && config.protocol === 'saml' && !config.metadataUrl ? 'manual' : 'url');

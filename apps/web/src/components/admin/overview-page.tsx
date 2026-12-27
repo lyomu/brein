@@ -59,7 +59,7 @@ function tiles(d: Data): Tile[] {
     });
   }
   if (d.billing) {
-    const limit = d.billing.seatsBilled;
+    const limit = d.billing.seatsBilled ?? null;
     const full = limit !== null && d.billing.seatsUsed >= limit;
     out.push({
       key: 'seats', title: 'Seats and plan', icon: 'group', href: '/admin/billing',
