@@ -68,7 +68,9 @@ final class SupportRoutes {
   private static Map<String, List<PathPattern>> compile(Map<String, List<String>> paths) {
     var parser = PathPatternParser.defaultInstance;
     var built = new java.util.HashMap<String, List<PathPattern>>();
-    paths.forEach((key, list) -> built.put(key, list.stream().map(parser::parse).toList()));
+    // An {id} is always a UUID. Matching only that shape keeps a named route beside it, such as /projects/drafts,
+    // off the list unless it is listed itself.
+    paths.forEach((key, list) -> built.put(key, list.stream().map(p -> parser.parse(p.replace("{id}", "{id:[0-9a-fA-F-]+}"))).toList()));
     return Map.copyOf(built);
   }
 
