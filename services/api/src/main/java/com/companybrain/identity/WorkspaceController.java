@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,16 +27,44 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/workspace")
 class WorkspaceController {
   private final WorkspaceSettings settings;
+  private final WorkspaceSetup setup;
   private final SessionAuth sessions;
   private final CbProperties props;
 
-  WorkspaceController(WorkspaceSettings settings, SessionAuth sessions, CbProperties props) {
+  WorkspaceController(WorkspaceSettings settings, WorkspaceSetup setup, SessionAuth sessions, CbProperties props) {
     this.settings = settings;
+    this.setup = setup;
     this.sessions = sessions;
     this.props = props;
   }
 
   record SignedOut(java.time.Instant at) {}
+
+  record SkipSetupStep(boolean skip) {}
+
+  record DismissSetup(boolean forGood) {}
+
+  /** How far setting up the workspace has got, for the banner and the setup page. Owners and admins only. */
+  @GetMapping("/setup")
+  WorkspaceSetup.SetupProgress workspaceSetup() {
+    return setup.progress();
+  }
+
+  @PostMapping("/setup/steps/{key}/skip")
+  WorkspaceSetup.SetupProgress skipSetupStep(@PathVariable String key, @RequestBody SkipSetupStep body) {
+    return setup.skip(key, body.skip());
+  }
+
+  /** Puts the setup reminder away for a week, or for good. */
+  @PostMapping("/setup/dismiss")
+  WorkspaceSetup.SetupProgress dismissSetup(@RequestBody DismissSetup body) {
+    return setup.dismiss(body.forGood());
+  }
+
+  @PostMapping("/setup/remind")
+  WorkspaceSetup.SetupProgress remindSetup() {
+    return setup.remindAgain();
+  }
 
   @GetMapping("/settings")
   WorkspaceSettings.WorkspaceGeneral workspaceSettings() {
