@@ -132,6 +132,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/sso/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/certificates/{fingerprint}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeCertificate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["domains_2"];
+        put?: never;
+        post: operations["addDomain_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/domains/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeDomain_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/domains/{domain}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/sso/tests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["test"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access/temporary": {
         parameters: {
             query?: never;
@@ -948,6 +1060,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sso/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["discover_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/saml/acs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["samlAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/saml/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["samlMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sso/start": {
         parameters: {
             query?: never;
@@ -1278,6 +1438,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancel_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["contact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["seats"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1934,6 +2158,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/document-numbering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documentNumbering"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business/document-numbering/{docType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDocumentNumbering"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8084,6 +8340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/billing/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["providerWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/git/{repoId}": {
         parameters: {
             query?: never;
@@ -10180,6 +10452,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspace/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspaceSetup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/setup/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dismissSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/setup/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remindSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/setup/steps/{key}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skipSetupStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10988,36 +11324,57 @@ export interface components {
             name: string;
             phone: string;
         };
+        BillingContact: {
+            address?: string | null;
+            country?: string | null;
+            email?: string | null;
+            name?: string | null;
+            taxId?: string | null;
+        };
         BillingInvoice: {
             /** Format: int64 */
             amountCents: number;
             /** Format: date-time */
             createdAt: string;
+            currency: string;
             description: string;
             /** Format: uuid */
             id: string;
+            invoiceUrl?: string | null;
             status: string;
         };
         BillingStatus: {
             canManage: boolean;
+            cancelAtPeriodEnd: boolean;
             configured: boolean;
+            contact: components["schemas"]["BillingContact"];
+            currency: string;
             /** Format: date-time */
             currentPeriodEnd?: string | null;
+            hostedCheckout: boolean;
+            /** @enum {string} */
+            interval: "month" | "year";
             invoices: components["schemas"]["BillingInvoice"][];
             /** Format: int64 */
             monthlyCents: number;
             /** Format: int32 */
             paymentDay?: number | null;
+            paymentMethod?: string | null;
             /** @enum {string} */
             paymentStage: "none" | "reminders" | "read_only" | "suspended";
+            pendingPlan?: string | null;
             plan: string;
             plans: components["schemas"]["PlanInfo"][];
+            /** @enum {string|null} */
+            provider?: "paystack" | "stripe" | "rest" | null;
             /** Format: int32 */
             seatsBilled?: number | null;
             /** Format: int32 */
             seatsUsed: number;
             /** @enum {string} */
             status: "none" | "active" | "past_due" | "cancelled";
+            /** Format: int32 */
+            yearlyMonths: number;
         };
         BillingSummary: {
             credits: components["schemas"]["RecentCredit"][];
@@ -11288,6 +11645,16 @@ export interface components {
             skills: components["schemas"]["SkillInfo"][];
             tools: components["schemas"]["ToolInfo"][];
         };
+        CertificateBody: {
+            certificate: string;
+        };
+        CertificateInfo: {
+            expired: boolean;
+            fingerprint: string;
+            /** Format: date-time */
+            notAfter: string;
+            subject: string;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -11343,6 +11710,17 @@ export interface components {
             id: string;
             text: string;
         };
+        CheckoutRequest: {
+            /** @enum {string|null} */
+            interval?: "month" | "year" | null;
+            plan: string;
+            /** Format: int32 */
+            seats: number;
+        };
+        CheckoutResult: {
+            status: components["schemas"]["BillingStatus"];
+            url?: string | null;
+        };
         ClassifyRequest: {
             clearEpic?: boolean | null;
             /** Format: uuid */
@@ -11385,26 +11763,45 @@ export interface components {
             note?: string | null;
         };
         Config: {
+            acsUrl: string;
             allowedDomains: string[];
             clientId: string;
             defaultRole: string;
+            domains: components["schemas"]["SsoDomain"][];
             enabled: boolean;
             enforced: boolean;
+            groupRoles: components["schemas"]["GroupRole"][];
             hasSecret: boolean;
             issuer: string;
+            metadataUrl?: string | null;
+            preset: string;
+            protocol: string;
             provisionNewPeople: boolean;
             redirectUri: string;
+            samlCertificates: components["schemas"]["CertificateInfo"][];
+            samlSsoUrl: string;
             scimBaseUrl: string;
+            spEntityId: string;
+            spMetadataUrl: string;
+            /** Format: date-time */
+            testedAt?: string | null;
         };
         ConfigChange: {
             allowedDomains?: string[] | null;
-            clientId: string;
+            clientId?: string | null;
             clientSecret?: string | null;
             defaultRole?: string | null;
             enabled?: boolean | null;
             enforced?: boolean | null;
-            issuer: string;
+            groupRoles?: components["schemas"]["GroupRole"][] | null;
+            issuer?: string | null;
+            preset?: string | null;
+            protocol?: string | null;
             provisionNewPeople?: boolean | null;
+            samlCertificate?: string | null;
+            samlMetadataUrl?: string | null;
+            samlMetadataXml?: string | null;
+            samlSsoUrl?: string | null;
         };
         Connect: {
             address: string;
@@ -11835,6 +12232,8 @@ export interface components {
             quoteId?: string | null;
             /** Format: int32 */
             quoteNumber?: number | null;
+            quoteReference?: string | null;
+            reference: string;
             /** @enum {string} */
             status: "draft" | "issued" | "paid" | "void";
             /** Format: int64 */
@@ -11905,6 +12304,8 @@ export interface components {
             quoteId?: string | null;
             /** Format: int32 */
             quoteNumber?: number | null;
+            quoteReference?: string | null;
+            reference: string;
             /** @enum {string} */
             status: "draft" | "issued" | "paid" | "void";
             title: string;
@@ -11915,6 +12316,11 @@ export interface components {
             headerName: string;
             parameterName: string;
             token: string;
+        };
+        CurrencyOption: {
+            code: string;
+            name: string;
+            referenceRate: boolean;
         };
         Customer: {
             address: string;
@@ -12171,6 +12577,12 @@ export interface components {
         Discover: {
             address: string;
         };
+        Discovery: {
+            workspaceUrl?: string | null;
+        };
+        DismissSetup: {
+            forGood: boolean;
+        };
         DnsRecord: {
             found?: string | null;
             host: string;
@@ -12185,6 +12597,24 @@ export interface components {
             /** Format: uuid */
             pageId: string;
             title: string;
+        };
+        DocumentFormat: {
+            /** @enum {string} */
+            docType: "purchase_order" | "bill" | "quote" | "invoice";
+            format: string;
+            name: string;
+            nextNumber: string;
+            /** Format: int32 */
+            nextValue: number;
+            /** @enum {string} */
+            reset: "never" | "yearly" | "monthly";
+        };
+        DocumentFormatChange: {
+            format: string;
+            /** Format: int32 */
+            nextValue?: number | null;
+            /** @enum {string} */
+            reset: "never" | "yearly" | "monthly";
         };
         DomainBody: {
             domain?: string | null;
@@ -12610,6 +13040,7 @@ export interface components {
         FinanceSettings: {
             canEdit: boolean;
             currencies: string[];
+            currencyOptions: components["schemas"]["CurrencyOption"][];
             homeCurrency: string;
         };
         Flag: {
@@ -12890,6 +13321,10 @@ export interface components {
             /** Format: int32 */
             version?: number | null;
         };
+        GroupRole: {
+            group: string;
+            role: string;
+        };
         GrowthDay: {
             /** Format: int64 */
             activePeople: number;
@@ -13161,7 +13596,7 @@ export interface components {
             issuedOn?: string | null;
             lines: components["schemas"]["InvoiceLine"][];
             note: string;
-            number: string;
+            number?: string | null;
             overOrder: boolean;
             /** Format: date */
             paidOn?: string | null;
@@ -13171,8 +13606,10 @@ export interface components {
             poId?: string | null;
             /** Format: int32 */
             poNumber?: number | null;
+            poReference?: string | null;
             /** Format: date */
             receivedOn: string;
+            reference: string;
             /** @enum {string} */
             status: "received" | "approved" | "paid" | "disputed";
             /** Format: int64 */
@@ -13219,7 +13656,8 @@ export interface components {
             issuedOn?: string | null;
             lines?: components["schemas"]["InvoiceLineInput"][] | null;
             note?: string | null;
-            number: string;
+            /** @description The supplier's own number for their invoice, when it has one */
+            number?: string | null;
             /** Format: uuid */
             poId?: string | null;
             /** Format: int32 */
@@ -13888,6 +14326,9 @@ export interface components {
         MakeTask: {
             /** Format: uuid */
             projectId: string;
+        };
+        ManageLink: {
+            url: string;
         };
         McpAddRequest: {
             name: string;
@@ -14633,6 +15074,8 @@ export interface components {
             /** Format: int32 */
             estimatedMinutes: number;
             /** Format: int32 */
+            leaveMinutes: number;
+            /** Format: int32 */
             loggedMinutes: number;
             /** Format: uuid */
             membershipId: string;
@@ -15240,6 +15683,7 @@ export interface components {
             number: number;
             /** Format: date-time */
             receivedAt?: string | null;
+            reference: string;
             /** Format: uuid */
             requestedBy: string;
             /** Format: date */
@@ -15290,6 +15734,7 @@ export interface components {
             /** @enum {string} */
             opportunityStage: "prospecting" | "proposal" | "negotiation" | "won" | "lost";
             recipient?: components["schemas"]["Recipient"];
+            reference: string;
             /** Format: date-time */
             sentAt?: string | null;
             /** @enum {string} */
@@ -15347,6 +15792,7 @@ export interface components {
             /** Format: uuid */
             opportunityId: string;
             opportunityName: string;
+            reference: string;
             /** @enum {string} */
             status: "draft" | "sent" | "accepted" | "declined" | "expired";
             title: string;
@@ -16015,6 +16461,10 @@ export interface components {
             /** Format: uuid */
             personId: string;
         };
+        SeatsRequest: {
+            /** Format: int32 */
+            seats: number;
+        };
         Section: {
             figures: components["schemas"]["Figure"][];
             key: string;
@@ -16065,6 +16515,29 @@ export interface components {
             signupOpen?: boolean | null;
             /** Format: int32 */
             trialDays?: number | null;
+        };
+        SetupProgress: {
+            /** Format: int32 */
+            dealtWith: number;
+            /** Format: date-time */
+            dismissedUntil?: string | null;
+            neverRemind: boolean;
+            /** Format: int32 */
+            percent: number;
+            showBanner: boolean;
+            steps: components["schemas"]["SetupStep"][];
+            /** Format: int32 */
+            total: number;
+        };
+        SetupStep: {
+            description: string;
+            done: boolean;
+            href: string;
+            /** @enum {string} */
+            key: "basics" | "currency" | "security" | "organisation" | "people" | "integrations" | "numbering" | "work" | "ai";
+            optional: boolean;
+            skipped: boolean;
+            title: string;
         };
         ShareBriefing: {
             /** Format: uuid */
@@ -16148,6 +16621,9 @@ export interface components {
             /** Format: date-time */
             occursAt: string;
         };
+        SkipSetupStep: {
+            skip: boolean;
+        };
         Slice: {
             /** Format: int64 */
             costMicros: number;
@@ -16224,6 +16700,13 @@ export interface components {
             name: string;
             /** Format: uuid */
             sprintId: string;
+        };
+        SsoDomain: {
+            domain: string;
+            recordName: string;
+            recordValue: string;
+            /** Format: date-time */
+            verifiedAt?: string | null;
         };
         SsoStatus: {
             enabled: boolean;
@@ -16818,6 +17301,20 @@ export interface components {
         TestMessage: {
             channel: string | null;
             text: string;
+        };
+        TestResult: {
+            /** Format: date-time */
+            createdAt: string;
+            detail: string;
+            email?: string | null;
+            groups: string[];
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+            ok: boolean;
+        };
+        TestStart: {
+            url: string;
         };
         TextRequest: {
             text: string;
@@ -18342,6 +18839,180 @@ export interface operations {
             };
         };
     };
+    addCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Config"];
+                };
+            };
+        };
+    };
+    removeCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Config"];
+                };
+            };
+        };
+    };
+    domains_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SsoDomain"][];
+                };
+            };
+        };
+    };
+    addDomain_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SsoDomain"];
+                };
+            };
+        };
+    };
+    removeDomain_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SsoDomain"];
+                };
+            };
+        };
+    };
+    startTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestStart"];
+                };
+            };
+        };
+    };
+    test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestResult"];
+                };
+            };
+        };
+    };
     temporary: {
         parameters: {
             query?: never;
@@ -19780,6 +20451,73 @@ export interface operations {
             };
         };
     };
+    discover_2: {
+        parameters: {
+            query?: {
+                email?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Discovery"];
+                };
+            };
+        };
+    };
+    samlAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    RelayState?: string | null;
+                    SAMLResponse?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    samlMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/samlmetadata+xml": string;
+                };
+            };
+        };
+    };
     start_2: {
         parameters: {
             query?: never;
@@ -20319,6 +21057,98 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingStatus"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResult"];
+                };
+            };
+        };
+    };
+    contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingContact"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingStatus"];
+                };
+            };
+        };
+    };
+    manage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManageLink"];
+                };
+            };
+        };
+    };
+    seats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatsRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -21915,6 +22745,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
+    documentNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentFormat"][];
+                };
+            };
+        };
+    };
+    updateDocumentNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                docType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentFormatChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentFormat"];
                 };
             };
         };
@@ -33213,6 +34089,30 @@ export interface operations {
             };
         };
     };
+    providerWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "*/*": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     webhook: {
         parameters: {
             query?: never;
@@ -37452,6 +38352,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkspaceGeneral"];
+                };
+            };
+        };
+    };
+    workspaceSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupProgress"];
+                };
+            };
+        };
+    };
+    dismissSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissSetup"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupProgress"];
+                };
+            };
+        };
+    };
+    remindSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupProgress"];
+                };
+            };
+        };
+    };
+    skipSetupStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipSetupStep"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupProgress"];
                 };
             };
         };
