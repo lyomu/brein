@@ -26,7 +26,7 @@ const AT_PROVIDER: Record<AtProvider, string> = {
 };
 
 /** A read-only value with a copy button: redirect addresses, scopes, webhook addresses and secrets. */
-function CopyField({ id, label, value, hint }: { id: string; label: string; value: string; hint?: string }) {
+export function CopyField({ id, label, value, hint }: { id: string; label: string; value: string; hint?: string }) {
   return (
     <Field id={id} label={label} hint={hint}>
       <div className="flex gap-2">
