@@ -20,6 +20,9 @@ import {
 } from '@/lib/workspace';
 import { TimeZonePicker } from '@/components/time-zone-picker';
 
+import { CurrencySection } from './currency-section';
+import { NumberingSection } from './numbering-section';
+
 const WEEK_STARTS = [
   { value: 'mon', label: 'Monday' },
   { value: 'sun', label: 'Sunday' },
@@ -96,7 +99,7 @@ export function SettingsPage() {
   return (
     <Page
       title="Workspace settings"
-      description="The workspace's name and logo, its working week, and what new people start with."
+      description="The workspace's name and logo, working week, currency, what new people start with, and how documents are numbered."
       actions={
         canEdit && (
           <Button onClick={() => void save()} disabled={!dirty || saving} loading={saving}>
@@ -194,6 +197,8 @@ export function SettingsPage() {
           </Card>
         </Section>
 
+        <CurrencySection />
+
         <Section title="Defaults for new people" description="What an invitation starts with, unless the person inviting chooses otherwise.">
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
             <Field id="ws-role" label="Role">
@@ -210,6 +215,8 @@ export function SettingsPage() {
             </Field>
           </Card>
         </Section>
+
+        <NumberingSection canEdit={canEdit} />
       </div>
     </Page>
   );

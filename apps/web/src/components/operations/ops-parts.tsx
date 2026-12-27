@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, cn, Icon } from '@company-brain/design-system';
 
 import { words } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
-import { moneyIn } from '@/lib/money';
+import { currentCurrency, moneyIn, setWorkspaceCurrency } from '@/lib/money';
 import { APPROVER_LABEL, financeSettings, type ApprovalStep, type DeskRequest } from '@/lib/operations';
 import { useData } from '@/lib/use-data';
 
@@ -116,8 +116,11 @@ export function ApprovalSteps({ steps, compact = false }: { steps: readonly Appr
 }
 
 /** The workspace's home currency: what budgets, reports and the ledger are kept in. */
+/** The workspace currency; also keeps lib/money's default in step with it. */
 export function useHomeCurrency() {
-  return useData('finance-settings', () => financeSettings(), null).data?.homeCurrency ?? 'USD';
+  const code = useData('finance-settings', () => financeSettings(), null).data?.homeCurrency;
+  useEffect(() => setWorkspaceCurrency(code), [code]);
+  return code ?? currentCurrency();
 }
 
 /** An amount in the currency it was spent in, with the home-currency figure under it when they differ. */

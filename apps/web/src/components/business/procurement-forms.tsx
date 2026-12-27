@@ -30,7 +30,7 @@ import {
   type PurchaseOrder,
   type Vendor,
 } from '@/lib/business';
-import { fromCents, moneyIn, percentFromBp, toCents } from '@/lib/money';
+import { currentCurrency, fromCents, moneyIn, percentFromBp, rate, toCents } from '@/lib/money';
 import { financeSettings, fxRates } from '@/lib/operations';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
@@ -104,9 +104,15 @@ export function CostCentreForm({ centre, onClose, onSaved }: Close & { centre?: 
 export function useMoney() {
   const settings = useData('finance-settings', () => financeSettings(), null);
   const rates = useData('fx-rates', () => fxRates(), []);
-  const home = settings.data?.homeCurrency ?? 'USD';
-  const currencies = settings.data?.currencies?.length ? settings.data.currencies : [home];
-  return { home, options: currencies.map((c) => ({ value: c, label: c })), rate: (c: string) => (c === home ? null : rows(rates.data).find((r) => r.currency === c)) };
+  const home = settings.data?.homeCurrency ?? currentCurrency();
+  // A document can be in the workspace currency or in any currency with a rate (ECB or set by finance).
+  const names = new Map((settings.data?.currencyOptions ?? []).map((c) => [c.code, c.name]));
+  const currencies = [home, ...rows(rates.data).map((r) => r.currency).filter((c) => c !== home)];
+  return {
+    home,
+    options: [...new Set(currencies)].map((c) => ({ value: c, label: names.has(c) ? `${c} · ${names.get(c)}` : c })),
+    rate: (c: string) => (c === home ? null : rows(rates.data).find((r) => r.currency === c)),
+  };
 }
 
 /** The total in the home currency at today's rate, when the document is in another one. */
@@ -115,7 +121,7 @@ function HomeNote({ total, currency, money: m }: { total: number; currency: stri
   const r = m.rate(currency);
   return (
     <p role="status" className="text-xs text-muted-foreground">
-      {r ? `About ${moneyIn(Math.round(total * r.rateToHome), m.home)} at ${r.rateToHome} (${r.source === 'override' ? 'set by finance' : 'ECB'}).` : `No rate for ${currency} yet: finance has to add one first.`}
+      {r ? `About ${moneyIn(Math.round(total * r.rateToHome), m.home)} at ${rate(r.rateToHome)} (${r.source === 'override' ? 'set by finance' : 'ECB'}).` : `No rate for ${currency} yet: finance has to add one first.`}
     </p>
   );
 }
@@ -151,7 +157,7 @@ export function OrderForm({ order, onClose, onSaved }: Close & { order?: Purchas
   };
   return (
     <FormDialog
-      title={order ? `Edit PO-${order.number}` : 'New purchase order'}
+      title={order ? `Edit ${order.reference}` : 'New purchase order'}
       description={order ? 'Changing it starts its approvals again.' : "The cost centre's owner decides it; larger orders go to finance or a manager too."}
       submitLabel={order ? 'Save and ask again' : 'Ask for approval'}
       ready={!!vendorId && !!costCentreId && !!description.trim() && linesReady('purchase', lines)}
@@ -239,12 +245,12 @@ export function InvoiceForm({ invoice, vendorId: fixedVendor, order, onClose, on
   };
   return (
     <FormDialog
-      title={invoice ? `Edit invoice ${invoice.number}` : 'New invoice'}
+      title={invoice ? `Edit invoice ${invoice.reference}` : 'New invoice'}
       description={invoice ? `From ${invoice.vendorName}. It can be changed until it is approved.` : 'Finance is reminded three days before it is due.'}
       submitLabel={invoice ? 'Save' : 'Add invoice'}
       ready={!!vendorId && !!number.trim() && linesReady('purchase', lines)}
       onSubmit={async () => {
-        const body = { poId: poId || null, number: number.trim(), issuedOn: issuedOn || null, dueOn: dueOn || null, currency: cur, lines: purchaseLinesBody(lines), note };
+        const body = { poId: poId || null, number: number.trim() || null, issuedOn: issuedOn || null, dueOn: dueOn || null, currency: cur, lines: purchaseLinesBody(lines), note };
         await (invoice ? updateInvoice(invoice.id, body) : addInvoice({ ...body, vendorId }));
         onSaved();
       }}
@@ -257,7 +263,10 @@ export function InvoiceForm({ invoice, vendorId: fixedVendor, order, onClose, on
               <Dropdown id="inv-vendor" value={vendorId} onChange={(id) => { setVendorId(id); chooseOrder(''); }} options={[{ value: '', label: 'Choose…', disabled: true }, ...allVendors.map((x) => ({ value: x.id, label: x.name }))]} />
             </Field>
           )}
-          <Field id="inv-number" label="Their invoice number" className="min-w-40 flex-1"><Input id="inv-number" required autoFocus maxLength={60} value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
+          <Field id="inv-ours" label="Our number" className="min-w-36"><Input id="inv-ours" readOnly tabIndex={-1} value={invoice?.reference ?? 'Assigned when saved'} className="text-muted-foreground" /></Field>
+          <Field id="inv-number" label={<>Supplier's reference <Optional /></>} hint="The number on the supplier's own invoice, for matching and paying it." className="min-w-40 flex-1">
+            <Input id="inv-number" autoFocus maxLength={60} value={number} onChange={(e) => setNumber(e.target.value)} />
+          </Field>
         </FormRow>
         <FormRow>
           <Field id="inv-issued" label="Issued"><Input id="inv-issued" type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} /></Field>
@@ -271,14 +280,14 @@ export function InvoiceForm({ invoice, vendorId: fixedVendor, order, onClose, on
             id="inv-po"
             value={poId}
             onChange={chooseOrder}
-            options={[{ value: '', label: 'No order' }, ...po.filter((o) => !vendorId || o.vendorId === vendorId).map((o) => ({ value: o.id, label: `PO-${o.number} ${o.description.slice(0, 40)}, ${moneyIn(o.amountCents, o.currency)}` }))]}
+            options={[{ value: '', label: 'No order' }, ...po.filter((o) => !vendorId || o.vendorId === vendorId).map((o) => ({ value: o.id, label: `${o.reference} ${o.description.slice(0, 40)}, ${moneyIn(o.amountCents, o.currency)}` }))]}
           />
         </Field>
       </FormPart>
       <FormPart title="Lines">
         {chosen && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{chosen.lines.some((l) => leftOn(l) > 0) ? `PO-${chosen.number} still has lines to invoice.` : `Everything on PO-${chosen.number} is invoiced.`}</span>
+            <span>{chosen.lines.some((l) => leftOn(l) > 0) ? `${chosen.reference} still has lines to invoice.` : `Everything on ${chosen.reference} is invoiced.`}</span>
             {chosen.lines.some((l) => leftOn(l) > 0) && <Button type="button" size="sm" variant="outline" onClick={pull}><Icon name="playlist_add" size={16} /> Add what is left</Button>}
           </div>
         )}
@@ -307,7 +316,7 @@ export function ReceiveOrder({ order: o, onClose, onSaved }: Close & { order: Pu
   const tooMany = open.some((l) => (Number.parseFloat(now[l.id] ?? '') || 0) > left(l));
   return (
     <FormDialog
-      title={`Receive PO-${o.number}`}
+      title={`Receive ${o.reference}`}
       description="Say how many of each arrived. Leave a line at 0 if nothing of it came yet."
       submitLabel="Receive"
       ready={picked.length > 0 && !tooMany}
@@ -335,7 +344,7 @@ export function ReceiveOrder({ order: o, onClose, onSaved }: Close & { order: Pu
 export function CancelOrder({ order, onClose, onSaved }: Close & { order: PurchaseOrder }) {
   return (
     <RecordForm
-      title={`Cancel PO-${order.number}`}
+      title={`Cancel ${order.reference}`}
       description="It can't be approved, received or invoiced afterwards. Approvals still waiting are dropped."
       submitLabel="Cancel the order"
       fields={[{ key: 'note', label: 'Why?', type: 'textarea', maxLength: 500 }]}
@@ -357,7 +366,7 @@ export const PAYMENT_METHODS = [
 export function PayInvoice({ invoice: i, onClose, onSaved }: Close & { invoice: Invoice }) {
   return (
     <RecordForm
-      title={`Mark ${i.number} paid`}
+      title={`Mark ${i.reference} paid`}
       description={`${moneyIn(i.amountCents + i.taxCents, i.currency)} to ${i.vendorName}.`}
       submitLabel="Mark paid"
       initial={{ paidOn: today(), method: 'bank_transfer' }}
@@ -375,7 +384,7 @@ export function PayInvoice({ invoice: i, onClose, onSaved }: Close & { invoice: 
 export function DecideOrder({ order, approve, onClose, onSaved }: Close & { order: PurchaseOrder; approve: boolean }) {
   return (
     <RecordForm
-      title={`${approve ? 'Approve' : 'Decline'} PO-${order.number}`}
+      title={`${approve ? 'Approve' : 'Decline'} ${order.reference}`}
       description={`${order.description} for ${moneyIn(order.amountCents + order.taxCents, order.currency)}, asked for by ${order.requesterName}.`}
       submitLabel={approve ? 'Approve' : 'Decline'}
       fields={[{ key: 'note', label: approve ? 'Note' : 'Why not?', type: 'textarea', required: !approve, maxLength: 500 }]}
@@ -388,7 +397,7 @@ export function DecideOrder({ order, approve, onClose, onSaved }: Close & { orde
 export function DisputeInvoice({ invoice, onClose, onSaved }: Close & { invoice: Invoice }) {
   return (
     <RecordForm
-      title={`Dispute invoice ${invoice.number}`}
+      title={`Dispute invoice ${invoice.reference}`}
       description={`${moneyIn(invoice.amountCents + invoice.taxCents, invoice.currency)} from ${invoice.vendorName}. It can't be paid until it is approved again.`}
       submitLabel="Dispute"
       fields={[{ key: 'note', label: 'What is wrong?', type: 'textarea', required: true, maxLength: 1000 }]}

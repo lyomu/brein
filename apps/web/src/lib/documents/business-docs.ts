@@ -1,5 +1,4 @@
 import type { Contract, CrmInvoice, PurchaseOrder, Quote } from '@/lib/business';
-import { crmInvoiceNumber, orderNumber, quoteNumber } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
 
 import type { BusinessDocument } from './business-pdf';
@@ -33,7 +32,7 @@ const day = (d: string | null | undefined) => (d ? shortDate(d) : '');
 export function quoteDocument(q: Quote, from: string, currency: string): BusinessDocument {
   return {
     kind: 'Quote',
-    number: quoteNumber(q.number),
+    number: q.reference,
     title: q.title,
     currency,
     from: { name: from },
@@ -57,7 +56,7 @@ export function crmInvoiceDocument(i: CrmInvoice, from: string): BusinessDocumen
   const b = i.billTo;
   return {
     kind: 'Invoice',
-    number: crmInvoiceNumber(i.number),
+    number: i.reference,
     title: i.title,
     currency: i.currency,
     from: { name: from },
@@ -65,7 +64,7 @@ export function crmInvoiceDocument(i: CrmInvoice, from: string): BusinessDocumen
     meta: [
       ['Issued', day(i.issuedOn)],
       ['Due', day(i.dueOn)],
-      ...(i.quoteNumber ? ([['Quote', quoteNumber(i.quoteNumber)]] as [string, string][]) : []),
+      ...(i.quoteReference ? ([['Quote', i.quoteReference]] as [string, string][]) : []),
       ['Status', i.status === 'paid' && i.paidOn ? `Paid ${day(i.paidOn)}` : status(i.status)],
     ],
     columns: 'sales',
@@ -90,7 +89,7 @@ function salesTotals(d: { subtotalCents: number; discountCents: number; taxCents
 export function orderDocument(o: PurchaseOrder, from: string, vendor?: { contactEmail?: string; phone?: string; address?: string; taxId?: string }): BusinessDocument {
   return {
     kind: 'Purchase order',
-    number: orderNumber(o.number),
+    number: o.reference,
     title: o.description,
     currency: o.currency,
     from: { name: from, lines: [`Cost centre ${o.costCentreName}`, `Requested by ${o.requesterName}`] },

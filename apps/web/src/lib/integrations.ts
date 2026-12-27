@@ -2,6 +2,7 @@
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
+import { currentCurrency } from './money';
 
 const call = makeCall('/api/v1');
 
@@ -58,5 +59,12 @@ export const summariseTranscript = (meetingId: string) => meet<TranscriptState>(
 
 export const getOverview = () => preview<Overview>({ sections: [], series: [], asOf: '' }, () => call<Overview>('GET', '/insights/overview'));
 
-export const money = (cents: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100);
+/** Insight figures are in the workspace currency. */
+export const money = (cents: number) => {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currentCurrency(), maximumFractionDigits: 0 }).format(cents / 100);
+  } catch {
+    return `${Math.round(cents / 100)} ${currentCurrency()}`;
+  }
+};
 export const figureText = (f: Figure) => (f.unit === 'cents' ? money(f.value) : String(f.value));

@@ -1,14 +1,51 @@
-/** Whole cents as money. */
-export const money = (cents: number) => (cents / 100).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+/**
+ * The workspace's currency (set in Workspace settings, ADR 0049). The shell loads it once and remembers it per workspace,
+ * so amounts that don't name their own currency show in it from the first paint. AI costs are the exception: model
+ * providers bill in US dollars, so those stay in USD (see lib/memory).
+ */
+let workspaceCurrency = 'USD';
+const KEY = 'cb.currency';
 
-/** Whole cents as money in a given currency (ISO code); falls back to the bare number for a code the browser doesn't know. */
-export function moneyIn(cents: number, currency: string | null | undefined = 'USD'): string {
+export function setWorkspaceCurrency(code: string | null | undefined) {
+  if (!code || !/^[A-Z]{3}$/.test(code)) return;
+  workspaceCurrency = code;
   try {
-    return (cents / 100).toLocaleString(undefined, { style: 'currency', currency: currency || 'USD' });
+    window.localStorage.setItem(KEY, code);
   } catch {
-    return `${(cents / 100).toFixed(2)} ${currency ?? ''}`.trim();
+    // private mode: it is loaded again next time
   }
 }
+
+/** The remembered currency, before the settings arrive. */
+export function rememberedCurrency(): string {
+  try {
+    const c = typeof window === 'undefined' ? null : window.localStorage.getItem(KEY);
+    if (c && /^[A-Z]{3}$/.test(c)) workspaceCurrency = c;
+  } catch {
+    // ignore
+  }
+  return workspaceCurrency;
+}
+
+if (typeof window !== 'undefined') rememberedCurrency();
+
+export const currentCurrency = () => workspaceCurrency;
+
+/** Whole cents as money in the workspace currency. */
+export const money = (cents: number) => moneyIn(cents, workspaceCurrency);
+
+/** Whole cents as money in a given currency (ISO code), the workspace's when none is given; the bare number for a code the browser doesn't know. */
+export function moneyIn(cents: number, currency?: string | null): string {
+  const code = currency || workspaceCurrency;
+  try {
+    return (cents / 100).toLocaleString(undefined, { style: 'currency', currency: code });
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${code}`.trim();
+  }
+}
+
+/** An exchange rate, readable: six significant figures, no trailing zeros ("0.651657", "129.5"). */
+export const rate = (r: number) => Number(r.toPrecision(6)).toLocaleString(undefined, { maximumFractionDigits: 6 });
 
 /** A tax rate in basis points (2000) as a percentage to edit ("20"), and back. */
 export const percentFromBp = (bp: number | null | undefined) => (bp ? String(bp / 100) : '');

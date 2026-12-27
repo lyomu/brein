@@ -7,12 +7,20 @@ import { ClassicTopBar } from './classic-top-bar';
 import { CommandCentre } from './command-centre';
 import { CreateProvider } from './create';
 import { NAV_LAYOUT_KEY, NavLayoutContext, type NavLayout } from './nav-layout';
+import { useHomeCurrency } from '@/components/operations/ops-parts';
+
 import { MfaBanner } from './mfa-banner';
 import { PlatformBanner } from './platform-banner';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
 
 const COLLAPSE_KEY = 'cb.sidebar.collapsed';
+
+/** Loads the workspace currency once, so amounts everywhere use it (lib/money). */
+function CurrencyKeeper() {
+  useHomeCurrency();
+  return null;
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -59,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {layout === 'rail' ? <TopBar onOpenCommand={openCommand} /> : <ClassicTopBar onOpenCommand={openCommand} />}
           <PlatformBanner />
           <MfaBanner />
+          <CurrencyKeeper />
           <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
             {children}
           </main>

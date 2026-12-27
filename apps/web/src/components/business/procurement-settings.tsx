@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Button, DataList, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, FormRow, Icon, Input, Section, toast } from '@company-brain/design-system';
+import { useState } from 'react';
+import { Button, Combobox, DataList, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, FormRow, Icon, Input, Section, toast } from '@company-brain/design-system';
 
+import Link from 'next/link';
+
+import { currencyOptions } from '@/components/admin/currency-section';
 import { FormError } from '@/components/auth/auth-card';
 import { rows, useAct } from '@/components/records/parts';
 import { errorMessage } from '@/lib/api';
 import { ledgerUrl } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
-import { fromCents, moneyIn, toCents } from '@/lib/money';
-import { addRateOverride, APPROVER_LABEL, approvalTiers, deleteRateOverride, financeSettings, fxRates, rateOverrides, saveApprovalTiers, setHomeCurrency, type ApprovalTier, type FinanceSettings } from '@/lib/operations';
+import { fromCents, moneyIn, rate, toCents } from '@/lib/money';
+import { addRateOverride, APPROVER_LABEL, approvalTiers, deleteRateOverride, financeSettings, fxRates, rateOverrides, saveApprovalTiers, type ApprovalTier, type FinanceSettings } from '@/lib/operations';
 import { useData } from '@/lib/use-data';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -42,27 +45,15 @@ export function LedgerExport({ onClose }: { onClose: () => void }) {
   );
 }
 
-function HomeCurrency({ settings, reload }: { settings: FinanceSettings; reload: () => Promise<void> }) {
-  const [value, setValue] = useState(settings.homeCurrency);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setValue(settings.homeCurrency), [settings.homeCurrency]);
-  const save = async () => {
-    try {
-      await setHomeCurrency(value);
-      setError(null);
-      toast(`Home currency is now ${value}.`);
-      await reload();
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
+/** The workspace currency is set in Workspace settings; finance sees it here beside the rates. */
+function HomeCurrency({ settings }: { settings: FinanceSettings }) {
   return (
-    <Section title="Home currency" description="Budgets, spending, approval limits and the ledger are kept in it. It can only change while every record is still in it.">
-      <FormRow>
-        <Field id="fx-home" label="Currency" className="w-40"><Dropdown id="fx-home" disabled={!settings.canEdit} value={value} onChange={setValue} options={settings.currencies.map((c) => ({ value: c, label: c }))} /></Field>
-        {settings.canEdit && <Button variant="secondary" disabled={value === settings.homeCurrency} onClick={() => void save()}>Change</Button>}
-      </FormRow>
-      <FormError message={error} />
+    <Section title="Workspace currency" description="Budgets, spending, approval limits and the ledger are kept in it.">
+      <p className="text-sm text-foreground">
+        <span className="font-medium">{settings.homeCurrency}</span>
+        {' · '}
+        <Link href="/admin/settings" className="text-primary hover:underline">Change it in Workspace settings</Link>
+      </p>
     </Section>
   );
 }
@@ -74,7 +65,7 @@ function Rates({ settings }: { settings: FinanceSettings }) {
   const act = useAct(rates.reload, over.reload);
   const [v, setV] = useState({ currency: '', rate: '', fromDate: today() });
   const [error, setError] = useState<string | null>(null);
-  const others = settings.currencies.filter((c) => c !== home);
+  const others = currencyOptions(settings, home);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -87,7 +78,7 @@ function Rates({ settings }: { settings: FinanceSettings }) {
     }
   };
   return (
-    <Section title="Exchange rates" description={`What one unit of each currency is worth in ${home}. The European Central Bank's daily reference rates are used unless finance sets a rate, which wins from its date on.`}>
+    <Section title="Exchange rates" description={`What one unit of each currency is worth in ${home}. The European Central Bank's daily reference rates are used unless finance sets a rate, which wins from its date on. Currencies the ECB doesn't publish, such as KES or UGX, need a rate set here before they can be used.`}>
       {rates.error && <p role="alert" className="text-sm text-destructive">{rates.error}</p>}
       <DataList
         label="Exchange rates"
@@ -95,7 +86,7 @@ function Rates({ settings }: { settings: FinanceSettings }) {
         rowKey={(r) => r.currency}
         columns={[
           { key: 'currency', header: 'Currency', sort: (r) => r.currency, cell: (r) => <span className="font-medium text-foreground">{r.currency}</span> },
-          { key: 'rate', header: `In ${home}`, align: 'right', sort: (r) => r.rateToHome, cell: (r) => <span className="tabular-nums">{r.rateToHome}</span> },
+          { key: 'rate', header: `In ${home}`, align: 'right', sort: (r) => r.rateToHome, cell: (r) => <span className="tabular-nums">{rate(r.rateToHome)}</span> },
           { key: 'source', header: 'From', sort: (r) => r.source, cell: (r) => (r.source === 'override' ? 'Set by finance' : 'ECB') },
           { key: 'date', header: 'Dated', sort: (r) => r.onDate, cell: (r) => shortDate(r.onDate) },
         ]}
@@ -108,7 +99,7 @@ function Rates({ settings }: { settings: FinanceSettings }) {
             {rows(over.data).map((o) => (
               <li key={o.id} className="flex items-center gap-3 px-3 py-2">
                 <span className="w-12 font-medium text-foreground">{o.currency}</span>
-                <span className="flex-1 tabular-nums">{o.rateToHome} {home} from {shortDate(o.fromDate)}</span>
+                <span className="flex-1 tabular-nums">{rate(o.rateToHome)} {home} from {shortDate(o.fromDate)}</span>
                 <span className="text-xs text-muted-foreground">{o.createdByName}</span>
                 {settings.canEdit && <Button size="icon-sm" variant="ghost" aria-label={`Remove the ${o.currency} rate from ${o.fromDate}`} onClick={() => void act(() => deleteRateOverride(o.id))}><Icon name="delete" size={16} /></Button>}
               </li>
@@ -118,7 +109,7 @@ function Rates({ settings }: { settings: FinanceSettings }) {
         {settings.canEdit && others.length > 0 && (
           <form onSubmit={add} className="space-y-2">
             <FormRow>
-              <Field id="ov-cur" label="Currency" className="w-32"><Dropdown id="ov-cur" value={v.currency} onChange={(c) => setV({ ...v, currency: c })} options={[{ value: '', label: 'Choose…', disabled: true }, ...others.map((c) => ({ value: c, label: c }))]} /></Field>
+              <Field id="ov-cur" label="Currency" className="w-64"><Combobox id="ov-cur" aria-label="Currency" value={v.currency} onChange={(c) => setV({ ...v, currency: c })} options={others} placeholder="Choose…" searchPlaceholder="Search by code or name" /></Field>
               <Field id="ov-rate" label={`1 unit in ${home}`} className="w-36"><Input id="ov-rate" type="number" step="any" min={0} value={v.rate} onChange={(e) => setV({ ...v, rate: e.target.value })} /></Field>
               <Field id="ov-from" label="From" className="w-40"><Input id="ov-from" type="date" value={v.fromDate} onChange={(e) => setV({ ...v, fromDate: e.target.value })} /></Field>
               <Button type="submit" variant="secondary" disabled={!v.currency || !(Number(v.rate) > 0)}>Set rate</Button>
@@ -189,7 +180,7 @@ export function ProcurementSettings() {
   if (!s.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return (
     <div className="space-y-8">
-      <HomeCurrency settings={s.data} reload={s.reload} />
+      <HomeCurrency settings={s.data} />
       <Rates settings={s.data} />
       <Section title="Approval limits" description={`Who has to agree, by amount in ${s.data.homeCurrency}. A request keeps the steps it started with.`}>
         <div className="grid gap-4 lg:grid-cols-2">

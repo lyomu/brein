@@ -33,7 +33,6 @@ import {
   deleteQuote,
   products,
   quote,
-  quoteNumber,
   reviseQuote,
   sendQuote,
   updateQuote,
@@ -76,7 +75,7 @@ export function QuotePage({ id }: { id: string }) {
 
   return (
     <Page
-      title={`${quoteNumber(d.number)} · ${d.title}`}
+      title={`${d.reference} · ${d.title}`}
       breadcrumb={<>{crumb} · <Link href={`/operations/crm/${d.customerId}`} className="hover:underline">{d.customerName}</Link></>}
       description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={d.status} /> <Link href={`/operations/crm/opportunities/${d.opportunityId}`} className="hover:underline">{d.opportunityName}</Link></span>}
       actions={
@@ -180,7 +179,7 @@ function AcceptDialog({ quote: d, onClose, onDone }: { quote: Quote; onClose: ()
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>The customer accepted {quoteNumber(d.number)}</DialogTitle>
+          <DialogTitle>The customer accepted {d.reference}</DialogTitle>
           <DialogDescription>{d.opportunityName} becomes worth {money(d.totalCents)}. Other quotes still waiting on this deal are marked declined.</DialogDescription>
         </DialogHeader>
         <label htmlFor="accept-won" className="flex items-center gap-3 py-2 text-sm">

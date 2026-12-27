@@ -44,7 +44,7 @@ export function OrderPage({ id }: { id: string }) {
   const pdf = () => orderDocument(o, me.tenant.name, vendor);
   return (
     <Page
-      title={`PO-${o.number}`}
+      title={o.reference}
       breadcrumb={back}
       description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={ORDER_STATUS[o.status]} /> {o.description}</span>}
       actions={
@@ -169,7 +169,7 @@ function OrderAssets({ order: o }: { order: PurchaseOrder }) {
       )}
       {adding && (
         <RecordForm
-          title={`Add PO-${o.number} to the assets`}
+          title={`Add ${o.reference} to the assets`}
           description={`Each gets the next tag, ${o.vendorName} as supplier and an equal share of the ${moneyIn(Math.round(o.amountCents * Number(o.fxRate)), home)} before tax.`}
           submitLabel="Add assets"
           initial={{ count: '1', name: o.description.slice(0, 120), category: '' }}
@@ -263,7 +263,7 @@ export function InvoicePage({ id }: { id: string }) {
   const ordered = new Map((po.data?.lines ?? []).map((l) => [l.id, l]));
   return (
     <Page
-      title={i.number}
+      title={i.number ? `${i.reference} · ${i.number}` : i.reference}
       breadcrumb={back}
       description={`${moneyIn(i.amountCents + i.taxCents, i.currency)} from ${i.vendorName}`}
       actions={<>{step && <Button size="sm" onClick={step.run}>{step.label}</Button>}<ActionMenu label="Invoice actions" actions={menu(i)} /></>}
@@ -276,7 +276,7 @@ export function InvoicePage({ id }: { id: string }) {
                 items={[
                   { label: 'Status', value: <span className="flex flex-wrap gap-1"><StatusBadge status={i.status} />{i.overOrder && <Badge variant="danger">Over the order</Badge>}</span> },
                   { label: 'Vendor', value: <Link href={`/operations/procurement/vendors/${i.vendorId}`} className="hover:underline">{i.vendorName}</Link> },
-                  { label: 'Order', value: i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">PO-{i.poNumber}</Link> : 'No order' },
+                  { label: 'Order', value: i.poId ? <Link href={`/operations/procurement/orders/${i.poId}`} className="hover:underline">{i.poReference}</Link> : 'No order' },
                   ...(i.currency !== home ? [{ label: `In ${home}`, value: `${moneyIn(i.homeAmountCents, home)} at ${i.fxRate}` }] : []),
                   ...(i.issuedOn ? [{ label: 'Issued', value: shortDate(i.issuedOn) }] : []),
                   { label: 'Received', value: shortDate(i.receivedOn) },

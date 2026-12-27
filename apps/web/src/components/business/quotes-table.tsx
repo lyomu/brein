@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { DataList, type DataColumn } from '@company-brain/design-system';
 
 import { StatusBadge, words } from '@/components/records/parts';
-import { quoteNumber, type QuoteSummary } from '@/lib/business';
+import { type QuoteSummary } from '@/lib/business';
 import { shortDate } from '@/lib/dates';
 import { money } from '@/lib/money';
 
@@ -15,7 +15,7 @@ export const quoteHref = (id: string) => `/operations/crm/quotes/${id}`;
 /** Quotes, newest first. On a customer's own page the customer column is left out. */
 export function QuotesTable({ quotes, showCustomer = false, empty }: { quotes: QuoteSummary[]; showCustomer?: boolean; empty?: React.ReactNode }) {
   const columns: DataColumn<QuoteSummary>[] = [
-    { key: 'number', header: 'Quote', sort: (q) => q.number, cell: (q) => <Link href={quoteHref(q.id)} className="font-medium text-foreground hover:underline">{quoteNumber(q.number)}</Link> },
+    { key: 'number', header: 'Quote', sort: (q) => q.number, cell: (q) => <Link href={quoteHref(q.id)} className="font-medium text-foreground hover:underline">{q.reference}</Link> },
     {
       key: 'title',
       header: 'Title',
@@ -39,7 +39,7 @@ export function QuotesTable({ quotes, showCustomer = false, empty }: { quotes: Q
       rowKey={(q) => q.id}
       columns={columns}
       initialSort={{ key: 'number', desc: true }}
-      search={showCustomer ? (q) => `${quoteNumber(q.number)} ${q.title} ${q.customerName} ${q.opportunityName}` : undefined}
+      search={showCustomer ? (q) => `${q.reference} ${q.title} ${q.customerName} ${q.opportunityName}` : undefined}
       filters={showCustomer ? [{ key: 'status', label: 'Status', options: STATUSES, matches: (q, v) => q.status === v }] : undefined}
       empty={empty}
     />

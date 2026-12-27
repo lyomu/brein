@@ -12,12 +12,10 @@ import {
   createCrmInvoice,
   crmInvoice,
   crmInvoiceHref,
-  crmInvoiceNumber,
   deleteCrmInvoice,
   issueCrmInvoice,
   payCrmInvoice,
   products,
-  quoteNumber,
   updateCrmInvoice,
   voidCrmInvoice,
   type CrmInvoice,
@@ -46,7 +44,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 /** Invoices to customers, newest first. On a customer's own page the customer column is left out. */
 export function CrmInvoicesTable({ invoices, showCustomer = false, empty }: { invoices: CrmInvoiceSummary[]; showCustomer?: boolean; empty?: React.ReactNode }) {
   const columns: DataColumn<CrmInvoiceSummary>[] = [
-    { key: 'number', header: 'Invoice', sort: (i) => i.number, cell: (i) => <Link href={crmInvoiceHref(i.id)} className="font-medium text-foreground hover:underline">{crmInvoiceNumber(i.number)}</Link> },
+    { key: 'number', header: 'Invoice', sort: (i) => i.number, cell: (i) => <Link href={crmInvoiceHref(i.id)} className="font-medium text-foreground hover:underline">{i.reference}</Link> },
     {
       key: 'title',
       header: 'For',
@@ -54,7 +52,7 @@ export function CrmInvoicesTable({ invoices, showCustomer = false, empty }: { in
       cell: (i) => (
         <>
           {i.title}
-          {(i.quoteNumber || i.contractTitle) && <span className="block text-xs text-muted-foreground">{i.quoteNumber ? `From ${quoteNumber(i.quoteNumber)}` : `From ${i.contractTitle}`}</span>}
+          {(i.quoteReference || i.contractTitle) && <span className="block text-xs text-muted-foreground">{i.quoteReference ? `From ${i.quoteReference}` : `From ${i.contractTitle}`}</span>}
         </>
       ),
     },
@@ -71,7 +69,7 @@ export function CrmInvoicesTable({ invoices, showCustomer = false, empty }: { in
       rowKey={(i) => i.id}
       columns={columns}
       initialSort={{ key: 'number', desc: true }}
-      search={showCustomer ? (i) => `${crmInvoiceNumber(i.number)} ${i.title} ${i.customerName}` : undefined}
+      search={showCustomer ? (i) => `${i.reference} ${i.title} ${i.customerName}` : undefined}
       filters={showCustomer ? [{ key: 'status', label: 'Status', options: [...STATUSES, { value: 'overdue', label: 'Overdue' }], matches: (i, v) => (v === 'overdue' ? i.overdue : i.status === v) }] : undefined}
       empty={empty}
     />
@@ -105,11 +103,11 @@ export function CrmInvoicePage({ id }: { id: string }) {
   const crumb = <Link href="/operations/crm?tab=invoices" className="hover:underline">Invoices</Link>;
   if (!d) return <Page title={inv.error ? 'Invoice' : 'Loading…'} breadcrumb={crumb}>{inv.error && <p role="alert" className="text-sm text-destructive">{inv.error}</p>}</Page>;
   const doc = () => crmInvoiceDocument(d, me.tenant.name);
-  const source = d.quoteId ? <Link href={quoteHref(d.quoteId)} className="hover:underline">From {quoteNumber(d.quoteNumber ?? 0)}</Link> : d.contractId ? <Link href={contractHref(d.contractId)} className="hover:underline">From {d.contractTitle}</Link> : null;
+  const source = d.quoteId ? <Link href={quoteHref(d.quoteId)} className="hover:underline">From {d.quoteReference}</Link> : d.contractId ? <Link href={contractHref(d.contractId)} className="hover:underline">From {d.contractTitle}</Link> : null;
 
   return (
     <Page
-      title={`${crmInvoiceNumber(d.number)} · ${d.title}`}
+      title={`${d.reference} · ${d.title}`}
       breadcrumb={<>{crumb} · <Link href={`/operations/crm/${d.customerId}`} className="hover:underline">{d.customerName}</Link></>}
       description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={d.status} />{d.overdue && <Badge variant="danger">Overdue</Badge>} {source}</span>}
       actions={
@@ -119,7 +117,7 @@ export function CrmInvoicePage({ id }: { id: string }) {
           {d.status === 'issued' && (
             <ActionMenu
               label="Invoice actions"
-              actions={[{ label: 'Void', icon: 'block', onSelect: () => { if (window.confirm(`Void ${crmInvoiceNumber(d.number)}? It stays on record but no longer counts as owed.`)) void act(() => voidCrmInvoice(d.id), 'Invoice voided.'); } }]}
+              actions={[{ label: 'Void', icon: 'block', onSelect: () => { if (window.confirm(`Void ${d.reference}? It stays on record but no longer counts as owed.`)) void act(() => voidCrmInvoice(d.id), 'Invoice voided.'); } }]}
             />
           )}
         </>
@@ -136,7 +134,7 @@ export function CrmInvoicePage({ id }: { id: string }) {
       )}
       {paying && (
         <RecordForm
-          title={`Payment for ${crmInvoiceNumber(d.number)}`}
+          title={`Payment for ${d.reference}`}
           description={`${moneyIn(d.totalCents, d.currency)} from ${d.customerName}.`}
           submitLabel="Record payment"
           initial={{ paidOn: today() }}

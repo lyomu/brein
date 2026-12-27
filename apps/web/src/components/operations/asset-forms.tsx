@@ -205,7 +205,7 @@ export function AssetForm({ asset, categories = [], knownIds = [], onClose, onSa
                     id="af-order"
                     value={v.order}
                     onChange={fromOrder}
-                    options={[{ value: '', label: 'Choose a received order' }, ...received.map((o) => ({ value: o.id, label: `PO-${o.number} · ${o.vendorName} · ${o.description}` }))]}
+                    options={[{ value: '', label: 'Choose a received order' }, ...received.map((o) => ({ value: o.id, label: `${o.reference} · ${o.vendorName} · ${o.description}` }))]}
                   />
                 </Field>
               )}

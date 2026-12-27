@@ -49,7 +49,6 @@ export const updateOrder = (id: string, b: Body) => biz<PurchaseOrder>('PUT', `/
 /** quantity: how many more of each line arrived now. */
 export const receiveOrder = (id: string, lines: { lineId: string; quantity: number }[]) => biz<PurchaseOrder>('POST', `/orders/${id}/receive`, { lines });
 export const cancelOrder = (id: string, note?: string) => biz<PurchaseOrder>('POST', `/orders/${id}/cancel`, { note: note ?? null });
-export const orderNumber = (n: number) => `PO-${n}`;
 export const orderAssets = (id: string) => list<Schema<'Asset'>>(`/orders/${id}/assets`);
 export const addOrderAssets = (id: string, b: { count: number; name: string; category?: string }) => biz('POST', `/orders/${id}/assets`, b);
 export const invoices = () => list<Invoice>('/invoices');
@@ -121,7 +120,6 @@ export const acceptQuote = (id: string, markWon: boolean) => biz<Quote>('POST', 
 export const declineQuote = (id: string) => biz<Quote>('POST', `/crm/quotes/${id}/decline`);
 export const reviseQuote = (id: string) => biz<Quote>('POST', `/crm/quotes/${id}/revise`);
 export const deleteQuote = (id: string) => biz('DELETE', `/crm/quotes/${id}`);
-export const quoteNumber = (n: number) => `Q-${String(n).padStart(4, '0')}`;
 
 /** A line's money, worked out as the API does: per line, rounded half up to the cent. */
 export function lineMoney(quantity: number, unitPriceCents: number, discountBp: number) {
@@ -156,10 +154,27 @@ export const issueCrmInvoice = (id: string) => biz<CrmInvoice>('POST', `/crm/inv
 export const payCrmInvoice = (id: string, b: { paidOn: string | null; reference: string }) => biz<CrmInvoice>('POST', `/crm/invoices/${id}/pay`, b);
 export const voidCrmInvoice = (id: string) => biz<CrmInvoice>('POST', `/crm/invoices/${id}/void`);
 export const deleteCrmInvoice = (id: string) => biz('DELETE', `/crm/invoices/${id}`);
-export const crmInvoiceNumber = (n: number) => `INV-${String(n).padStart(4, '0')}`;
 export const crmInvoiceHref = (id: string) => `/operations/crm/invoices/${id}`;
 
 // ---- Import and export
 export type CrmImportKind = 'leads' | 'customers' | 'contacts';
 export const importCrm = (kind: CrmImportKind, csv: string, save: boolean) => biz<ImportResult>('POST', `/crm/import/${kind}`, { csv, save });
 export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => `/api/v1/business/crm/exports/${what}`;
+
+// ---- document numbering (ADR 0047) ----------------------------------------------------------------------------
+
+export type DocumentFormat = Schema<'DocumentFormat'>;
+export const documentFormats = () => preview<DocumentFormat[]>([], () => biz<DocumentFormat[]>('GET', '/document-numbering'));
+export const saveDocumentFormat = (docType: DocumentFormat['docType'], b: { format: string; reset: DocumentFormat['reset']; nextValue?: number | null }) =>
+  biz<DocumentFormat>('PUT', `/document-numbering/${docType}`, b);
+
+/** What a format gives for a value and date, as the server renders it: {YYYY} {YY} {MM} {SEQ} {SEQ:n}. */
+export function renderNumber(format: string, value: number, on: Date = new Date()): string {
+  const yyyy = String(on.getFullYear());
+  return format
+    .replaceAll('{YYYY}', yyyy)
+    .replaceAll('{YY}', yyyy.slice(2))
+    .replaceAll('{MM}', String(on.getMonth() + 1).padStart(2, '0'))
+    .replace(/\{SEQ(?::(\d))?\}/g, (_m, pad: string | undefined) => String(value).padStart(pad ? Number(pad) : 0, '0'));
+}
+
