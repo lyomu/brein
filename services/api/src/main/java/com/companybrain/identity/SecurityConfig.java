@@ -65,7 +65,7 @@ class SecurityConfig {
     http
         .csrf(csrf -> {
           csrf.spa();
-          csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**");
+          csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**", "/api/v1/auth/sso/saml/acs");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
         .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support, settings, users, props),
@@ -94,7 +94,10 @@ class SecurityConfig {
             .requestMatchers(GET, "/api/v1/public/signup", "/api/v1/public/terms").permitAll()
             .requestMatchers(POST, "/api/v1/public/abuse-reports").permitAll()
             .requestMatchers("/api/v1/public/events/*").permitAll()
-            .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback").permitAll()
+            .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback", "/api/v1/auth/sso/discover",
+                "/api/v1/auth/sso/saml/metadata").permitAll()
+            // The SAML provider posts its signed answer from its own site; the answer itself is the credential.
+            .requestMatchers(POST, "/api/v1/auth/sso/saml/acs").permitAll()
             .requestMatchers("/api/v1/scim/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
             .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))

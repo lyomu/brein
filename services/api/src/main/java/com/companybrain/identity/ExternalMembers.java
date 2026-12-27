@@ -90,6 +90,16 @@ class ExternalMembers {
     return new Found(userId, membershipId, u.name(), u.email(), true);
   }
 
+  /** Gives a member the roles they don't hold yet (single sign-on group mapping). Never owner, and never takes a role away. */
+  void grantRoles(UUID membershipId, java.util.Collection<String> roleKeys, String source) {
+    var have = java.util.Set.copyOf(roleKeys(membershipId));
+    for (String key : new java.util.LinkedHashSet<>(roleKeys)) {
+      if ("owner".equals(key) || have.contains(key) || !roles.roleExists(key)) continue;
+      roles.assign(TenantContext.require(), Principal.membership(membershipId), key, Scope.TENANT);
+      audit.recordAs("system", null, source, "role.assigned", "membership", membershipId, Map.of("role", key, "source", source));
+    }
+  }
+
   /** Switches a member on or off. Switching off ends their sessions at once and refuses to remove the last owner. */
   void setActive(UUID membershipId, boolean active, String source) {
     if (!active && roles.activeOwners() <= 1 && java.util.Set.copyOf(roleKeys(membershipId)).contains("owner")) {

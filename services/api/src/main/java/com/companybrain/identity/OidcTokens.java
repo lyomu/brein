@@ -17,7 +17,8 @@ final class OidcTokens {
 
   private OidcTokens() {}
 
-  record Claims(String email, String name, String subject) {}
+  /** Who signed in. {@code groups} comes from a groups claim (OIDC) or attribute (SAML), when the provider sends one. */
+  record Claims(String email, String name, String subject, java.util.List<String> groups) {}
 
   static Claims verify(String idToken, String jwksJson, String issuer, String clientId, String nonce, Instant now) {
     try {
@@ -49,7 +50,9 @@ final class OidcTokens {
       String email = c.path("email").asString("");
       if (email.isBlank() || (c.has("email_verified") && !c.path("email_verified").asBoolean(false))) throw bad();
       String name = c.path("name").asString("");
-      return new Claims(email.toLowerCase(java.util.Locale.ROOT), name, c.path("sub").asString(""));
+      var groups = new java.util.ArrayList<String>();
+      if (c.path("groups").isArray()) c.path("groups").forEach(g -> { if (!g.asString("").isBlank()) groups.add(g.asString("")); });
+      return new Claims(email.toLowerCase(java.util.Locale.ROOT), name, c.path("sub").asString(""), java.util.List.copyOf(groups));
     } catch (ApiException e) {
       throw e;
     } catch (RuntimeException | java.security.GeneralSecurityException e) {

@@ -13,7 +13,7 @@ public final class ReadOnlyMode {
 
   /** Requests that change something but stay allowed. Everything not listed here is refused. */
   public static final List<Pattern> ALLOWED = List.of(
-      Pattern.compile("/api/v1/auth/(login|logout|handoff|switch|mfa/.*|password/.*|terms/accept)"),
+      Pattern.compile("/api/v1/auth/(login|logout|handoff|switch|mfa/.*|password/.*|terms/accept|sso/saml/acs)"),
       Pattern.compile("/api/v1/billing(/.*)?"),
       Pattern.compile("/api/v1/webhooks/billing(/(paystack|stripe))?"),
       Pattern.compile("/api/v1/webhooks/mail/.*"),
