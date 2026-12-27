@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, AvatarFallback, Badge, Button, cn, Dropdown, Field, Icon, Page, Section, Segmented, Textarea } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormattedText } from '@/components/formatted-text';
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { Facts, RecordLayout, rows, useAct, usePeople, words } from '@/components/records/parts';
@@ -116,7 +117,7 @@ export function RequestPage({ id }: { id: string }) {
                 <div className="space-y-1">
                   <Field id="rq-status" label="Status" layout="row"><Dropdown quiet id="rq-status" value={d.status} options={STATUSES} onChange={(s) => void act(() => updateRequest(id, { status: s }))} /></Field>
                   <Field id="rq-priority" label="Priority" layout="row"><Dropdown quiet id="rq-priority" value={d.priority} options={PRIORITIES} onChange={(p) => void act(() => updateRequest(id, { priority: p }))} /></Field>
-                  <Field id="rq-who" label="Assignee" layout="row"><Dropdown quiet id="rq-who" value={d.assigneeId ?? ''} options={[{ value: '', label: 'Nobody yet' }, ...people.options]} onChange={(p) => void act(() => updateRequest(id, p ? { assigneeId: p } : { unassign: true }))} /></Field>
+                  <Field id="rq-who" label="Assignee" layout="row"><PersonSelect size="sm" id="rq-who" value={d.assigneeId ?? ''} people={people.pickable} noneLabel="Nobody yet" onChange={(p) => void act(() => updateRequest(id, p ? { assigneeId: p } : { unassign: true }))} /></Field>
                 </div>
               ) : (
                 <Facts items={[{ label: 'Status', value: <RequestStatus status={d.status} requester={requester} /> }, { label: 'Priority', value: <Priority value={d.priority} /> }, { label: 'With', value: d.assigneeName ?? 'Nobody yet' }]} />

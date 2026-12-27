@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Dropdown, Input, Page, Tabs, TabsContent, TabsList, TabsTrigger } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { usePeople, useTeams } from '@/components/records/parts';
 import { getAccess, getSprints, NO_FILTERS, rangeOf, type DashboardFilters } from '@/lib/dashboards';
 import { useData } from '@/lib/use-data';
@@ -135,7 +136,7 @@ export function DashboardsPage() {
             <Dropdown aria-label="Team" className="w-auto min-w-36" value={f.team} options={[{ value: '', label: 'All teams' }, ...teams]} onChange={(v) => change('team', v)} />
           )}
           {shown.includes('person') && (
-            <Dropdown aria-label="Person" className="w-auto min-w-36" value={f.person} options={[{ value: '', label: 'Everyone' }, ...people.options]} onChange={(v) => change('person', v)} />
+            <PersonSelect aria-label="Person" className="w-auto min-w-36" value={f.person} people={people.pickable} noneLabel="Everyone" onChange={(v) => change('person', v)} />
           )}
           {shown.includes('type') && (
             <Dropdown aria-label="Type" className="w-auto min-w-32" value={f.type} options={[{ value: '', label: 'All types' }, ...TYPES]} onChange={(v) => change('type', v)} />

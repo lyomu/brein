@@ -22,6 +22,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { asPickable, PersonSelect } from '@/components/people/people-picker';
 import { FormError } from '@/components/auth/auth-card';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleDepartments, sampleLocations, sampleMembers, sampleTeams } from '@/lib/sample-data';
@@ -152,7 +153,7 @@ export function InviteDialog({ onClose, onInvited }: { onClose: () => void; onIn
                   </FormRow>
                   <FormRow>
                     <Field id="invite-manager" label="Manager">
-                      <Dropdown id="invite-manager" value={job.managerId} onChange={(v) => set({ managerId: v })} options={[{ value: '', label: 'No manager' }, ...managers.map((m) => ({ value: m.membershipId, label: m.name }))]} />
+                      <PersonSelect id="invite-manager" value={job.managerId} onChange={(v) => set({ managerId: v })} people={asPickable(managers)} noneLabel="No manager" />
                     </Field>
                     <Field id="invite-location" label="Location">
                       <Dropdown id="invite-location" value={job.locationId} onChange={(v) => set({ locationId: v })} options={[{ value: '', label: 'No location' }, ...option(locations.data)]} />

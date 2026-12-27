@@ -20,6 +20,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { addKeyResult, createGoal, linkKeyResult, updateGoal, type GoalDetail, type GoalSummary } from '@/lib/planning';
 import { sampleDepartments, sampleMembers, sampleTeams } from '@/lib/sample-data';
@@ -160,7 +161,7 @@ export function GoalForm({ open, goal, parentId, goals, onClose, onSaved }: {
                 <Dropdown id="goal-parent" value={form.parent} onChange={(parent) => set({ parent })} options={[{ value: '', label: 'No parent goal' }, ...goals.filter((g) => !banned.has(g.id)).map((g) => ({ value: g.id, label: g.title }))]} />
               </Field>
               <Field id="goal-owner" label="Owner" className="flex-1" hint={ownerLocked ? 'A personal goal is yours.' : undefined}>
-                <Dropdown id="goal-owner" value={form.owner} onChange={(owner) => set({ owner })} options={people} disabled={ownerLocked} />
+                <PersonSelect id="goal-owner" value={form.owner} onChange={(owner) => set({ owner })} people={people.map((p) => ({ membershipId: p.value, name: p.label }))} meId={me.user.membershipId} disabled={ownerLocked} />
               </Field>
             </FormRow>
             <FormRow>

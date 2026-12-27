@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Dropdown, EmptyState, Field, Icon, Page, toast } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { usePeople } from '@/components/records/parts';
 import { ApiError, errorMessage } from '@/lib/api';
 import {
@@ -154,7 +155,7 @@ export function AuditPage() {
             <Dropdown id="audit-range" aria-label="When" value={range} options={RANGES} onChange={setRange} size="sm" />
           </Field>
           <Field id="audit-actor" label="Done by">
-            <Dropdown id="audit-actor" aria-label="Done by" value={actorId} options={[{ value: '', label: 'Anyone' }, ...people.options]} onChange={setActorId} size="sm" />
+            <PersonSelect id="audit-actor" aria-label="Done by" value={actorId} people={people.pickable} noneLabel="Anyone" onChange={setActorId} size="sm" />
           </Field>
           <Field id="audit-area" label="Area">
             <Dropdown

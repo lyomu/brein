@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Checkbox, cn, DataList, Dropdown, EmptyState, Field, FormRow, Icon, Input, List, ListRow, Page, Section, StatGroup, Textarea } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormattedText } from '@/components/formatted-text';
 import { ActionMenu, Facts, plural, RecordLayout, rows, useAct, usePeople, words } from '@/components/records/parts';
 import { RecordFiles } from '@/components/records/record-files';
@@ -258,7 +259,7 @@ function History({ customerId, people }: { customerId: string; people: Contact[]
         </Field>
         <FormRow>
           <Field id="h-kind" label="Kind"><Dropdown id="h-kind" className="w-32" value={kind} onChange={setKind} options={['note', 'call', 'meeting', 'email'].map((k) => ({ value: k, label: words(k) }))} /></Field>
-          {people.length > 0 && <Field id="h-who" label="With"><Dropdown id="h-who" className="w-44" value={who} onChange={setWho} options={[{ value: '', label: 'Nobody in particular' }, ...people.map((p) => ({ value: p.id, label: p.name }))]} /></Field>}
+          {people.length > 0 && <Field id="h-who" label="With"><PersonSelect id="h-who" className="w-44" value={who} onChange={setWho} people={people.map((p) => ({ membershipId: p.id, name: p.name }))} noneLabel="Nobody in particular" /></Field>}
           <Field id="h-when" label="When"><Input id="h-when" type="date" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
           <Button type="submit" disabled={!body.trim()} className="ml-auto">Add to history</Button>
         </FormRow>
@@ -320,7 +321,7 @@ function FollowUpList({ customerId }: { customerId: string }) {
           fields={[
             { key: 'title', label: 'What needs doing', required: true, maxLength: 300 },
             { key: 'dueDate', label: 'When', type: 'date', required: true, half: true },
-            { key: 'assigneeId', label: 'Who', type: 'select', required: true, half: true, options: people.options },
+            { key: 'assigneeId', label: 'Who', type: 'person', required: true, half: true, people: people.pickable },
             { key: 'projectId', label: 'Project', type: 'select', required: true, options: usable.map((p) => ({ value: p.id, label: p.name })) },
           ]}
           onSubmit={async (v) => { await addFollowUp(customerId, v); await f.reload(); }}

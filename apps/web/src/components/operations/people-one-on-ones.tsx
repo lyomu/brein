@@ -21,7 +21,7 @@ const otherOf = (x: OneOnOne, me: string) => (x.managerId === me ? { id: x.repor
 export function OneOnOnesPage() {
   const me = useMe().user.membershipId;
   const router = useRouter();
-  const { reports } = usePeople();
+  const { reports, reportsPickable } = usePeople();
   const o = useData('one-on-ones', () => oneOnOnes(), []);
   const [planning, setPlanning] = useState<string | null>(null);
   const all = rows(o.data);
@@ -82,7 +82,7 @@ export function OneOnOnesPage() {
           description="Talking points not ticked off last time carry over. Only the two of you can read it."
           submitLabel="Plan"
           initial={{ reportId: planning, scheduledFor: addDays(now, 7) }}
-          fields={[{ key: 'reportId', label: 'With', type: 'select', required: true, options: reports }, { key: 'scheduledFor', label: 'Date', type: 'date', required: true }]}
+          fields={[{ key: 'reportId', label: 'With', type: 'person', required: true, people: reportsPickable }, { key: 'scheduledFor', label: 'Date', type: 'date', required: true }]}
           onSubmit={async (v) => { const made = await scheduleOneOnOne(v); router.push(`/operations/people/one-on-ones/${made.id}`); }}
           onClose={() => setPlanning(null)}
         />

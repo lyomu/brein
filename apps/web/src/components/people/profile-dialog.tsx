@@ -19,6 +19,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormError } from '@/components/auth/auth-card';
 import { client, errorMessage, unwrap, type Department, type Location, type Member } from '@/lib/api';
 
@@ -73,19 +74,15 @@ export function ProfileFields({
         </Select>
       </Field>
       <Field id={`${idPrefix}-manager`} label="Manager" hint={lockedHint}>
-        <Select value={value.managerId} disabled={!canManage} onValueChange={(v) => onChange({ ...value, managerId: v })}>
-          <SelectTrigger id={`${idPrefix}-manager`} aria-describedby={lockedHint ? `${idPrefix}-manager-hint` : undefined}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>No manager</SelectItem>
-            {managers.map((m) => (
-              <SelectItem key={m.membershipId} value={m.membershipId}>
-                {m.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <PersonSelect
+          id={`${idPrefix}-manager`}
+          aria-describedby={lockedHint ? `${idPrefix}-manager-hint` : undefined}
+          value={value.managerId === NONE ? '' : value.managerId}
+          disabled={!canManage}
+          onChange={(v) => onChange({ ...value, managerId: v || NONE })}
+          people={managers.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+          noneLabel="No manager"
+        />
       </Field>
       <Field id={`${idPrefix}-location`} label="Location">
         <Select value={value.locationId} onValueChange={(v) => onChange({ ...value, locationId: v })}>

@@ -86,7 +86,7 @@ export function CostCentreForm({ centre, onClose, onSaved }: Close & { centre?: 
         { key: 'code', label: 'Code', required: true, maxLength: 20, half: true, placeholder: 'ENG' },
         { key: 'budget', label: 'Yearly budget', type: 'money', half: true },
         { key: 'name', label: 'Name', required: true, maxLength: 120 },
-        { key: 'ownerId', label: 'Owner', type: 'select', required: true, options: people.options },
+        { key: 'ownerId', label: 'Owner', type: 'person', required: true, people: people.pickable },
         { key: 'departmentId', label: 'Department', type: 'select', options: [{ value: '', label: 'No department' }, ...departments] },
         ...(centre ? [{ key: 'active', label: 'Can be used', type: 'select', required: true, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, keep it for past orders only' }] } as FormFieldSpec] : []),
       ]}

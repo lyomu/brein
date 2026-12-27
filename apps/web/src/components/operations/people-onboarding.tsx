@@ -47,7 +47,7 @@ function Checklists() {
           initial={{ kind: 'onboarding', startDate: today() }}
           fields={[
             { key: 'kind', label: 'What is happening', type: 'select', required: true, options: [{ value: 'onboarding', label: 'Someone is joining' }, { value: 'offboarding', label: 'Someone is leaving' }] },
-            { key: 'personId', label: 'Person', type: 'select', required: true, options: people.options },
+            { key: 'personId', label: 'Person', type: 'person', required: true, people: people.pickable },
             { key: 'startDate', label: 'Date', type: 'date', required: true },
           ]}
           onSubmit={async (v) => { await startProcess(v); await p.reload(); }}
@@ -111,7 +111,7 @@ function Checklist({ process: p, reload, manager }: { process: LifecycleProcess;
           submitLabel="Add step"
           fields={[
             { key: 'title', label: 'What needs doing', required: true, maxLength: 200 },
-            { key: 'assigneeId', label: 'Who does it', type: 'select', half: true, options: [{ value: '', label: 'Nobody yet' }, ...people.options] },
+            { key: 'assigneeId', label: 'Who does it', type: 'person', half: true, people: people.pickable, noneLabel: 'Nobody yet' },
             { key: 'dueDate', label: 'Due', type: 'date', half: true },
           ]}
           onSubmit={async (v) => { await addItem(p.id, { title: v.title, assigneeId: v.assigneeId || null, dueDate: v.dueDate || null }); await reload(); }}

@@ -16,6 +16,11 @@ export interface PickablePerson {
   disabledReason?: string | null;
 }
 
+/** Workspace members as pickable people, with their job title as the second line. */
+export function asPickable(members: readonly { membershipId: string; name: string; jobTitle?: string | null; photoFileId?: string | null }[]): PickablePerson[] {
+  return members.map((m) => ({ membershipId: m.membershipId, name: m.name, subtitle: m.jobTitle ?? null, photoFileId: m.photoFileId ?? null }));
+}
+
 export interface PeoplePickerProps {
   picked: readonly string[];
   onChange: (ids: string[]) => void;
@@ -125,6 +130,7 @@ export interface PersonSelectProps {
   disabled?: boolean;
   className?: string;
   'aria-label'?: string;
+  'aria-describedby'?: string;
 }
 
 /** The one way to pick a single person, such as an owner or a lead: the same rows as PeoplePicker, in a dropdown with search. */

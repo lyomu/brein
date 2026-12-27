@@ -165,7 +165,7 @@ export function FinancePage({ tab: initial }: { tab?: string } = {}) {
             { key: 'name', label: 'Name', required: true, maxLength: 120 },
             { key: 'year', label: 'Year', type: 'number', required: true, min: 2000, max: 2200, half: true },
             { key: 'amount', label: 'Amount', type: 'money', required: true, half: true },
-            { key: 'ownerId', label: 'Owner', type: 'select', required: true, options: people.options },
+            { key: 'ownerId', label: 'Owner', type: 'person', required: true, people: people.pickable },
             { key: 'departmentId', label: 'Department', type: 'select', options: [{ value: '', label: 'No department' }, ...departments] },
           ]}
           onSubmit={async (v) => { await saveBudget(open.budget?.id ?? null, { name: v.name, year: Number(v.year), amountCents: toCents(v.amount) ?? 0, ownerId: v.ownerId, departmentId: v.departmentId || null }); await b.reload(); }}

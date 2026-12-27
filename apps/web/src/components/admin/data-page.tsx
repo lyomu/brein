@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Card, Dropdown, Field, Heading, Icon, Input, Page, toast } from '@company-brain/design-system';
+import { Button, Card, Field, Heading, Icon, Input, Page, toast } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { errorMessage } from '@/lib/api';
 import { MY_EXPORT_URL, WORKSPACE_EXPORT_URL, eraseMember, getPeople, getPolicy, runRetention, savePolicy } from '@/lib/governance';
 import { useData } from '@/lib/use-data';
@@ -80,7 +81,7 @@ export function DataPage() {
           <p className="text-muted-foreground">Deactivates them, deletes their private history, and blanks their chat messages. Work they created stays with the company. This cannot be undone.</p>
           <div className="flex items-end gap-4">
             <Field id="erase-who" label="Person" className="grow">
-              <Dropdown id="erase-who" value={who} onChange={(v) => setWho(v)} options={[{ value: '', label: 'Choose…' }, ...list.map((m) => ({ value: m.id, label: m.name }))]} /></Field>
+              <PersonSelect id="erase-who" value={who} onChange={setWho} people={list.map((m) => ({ membershipId: m.id, name: m.name }))} /></Field>
             <Button size="sm" variant="danger" disabled={!who} onClick={() => void run(() => eraseMember(who), 'Their personal traces were erased.')}>Erase</Button>
           </div>
         </section></Card>

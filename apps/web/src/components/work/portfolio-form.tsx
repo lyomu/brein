@@ -18,6 +18,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { listGoals } from '@/lib/planning';
 import { addToPortfolio, createPortfolio, removeFromPortfolio, updatePortfolio, type PortfolioDetail, type PortfolioSummary } from '@/lib/portfolios';
@@ -102,7 +103,7 @@ export function PortfolioForm({ open, portfolio, portfolios = [], onClose, onSav
               <Textarea id="pf-description" rows={3} placeholder="What ties these projects together" value={form.description} onChange={(e) => set({ description: e.target.value })} />
             </Field>
             <Field id="pf-owner" label="Owner">
-              <Dropdown id="pf-owner" value={form.owner} onChange={(owner) => set({ owner })} options={people} />
+              <PersonSelect id="pf-owner" value={form.owner} onChange={(owner) => set({ owner })} people={people.map((p) => ({ membershipId: p.value, name: p.label }))} meId={me.user.membershipId} />
             </Field>
             <Field id="pf-parent" label="Part of" hint={holdsOthers ? 'It holds other portfolios, so it stays a programme of its own.' : 'Put it inside a programme to roll its figures up there.'}>
               <Dropdown id="pf-parent" value={form.parent} disabled={holdsOthers} onChange={(parent) => set({ parent })} options={[{ value: '', label: 'Not in a programme' }, ...programmes.map((p) => ({ value: p.id, label: p.name }))]} />

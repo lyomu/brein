@@ -18,14 +18,19 @@ import {
 } from '@company-brain/design-system';
 
 import { FormError } from '@/components/auth/auth-card';
+import { PersonSelect, type PickablePerson } from '@/components/people/people-picker';
 import { errorMessage } from '@/lib/api';
 
 export interface FormFieldSpec {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'email' | 'date' | 'number' | 'money' | 'select';
+  type?: 'text' | 'textarea' | 'email' | 'date' | 'number' | 'money' | 'select' | 'person';
   required?: boolean;
   options?: readonly DropdownOption[];
+  /** For `person`: who can be picked. */
+  people?: readonly PickablePerson[];
+  /** For `person`: offers an empty choice first, with this label. */
+  noneLabel?: string;
   hint?: string;
   placeholder?: string;
   maxLength?: number;
@@ -88,7 +93,9 @@ export function RecordForm({ title, description, fields, initial, submitLabel, o
                 const set = (v: string) => setValues((s) => ({ ...s, [f.key]: v }));
                 return (
                   <Field key={f.key} id={id} label={f.required ? f.label : <>{f.label} <span className="font-normal text-muted-foreground">(optional)</span></>} hint={f.hint} className={f.half ? 'col-span-2 sm:col-span-1' : 'col-span-2'}>
-                    {f.type === 'select' ? (
+                    {f.type === 'person' ? (
+                      <PersonSelect id={id} value={values[f.key] ?? ''} onChange={set} people={f.people ?? []} noneLabel={f.noneLabel} />
+                    ) : f.type === 'select' ? (
                       <Dropdown id={id} value={values[f.key] ?? ''} onChange={set} options={f.required && !values[f.key] ? [{ value: '', label: 'Choose…', disabled: true }, ...(f.options ?? [])] : (f.options ?? [])} />
                     ) : f.type === 'textarea' ? (
                       <Textarea id={id} rows={4} autoFocus={i === 0} maxLength={f.maxLength} placeholder={f.placeholder} value={values[f.key]} onChange={(e) => set(e.target.value)} />

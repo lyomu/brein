@@ -14,6 +14,7 @@ import {
   type BadgeVariant,
 } from '@company-brain/design-system';
 
+import { asPickable } from '@/components/people/people-picker';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { sampleDepartments, sampleMembers, sampleTeams } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
@@ -121,7 +122,15 @@ export function usePeople() {
   const me = useMe();
   const members = useData('members', () => unwrap(client.GET('/api/v1/members')), sampleMembers);
   const all = rows(members.data).filter((m) => m.kind === 'member' && m.status === 'active');
-  return { all, options: all.map((m) => ({ value: m.membershipId, label: m.name })), reports: all.filter((m) => m.managerId === me.user.membershipId).map((m) => ({ value: m.membershipId, label: m.name })) };
+  const reportsOf = all.filter((m) => m.managerId === me.user.membershipId);
+  return {
+    all,
+    options: all.map((m) => ({ value: m.membershipId, label: m.name })),
+    /** For PeoplePicker and PersonSelect, the one way to pick people. */
+    pickable: asPickable(all),
+    reports: reportsOf.map((m) => ({ value: m.membershipId, label: m.name })),
+    reportsPickable: asPickable(reportsOf),
+  };
 }
 
 export function useTeams() {

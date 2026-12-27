@@ -24,6 +24,7 @@ import {
   type BadgeVariant,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormattedText } from '@/components/formatted-text';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { shortDate } from '@/lib/dates';
@@ -187,7 +188,7 @@ export function ProjectHealth({ project, onReported }: { project: Project; onRep
                 <Field id="risk-i" label="Impact" className="flex-1"><Dropdown id="risk-i" value={risk.impact} onChange={(v) => set({ impact: Number(v) })} options={LEVELS} /></Field>
               </FormRow>
               <Field id="risk-mitigation" label="What we're doing about it"><Textarea id="risk-mitigation" rows={2} value={risk.mitigation} onChange={(e) => set({ mitigation: e.target.value })} /></Field>
-              <Field id="risk-owner" label="Owner"><Dropdown id="risk-owner" value={risk.ownerId} onChange={(ownerId) => set({ ownerId })} options={[...(editing !== 'new' && editing?.ownerId ? [] : [{ value: '', label: 'No owner' }]), ...people]} /></Field>
+              <Field id="risk-owner" label="Owner"><PersonSelect id="risk-owner" value={risk.ownerId} onChange={(ownerId) => set({ ownerId })} people={people.map((p) => ({ membershipId: p.value, name: p.label }))} noneLabel={editing !== 'new' && editing?.ownerId ? undefined : 'No owner'} /></Field>
             </FormStack>
             <DialogFooter>
               {editing !== 'new' && editing && (

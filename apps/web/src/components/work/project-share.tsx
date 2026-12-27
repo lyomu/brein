@@ -20,6 +20,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { errorMessage, type Member } from '@/lib/api';
 import { getSharing, putSharing, type Access, type ProjectGrant, type ProjectSharing } from '@/lib/work';
 
@@ -136,25 +137,17 @@ export function ProjectShare({
             </ul>
             {addable.length > 0 && (
               <div className="mt-2">
-                <Select
+                <PersonSelect
+                  aria-label="Add a person"
+                  placeholder="Add a person"
                   value={adding}
-                  onValueChange={(id) => {
+                  people={addable.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+                  onChange={(id) => {
                     const m = addable.find((x) => x.membershipId === id);
                     if (m) setGrants((all) => [...all, { subjectType: 'membership', subjectId: id, name: m.name, relation: 'editor' }]);
                     setAdding('');
                   }}
-                >
-                  <SelectTrigger aria-label="Add a person">
-                    <SelectValue placeholder="Add a person" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {addable.map((m) => (
-                      <SelectItem key={m.membershipId} value={m.membershipId}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
               </div>
             )}
           </section>

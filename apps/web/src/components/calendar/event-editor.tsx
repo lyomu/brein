@@ -45,6 +45,8 @@ import { sampleMembers } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
+import { asPickable, PeoplePicker } from '@/components/people/people-picker';
+
 import { RepeatDialog } from './calendar-dialogs';
 
 export interface EditorParams {
@@ -295,7 +297,16 @@ export function EventEditor({ eventId, params }: { eventId?: string; params: Edi
           {!one && (
             <section aria-label="People" className="space-y-3">
               <Heading size="card">People</Heading>
-              <PeoplePicker people={people} chosen={form.attendees} onChange={(attendees) => set({ attendees })} />
+              <PeoplePicker
+                people={asPickable(people)}
+                picked={form.attendees}
+                onChange={(attendees) => set({ attendees })}
+                autoFocus={false}
+                maxHeight="sm"
+                label="Invite people"
+                searchPlaceholder="Invite people from your workspace"
+                emptyText="No one else to invite yet."
+              />
               <GuestList guests={form.guests} onChange={(guests) => set({ guests })} />
             </section>
           )}
@@ -412,30 +423,6 @@ function RepeatPicker({ form, onChange, onCustom }: { form: Form; onChange: (r: 
 }
 
 // ---- People ------------------------------------------------------------------------------------
-
-function PeoplePicker({ people, chosen, onChange }: { people: Member[]; chosen: string[]; onChange: (ids: string[]) => void }) {
-  const [q, setQ] = useState('');
-  const shown = people.filter((p) => chosen.includes(p.membershipId) || p.name.toLowerCase().includes(q.toLowerCase()) || p.email.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <fieldset className="space-y-1.5">
-      <legend className="text-xs text-muted-foreground">Invite people from your workspace</legend>
-      <Input aria-label="Find people" placeholder="Find people" value={q} onChange={(e) => setQ(e.target.value)} className="h-8" />
-      <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-        {people.length === 0 && <p className="text-xs text-muted-foreground">No one else to invite yet.</p>}
-        {shown.map((m) => (
-          <div key={m.membershipId} className="flex items-center gap-2">
-            <Checkbox
-              id={`ev-att-${m.membershipId}`}
-              checked={chosen.includes(m.membershipId)}
-              onCheckedChange={(v) => onChange(v === true ? [...chosen, m.membershipId] : chosen.filter((a) => a !== m.membershipId))}
-            />
-            <Label htmlFor={`ev-att-${m.membershipId}`}>{m.name}</Label>
-          </div>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function GuestList({ guests, onChange }: { guests: { email: string; name: string }[]; onChange: (g: { email: string; name: string }[]) => void }) {
   const [email, setEmail] = useState('');

@@ -124,7 +124,7 @@ export function MeetingPage({ eventId }: { eventId: string }) {
         <RecordForm
           title="Add a topic"
           submitLabel="Add topic"
-          fields={[{ key: 'title', label: 'Topic', required: true, maxLength: 300 }, { key: 'minutes', label: 'Minutes', type: 'number', min: 1, max: 600, half: true }, { key: 'ownerId', label: 'Led by', type: 'select', half: true, options: [{ value: '', label: 'Nobody in particular' }, ...people.options] }]}
+          fields={[{ key: 'title', label: 'Topic', required: true, maxLength: 300 }, { key: 'minutes', label: 'Minutes', type: 'number', min: 1, max: 600, half: true }, { key: 'ownerId', label: 'Led by', type: 'person', half: true, people: people.pickable, noneLabel: 'Nobody in particular' }]}
           onSubmit={async (v) => { await addAgenda(d.id, v.title ?? '', v.minutes ? Number(v.minutes) : undefined, v.ownerId || undefined); await m.reload(); }}
           onClose={close}
         />
@@ -133,7 +133,7 @@ export function MeetingPage({ eventId }: { eventId: string }) {
         <RecordForm
           title="Add an action"
           submitLabel="Add action"
-          fields={[{ key: 'title', label: 'What needs doing', required: true, maxLength: 300 }, { key: 'assigneeId', label: 'Who', type: 'select', half: true, options: [{ value: '', label: 'Nobody yet' }, ...people.options] }, { key: 'dueDate', label: 'Due', type: 'date', half: true }]}
+          fields={[{ key: 'title', label: 'What needs doing', required: true, maxLength: 300 }, { key: 'assigneeId', label: 'Who', type: 'person', half: true, people: people.pickable, noneLabel: 'Nobody yet' }, { key: 'dueDate', label: 'Due', type: 'date', half: true }]}
           onSubmit={async (v) => { await addAction(d.id, v.title ?? '', v.assigneeId || undefined, v.dueDate || undefined); await m.reload(); }}
           onClose={close}
         />

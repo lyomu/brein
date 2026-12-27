@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, Dropdown, Field, FormRow, Icon, List, ListRow, Page, Section } from '@company-brain/design-system';
+import { Badge, Button, Field, FormRow, Icon, List, ListRow, Page, Section } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormattedText } from '@/components/formatted-text';
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { Facts, plural, RecordLayout, useAct, usePeople } from '@/components/records/parts';
@@ -102,7 +103,7 @@ export function LicencePage({ id }: { id: string }) {
               {free > 0 ? (
                 <FormRow>
                   <Field id="licence-seat-who" label="Give a seat to" className="flex-1">
-                    <Dropdown id="licence-seat-who" value={who} onChange={setWho} options={[{ value: '', label: 'Choose a person' }, ...options]} />
+                    <PersonSelect id="licence-seat-who" value={who} onChange={setWho} people={options.map((o) => ({ membershipId: o.value, name: o.label }))} placeholder="Choose a person" />
                   </Field>
                   <Button disabled={!who} onClick={() => { void act(() => giveSeat(id, who)); setWho(''); }}>Give seat</Button>
                 </FormRow>

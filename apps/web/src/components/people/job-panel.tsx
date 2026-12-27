@@ -23,6 +23,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { client, errorMessage, unwrap, type Department, type Location, type Team } from '@/lib/api';
 import {
   EMPLOYMENT_STATUSES,
@@ -230,8 +231,10 @@ export function ChangeJobSheet({ profile, onClose, onSaved }: { profile: PersonP
               options={[{ value: NONE, label: 'No department' }, ...(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))]} />
             <Choice id="job-team" label="Team" value={form.teamId} onChange={set('teamId')} disabled={!full} hint={locked}
               options={[{ value: NONE, label: 'No team' }, ...teamOptions.map((t) => ({ value: t.id, label: t.name }))]} />
-            <Choice id="job-manager" label="Manager" value={form.managerId} onChange={set('managerId')} disabled={!full} hint={locked}
-              options={[{ value: NONE, label: 'Nobody' }, ...managers.map((p) => ({ value: p.membershipId, label: p.name }))]} />
+            <Field id="job-manager" label="Manager" hint={locked}>
+              <PersonSelect id="job-manager" value={form.managerId === NONE ? '' : form.managerId} onChange={(v) => set('managerId')(v || NONE)} disabled={!full}
+                people={managers.map((p) => ({ membershipId: p.membershipId, name: p.name }))} noneLabel="Nobody" />
+            </Field>
             <Choice id="job-location" label="Location" value={form.locationId} onChange={set('locationId')}
               options={[{ value: NONE, label: 'No location' }, ...(locations.data ?? []).map((l) => ({ value: l.id, label: l.name }))]} />
             <Field id="job-start" label="Start date" hint={locked}>

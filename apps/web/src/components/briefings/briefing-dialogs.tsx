@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import {
-  Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, Input, toast,
+  Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, toast,
 } from '@company-brain/design-system';
 
+import { PeoplePicker } from '@/components/people/people-picker';
 import { usePeople, useTeams } from '@/components/records/parts';
 import { errorMessage } from '@/lib/api';
 import { listChannels } from '@/lib/chat';
@@ -83,27 +84,10 @@ export function WriteBriefing({ manager, onClose, onWritten }: { manager: boolea
   );
 }
 
-/** Tick boxes for people, with a filter once the list is long. */
-function PeoplePicker({ chosen, onChange, exclude }: { chosen: string[]; onChange: (ids: string[]) => void; exclude?: string }) {
+/** The shared people picker, without the person sending. */
+function BriefingPeople({ chosen, onChange, exclude }: { chosen: string[]; onChange: (ids: string[]) => void; exclude?: string }) {
   const people = usePeople();
-  const [q, setQ] = useState('');
-  const all = people.options.filter((p) => p.value !== exclude && p.label.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <div className="space-y-2">
-      {people.options.length > 8 && <Input aria-label="Find people" placeholder="Find people" value={q} onChange={(e) => setQ(e.target.value)} />}
-      <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2" aria-label="People">
-        {all.map((p) => (
-          <li key={p.value}>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={chosen.includes(p.value)} onCheckedChange={(v) => onChange(v ? [...chosen, p.value] : chosen.filter((x) => x !== p.value))} />
-              {p.label}
-            </label>
-          </li>
-        ))}
-        {all.length === 0 && <li className="text-sm text-muted-foreground">No one to show.</li>}
-      </ul>
-    </div>
-  );
+  return <PeoplePicker people={people.pickable} picked={chosen} onChange={onChange} exclude={exclude ? [exclude] : []} autoFocus={false} maxHeight="sm" emptyText="No one else to share with yet." />;
 }
 
 function useChannelOptions() {
@@ -141,7 +125,7 @@ export function ShareBriefing({ briefing, me, onClose, onShared }: { briefing: B
           </DialogHeader>
           <div className="space-y-4 py-4">
             <Field id="sb-people" label="People">
-              <PeoplePicker chosen={people} onChange={setPeople} exclude={me} />
+              <BriefingPeople chosen={people} onChange={setPeople} exclude={me} />
             </Field>
             <Field id="sb-channel" label="Also post to a channel" hint="The text is posted as a message from you; you must be in the channel.">
               <Dropdown id="sb-channel" value={channel} options={[{ value: '', label: 'No channel' }, ...channels]} onChange={setChannel} />
@@ -214,7 +198,7 @@ export function ScheduleForm({ schedule, manager, me, onClose, onSaved }: { sche
             <div className="col-span-2 space-y-4">
               <ScopePicker id="bs" manager={manager} kind={v.scopeKind} scopeId={v.scopeId ?? ''} onChange={(k, i) => setV({ ...v, scopeKind: k, scopeId: i })} />
               <Field id="bs-people" label="Also send it to">
-                <PeoplePicker chosen={v.recipients} onChange={(r) => setV({ ...v, recipients: r })} exclude={me} />
+                <BriefingPeople chosen={v.recipients} onChange={(r) => setV({ ...v, recipients: r })} exclude={me} />
               </Field>
               <Field id="bs-channel" label="And post it to">
                 <Dropdown id="bs-channel" value={v.channelId ?? ''} options={[{ value: '', label: 'No channel' }, ...channels]} onChange={(c) => setV({ ...v, channelId: c })} />

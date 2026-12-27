@@ -29,6 +29,7 @@ import {
   toast,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { FormError } from '@/components/auth/auth-card';
 import { PageContainer, PageHeader } from '@/components/shell/page-header';
 import { client, errorMessage, unwrap, type Department, type Team } from '@/lib/api';
@@ -249,13 +250,8 @@ export function EditUnitDialog({ editing, departments, organisations, people, on
           )}
           {(editing.kind === 'department' || editing.kind === 'team') && (
             <Field id="edit-unit-person" label={editing.kind === 'department' ? 'Head' : 'Lead'}>
-              <Select value={person} onValueChange={setPerson}>
-                <SelectTrigger id="edit-unit-person"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>Nobody</SelectItem>
-                  {people.map((p) => <SelectItem key={p.membershipId} value={p.membershipId}>{p.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <PersonSelect id="edit-unit-person" value={person === NONE ? '' : person} onChange={(v) => setPerson(v || NONE)}
+                people={people.map((p) => ({ membershipId: p.membershipId, name: p.name }))} noneLabel="Nobody" />
             </Field>
           )}
           <FormError message={error} />

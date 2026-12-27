@@ -21,6 +21,7 @@ import {
   TooltipTrigger,
 } from '@company-brain/design-system';
 
+import { asPickable, PeoplePicker } from '@/components/people/people-picker';
 import { client, errorMessage, unwrap, type Member } from '@/lib/api';
 import {
   busyBetween,
@@ -371,19 +372,15 @@ export function CalendarPage({ mode = 'all', initial = {} }: { mode?: CalendarMo
                   <Icon name="person_add" size={16} /> {prefs.people.length ? `${prefs.people.length} chosen` : 'Choose people'}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent aria-label="Choose people" className="max-h-80 w-64 overflow-y-auto p-2">
-                {people.length === 0 && <p className="p-2 text-xs text-muted-foreground">No one else here yet.</p>}
-                {people.map((m) => (
-                  <CheckField key={m.membershipId} id={`busy-${m.membershipId}`} label={m.name}>
-                    <Checkbox
-                      id={`busy-${m.membershipId}`}
-                      checked={prefs.people.includes(m.membershipId)}
-                      onCheckedChange={(v) =>
-                        setPrefs({ people: v === true ? [...prefs.people, m.membershipId].slice(0, 20) : prefs.people.filter((p) => p !== m.membershipId) })
-                      }
-                    />
-                  </CheckField>
-                ))}
+              <PopoverContent aria-label="Choose people" className="w-72 p-3">
+                <PeoplePicker
+                  people={asPickable(people)}
+                  picked={prefs.people}
+                  onChange={(ids) => setPrefs({ people: ids.slice(0, 20) })}
+                  maxHeight="sm"
+                  label="Busy times of"
+                  emptyText="No one else here yet."
+                />
               </PopoverContent>
             </Popover>
           </section>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Button, cn, DataList, Dropdown, EmptyState, FormRow, Heading, Icon, Input, Page, Section, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast, type DataColumn } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, words } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
 import { filteredQueue, listForms, myRequests, queueCounts, requestReport, updateRequest, type DeskQueueCounts, type DeskRequest, type Form, type QueueFilter, type QueueView, type RequestReport } from '@/lib/operations';
@@ -190,7 +191,7 @@ function Queue({ query, counts, onChange }: { query: RequestsQuery; counts: Desk
           <Input type="search" aria-label="Search requests" placeholder="Search title, form or person" className="w-full sm:w-64" value={typed} onChange={(e) => setTyped(e.target.value)} />
           <Dropdown aria-label="Form" className="w-44" value={f.formId ?? ''} onChange={(v) => set({ formId: v })} options={[{ value: '', label: 'Any form' }, ...rows(forms.data).map((x) => ({ value: x.id, label: x.name }))]} />
           <Dropdown aria-label="Priority" className="w-36" value={f.priority ?? ''} onChange={(v) => set({ priority: v })} options={[{ value: '', label: 'Any priority' }, ...PRIORITIES]} />
-          {f.view !== 'mine' && f.view !== 'unassigned' && <Dropdown aria-label="Assignee" className="w-44" value={f.assigneeId ?? ''} onChange={(v) => set({ assigneeId: v })} options={[{ value: '', label: 'Anyone' }, ...people.options]} />}
+          {f.view !== 'mine' && f.view !== 'unassigned' && <PersonSelect aria-label="Assignee" className="w-44" value={f.assigneeId ?? ''} onChange={(v) => set({ assigneeId: v })} people={people.pickable} noneLabel="Anyone" />}
           {filtered && <Button size="sm" variant="ghost" onClick={() => { setTyped(''); set({ q: '', formId: '', priority: '', assigneeId: '' }); }}>Clear filters</Button>}
         </div>
         {list.error && <p role="alert" className="text-sm text-destructive">{list.error}</p>}

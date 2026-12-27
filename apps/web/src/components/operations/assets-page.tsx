@@ -26,6 +26,7 @@ import {
   TabsTrigger,
 } from '@company-brain/design-system';
 
+import { PersonSelect } from '@/components/people/people-picker';
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { ActionMenu, plural, rows, StatusBadge, useAct, usePeople, words, type MenuAction } from '@/components/records/parts';
 import { shortDate } from '@/lib/dates';
@@ -200,7 +201,7 @@ function Seats({ licence, reload, onClose }: { licence: Licence; reload: () => P
         {free > 0 && (
           <FormRow>
             <Field id="seat-who" label="Give a seat to" className="flex-1">
-              <Dropdown id="seat-who" value={who} onChange={setWho} options={[{ value: '', label: 'Choose a person' }, ...options]} />
+              <PersonSelect id="seat-who" value={who} onChange={setWho} people={options.map((o) => ({ membershipId: o.value, name: o.label }))} placeholder="Choose a person" />
             </Field>
             <Button disabled={!who} onClick={() => { void act(() => giveSeat(licence.id, who)); setWho(''); }}>Give seat</Button>
           </FormRow>
