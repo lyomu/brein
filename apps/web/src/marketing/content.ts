@@ -69,14 +69,14 @@ export const modules: Module[] = [
     summary: 'Answers with sources, drafts and summaries, and AI workers that act with approval.',
     headline: 'A brain that knows how your company works.',
     intro:
-      'Ask a question and get an answer built from your own pages, tasks, mail and chat, with the sources beside it. It only ever reads what the person asking may open.',
+      'Ask a question and get an answer built from your pages, projects, tasks, people, meeting notes and company memory, with the sources beside it. It only ever reads what the person asking may open.',
     features: [
       { icon: 'quick_reference_all', title: 'Answers with sources', text: 'Every answer shows where it came from, so people can check it in a click.' },
-      { icon: 'edit_document', title: 'Drafts and summaries', text: 'Draft a document, summarise a long thread, or turn meeting notes into tasks.' },
+      { icon: 'edit_document', title: 'Drafts and summaries', text: 'Draft a document in the writer, get the summary of a meeting, or a briefing of the figures that matter this week.' },
       { icon: 'smart_toy', title: 'AI workers, on a short lead', text: 'Agents do authorised work alongside people. Anything that changes data waits for a person to approve it.' },
       { icon: 'hub', title: 'Your choice of model', text: 'Use the providers you trust, or models on your own servers, with a budget per workspace.' },
     ],
-    connects: ['Reads across the wiki, work, people, mail and chat at once.', 'Respects every permission: private pages stay private.', 'Every action an agent takes is in the audit log.'],
+    connects: ['Reads pages, projects, tasks, people, memory and meeting notes at once.', 'Respects every permission: private pages stay private.', 'Every action an agent takes is in the audit log.'],
   },
   {
     slug: 'communication',
@@ -93,7 +93,7 @@ export const modules: Module[] = [
       { icon: 'calendar_month', title: 'Calendar', text: 'Your events and your team’s availability, with leave included. Book a room or a time in a couple of clicks.' },
       { icon: 'notifications', title: 'One inbox for what needs you', text: 'Mentions, approvals and replies in one place, instead of five apps’ worth of badges.' },
     ],
-    connects: ['A decision in chat becomes a task that links back to it.', 'Mail about a customer shows on their CRM record.', 'The brain can summarise a channel you missed.'],
+    connects: ['A decision in chat becomes a task that links back to it.', 'Mail about a customer shows on their CRM record.', 'A meeting’s transcript and summary stay with the event, once everyone invited has agreed.'],
   },
   {
     slug: 'people',
@@ -143,10 +143,48 @@ export const hero = {
   eyebrow: 'Company Brain',
   title: 'The brain your',
   titleAccent: 'company runs on.',
-  text: 'Your docs, projects, chat, people and operations on one shared model, with an AI that understands all of it and shows its sources.',
+  text: 'Your docs, projects, chat, people and operations on one shared model, with an AI that reads your company’s knowledge and work, and shows its sources.',
 };
 
-export type Visual = 'sources' | 'tasks' | 'approve' | 'models' | 'search' | 'permissions' | 'doc' | 'workload' | 'desk';
+export type Visual =
+  | 'sources'
+  | 'tasks'
+  | 'approve'
+  | 'models'
+  | 'search'
+  | 'permissions'
+  | 'doc'
+  | 'workload'
+  | 'desk'
+  | 'memory'
+  | 'meeting'
+  | 'briefing'
+  | 'apps'
+  | 'skills'
+  | 'alerts'
+  | 'audit';
+
+/** A small drawn panel described by data: the role tabs and the product pages each show one. */
+export type Tone = 'primary' | 'success' | 'warning' | 'info' | 'destructive' | 'muted';
+export type MockRow = {
+  icon: string;
+  text: string;
+  tone?: Tone;
+  badge?: { label: string; variant: 'success' | 'info' | 'warning' | 'danger' | 'neutral' | 'outline' };
+  person?: string;
+  /** Sits under the row above it, as a child. */
+  indent?: boolean;
+};
+export type Mock = {
+  kicker?: string;
+  title: string;
+  text?: string;
+  rows?: MockRow[];
+  /** Buttons drawn under the rows; the first is the main one. */
+  actions?: string[];
+  sources?: { icon: string; label: string }[];
+  foot?: string;
+};
 
 /** The grid under the hero: what the brain does, each with a small picture drawn from the product. */
 export const abilities: { label: string; text: string; visual: Visual }[] = [
@@ -154,8 +192,138 @@ export const abilities: { label: string; text: string; visual: Visual }[] = [
   { label: 'Specs into tasks', text: 'Turn a page into tasks in one step. Each task keeps a link back to the page it came from.', visual: 'tasks' },
   { label: 'AI workers that ask first', text: 'Agents prepare the work. Anything that changes data waits for a person to approve it.', visual: 'approve' },
   { label: 'Your choice of model', text: 'Use the providers you trust, or models on your own servers, with a budget you set.', visual: 'models' },
-  { label: 'One search', text: 'Pages, tasks, people, mail, chat and records, from one box.', visual: 'search' },
+  { label: 'One search', text: 'Pages, tasks, projects, people, mail and chat, from one box.', visual: 'search' },
   { label: 'Permissions everywhere', text: 'Search and the brain only show what the person asking may open. Private stays private.', visual: 'permissions' },
+];
+
+/** The second grid: what the brain can draw on, beyond the pages and tasks themselves. */
+export const reach: { label: string; text: string; visual: Visual }[] = [
+  { label: 'Company memory', text: 'Write down how things are done here, for the whole company, one team or just you. The brain reads it before it answers.', visual: 'memory' },
+  { label: 'Meeting notes, with consent', text: 'Upload a recording once everyone invited has agreed. You get a transcript and a summary, deleted after 90 days.', visual: 'meeting' },
+  { label: 'Briefings on a schedule', text: 'Daily or weekly figures for the company, a team or a project. The AI words them, and every fact links to its source.', visual: 'briefing' },
+  { label: 'Connected apps and MCP', text: 'Connect Google, Microsoft, GitHub, Slack and more. Add MCP servers and switch on the exact tools agents may use.', visual: 'apps' },
+  { label: 'Skills that behave', text: 'Named, reviewed jobs such as research and my week, each with a step limit and a check on its answer.', visual: 'skills' },
+  { label: 'Alerts from clear rules', text: 'An approval waiting three days or a decision left open for two weeks is flagged by a rule you can read, not a guess.', visual: 'alerts' },
+];
+
+/** The AI's guardrails, as three large cells. Only what the product does today: no promises about other companies' terms. */
+export const trust = {
+  title: 'Your data,',
+  accent: 'your rules for the AI',
+  points: [
+    { label: 'Providers you approve', text: 'Limit a workspace to the AI providers it approves, or to models running on your own servers.', visual: 'models' as Visual },
+    { label: 'Only what you may open', text: 'Every source is checked against the asker’s access before the model sees a word of it.', visual: 'permissions' as Visual },
+    { label: 'Every AI action on record', text: 'Each skill run and agent action is in the audit log: which tools, how many model calls, who approved.', visual: 'audit' as Visual },
+  ],
+};
+
+/** Questions people ask the brain, for the moving rows of chips. */
+export const asks = [
+  ['What did we decide about pricing?', 'What’s late on the launch?', 'Who knows our payroll setup?', 'What’s on my plate this week?', 'Which tasks block the release?'],
+  ['Summarise the supplier review', 'Draft the onboarding page', 'What changed in the leave policy?', 'How far along is the office move?', 'Who owns the warehouse lease?'],
+];
+
+/** The role tabs: the same product, seen by six different people. */
+export const roles: { key: string; name: string; line: string; mock: Mock }[] = [
+  {
+    key: 'projects',
+    name: 'Project lead',
+    line: 'Plans and rebalances the week',
+    mock: {
+      kicker: 'AI project manager · proposed plan',
+      title: 'Autumn launch: two days at risk',
+      rows: [
+        { icon: 'event', text: 'Move “Brief support” to Thursday', tone: 'info', badge: { label: 'Proposed', variant: 'info' } },
+        { icon: 'person_add', text: 'Add Tomás to the pricing page', tone: 'info', badge: { label: 'Proposed', variant: 'info' } },
+        { icon: 'block', text: 'Launch review waits on the pricing page', tone: 'warning', badge: { label: 'Blocker', variant: 'warning' } },
+      ],
+      actions: ['Approve plan', 'Decline'],
+    },
+  },
+  {
+    key: 'engineering',
+    name: 'Engineering lead',
+    line: 'Keeps delivery moving',
+    mock: {
+      kicker: 'Platform · Release 2.4',
+      title: 'Rate limits for the public API',
+      rows: [
+        { icon: 'merge', text: 'Pull request #482 · open', tone: 'success', badge: { label: 'GitHub', variant: 'outline' } },
+        { icon: 'link', text: 'Blocks: “Publish API docs”', tone: 'warning' },
+        { icon: 'flag', text: 'Milestone: Release 2.4, Friday', tone: 'primary' },
+        { icon: 'menu_book', text: 'Spec: API limits, v3', tone: 'muted' },
+      ],
+      foot: 'Assigned to Mei Lin · 3 points',
+    },
+  },
+  {
+    key: 'operations',
+    name: 'Head of operations',
+    line: 'Runs requests and spending',
+    mock: {
+      kicker: 'Service desk · IT queue',
+      title: '4 requests near their target',
+      rows: [
+        { icon: 'laptop_mac', text: 'New laptop for Priya Nair', badge: { label: '2h left', variant: 'warning' }, person: 'Priya Nair' },
+        { icon: 'vpn_key', text: 'Access to the finance share', badge: { label: 'On track', variant: 'success' }, person: 'Kofi Mensah' },
+        { icon: 'receipt_long', text: 'PO-0142 · two monitors · $640', badge: { label: 'Needs approval', variant: 'info' } },
+      ],
+      actions: ['Open queue'],
+    },
+  },
+  {
+    key: 'people',
+    name: 'People team',
+    line: 'Looks after everyone',
+    mock: {
+      kicker: 'People · Starting Monday',
+      title: 'Priya Nair, Design team',
+      rows: [
+        { icon: 'badge', text: 'Profile and reporting line', tone: 'success', badge: { label: 'Done', variant: 'success' } },
+        { icon: 'devices', text: 'Laptop and licences', tone: 'success', badge: { label: 'Assigned', variant: 'success' } },
+        { icon: 'task_alt', text: 'First-week tasks', tone: 'info', badge: { label: '5 open', variant: 'info' } },
+        { icon: 'beach_access', text: 'Leave balance set: 21 days', tone: 'muted' },
+      ],
+    },
+  },
+  {
+    key: 'founder',
+    name: 'Founder or CEO',
+    line: 'Sees the whole company',
+    mock: {
+      kicker: 'Briefing · Monday, company',
+      title: 'A steady week, one launch at risk',
+      text: 'Open tasks fell 8% [F1]. Two projects are past their milestone [F2]. Three approvals have waited over three days [F3].',
+      sources: [
+        { icon: 'insights', label: 'F1 Tasks' },
+        { icon: 'flag', label: 'F2 Milestones' },
+        { icon: 'approval', label: 'F3 Approvals' },
+      ],
+    },
+  },
+  {
+    key: 'everyone',
+    name: 'Everyone',
+    line: 'Finds anything, fast',
+    mock: {
+      kicker: 'Ask the brain',
+      title: 'Who owns the warehouse lease?',
+      text: 'Kofi Mensah. The lease renews on 1 March, and the renewal task is due on 15 February.',
+      sources: [
+        { icon: 'menu_book', label: 'Lease terms, 2026' },
+        { icon: 'task_alt', label: 'Renew the lease' },
+        { icon: 'badge', label: 'Kofi Mensah' },
+      ],
+    },
+  },
+];
+
+/** True of the product by design: not a benchmark. */
+export const facts = [
+  { value: '1', label: 'Shared model', note: 'under every part of the product' },
+  { value: '6', label: 'Products', note: 'in one workspace, one sign-in' },
+  { value: '0', label: 'Silent changes', note: 'every AI change waits for a yes' },
+  { value: '90', label: 'Days', note: 'then meeting transcripts are deleted' },
 ];
 
 export const statement = { title: 'An AI that knows', accent: 'your company', text: 'Not a chatbot beside your work. A brain inside it.' };
@@ -179,13 +347,19 @@ export const stories: { title: string; text: string; visual: Visual }[] = [
   },
 ];
 
-/** Sample runs by AI workers. They only read, draft and propose: a person approves every change (ADR 0029). */
+/**
+ * Sample runs by AI workers, skills and briefings. They only read, draft and propose: a person approves every change
+ * (ADR 0029). The landing page scrolls through them.
+ */
 export const workerLog = [
-  { what: 'Summarised the support inbox for Monday', who: 'Support agent', at: '9:02', state: 'done' as const },
-  { what: 'Drafted 6 tasks from “Autumn launch plan”', who: 'Planning agent', at: '9:14', state: 'done' as const },
-  { what: 'Wants to move 3 tasks to next week', who: 'Planning agent', at: '9:15', state: 'waiting' as const },
-  { what: 'Found 2 invoices that don’t match their orders', who: 'Finance agent', at: '9:31', state: 'done' as const },
+  { what: 'Drafted a plan for “Office move”: 6 milestones', who: 'Project agent', at: '9:02', state: 'done' as const },
+  { what: 'Wrote Monday’s briefing for the Design team', who: 'Briefing', at: '9:05', state: 'done' as const },
+  { what: 'Wants to move 3 tasks to next week', who: 'Planning agent', at: '9:14', state: 'waiting' as const },
+  { what: 'Researched “warehouse lease” across 4 pages', who: 'Research skill', at: '9:21', state: 'done' as const },
+  { what: 'Summarised the supplier review meeting', who: 'Meeting notes', at: '9:36', state: 'done' as const },
   { what: 'Asked to reassign a task: declined by Mei Lin', who: 'Planning agent', at: '9:40', state: 'declined' as const },
+  { what: 'Listed your week: 9 tasks, 2 overdue', who: 'My week skill', at: '9:48', state: 'done' as const },
+  { what: 'Wants to open 4 tasks from “Q3 hiring plan”', who: 'Planning agent', at: '10:05', state: 'waiting' as const },
 ];
 
 export const steps = [
@@ -261,15 +435,27 @@ export const security = {
   ],
 };
 
-export const faq = [
-  { q: 'What is Company Brain?', a: 'One product for a company’s knowledge, work, communication, people and operations, on one shared model, with an AI that understands all of it. It replaces a stack of separate tools with one that links everything together.' },
-  { q: 'Is there a free trial?', a: 'Yes. Every new workspace starts on a trial with the full product and a small AI allowance. Choose a plan when you are ready.' },
-  { q: 'Can the AI see things I can’t?', a: 'No. The brain only ever reads what the person asking may open, and every answer shows its sources so you can check it.' },
-  { q: 'Does the AI change things on its own?', a: 'Not without you. AI workers can prepare changes, but anything that changes data waits for a person to approve it, and every action is in the audit log.' },
-  { q: 'Which AI models does it use?', a: 'The workspace chooses: well-known providers, or models running on your own servers. Admins set a budget and see the cost.' },
-  { q: 'Can we move our data in and out?', a: 'Yes. Bring files into pages and customers in from a spreadsheet, connect mail and calendars, and export the whole workspace at any time.' },
-  { q: 'Can we run it on our own servers?', a: 'Yes, with the Enterprise edition. It is the same product, with a signed licence, on your own database and storage.' },
-  { q: 'Can your staff see our workspace?', a: 'Only if an owner or admin lets them in, read-only, to the areas chosen and for a limited time. Every page they open is listed for you.' },
+export type FaqGroup = 'The product' | 'The AI' | 'Security and data' | 'Plans';
+
+/** The landing page shows the first six; the FAQ page shows them all, by group. */
+export const faq: { q: string; a: string; group: FaqGroup }[] = [
+  { group: 'The product', q: 'What is Company Brain?', a: 'One product for a company’s knowledge, work, communication, people and operations, on one shared model, with an AI that reads your knowledge and work. It replaces a stack of separate tools with one that links everything together.' },
+  { group: 'Plans', q: 'Is there a free trial?', a: 'Yes. Every new workspace starts on a trial with the full product and a small AI allowance. Choose a plan when you are ready.' },
+  { group: 'The AI', q: 'Can the AI see things I can’t?', a: 'No. The brain only ever reads what the person asking may open, and every answer shows its sources so you can check it.' },
+  { group: 'The AI', q: 'Does the AI change things on its own?', a: 'Not without you. AI workers can read and prepare changes, but anything that changes data waits for a person to approve it, and every action is in the audit log.' },
+  { group: 'The AI', q: 'Which AI models does it use?', a: 'The workspace chooses: well-known providers, or models running on your own servers. Admins can limit the workspace to the providers they approve, set a budget and see the cost.' },
+  { group: 'Security and data', q: 'Can your staff see our workspace?', a: 'Only if an owner or admin lets them in, read-only, to the areas chosen and for a limited time. Every page they open is listed for you.' },
+  { group: 'The product', q: 'Can we run it on our own servers?', a: 'Yes, with the Enterprise edition. It is the same product, with a signed licence, on your own database and storage.' },
+  { group: 'The product', q: 'Can we move our data in and out?', a: 'Yes. Bring customers in from a spreadsheet, connect mail and calendars, and export the whole workspace at any time.' },
+  { group: 'The AI', q: 'What does the AI read?', a: 'Pages, people, projects, tasks, company memory and meeting transcripts, each through the asker’s own access. Chat messages are not a source for the brain.' },
+  { group: 'The AI', q: 'Do you train AI models on our data?', a: 'We don’t train any model on your data. Text sent to a hosted AI provider is covered by that provider’s terms, which is why a workspace can choose its providers, or keep to models on its own servers.' },
+  { group: 'The AI', q: 'What happens to meeting recordings?', a: 'A recording can only be uploaded once everyone invited has agreed. Anyone who withdraws deletes the transcript and its summary, and transcripts are deleted after 90 days in any case.' },
+  { group: 'The AI', q: 'Can we connect our own tools to the AI?', a: 'Yes, through MCP servers. A manager adds the server, sees which tools it offers, and switches on only the ones agents may use. Nothing is switched on by itself.' },
+  { group: 'Security and data', q: 'How is our data kept apart from other companies’?', a: 'Each workspace has its own address and sign-in, and the database itself fences off every workspace’s rows, not only the application.' },
+  { group: 'Security and data', q: 'What is in the audit log?', a: 'Role changes, exports, approvals, support access and AI actions, with who, what and when. The audit log is never trimmed.' },
+  { group: 'Security and data', q: 'Can we delete everything when we leave?', a: 'Yes. An owner can export the whole workspace, then delete it completely.' },
+  { group: 'Plans', q: 'How is it priced?', a: 'Per person per month: Team at $8, Business at $15. Enterprise, with single sign-on, custom roles and self-hosting, is priced with you.' },
+  { group: 'Plans', q: 'What is the AI allowance?', a: 'Each plan includes a monthly amount of AI use for the workspace. Business has two and a half times Team’s allowance, and admins see the cost as it is used.' },
 ];
 
 export const closing = {

@@ -83,7 +83,6 @@
   stroke-linecap: round;
   stroke-dasharray: 6 94;
   vector-effect: non-scaling-stroke;
-  animation: site-pulse 4.5s linear infinite;
 }
 
 @keyframes site-pulse {
@@ -91,6 +90,82 @@
   to { stroke-dashoffset: 0; }
 }
 
+/* A large figure in the facts band. */
+.site .site-number {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 2rem + 3vw, 4.5rem);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+/* Fade the ends of a row that drifts sideways, and the top and bottom of a feed. */
+.site .site-edges { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.site .site-feed { mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent); }
+
+/*
+ * Motion. Everything below only runs for people who haven't asked for less of it; without it the page is complete
+ * and still. Entrances are CSS only: page tops rise in on load, and sections rise in as they scroll into view where the
+ * browser supports scroll-driven animation (elsewhere they simply show).
+ */
+.site .site-move-toggle { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .site .site-pulse { animation: site-pulse 4.5s linear infinite; }
+
+  .site .site-intro > * { animation: site-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .site .site-intro > :nth-child(2) { animation-delay: 0.08s; }
+  .site .site-intro > :nth-child(3) { animation-delay: 0.16s; }
+  .site .site-intro > :nth-child(4) { animation-delay: 0.24s; }
+  .site .site-intro > :nth-child(5) { animation-delay: 0.36s; }
+  .site .site-answer { animation: site-rise 0.9s 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  @supports (animation-timeline: view()) {
+    .site .site-reveal,
+    .site .site-stagger > * {
+      animation: site-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    /* Cells further along a row arrive a little later. */
+    .site .site-stagger > :nth-child(3n + 2) { animation-range: entry 8% entry 55%; }
+    .site .site-stagger > :nth-child(3n) { animation-range: entry 16% entry 65%; }
+  }
+
+  /* Rows that drift, a feed that scrolls, a dot that breathes. Paused by the button, a pointer or focus inside. */
+  .site .site-move-toggle { display: inline-flex; }
+  .site .site-move { animation: site-drift 50s linear infinite; }
+  .site .site-move-back { animation-direction: reverse; animation-duration: 60s; }
+  .site .site-move-up { animation: site-climb 28s linear infinite; }
+  .site .site-moving:hover :is(.site-move, .site-move-up),
+  .site .site-moving:focus-within :is(.site-move, .site-move-up),
+  .site .site-moving[data-paused] :is(.site-move, .site-move-up) { animation-play-state: paused; }
+  .site .site-breathe { animation: site-breathe 2.4s ease-in-out infinite; }
+
+  /* A role's view settles in when its tab is chosen. */
+  .site .site-swap[data-state='active'] { animation: site-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+
+@keyframes site-rise {
+  from { opacity: 0; transform: translateY(28px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes site-enter {
+  from { opacity: 0; transform: translateY(40px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes site-drift { to { transform: translateX(-100%); } }
+@keyframes site-climb { to { transform: translateY(-100%); } }
+@keyframes site-breathe { 50% { opacity: 0.35; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .site .site-pulse { animation: none; opacity: 0; }
+  .site .site-pulse { opacity: 0; }
+  /* The second copy of a moving list is only there for the loop. */
+  .site .site-moving ul[aria-hidden='true'] { display: none; }
+  .site .site-feed { height: auto; mask-image: none; }
+  .site .site-edges { mask-image: none; }
+  .site .site-edges > div { flex-wrap: wrap; padding-inline: 1rem; }
+  .site .site-edges ul { flex-wrap: wrap; }
 }

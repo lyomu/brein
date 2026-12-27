@@ -22,21 +22,32 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+type HeroProps = { eyebrow?: string; title: string; text: string; cta?: boolean };
+
 /** The top of a page other than the landing page. */
-export function PageHero({ eyebrow, title, text, cta = true }: { eyebrow?: string; title: string; text: string; cta?: boolean }) {
+export function PageHero(props: HeroProps) {
   return (
     <section className="relative overflow-hidden border-b border-border">
       <div aria-hidden="true" className="site-glow absolute inset-0 opacity-60" />
-      <div className="relative mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-20 sm:px-6 md:py-28">
-        {eyebrow && <p className="site-label text-primary">{eyebrow}</p>}
-        <h1 className="site-display max-w-4xl">{title}</h1>
-        <p className="max-w-2xl text-section leading-relaxed text-body">{text}</p>
-        {cta && (
-          <Button asChild size="lg">
-            <Link href={SIGN_UP_PATH}>Create your workspace</Link>
-          </Button>
-        )}
+      <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
+        <PageHeroBody {...props} />
       </div>
     </section>
+  );
+}
+
+/** The words of a page's top, for pages that put a picture beside them. */
+export function PageHeroBody({ eyebrow, title, text, cta = true }: HeroProps) {
+  return (
+    <div className="site-intro flex flex-col items-start gap-6">
+      {eyebrow && <p className="site-label text-primary">{eyebrow}</p>}
+      <h1 className="site-display max-w-4xl">{title}</h1>
+      <p className="max-w-2xl text-section leading-relaxed text-body">{text}</p>
+      {cta && (
+        <Button asChild size="lg">
+          <Link href={SIGN_UP_PATH}>Create your workspace</Link>
+        </Button>
+      )}
+    </div>
   );
 }
