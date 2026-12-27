@@ -41,8 +41,15 @@ public class FxRates {
     this.audit = audit;
   }
 
-  /** The home currency, the currencies that can be used, and whether the asker may change these settings. */
-  public record FinanceSettings(String homeCurrency, List<String> currencies, boolean canEdit) {}
+  /**
+   * The home currency, the currencies that can be used, and whether the asker may change these settings.
+   * {@code currencies} holds every ISO 4217 code; {@code currencyOptions} adds each one's name and whether
+   * the European Central Bank publishes a rate for it, so others need a rate from finance before use.
+   */
+  public record FinanceSettings(String homeCurrency, List<String> currencies, List<CurrencyOption> currencyOptions, boolean canEdit) {}
+
+  /** A currency that can be chosen: "KES", "Kenyan Shilling", and whether a reference rate exists for it. */
+  public record CurrencyOption(String code, String name, boolean referenceRate) {}
 
   /** Today's rate into the home currency for one currency. */
   public record FxRate(String currency, BigDecimal rateToHome, LocalDate onDate, @Schema(allowableValues = {"override", "ecb"}) String source) {}
@@ -51,6 +58,23 @@ public class FxRates {
 
   /** An amount turned into the home currency: the rate used and the result in home cents. */
   public record Converted(String currency, BigDecimal rate, long homeCents) {}
+
+  /**
+   * Every circulating ISO 4217 currency by code, with its English name. Funds, precious metals and test
+   * codes (X.., plus a few fund codes) are left out: no one invoices in them.
+   */
+  private static final java.util.Set<String> NOT_IN_USE = java.util.Set.of(
+      // fund and accounting codes
+      "BOV", "CHE", "CHW", "CLF", "COU", "MXV", "USN", "USS", "UYI", "UYW",
+      // currencies that have been replaced, which the JDK still lists
+      "ADP", "AFA", "ATS", "AYM", "AZM", "BEF", "BGL", "CSD", "CUC", "CYP", "DEM", "EEK", "ESP", "FIM", "FRF", "GHC", "GRD",
+      "GWP", "HRK", "IEP", "ITL", "LTL", "LUF", "LVL", "MGF", "MRO", "MTL", "MZM", "NLG", "PTE", "ROL", "RUR", "SDD", "SIT",
+      "SKK", "SLL", "SRG", "STD", "TMM", "TPE", "TRL", "VEB", "VEF", "YUM", "ZMK", "ZWD", "ZWN", "ZWR");
+
+  static final Map<String, String> ISO_CURRENCIES = Currency.getAvailableCurrencies().stream()
+      .filter(c -> !c.getCurrencyCode().startsWith("X") && c.getDefaultFractionDigits() >= 0
+          && !NOT_IN_USE.contains(c.getCurrencyCode()))
+      .collect(java.util.stream.Collectors.toMap(Currency::getCurrencyCode, c -> c.getDisplayName(Locale.ENGLISH), (a, b) -> a, java.util.TreeMap::new));
 
   /** A real ISO 4217 code, upper case; anything else is refused. */
   static String currency(@Nullable String code) {
@@ -108,12 +132,15 @@ public class FxRates {
   @Transactional(readOnly = true)
   public FinanceSettings settings() {
     UUID me = CurrentUser.require().membershipId();
-    var codes = new TreeSet<String>(jdbc.sql("select distinct currency from fx_rates").query(String.class).list());
+    var reference = new TreeSet<String>(jdbc.sql("select distinct currency from fx_rates").query(String.class).list());
+    reference.add("EUR");
+    var codes = new TreeSet<String>(ISO_CURRENCIES.keySet());
+    codes.addAll(reference);
     codes.addAll(jdbc.sql("select distinct currency from fx_rate_overrides").query(String.class).list());
-    codes.add("EUR");
     String home = homeCurrency();
     codes.add(home);
-    return new FinanceSettings(home, List.copyOf(codes), staff.financeManages(me));
+    var options = codes.stream().map(c -> new CurrencyOption(c, ISO_CURRENCIES.getOrDefault(c, c), reference.contains(c))).toList();
+    return new FinanceSettings(home, List.copyOf(codes), options, staff.financeManages(me));
   }
 
   private UUID requireFinance() {
