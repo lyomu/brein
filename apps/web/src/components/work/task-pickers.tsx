@@ -30,14 +30,16 @@ export interface PickOption {
   iconClass?: string;
   /** Show initials instead of an icon. */
   person?: boolean;
+  /** The signed-in person: "(you)" is shown beside the name, never part of it. */
+  you?: boolean;
   group?: string;
   hint?: string;
   shortcut?: string;
 }
 
 /**
- * A searchable menu in a popover, the way Linear and Jira pick a property. Single choice closes it;
- * several (labels) keeps it open. Can offer to create what was typed.
+ * A searchable menu in a popover for one property. Single choice closes it; several (labels) keeps
+ * it open. Can offer to create what was typed.
  */
 export function Picker({
   label,
@@ -52,6 +54,7 @@ export function Picker({
   children,
   triggerClassName,
   align = 'start',
+  emptyText,
 }: {
   label: string;
   options: PickOption[];
@@ -65,6 +68,8 @@ export function Picker({
   children: React.ReactNode;
   triggerClassName?: string;
   align?: 'start' | 'end';
+  /** Said when there is nothing to choose and nothing typed, such as a project with no labels yet. */
+  emptyText?: string;
 }) {
   const [own, setOwn] = useState(false);
   const [search, setSearch] = useState('');
@@ -113,13 +118,13 @@ export function Picker({
         <Command label={label}>
           <CommandInput placeholder={onCreate ? 'Find or create…' : 'Find…'} value={search} onValueChange={setSearch} className="h-9" />
           <CommandList>
-            <CommandEmpty>{canCreate ? null : 'Nothing matches.'}</CommandEmpty>
+            <CommandEmpty>{canCreate ? null : typed ? 'Nothing matches.' : (emptyText ?? (onCreate ? 'Nothing yet. Type to create one.' : 'Nothing to choose yet.'))}</CommandEmpty>
             {groups.map(([group, items]) => (
               <CommandGroup key={group || 'all'} heading={group || undefined}>
                 {items.map((o) => (
                   <CommandItem
                     key={o.value}
-                    value={`${o.label} ${o.value}`}
+                    value={`${o.label}${o.you ? ' you' : ''} ${o.value}`}
                     onSelect={() => {
                       onChange(o.value);
                       if (!multi) setOpen(false);
@@ -130,7 +135,10 @@ export function Picker({
                     ) : o.icon ? (
                       <Icon name={o.icon} size={16} className={o.iconClass} />
                     ) : null}
-                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {o.label}
+                      {o.you && <span className="text-muted-foreground"> (you)</span>}
+                    </span>
                     {o.hint && <span className="text-xs text-muted-foreground">{o.hint}</span>}
                     {o.shortcut && <kbd className="text-xs text-faint-foreground">{o.shortcut}</kbd>}
                     {chosen(o.value) && <Icon name="check" size={16} className="text-primary" label="Chosen" />}
@@ -176,7 +184,7 @@ export function assigneeOptions(people: MentionPerson[], agents: AssignableAgent
   const sorted = [...people].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : a.name.localeCompare(b.name)));
   return [
     { value: '', label: 'No assignee', icon: 'person_off', iconClass: 'text-muted-foreground' },
-    ...sorted.map((p) => ({ value: `membership:${p.id}`, label: p.id === meId ? `${p.name} (you)` : p.name, person: true, group: 'People' })),
+    ...sorted.map((p) => ({ value: `membership:${p.id}`, label: p.name, you: p.id === meId, person: true, group: 'People' })),
     ...agents.map((a) => ({ value: `agent:${a.id}`, label: a.name, icon: 'smart_toy', iconClass: 'text-primary', group: 'AI agents', hint: 'Agent' })),
   ];
 }
