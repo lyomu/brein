@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
+  Heading,
   Icon,
   Input,
   List,
@@ -97,16 +98,12 @@ function AddLine({ label, placeholder, onAdd, onClose }: { label: string; placeh
 
 function Title({ task, editable, onSave }: { task: WorkTask; editable: boolean; onSave: (title: string) => Promise<void> }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const kind = <KindIcon kind={task.kind} size={22} decorative />;
-  if (!editable) return <span className="inline-flex items-start gap-2">{kind}{task.title}</span>;
+  if (!editable) return <span>{task.title}</span>;
   if (draft === null) {
     return (
-      <span className="inline-flex items-start gap-2">
-        <span className="pt-1.5">{kind}</span>
-        <button type="button" title="Click to edit" onClick={() => setDraft(task.title)} className="cursor-text rounded text-left hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
-          {task.title}
-        </button>
-      </span>
+      <button type="button" title="Click to edit" onClick={() => setDraft(task.title)} className="-mx-1.5 cursor-text rounded-md px-1.5 text-left transition-colors hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring">
+        {task.title}
+      </button>
     );
   }
   return (
@@ -170,16 +167,16 @@ function Description({ task, editable, editing, setEditing, people, names, onPic
   }
   if (!task.description.trim()) {
     return editable ? (
-      <button type="button" onClick={() => setEditing(true)} className="w-full rounded-md px-3 py-2 text-left text-sm text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={() => setEditing(true)} className="-mx-2 w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:text-body focus-visible:ring-2 focus-visible:ring-ring">
         Add a description…
       </button>
     ) : <p className="text-sm text-muted-foreground">No description.</p>;
   }
   return (
-    <div className="group/desc relative rounded-md px-3 py-2 hover:bg-secondary/40">
+    <div className="group/desc relative">
       <FormattedText text={task.description} names={names} className="max-w-prose" />
       {editable && (
-        <Button variant="ghost" size="icon-sm" aria-label="Edit description (E)" onClick={() => setEditing(true)} className="absolute top-1 right-1 opacity-0 group-hover/desc:opacity-100 focus-visible:opacity-100">
+        <Button variant="ghost" size="icon-sm" aria-label="Edit description (E)" onClick={() => setEditing(true)} className="absolute -top-1 -right-1 opacity-0 group-hover/desc:opacity-100 focus-visible:opacity-100">
           <Icon name="edit" size={16} />
         </Button>
       )}
@@ -367,8 +364,9 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
   }
 
   return (
-    <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <aside aria-label="Properties" className="rounded-lg border border-border bg-card p-4 lg:sticky lg:top-0 lg:order-last">
+    <div className="@container">
+    <div className="grid items-start gap-x-10 gap-y-8 @4xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <aside aria-label="Properties" className="border-b border-border pb-6 @4xl:sticky @4xl:top-0 @4xl:order-last @4xl:border-b-0 @4xl:border-l @4xl:pb-0 @4xl:pl-8">
         <TaskProperties
           task={task}
           statuses={statuses}
@@ -386,7 +384,7 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
 
       <div className="min-w-0 space-y-8">
         {parent.data && (
-          <Link href={taskHref(parent.data.key)} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-secondary/60">
+          <Link href={taskHref(parent.data.key)} className="-mb-4 flex items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
             <span className="text-xs text-muted-foreground">Sub-task of</span>
             <KindIcon kind={parent.data.kind} />
             <span className="text-xs text-muted-foreground">{parent.data.key}</span>
@@ -401,17 +399,17 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
         </section>
 
         {editable && (
-          <div role="group" aria-label="Add to this task" className="-mt-4 flex flex-wrap gap-1">
-            <Button variant="outline" size="sm" onClick={() => attachInput.current?.click()}><Icon name="attach_file" size={16} /> Attach</Button>
+          <div role="group" aria-label="Add to this task" className="-mx-2 -mt-5 flex flex-wrap gap-0.5">
+            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => attachInput.current?.click()}><Icon name="attach_file" size={16} /> Attach</Button>
             <input ref={attachInput} type="file" multiple hidden aria-label="Files to attach" onChange={(e) => {
               const picked = [...(e.target.files ?? [])];
               e.target.value = '';
               if (picked.length) void files.upload(picked).then(() => onChanged());
             }} />
-            {canNest && <Button variant="outline" size="sm" onClick={() => setSubtaskDialog(true)}><Icon name="account_tree" size={16} /> Add sub-task</Button>}
-            <Button variant="outline" size="sm" onClick={() => setAdding('blockers')}><Icon name="link" size={16} /> Link task</Button>
-            {!show.checklist && <Button variant="ghost" size="sm" onClick={() => setAdding('checklist')}><Icon name="checklist" size={16} /> Checklist</Button>}
-            {!show.time && <Button variant="ghost" size="sm" onClick={() => setAdding('time')}><Icon name="schedule" size={16} /> Log time</Button>}
+            {canNest && <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSubtaskDialog(true)}><Icon name="account_tree" size={16} /> Add sub-task</Button>}
+            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setAdding('blockers')}><Icon name="link" size={16} /> Link task</Button>
+            {!show.checklist && <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setAdding('checklist')}><Icon name="checklist" size={16} /> Checklist</Button>}
+            {!show.time && <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setAdding('time')}><Icon name="schedule" size={16} /> Log time</Button>}
           </div>
         )}
 
@@ -529,11 +527,17 @@ function TaskBody({ task, onChanged, editingDescription, setEditingDescription, 
           onCreated={() => { void subtasks.reload(); void onChanged(); }} />
       )}
     </div>
+    </div>
   );
 }
 
-/** One task on its own page, laid out like Linear and Jira: the work on the left, its properties on the right. */
-export function TaskPage({ taskKey }: { taskKey: string }) {
+/** One task: the writing first, its properties in a quiet column beside it (below it when narrow). */
+export function TaskPage({ taskKey, embedded = false, onClose }: {
+  taskKey: string;
+  /** Shown inside another screen, such as the Inbox's reading pane: a slim header, no page chrome, Escape closes. */
+  embedded?: boolean;
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const { data: task, error, reload } = useData(`task-${taskKey}`, () => getTaskByKey(taskKey), null as WorkTask | null);
   const parent = useData(task?.parentId ? `task-parent-${task.parentId}` : null, () => getTask(task!.parentId!), null as WorkTask | null);
@@ -566,7 +570,12 @@ export function TaskPage({ taskKey }: { taskKey: string }) {
       if (shortcutBlocked(e) || help || editingDescription) return;
       const k = e.key;
       if (k === '?') setHelp(true);
-      else if (k === 'Escape') router.push(backTo);
+      else if (k === 'Escape') {
+        if (embedded) onClose?.();
+        else router.push(backTo);
+      }
+      // In a reading pane the list beside it owns J and K.
+      else if (embedded && (k === 'j' || k === 'k')) return;
       else if (k === 'j' && nav?.next) router.push(taskHref(nav.next));
       else if (k === 'k' && nav?.prev) router.push(taskHref(nav.prev));
       else if (k === 'm' && task.access !== 'viewer') activity.current?.focusComment();
@@ -584,6 +593,13 @@ export function TaskPage({ taskKey }: { taskKey: string }) {
   });
 
   if (!task) {
+    if (embedded) {
+      return (
+        <div className="p-6">
+          {error ? <EmptyState icon="task_alt" title="This task can't be opened" description={error} /> : <p role="status" className="text-sm text-muted-foreground">Loading…</p>}
+        </div>
+      );
+    }
     return (
       <Page title={taskKey.toUpperCase()} breadcrumb={<Link href="/work/my-tasks" className="hover:underline">My tasks</Link>}>
         {error ? <EmptyState icon="task_alt" title="This task can't be opened" description={error} cta={{ label: 'Go to My tasks', href: '/work/my-tasks' }} /> : <p role="status" className="text-sm text-muted-foreground">Loading…</p>}
@@ -614,65 +630,99 @@ export function TaskPage({ taskKey }: { taskKey: string }) {
   }
 
   const kind = kindOf(task.kind);
-  return (
-    <Page
-      breadcrumb={
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
-          <Link href={`/work/projects/${task.projectId}`} className="hover:underline">{task.projectName}</Link>
-          {parent.data && <><Icon name="chevron_right" size={16} className="text-faint-foreground" /><Link href={taskHref(parent.data.key)} className="hover:underline">{parent.data.key}</Link></>}
-          <Icon name="chevron_right" size={16} className="text-faint-foreground" />
-          <span className="inline-flex items-center gap-1"><Icon name={kind.icon} size={14} className={kind.className} />{task.key}</span>
-        </nav>
-      }
-      title={<Title key={task.id} task={task} editable={editable} onSave={async (title) => { try { await updateTask(task.id, { title }); await reload(); } catch (e) { toast(errorMessage(e)); } }} />}
-      actions={
-        <div className="flex items-center gap-1">
-          {nav && (
-            <div className="mr-1 flex items-center gap-0.5" aria-label={`Task ${nav.index + 1} of ${nav.list.keys.length} in ${nav.list.label}`} role="group">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Previous task (K)" disabled={!nav.prev} onClick={() => nav.prev && router.push(taskHref(nav.prev))}><Icon name="keyboard_arrow_up" size={18} /></Button>
-                </TooltipTrigger>
-                <TooltipContent>Previous (K)</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Next task (J)" disabled={!nav.next} onClick={() => nav.next && router.push(taskHref(nav.next))}><Icon name="keyboard_arrow_down" size={18} /></Button>
-                </TooltipTrigger>
-                <TooltipContent>Next (J)</TooltipContent>
-              </Tooltip>
-              <span className="px-1 text-xs text-muted-foreground tabular-nums">{nav.index + 1} / {nav.list.keys.length}</span>
-            </div>
-          )}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={copyLink}><Icon name="link" size={18} /></Button>
-            </TooltipTrigger>
-            <TooltipContent>Copy link (⌘.)</TooltipContent>
-          </Tooltip>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Task actions"><Icon name="more_horiz" size={18} /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(task.key).then(() => toast(`${task.key} copied.`))}><Icon name="tag" size={16} /> Copy key</DropdownMenuItem>
-              <DropdownMenuItem onSelect={copyLink}><Icon name="link" size={16} /> Copy link</DropdownMenuItem>
-              {editable && <DropdownMenuItem onSelect={() => void duplicate()}><Icon name="content_copy" size={16} /> Duplicate</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => setHelp(true)}><Icon name="keyboard" size={16} /> Keyboard shortcuts</DropdownMenuItem>
-              {editable && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="danger" onSelect={() => void remove()}><Icon name="delete" size={16} /> Delete task</DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      }
-    >
+  const breadcrumb = (
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5">
+        <Link href={`/work/projects/${task.projectId}`} className="hover:underline">{task.projectName}</Link>
+        {parent.data && <><Icon name="chevron_right" size={16} className="text-faint-foreground" /><Link href={taskHref(parent.data.key)} className="hover:underline">{parent.data.key}</Link></>}
+        <Icon name="chevron_right" size={16} className="text-faint-foreground" />
+        <span className="inline-flex items-center gap-1"><Icon name={kind.icon} size={14} className={kind.className} />{task.key}</span>
+      </nav>
+  );
+  const titleNode = <Title key={task.id} task={task} editable={editable} onSave={async (title) => { try { await updateTask(task.id, { title }); await reload(); } catch (e) { toast(errorMessage(e)); } }} />;
+  const taskActions = (
+      <div className="flex items-center gap-1">
+        {nav && !embedded && (
+          <div className="mr-1 flex items-center gap-0.5" aria-label={`Task ${nav.index + 1} of ${nav.list.keys.length} in ${nav.list.label}`} role="group">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Previous task (K)" disabled={!nav.prev} onClick={() => nav.prev && router.push(taskHref(nav.prev))}><Icon name="keyboard_arrow_up" size={18} /></Button>
+              </TooltipTrigger>
+              <TooltipContent>Previous (K)</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Next task (J)" disabled={!nav.next} onClick={() => nav.next && router.push(taskHref(nav.next))}><Icon name="keyboard_arrow_down" size={18} /></Button>
+              </TooltipTrigger>
+              <TooltipContent>Next (J)</TooltipContent>
+            </Tooltip>
+            <span className="px-1 text-xs text-muted-foreground tabular-nums">{nav.index + 1} / {nav.list.keys.length}</span>
+          </div>
+        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Copy link" onClick={copyLink}><Icon name="link" size={18} /></Button>
+          </TooltipTrigger>
+          <TooltipContent>Copy link (⌘.)</TooltipContent>
+        </Tooltip>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Task actions"><Icon name="more_horiz" size={18} /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(task.key).then(() => toast(`${task.key} copied.`))}><Icon name="tag" size={16} /> Copy key</DropdownMenuItem>
+            <DropdownMenuItem onSelect={copyLink}><Icon name="link" size={16} /> Copy link</DropdownMenuItem>
+            {editable && <DropdownMenuItem onSelect={() => void duplicate()}><Icon name="content_copy" size={16} /> Duplicate</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => setHelp(true)}><Icon name="keyboard" size={16} /> Keyboard shortcuts</DropdownMenuItem>
+            {editable && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="danger" onSelect={() => void remove()}><Icon name="delete" size={16} /> Delete task</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+  );
+  const content = (
+    <>
       <TaskBody key={task.id} task={task} onChanged={reload} editingDescription={editingDescription} setEditingDescription={setEditingDescription}
         openProperty={openProperty} setOpenProperty={setOpenProperty} activity={activity} />
       {help && <ShortcutsDialog onClose={() => setHelp(false)} />}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-5 text-xs text-muted-foreground">
+          <div className="min-w-0 flex-1 truncate">{breadcrumb}</div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild variant="ghost" size="icon-sm" aria-label="Open as a page"><Link href={taskHref(task.key)}><Icon name="open_in_full" size={16} /></Link></Button>
+            </TooltipTrigger>
+            <TooltipContent>Open as a page</TooltipContent>
+          </Tooltip>
+          {taskActions}
+          {onClose && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Close (Esc)" onClick={onClose}><Icon name="close" size={18} /></Button>
+              </TooltipTrigger>
+              <TooltipContent>Close (Esc)</TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10 pt-6">
+          <Heading size="title" className="mb-6">{titleNode}</Heading>
+          {content}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Page breadcrumb={breadcrumb} title={titleNode} actions={taskActions}>
+      {content}
     </Page>
   );
 }

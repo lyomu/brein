@@ -136,7 +136,7 @@ export function TaskProperties({ task, statuses, milestones, people, agents, meI
   return (
     <div className="space-y-5">
       <div className="space-y-0.5">
-        <h2 className="mb-2 text-xs font-semibold text-muted-foreground uppercase">Properties</h2>
+        <h2 className="mb-2 text-xs font-medium text-muted-foreground">Properties</h2>
         <Row label="Status">
           <Picker
             label={`Status: ${task.statusName}. Change status (S)`}

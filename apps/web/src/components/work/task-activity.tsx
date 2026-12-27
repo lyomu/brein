@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Icon,
-  Segmented,
+  cn,
   toast,
 } from '@company-brain/design-system';
 
@@ -127,10 +127,17 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
   }
 
   return (
-    <section aria-label="Activity" className="space-y-4">
+    <section aria-label="Activity" className="space-y-5 border-t border-border pt-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground">Activity</h2>
-        <Segmented label="Show" value={feed} onChange={setFeed} options={[{ value: 'all', label: 'All' }, { value: 'comments', label: `Comments${comments.length ? ` ${comments.length}` : ''}` }, { value: 'history', label: 'History' }]} />
+        <div role="group" aria-label="Show" className="flex items-center gap-3 text-xs">
+          {([{ value: 'all', label: 'All' }, { value: 'comments', label: `Comments${comments.length ? ` ${comments.length}` : ''}` }, { value: 'history', label: 'History' }] as const).map((o) => (
+            <button key={o.value} type="button" aria-pressed={feed === o.value} onClick={() => setFeed(o.value)}
+              className={cn('rounded-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring', feed === o.value ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-body')}>
+              {o.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-border">
@@ -138,7 +145,7 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
           'c' in item ? (
             <li key={`c-${item.c.id}`} className="relative flex gap-3">
               <span className="relative z-10 rounded-full ring-4 ring-background"><PersonAvatar membershipId={item.c.authorId} name={item.c.authorName} size="sm" /></span>
-              <div className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2">
+              <div className="min-w-0 flex-1 rounded-lg bg-secondary/50 px-3 py-2">
                 <div className="flex items-center gap-2 text-sm">
                   <span className="font-medium text-foreground">{item.c.authorName}</span>
                   <span className="text-xs text-muted-foreground" title={new Date(item.c.createdAt).toLocaleString()}>{timeAgo(item.c.createdAt)}</span>
