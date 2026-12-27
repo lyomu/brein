@@ -344,7 +344,7 @@
           },
           "permissions" : {
             "items" : {
-              "enum" : [ "VIEW", "WORKSPACE_MANAGE", "BILLING_MANAGE", "FLAGS_MANAGE", "WORKSPACE_DELETE", "CONTACT", "STAFF_MANAGE" ],
+              "enum" : [ "VIEW", "WORKSPACE_MANAGE", "BILLING_MANAGE", "FLAGS_MANAGE", "WORKSPACE_DELETE", "CONTACT", "STAFF_MANAGE", "BREAK_GLASS" ],
               "type" : "string"
             },
             "type" : "array"
@@ -2346,6 +2346,20 @@
           }
         },
         "required" : [ "bookedBy", "endsAt", "eventId", "roomId", "startsAt" ],
+        "type" : "object"
+      },
+      "BreakGlassRequest" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "BriefingFact" : {
@@ -7871,6 +7885,9 @@
             },
             "type" : [ "array", "null" ]
           },
+          "onStatusPage" : {
+            "type" : [ "boolean", "null" ]
+          },
           "reason" : {
             "type" : "string"
           },
@@ -7913,6 +7930,9 @@
           "message" : {
             "type" : "string"
           },
+          "onStatusPage" : {
+            "type" : [ "boolean", "null" ]
+          },
           "reason" : {
             "type" : "string"
           },
@@ -7948,6 +7968,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "onStatusPage" : {
+            "type" : "boolean"
+          },
           "resolvedAt" : {
             "format" : "date-time",
             "type" : [ "string", "null" ]
@@ -7972,7 +7995,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdBy", "id", "severity", "startedAt", "status", "title", "workspaces" ],
+        "required" : [ "createdBy", "id", "onStatusPage", "severity", "startedAt", "status", "title", "workspaces" ],
         "type" : "object"
       },
       "IncidentView" : {
@@ -14345,6 +14368,91 @@
         },
         "type" : "object"
       },
+      "RepairPage" : {
+        "properties" : {
+          "deletedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deletedAt", "id", "title" ],
+        "type" : "object"
+      },
+      "RepairPerson" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "RepairProject" : {
+        "properties" : {
+          "archivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archivedAt", "id", "key", "name" ],
+        "type" : "object"
+      },
+      "RepairSharedPage" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "workspaceAccess" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "workspaceAccess" ],
+        "type" : "object"
+      },
+      "RepairSharedProject" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "workspaceAccess" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "key", "name", "workspaceAccess" ],
+        "type" : "object"
+      },
       "Repeat" : {
         "properties" : {
           "freq" : {
@@ -16472,7 +16580,7 @@
       "StaffApproval" : {
         "properties" : {
           "action" : {
-            "enum" : [ "delete_workspace", "make_owner", "invite_owner", "remove_owner", "disable_owner", "lift_hold" ],
+            "enum" : [ "delete_workspace", "make_owner", "invite_owner", "remove_owner", "disable_owner", "lift_hold", "break_glass" ],
             "type" : "string"
           },
           "createdAt" : {
@@ -16772,6 +16880,45 @@
         "required" : [ "reason", "role" ],
         "type" : "object"
       },
+      "StaffSupportChange" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "after" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "before" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "madeAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "repair" : {
+            "enum" : [ "restore", "workflow", "sharing", "integrations" ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "after", "before", "id", "label", "madeAt", "repair", "targetType" ],
+        "type" : "object"
+      },
       "StaffSupportGrant" : {
         "properties" : {
           "areas" : {
@@ -16803,11 +16950,21 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
           "offered" : {
             "type" : "boolean"
           },
           "reason" : {
             "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "requestedBy" : {
             "type" : [ "string", "null" ]
@@ -16828,7 +16985,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "areas", "createdAt", "id", "offered", "reason", "status", "usable" ],
+        "required" : [ "areas", "createdAt", "id", "kind", "offered", "reason", "repairs", "status", "usable" ],
         "type" : "object"
       },
       "StaffSupportOverview" : {
@@ -16874,6 +17031,10 @@
             },
             "type" : "array"
           },
+          "changes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "endReason" : {
             "enum" : [ "left", "revoked", "expired" ],
             "type" : [ "string", "null" ]
@@ -16898,6 +17059,16 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "staffName" : {
             "type" : "string"
           },
@@ -16910,7 +17081,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "areas", "endsAt", "grantId", "id", "staffName", "startedAt", "views" ],
+        "required" : [ "areas", "changes", "endsAt", "grantId", "id", "kind", "repairs", "staffName", "startedAt", "views" ],
         "type" : "object"
       },
       "StageRequest" : {
@@ -17032,6 +17203,36 @@
           }
         },
         "required" : [ "key", "moveTo" ],
+        "type" : "object"
+      },
+      "StatusPageState" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "incidents" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ok" : {
+            "type" : "boolean"
+          },
+          "overall" : {
+            "enum" : [ "operational", "degraded", "partial_outage", "major_outage" ],
+            "type" : "string"
+          },
+          "publicUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "storage" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "detail", "incidents", "ok", "overall", "storage" ],
         "type" : "object"
       },
       "StatusReport" : {
@@ -17290,6 +17491,14 @@
         "required" : [ "grants", "maxHours", "sessions" ],
         "type" : "object"
       },
+      "SupportAccessLevel" : {
+        "properties" : {
+          "level" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "SupportAccessRequest" : {
         "properties" : {
           "reason" : {
@@ -17309,8 +17518,53 @@
           "hours" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "SupportChange" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "after" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "before" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "madeAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "repair" : {
+            "enum" : [ "restore", "workflow", "sharing", "integrations" ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "after", "before", "id", "label", "madeAt", "repair", "targetType" ],
         "type" : "object"
       },
       "SupportEnter" : {
@@ -17352,11 +17606,21 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
           "offered" : {
             "type" : "boolean"
           },
           "reason" : {
             "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "requestedBy" : {
             "type" : [ "string", "null" ]
@@ -17370,7 +17634,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "areas", "createdAt", "id", "offered", "reason", "status" ],
+        "required" : [ "areas", "createdAt", "id", "kind", "offered", "reason", "repairs", "status" ],
         "type" : "object"
       },
       "SupportOffer" : {
@@ -17387,6 +17651,12 @@
           },
           "reason" : {
             "type" : [ "string", "null" ]
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           }
         },
         "type" : "object"
@@ -17408,6 +17678,41 @@
         "required" : [ "firstAt", "path", "times" ],
         "type" : "object"
       },
+      "SupportReassign" : {
+        "properties" : {
+          "fromId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "projectId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "toId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportRepairsView" : {
+        "properties" : {
+          "changes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupportChange"
+            },
+            "type" : "array"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "changes", "repairs" ],
+        "type" : "object"
+      },
       "SupportSessionInfo" : {
         "properties" : {
           "areas" : {
@@ -17424,11 +17729,21 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "staffName" : {
             "type" : "string"
           }
         },
-        "required" : [ "areas", "endsAt", "id", "staffName" ],
+        "required" : [ "areas", "endsAt", "id", "kind", "repairs", "staffName" ],
         "type" : "object"
       },
       "SupportSessionLink" : {
@@ -17474,6 +17789,10 @@
             },
             "type" : "array"
           },
+          "changes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "endReason" : {
             "enum" : [ "left", "revoked", "expired" ],
             "type" : [ "string", "null" ]
@@ -17498,6 +17817,16 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "kind" : {
+            "enum" : [ "grant", "break_glass" ],
+            "type" : "string"
+          },
+          "repairs" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "staffName" : {
             "type" : "string"
           },
@@ -17510,7 +17839,51 @@
             "type" : "integer"
           }
         },
-        "required" : [ "areas", "endsAt", "grantId", "id", "staffName", "startedAt", "views" ],
+        "required" : [ "areas", "changes", "endsAt", "grantId", "id", "kind", "repairs", "staffName", "startedAt", "views" ],
+        "type" : "object"
+      },
+      "SupportShared" : {
+        "properties" : {
+          "pages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RepairSharedPage"
+            },
+            "type" : "array"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RepairSharedProject"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "pages", "projects" ],
+        "type" : "object"
+      },
+      "SupportTaskStatus" : {
+        "properties" : {
+          "status" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SupportTrash" : {
+        "properties" : {
+          "pages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RepairPage"
+            },
+            "type" : "array"
+          },
+          "projects" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RepairProject"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "pages", "projects" ],
         "type" : "object"
       },
       "SwitchRequest" : {
@@ -22463,7 +22836,7 @@
     },
     "/api/v1/alerts" : {
       "get" : {
-        "operationId" : "mine_3",
+        "operationId" : "mine_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -24015,7 +24388,7 @@
     },
     "/api/v1/automation/rules/{id}/publish" : {
       "post" : {
-        "operationId" : "publish_1",
+        "operationId" : "publish_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -28132,7 +28505,7 @@
     },
     "/api/v1/chat/channels/{id}/shared" : {
       "get" : {
-        "operationId" : "shared",
+        "operationId" : "shared_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -28896,7 +29269,7 @@
     },
     "/api/v1/governance/export/me" : {
       "get" : {
-        "operationId" : "mine_2",
+        "operationId" : "mine_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -29490,7 +29863,7 @@
     },
     "/api/v1/insights/people" : {
       "get" : {
-        "operationId" : "people",
+        "operationId" : "people_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "from",
@@ -30541,7 +30914,7 @@
     },
     "/api/v1/invitations/{token}/preview" : {
       "get" : {
-        "operationId" : "preview",
+        "operationId" : "preview_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -35363,7 +35736,7 @@
     },
     "/api/v1/operations/requests/mine" : {
       "get" : {
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -38319,6 +38692,60 @@
         "tags" : [ "staff-controller" ]
       }
     },
+    "/api/v1/platform/status-page" : {
+      "get" : {
+        "operationId" : "state",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusPageState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-page-controller" ]
+      }
+    },
+    "/api/v1/platform/status-page/preview" : {
+      "get" : {
+        "operationId" : "preview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-page-controller" ]
+      }
+    },
+    "/api/v1/platform/status-page/publish" : {
+      "post" : {
+        "operationId" : "publish_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusPageState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-page-controller" ]
+      }
+    },
     "/api/v1/platform/tenants" : {
       "get" : {
         "operationId" : "list_3",
@@ -39519,6 +39946,42 @@
         "tags" : [ "platform-support-controller" ]
       }
     },
+    "/api/v1/platform/workspaces/{id}/support/break-glass" : {
+      "post" : {
+        "operationId" : "breakGlass",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BreakGlassRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffApproval"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
     "/api/v1/platform/workspaces/{id}/support/permission-check" : {
       "post" : {
         "operationId" : "permissionCheck",
@@ -39611,6 +40074,44 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SupportSessionLink"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-support-controller" ]
+      }
+    },
+    "/api/v1/platform/workspaces/{id}/support/sessions/{sessionId}/changes" : {
+      "get" : {
+        "operationId" : "changes_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffSupportChange"
+                  },
+                  "type" : "array"
                 }
               }
             },
@@ -40501,6 +41002,36 @@
         "tags" : [ "support-controller" ]
       }
     },
+    "/api/v1/support-access/sessions/{id}/changes" : {
+      "get" : {
+        "operationId" : "changes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupportChange"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-controller" ]
+      }
+    },
     "/api/v1/support-access/sessions/{id}/views" : {
       "get" : {
         "operationId" : "views",
@@ -40636,6 +41167,297 @@
           }
         },
         "tags" : [ "support-controller" ]
+      }
+    },
+    "/api/v1/support/repairs" : {
+      "get" : {
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportRepairsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/integrations/{id}/sync" : {
+      "post" : {
+        "operationId" : "syncIntegration",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/people" : {
+      "get" : {
+        "operationId" : "people",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RepairPerson"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/projects/{id}/restore" : {
+      "post" : {
+        "operationId" : "restoreProject_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/projects/{id}/workspace-access" : {
+      "post" : {
+        "operationId" : "projectAccess",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportAccessLevel"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/reassign" : {
+      "post" : {
+        "operationId" : "reassign",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportReassign"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/shared" : {
+      "get" : {
+        "operationId" : "shared",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportShared"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/tasks/{id}/status" : {
+      "post" : {
+        "operationId" : "taskStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportTaskStatus"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/trash" : {
+      "get" : {
+        "operationId" : "trash_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportTrash"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/wiki-pages/{id}/restore" : {
+      "post" : {
+        "operationId" : "restorePage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
+      }
+    },
+    "/api/v1/support/repairs/wiki-pages/{id}/workspace-access" : {
+      "post" : {
+        "operationId" : "pageAccess",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportAccessLevel"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "support-repairs-controller" ]
       }
     },
     "/api/v1/support/session" : {
