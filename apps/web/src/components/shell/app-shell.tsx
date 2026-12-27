@@ -11,6 +11,7 @@ import { useHomeCurrency } from '@/components/operations/ops-parts';
 
 import { MfaBanner } from './mfa-banner';
 import { PlatformBanner } from './platform-banner';
+import { SetupBanner } from './setup-banner';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
 
@@ -67,6 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {layout === 'rail' ? <TopBar onOpenCommand={openCommand} /> : <ClassicTopBar onOpenCommand={openCommand} />}
           <PlatformBanner />
           <MfaBanner />
+          <SetupBanner />
           <CurrencyKeeper />
           <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
             {children}

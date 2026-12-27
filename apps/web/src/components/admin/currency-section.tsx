@@ -50,7 +50,7 @@ export function CurrencySection() {
   };
 
   return (
-    <Section title="Currency" description="Budgets, spending, approval limits, the ledger and amounts across the workspace are shown in it. It can only change while every record is still in it.">
+    <Section id="currency" title="Currency" description="Budgets, spending, approval limits, the ledger and amounts across the workspace are shown in it. It can only change while every record is still in it.">
       <Card className="space-y-2 p-4">
         <FormRow>
           <Field id="ws-currency" label="Workspace currency" className="min-w-64 flex-1">

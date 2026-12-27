@@ -168,7 +168,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Approvals', href: '/workforce/approvals', icon: 'approval' },
   ] }],
   admin: [
-    { links: [{ label: 'Overview', href: '/admin', icon: 'dashboard' }] },
+    { links: [{ label: 'Overview', href: '/admin', icon: 'dashboard' }, { label: 'Setup', href: '/admin/setup', icon: 'checklist' }] },
     { label: 'Workspace', links: [
       { label: 'Settings', href: '/admin/settings', icon: 'tune' },
       { label: 'Members', href: '/admin/members', icon: 'group' },

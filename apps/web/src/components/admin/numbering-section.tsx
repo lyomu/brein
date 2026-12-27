@@ -76,6 +76,7 @@ export function NumberingSection({ canEdit }: { canEdit: boolean }) {
   if (!formats.data?.length) return null;
   return (
     <Section
+      id="numbering"
       title="Document numbers"
       description="Use {YYYY}, {YY} and {MM} for the date and {SEQ} for the counter ({SEQ:4} pads it to four digits). Numbers are never reused, and a change applies to new documents only. The next number can only move forward, for carrying on from another system."
     >
