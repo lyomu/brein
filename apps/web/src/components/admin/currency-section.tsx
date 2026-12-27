@@ -11,7 +11,7 @@ import { useData } from '@/lib/use-data';
 
 /** Every ISO currency as a searchable option; those without a daily ECB rate say finance must set one. */
 export function currencyOptions(settings: FinanceSettings, except?: string) {
-  return settings.currencyOptions
+  return (settings.currencyOptions ?? [])
     .filter((c) => c.code !== except)
     .map((c) => ({
       value: c.code,

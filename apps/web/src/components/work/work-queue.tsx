@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, cn, EmptyState, Icon, Page, toast } from '@company-brain/design-system';
+import { Button, cn, EmptyState, Heading, Icon, Page, toast } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';
 import { decideProposal } from '@/lib/agents';
@@ -306,7 +306,7 @@ function Preview({ item, onClose, onRead, onDiscard }: { item: WorkItem; onClose
         <Button variant="ghost" size="icon-sm" aria-label="Close (Esc)" onClick={onClose}><Icon name="close" size={18} /></Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-        <h2 className="font-display text-title font-semibold tracking-tight text-foreground">{item.title}</h2>
+        <Heading as="h2" size="page">{item.title}</Heading>
         <dl className="mt-4 grid max-w-md grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
           <dt className="text-muted-foreground">What</dt>
           <dd className="text-foreground">{kind.label}</dd>

@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
+  Heading,
   Input,
   PasswordInput,
   Tabs,
@@ -113,7 +114,7 @@ export function SsoSetupDialog({ config, preset, onClose, onSaved }: {
           </div>
 
           <section className="space-y-3" aria-label="Step 1">
-            <h3 className="text-sm font-medium text-foreground">1. In {p.name}</h3>
+            <Heading as="h3" size="card">1. In {p.name}</Heading>
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
               {p.steps[protocol].map((s) => <li key={s}>{s}</li>)}
             </ol>
@@ -129,7 +130,7 @@ export function SsoSetupDialog({ config, preset, onClose, onSaved }: {
           </section>
 
           <section className="space-y-3" aria-label="Step 2">
-            <h3 className="text-sm font-medium text-foreground">2. {p.name}’s details</h3>
+            <Heading as="h3" size="card">2. {p.name}’s details</Heading>
             {protocol === 'oidc' ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="oidc-issuer" label="Issuer address" className="sm:col-span-2"><Input id="oidc-issuer" placeholder="https://" value={issuer} onChange={(e) => setIssuer(e.target.value)} /></Field>

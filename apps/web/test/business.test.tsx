@@ -14,10 +14,10 @@ const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; bo
 const ALL = ['members.view', 'finance.manage', 'crm.manage', 'org.manage'];
 vi.hoisted(() => {
   const data: Record<string, unknown> = {
-    '/orders': [{ id: 'p1', number: 7, vendorId: 'v1', vendorName: 'Acme', costCentreId: 'c1', costCentreName: 'Engineering', description: 'Monitors', amountCents: 50000, status: 'submitted', requestedBy: 'm2', requesterName: 'Kofi Mensah', requestedOn: '2026-12-01', decidedByName: null, decisionNote: '', invoicedCents: 0, canDecide: true }],
+    '/orders': [{ id: 'p1', number: 7, reference: 'PO-7', vendorId: 'v1', vendorName: 'Acme', costCentreId: 'c1', costCentreName: 'Engineering', description: 'Monitors', amountCents: 50000, status: 'submitted', requestedBy: 'm2', requesterName: 'Kofi Mensah', requestedOn: '2026-12-01', decidedByName: null, decisionNote: '', invoicedCents: 0, canDecide: true }],
     '/vendors': [{ id: 'v1', name: 'Acme', contactEmail: 'sales@acme.example', status: 'active', notes: 'Net 30' }],
     '/cost-centres': [{ id: 'c1', code: 'ENG', name: 'Engineering', ownerId: 'm1', ownerName: 'Tomas Herrera', active: true, departmentId: null, departmentName: null, yearlyBudgetCents: 100000 }],
-    '/invoices': [{ id: 'i1', vendorId: 'v1', vendorName: 'Acme', poId: 'p1', poNumber: 7, number: 'INV-9', amountCents: 60000, status: 'received', receivedOn: '2026-01-02', dueOn: '2026-01-10', paidOn: null, overOrder: true, note: '' }],
+    '/invoices': [{ id: 'i1', vendorId: 'v1', vendorName: 'Acme', poId: 'p1', poNumber: 7, poReference: 'PO-7', number: 'INV-9', reference: 'BILL-0009', amountCents: 60000, status: 'received', receivedOn: '2026-01-02', dueOn: '2026-01-10', paidOn: null, overOrder: true, note: '' }],
     '/crm/leads': [{ id: 'l1', name: 'Dana Brooks', company: 'Northwind', email: '', source: '', status: 'qualified', ownerId: 'm1', ownerName: 'Amara Okafor', customerId: null }],
     '/crm/pipeline': { prospectingCents: 0, proposalCents: 0, negotiationCents: 0, wonCents: 0, lostCents: 0, weightedCents: 0 },
     '/crm/opportunities': [{ id: 'o1', customerId: 'k1', customerName: 'Northwind', name: 'Yearly plan', amountCents: 900000, stage: 'proposal', ownerId: 'm1', ownerName: 'Amara Okafor', expectedClose: null, probability: 30, ownProbability: null, lostReason: '', notes: '', closedOn: null }],
@@ -26,7 +26,7 @@ vi.hoisted(() => {
     '/crm/customers/k1/follow-ups': { items: [], hidden: 0 },
     '/crm/products': [{ id: 'pr1', name: 'Seat', code: 'S-1', description: '', unitPriceCents: 1999, active: true, used: true }],
     '/crm/quotes/q1': {
-      id: 'q1', number: 3, title: 'Yearly plan', status: 'draft', opportunityId: 'o1', opportunityName: 'Yearly plan', opportunityStage: 'proposal', customerId: 'k1', customerName: 'Northwind',
+      id: 'q1', number: 3, reference: 'Q-0003', title: 'Yearly plan', status: 'draft', opportunityId: 'o1', opportunityName: 'Yearly plan', opportunityStage: 'proposal', customerId: 'k1', customerName: 'Northwind',
       recipient: { name: 'Sara Lind', email: 'sara@northwind.example', jobTitle: 'Buyer' }, validUntil: '2027-01-31', taxRateBp: 750, notes: '', terms: '',
       lines: [{ id: 'ql1', productId: 'pr1', description: 'Seat', quantity: 3, unitPriceCents: 1999, discountBp: 1000, totalCents: 5397 }],
       subtotalCents: 5997, discountCents: 600, taxCents: 405, totalCents: 5802, createdByName: 'Amara Okafor', createdOn: '2026-12-20', sentAt: null, decidedAt: null,
@@ -113,7 +113,7 @@ describe('Procurement', () => {
   it.each([
     ['order', <OrderPage key="o" id="p1" />, 'PO-7'],
     ['vendor', <VendorPage key="v" id="v1" />, 'Acme'],
-    ['invoice', <InvoicePage key="i" id="i1" />, 'INV-9'],
+    ['invoice', <InvoicePage key="i" id="i1" />, 'BILL-0009 · INV-9'],
   ])('opens one %s on its own page', async (_, page, title) => {
     const { container } = render(page);
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();

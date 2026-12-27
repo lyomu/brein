@@ -49,11 +49,14 @@ describe('type scale', () => {
 
 describe('screens use the shared components', () => {
   it('takes headings from Heading', () => {
-    expect(find([web], /<h[1-3][\s>]|\btext-(card|section|title)\b/g, (f) => !isWiki(f))).toEqual([]);
+    // The new-task title box is typed into, not a heading, and is sized like the page title on purpose.
+    const titleInputs = (f: string) => f.endsWith('work/new-task-dialog.tsx');
+    expect(find([web], /<h[1-3][\s>]|\btext-(card|section|title)\b/g, (f) => !isWiki(f)).filter((m) => !(titleInputs(m.split(':')[0]!) && m.endsWith('text-title')))).toEqual([]);
   });
 
   it('has no hand-written page header bar', () => {
-    expect(find([web], /<(header|div) className="flex h-12 [^"]*border-b[^"]*"/g, (f) => !/chat-page|components\/wiki/.test(f))).toEqual([]);
+    // The task's reading-pane header (Inbox) is a pane's bar, not a page's.
+    expect(find([web], /<(header|div) className="flex h-12 [^"]*border-b[^"]*"/g, (f) => !/chat-page|components\/wiki|work\/task-page/.test(f))).toEqual([]);
   });
 
   it('has no plain select', () => {

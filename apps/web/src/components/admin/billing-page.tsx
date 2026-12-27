@@ -234,7 +234,7 @@ function Contact({ s, onDone }: { s: BillingStatus; onDone: () => void }) {
 /** Administration → Billing: the plan, seats, payment method, billing details and invoices (ADR 0034, ADR 0049). Only owners change anything. */
 export function BillingPage() {
   const b = useData('billing', () => getBilling(), null);
-  const back = useSearchParams().get('checkout');
+  const back = useSearchParams()?.get('checkout') ?? null;
   const [seatsOpen, setSeatsOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);

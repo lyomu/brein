@@ -448,7 +448,7 @@ describe('work', () => {
     expect(screen.getByText('Task 1')).toBeInTheDocument();
   });
 
-  it('creates several tasks in a row with "Create more" and lists the shortcuts', async () => {
+  it('creates several tasks in a row with "Add another" and lists the shortcuts', async () => {
     tab(<ProjectTasks />);
     await screen.findByText('Task 1');
     await userEvent.keyboard('?');
@@ -458,7 +458,7 @@ describe('work', () => {
 
     await userEvent.keyboard('c');
     const dialog = await screen.findByRole('dialog', { name: 'New task' });
-    await userEvent.click(within(dialog).getByRole('switch', { name: 'Create more' }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Add another after this one' }));
     await userEvent.type(within(dialog).getByLabelText('Title'), 'First one');
     await userEvent.click(within(dialog).getByRole('button', { name: /Create task/ }));
     await waitFor(() => expect(state.calls.find((c) => c.method === 'POST' && c.url.endsWith('/projects/p-1/tasks'))?.body).toMatchObject({ title: 'First one' }));

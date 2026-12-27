@@ -23,7 +23,8 @@ vi.hoisted(() => {
   }) as typeof fetch;
 });
 
-vi.mock('@/lib/session', () => ({ useMe: () => ({ user: { membershipId: 'm-1', name: 'Amara Okafor' } }), can: () => true }));
+const me = vi.hoisted(() => ({ user: { membershipId: 'm-1', name: 'Amara Okafor' }, permissions: ['roles.manage', 'members.view', 'audit.read'] }));
+vi.mock('@/lib/session', () => ({ useMe: () => me, can: () => true }));
 
 describe('Roles and permissions', () => {
   it('shows roles and requests, creates a role and approves a request', async () => {
@@ -35,8 +36,8 @@ describe('Roles and permissions', () => {
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/requests/q1/decision') && JSON.stringify(c.body).includes('true'))).toBe(true));
     await userEvent.click(screen.getByRole('button', { name: 'New role' }));
     await userEvent.type(screen.getByLabelText('Name'), 'Reviewer');
-    await userEvent.click(screen.getByLabelText('Read the audit log'));
-    await userEvent.click(screen.getByRole('button', { name: 'Save role' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Read the audit log/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create role' }));
     await waitFor(() => expect(state.calls.some((c) => c.method === 'POST' && c.url.endsWith('/access/roles') && JSON.stringify(c.body).includes('audit.read'))).toBe(true));
     expect(await axeViolations(container)).toEqual([]);
   });

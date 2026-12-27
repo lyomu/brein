@@ -9,7 +9,12 @@ import { axeViolations } from '../../../packages/design-system/test/axe';
 const state = vi.hoisted(() => ({ calls: [] as string[], items: [] as unknown[], incomplete: false }));
 // Outside a session, useMe returns the preview person, which the shell needs.
 vi.mock('@/lib/realtime', () => ({ useRealtimeEvent: () => undefined }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/work/inbox', useRouter: () => ({ push: vi.fn() }) }));
+const nav = vi.hoisted(() => ({ replace: vi.fn(), item: '' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/work/inbox',
+  useRouter: () => ({ push: vi.fn(), replace: nav.replace }),
+  useSearchParams: () => new URLSearchParams(nav.item ? { item: nav.item } : {}),
+}));
 vi.hoisted(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -38,15 +43,33 @@ describe('Work Inbox', () => {
   beforeEach(() => {
     state.calls = [];
     state.items = inboxItems;
+    state.incomplete = false;
+    nav.item = '';
+    nav.replace.mockClear();
   });
 
   it('lists what needs you, each item linking to its source, with no accessibility problems', async () => {
     const { container } = render(<WorkQueuePage view="inbox" />);
-    expect(await screen.findByRole('link', { name: 'INB-1 Write the brief' })).toHaveAttribute('href', '/work/tasks/INB-1');
-    expect(screen.getByRole('link', { name: 'Kofi Mensah asks for annual leave' })).toHaveAttribute('href', '/operations/people?tab=leave');
+    expect(await screen.findByRole('link', { name: 'Open: INB-1 Write the brief' })).toHaveAttribute('href', '/work/tasks/INB-1');
+    expect(screen.getByRole('link', { name: 'Open: Kofi Mensah asks for annual leave' })).toHaveAttribute('href', '/operations/people?tab=leave');
     expect(screen.getByText(/Task · Launch · In progress · due 24 Dec/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Inbox' })).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('opens an item beside the list, kept in the address', async () => {
+    render(<WorkQueuePage view="inbox" />);
+    await userEvent.click(await screen.findByRole('button', { name: /Kofi Mensah asks for annual leave/ }));
+    expect(nav.replace).toHaveBeenCalledWith('/work/inbox?item=leave-l1', { scroll: false });
+  });
+
+  it('shows the picked item in the pane, and J moves to the next', async () => {
+    nav.item = 'leave-l1';
+    render(<WorkQueuePage view="inbox" />);
+    expect(await screen.findByRole('heading', { name: 'Kofi Mensah asks for annual leave' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open to decide' })).toHaveAttribute('href', '/operations/people?tab=leave');
+    await userEvent.keyboard('j');
+    expect(nav.replace).toHaveBeenCalledWith('/work/inbox?item=mention-n1', { scroll: false });
   });
 
   it('marks a mention read', async () => {
@@ -59,8 +82,7 @@ describe('Work Inbox', () => {
     state.incomplete = true;
     render(<WorkQueuePage view="inbox" />);
     expect(await screen.findByRole('status')).toHaveTextContent('this list may be incomplete');
-    expect(screen.getByRole('link', { name: 'INB-1 Write the brief' })).toBeInTheDocument();
-    state.incomplete = false;
+    expect(screen.getByRole('button', { name: /INB-1 Write the brief/ })).toBeInTheDocument();
   });
 
   it('says so when nothing needs you', async () => {
@@ -75,7 +97,7 @@ describe('Reviews', () => {
   it('shows only decisions waiting on you, with no accessibility problems', async () => {
     state.items = [inboxItems[1], { category: 'review', kind: 'wiki_suggestion', id: 's1', title: 'Review a suggested edit to “Handbook”', detail: 'Suggested by Priya Raman', link: '/knowledge/wiki/w1', at: now, due: null }];
     const { container } = render(<WorkQueuePage view="reviews" />);
-    expect(await screen.findByRole('link', { name: 'Review a suggested edit to “Handbook”' })).toHaveAttribute('href', '/knowledge/wiki/w1');
+    expect(await screen.findByRole('link', { name: 'Open: Review a suggested edit to “Handbook”' })).toHaveAttribute('href', '/knowledge/wiki/w1');
     expect(screen.getByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
     expect(state.calls).toContain('GET /api/v1/inbox?view=reviews');
     expect(screen.queryByRole('button', { name: /Mark read/ })).toBeNull();
@@ -94,6 +116,8 @@ describe('Drafts', () => {
   beforeEach(() => {
     state.calls = [];
     state.items = drafts;
+    state.incomplete = false;
+    nav.item = '';
   });
 
   it('lists each kind with a link to resume it, with no accessibility problems', async () => {

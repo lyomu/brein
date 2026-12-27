@@ -21,7 +21,8 @@ export interface TimeZonePickerProps {
 export function TimeZonePicker({ id, value, onChange, noneLabel, size, disabled, className, ...aria }: TimeZonePickerProps) {
   const options = useMemo<ComboboxOption[]>(() => {
     const zones = timeZoneOptions();
-    return noneLabel ? [{ value: '', label: noneLabel }, ...zones] : zones;
+    // The one fixed "none" choice carries the empty value.
+    return noneLabel ? [{ label: noneLabel, value: '' }, ...zones] : zones;
   }, [noneLabel]);
   // A stored zone the browser doesn't list (renamed or very new) still shows, so saving doesn't lose it.
   const all = value && !options.some((o) => o.value === value) ? [{ value, label: value }, ...options] : options;

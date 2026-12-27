@@ -3,14 +3,14 @@ import { businessFileName, businessPdfDefinition } from '@/lib/documents/busines
 import type { Contract, CrmInvoice, PurchaseOrder, Quote } from '@/lib/business';
 
 const quote = {
-  id: 'q1', number: 3, title: 'Annual plan', status: 'sent', opportunityId: 'o1', opportunityName: 'Annual plan', opportunityStage: 'proposal', customerId: 'k1', customerName: 'Northwind',
+  id: 'q1', number: 3, reference: 'Q-0003', title: 'Annual plan', status: 'sent', opportunityId: 'o1', opportunityName: 'Annual plan', opportunityStage: 'proposal', customerId: 'k1', customerName: 'Northwind',
   recipient: { name: 'Sara Lind', email: 'sara@northwind.example', jobTitle: 'Buyer' }, validUntil: '2027-01-31', taxRateBp: 750, notes: 'Thanks', terms: '30 days',
   lines: [{ id: 'l1', productId: null, description: 'Seat 🎉', quantity: 3, unitPriceCents: 1999, discountBp: 1000, totalCents: 5397 }],
   subtotalCents: 5997, discountCents: 600, taxCents: 405, totalCents: 5802, createdByName: 'Amara', createdOn: '2026-12-20', sentAt: '2026-12-21T10:00:00Z', decidedAt: null,
 } as unknown as Quote;
 
 const order = {
-  id: 'p1', number: 12, vendorId: 'v1', vendorName: 'Acme', costCentreId: 'c1', costCentreName: 'ENG Engineering', description: 'New starters', amountCents: 230100, status: 'approved',
+  id: 'p1', number: 12, reference: 'PO-12', vendorId: 'v1', vendorName: 'Acme', costCentreId: 'c1', costCentreName: 'ENG Engineering', description: 'New starters', amountCents: 230100, status: 'approved',
   requestedBy: 'm1', requesterName: 'Kofi', decisionNote: '', invoicedCents: 0, canDecide: false, requestedOn: '2026-12-01', decidedByName: 'Tomas', currency: 'EUR', fxRate: 1.1,
   taxRateBp: 0, taxCents: 40000, homeAmountCents: 0, waitingOn: null, costCentreOwnerId: 'm2', expectedOn: '2026-12-15', deliveryAddress: '1 High Street', vendorReference: 'Q-77', notes: '',
   receivedAt: null, canEdit: false, canReceive: true, canCancel: true,
@@ -21,8 +21,8 @@ const order = {
 } as unknown as PurchaseOrder;
 
 const invoice = {
-  ...quote, id: 'i1', number: 1, status: 'paid', overdue: false, billTo: { name: 'Northwind', email: 'ap@northwind.example', phone: '', address: '2 Low Road', contactName: 'Sara Lind', contactEmail: '' },
-  quoteId: 'q1', quoteNumber: 3, contractId: null, contractTitle: null, issuedOn: '2026-12-22', dueOn: '2027-01-21', paidOn: '2026-12-30', paymentReference: 'FPS-9', currency: 'GBP',
+  ...quote, id: 'i1', number: 1, reference: 'INV-0001', status: 'paid', overdue: false, billTo: { name: 'Northwind', email: 'ap@northwind.example', phone: '', address: '2 Low Road', contactName: 'Sara Lind', contactEmail: '' },
+  quoteId: 'q1', quoteNumber: 3, quoteReference: 'Q-0003', contractId: null, contractTitle: null, issuedOn: '2026-12-22', dueOn: '2027-01-21', paidOn: '2026-12-30', paymentReference: 'FPS-9', currency: 'GBP',
 } as unknown as CrmInvoice;
 
 type Def = ReturnType<typeof businessPdfDefinition>;

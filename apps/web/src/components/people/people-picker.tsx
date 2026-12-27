@@ -144,7 +144,8 @@ export function PersonSelect({ id, value, onChange, people, meId, noneLabel, pla
       keywords: p.subtitle ? [p.subtitle] : undefined,
       leading: <PersonAvatar membershipId={p.membershipId} name={p.name} photoFileId={p.photoFileId} size="sm" presence={false} />,
     }));
-    return noneLabel ? [{ value: '', label: noneLabel }, ...list] : list;
+    // The one fixed "nobody" choice carries the empty value.
+    return noneLabel ? [{ label: noneLabel, value: '' }, ...list] : list;
   }, [people, meId, noneLabel]);
   return (
     <Combobox

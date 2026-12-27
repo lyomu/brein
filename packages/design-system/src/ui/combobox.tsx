@@ -106,7 +106,7 @@ function Combobox({
                       setOpen(false);
                     }}
                   >
-                    {o.leading}
+                    {o.leading && <span aria-hidden="true" className="contents">{o.leading}</span>}
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     {o.hint && <span className="shrink-0 text-xs text-muted-foreground">{o.hint}</span>}
                     {o.value === value && <Icon name="check" size={16} className="shrink-0 text-primary" />}

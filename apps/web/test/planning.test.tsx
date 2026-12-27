@@ -205,6 +205,9 @@ describe('planning screens', () => {
 
   it('flags an overloaded person', async () => {
     const { container } = render(<WorkloadPage />);
+    expect(await screen.findByText(/over$/)).toBeInTheDocument(); // the grid says how far over
+    expect(await axeViolations(container)).toEqual([]);
+    await choose(screen.getByLabelText('View'), 'List');
     expect(await screen.findByText('Overloaded')).toBeInTheDocument();
     expect(screen.getByText('Tomas Herrera')).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);

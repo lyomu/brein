@@ -19,9 +19,9 @@ vi.mock('@/lib/documents/business-pdf', () => ({ downloadBusinessPdf: pdf.downlo
 const state = vi.hoisted(() => ({ calls: [] as { method: string; url: string; body: unknown }[] }));
 vi.hoisted(() => {
   const invoice = {
-    id: 'ci1', number: 4, title: 'Annual plan', status: 'draft', overdue: false, customerId: 'k1', customerName: 'Northwind',
+    id: 'ci1', number: 4, reference: 'INV-0004', title: 'Annual plan', status: 'draft', overdue: false, customerId: 'k1', customerName: 'Northwind',
     billTo: { name: 'Northwind', email: 'ap@northwind.example', phone: '', address: '2 Low Road', contactName: 'Sara Lind', contactEmail: 'sara@northwind.example' },
-    quoteId: 'q1', quoteNumber: 3, contractId: null, contractTitle: null, opportunityId: 'o1', opportunityName: 'Annual plan', issuedOn: null, dueOn: null, paidOn: null, paymentReference: '',
+    quoteId: 'q1', quoteNumber: 3, quoteReference: 'Q-0003', contractId: null, contractTitle: null, opportunityId: 'o1', opportunityName: 'Annual plan', issuedOn: null, dueOn: null, paidOn: null, paymentReference: '',
     currency: 'USD', taxRateBp: 1000, notes: '', terms: '30 days', subtotalCents: 10000, discountCents: 0, taxCents: 1000, totalCents: 11000, createdByName: 'Amara', createdOn: '2026-12-22',
     lines: [{ id: 'x1', productId: null, description: 'Seat', quantity: 5, unitPriceCents: 2000, discountBp: 0, totalCents: 10000 }],
   };
@@ -106,7 +106,7 @@ describe('purchase orders with lines', () => {
   });
 
   it('receives what arrived, line by line', async () => {
-    const order = { id: 'p1', number: 7, lines: [{ id: 'a', description: 'Laptop', quantity: 3, receivedQuantity: 1 }, { id: 'b', description: 'Dock', quantity: 2, receivedQuantity: 2 }] } as unknown as PurchaseOrder;
+    const order = { id: 'p1', number: 7, reference: 'PO-7', lines: [{ id: 'a', description: 'Laptop', quantity: 3, receivedQuantity: 1 }, { id: 'b', description: 'Dock', quantity: 2, receivedQuantity: 2 }] } as unknown as PurchaseOrder;
     render(<ReceiveOrder order={order} onClose={() => {}} onSaved={() => {}} />);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByText('Dock')).toBeNull(); // all of it is in
