@@ -21,11 +21,16 @@ public @interface DeploymentOnly {
     SELF_HOSTED
   }
 
-  /** Whether the endpoint behind a handler is missing from this deployment. */
-  static boolean missing(Object handler, boolean selfHosted) {
-    if (!(handler instanceof HandlerMethod method)) return false;
-    var only = method.getMethodAnnotation(DeploymentOnly.class);
-    if (only == null) only = method.getBeanType().getAnnotation(DeploymentOnly.class);
-    return only != null && (only.value() == Deployment.SELF_HOSTED) != selfHosted;
+  /** Reads the marker for a request's handler, from its method or else its class. */
+  final class Check {
+    private Check() {}
+
+    /** Whether the endpoint behind a handler is missing from this deployment. */
+    public static boolean missing(Object handler, boolean selfHosted) {
+      if (!(handler instanceof HandlerMethod method)) return false;
+      var only = method.getMethodAnnotation(DeploymentOnly.class);
+      if (only == null) only = method.getBeanType().getAnnotation(DeploymentOnly.class);
+      return only != null && (only.value() == Deployment.SELF_HOSTED) != selfHosted;
+    }
   }
 }

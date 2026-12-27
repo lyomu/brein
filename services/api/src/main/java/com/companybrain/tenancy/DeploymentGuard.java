@@ -28,7 +28,7 @@ class DeploymentGuard implements WebMvcConfigurer, HandlerInterceptor {
 
   @Override
   public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-    if (DeploymentOnly.missing(handler, licence.selfHosted())) throw ApiException.notFound("This isn't part of this installation.");
+    if (DeploymentOnly.Check.missing(handler, licence.selfHosted())) throw ApiException.notFound("This isn't part of this installation.");
     return true;
   }
 }

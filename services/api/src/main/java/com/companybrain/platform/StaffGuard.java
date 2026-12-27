@@ -47,7 +47,7 @@ class StaffGuard implements WebMvcConfigurer, HandlerInterceptor {
     var me = accounts.active(CurrentUser.require().id()).orElseThrow(() -> ApiException.unauthorized("Sign in again."));
     if (!me.role().may(needs.value())) throw ApiException.forbidden("Your role doesn't allow that. Ask an Owner.");
     // After the role, before asking for a code: no code is needed for something this install doesn't have.
-    if (DeploymentOnly.missing(method, licence.selfHosted())) throw ApiException.notFound("This isn't part of this installation.");
+    if (DeploymentOnly.Check.missing(method, licence.selfHosted())) throw ApiException.notFound("This isn't part of this installation.");
     if (needs.freshCode() && !fresh(request)) {
       throw new ApiException(HttpStatus.PRECONDITION_REQUIRED, "fresh_code_required", "Enter a code from your authenticator app to continue.");
     }
