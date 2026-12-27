@@ -5,14 +5,16 @@ import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 
 /*
  * Routes by host (Next.js 16 "proxy", formerly middleware):
- *   localhost            → sign-up (/start)
+ *   localhost            → the public site (/ is app/(site)/welcome, ADR 0051) and sign-up (/start)
  *   admin.localhost      → platform admin (/staff there is app/platform/staff)
  *   <slug>.localhost     → that workspace's app
  * Anything else is a 404. /gallery stays reachable everywhere for design reviews.
  */
 
-const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse'];
-const TENANT_ONLY_BLOCKED = ['/start', '/platform', '/workspace-export'];
+/** The public site's pages (ADR 0051): on the bare domain only. */
+export const SITE_PAGES = ['/product', '/how-it-works', '/security', '/faq', '/privacy'];
+const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse', ...SITE_PAGES];
+const TENANT_ONLY_BLOCKED = ['/start', '/platform', '/workspace-export', '/welcome', ...SITE_PAGES];
 
 /*
  * Content-Security-Policy with a fresh nonce per request (release gate p6-12, ADR 0036). Scripts run
@@ -63,7 +65,7 @@ export function proxy(request: NextRequest) {
 
   switch (kind) {
     case 'root':
-      if (pathname === '/') return finish(to('/start'));
+      if (pathname === '/') return finish(to('/welcome'));
       if (ROOT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return finish(next());
       return NextResponse.redirect(new URL('/', request.url));
     case 'platform':
