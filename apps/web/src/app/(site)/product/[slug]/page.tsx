@@ -13,12 +13,14 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const m = modules.find((x) => x.slug === (await params).slug);
+  const { slug } = await params;
+  const m = modules.find((x) => x.slug === slug);
   return m ? { title: m.name, description: m.intro } : {};
 }
 
 export default async function Page({ params }: Props) {
-  const m = modules.find((x) => x.slug === (await params).slug);
+  const { slug } = await params;
+  const m = modules.find((x) => x.slug === slug);
   if (!m) notFound();
   return <ModulePage module={m} />;
 }
