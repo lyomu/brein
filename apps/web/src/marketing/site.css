@@ -1,0 +1,42 @@
+/*
+ * The public site's own styles (ADR 0051): only what the app's type scale and utilities don't cover. The app is
+ * dense and quiet; a landing page needs larger display type and a little atmosphere, still on the same tokens, so
+ * it looks like the same product in light and dark.
+ */
+
+.site .site-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.site .site-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* A faint dot grid that fades out: the "connected" idea, without a stock photo. */
+.site .site-hero {
+  background-image:
+    radial-gradient(ellipse 70% 60% at 75% 30%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%),
+    radial-gradient(color-mix(in oklab, var(--border) 90%, transparent) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    22px 22px;
+  background-position: center;
+}
+
+.site .site-closing {
+  background: radial-gradient(ellipse 60% 80% at 50% 100%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 70%);
+}
+
+.site :target {
+  scroll-margin-top: 4rem;
+}
