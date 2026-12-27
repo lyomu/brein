@@ -1,6 +1,7 @@
 package com.companybrain.work;
 
 import com.companybrain.calendar.Availability;
+import com.companybrain.calendar.OutOfOffice;
 import com.companybrain.shared.ApiException;
 import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
@@ -9,7 +10,9 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,19 +35,60 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class Effort {
-  /** A full-time week, in minutes. A later slice can make this a per-person setting. */
-  static final int WEEK_CAPACITY_MINUTES = 40 * 60;
-  static final int DAY_START_HOUR = 9;
-  static final int DAY_END_HOUR = 17;
-
   private final JdbcClient jdbc;
   private final ProjectAccess access;
   private final Availability availability;
+  private final ObjectProvider<OutOfOffice> leave;
 
-  Effort(JdbcClient jdbc, ProjectAccess access, Availability availability) {
+  Effort(JdbcClient jdbc, ProjectAccess access, Availability availability, ObjectProvider<OutOfOffice> leave) {
     this.jdbc = jdbc;
     this.access = access;
     this.availability = availability;
+    this.leave = leave;
+  }
+
+  /** The workspace's working week (ADR 0033 update): which days, and the hours of each, kept in each person's own time zone. */
+  record WorkWeek(Set<DayOfWeek> days, LocalTime start, LocalTime end, ZoneId workspaceZone) {
+    static final WorkWeek DEFAULT = new WorkWeek(
+        Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), LocalTime.of(9, 0), LocalTime.of(17, 0),
+        ZoneOffset.UTC);
+
+    int dayMinutes() {
+      return (int) Duration.between(start, end).toMinutes();
+    }
+
+    /** Working minutes in the seven days from this one. */
+    int capacity(LocalDate from) {
+      int n = 0;
+      for (int d = 0; d < 7; d++) if (days.contains(from.plusDays(d).getDayOfWeek())) n++;
+      return n * dayMinutes();
+    }
+  }
+
+  private WorkWeek workWeek() {
+    return jdbc.sql("select working_days, day_start, day_end, time_zone from tenant_settings").query((rs, n) -> {
+      var days = new HashSet<DayOfWeek>();
+      for (Object d : (Object[]) rs.getArray(1).getArray()) days.add(DayOfWeek.of(((Number) d).intValue()));
+      return new WorkWeek(days, rs.getObject(2, LocalTime.class), rs.getObject(3, LocalTime.class), zone(rs.getString(4), ZoneOffset.UTC));
+    }).optional().orElse(WorkWeek.DEFAULT);
+  }
+
+  private static ZoneId zone(@Nullable String id, ZoneId fallback) {
+    try {
+      return id == null || id.isBlank() ? fallback : ZoneId.of(id);
+    } catch (java.time.DateTimeException e) {
+      return fallback;
+    }
+  }
+
+  /** A person's time zone: their own, else their location's, else the workspace's. */
+  private ZoneId zoneOf(UUID membershipId, ZoneId workspace) {
+    var row = jdbc.sql("""
+            select u.time_zone, l.timezone from memberships m join users u on u.id = m.user_id
+            left join employee_profiles ep on ep.membership_id = m.id left join locations l on l.id = ep.location_id
+            where m.id = ?""").param(membershipId)
+        .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional().orElse(new String[2]);
+    return zone(row[0], zone(row[1], workspace));
   }
 
   public record TimeEntry(UUID id, UUID membershipId, String personName, int minutes, LocalDate workedOn, String note) {}
@@ -58,8 +103,12 @@ public class Effort {
 
   public record Timeline(List<TimelineTask> tasks, List<TimelineEdge> edges, int criticalDays) {}
 
+  /**
+   * One person's week. {@code capacityMinutes} is the workspace's working week; {@code leaveMinutes} the part of it
+   * on approved leave; {@code busyMinutes} meetings in the rest; {@code availableMinutes} what is left for tasks.
+   */
   public record PersonLoad(UUID membershipId, String name, int estimatedMinutes, int unestimatedTasks, int loggedMinutes, int busyMinutes,
-      int capacityMinutes, int availableMinutes, boolean overloaded) {}
+      int leaveMinutes, int capacityMinutes, int availableMinutes, boolean overloaded) {}
 
   public record WeekLoad(LocalDate weekStart, List<PersonLoad> people) {}
 
@@ -214,6 +263,7 @@ public class Effort {
     if (!access.isMember(me.membershipId())) return List.of();
     if (weeks < 1 || weeks > 8) throw ApiException.badRequest("bad_weeks", "Ask for 1 to 8 weeks.");
     LocalDate monday = from.with(DayOfWeek.MONDAY);
+    WorkWeek week = workWeek();
     var out = new ArrayList<WeekLoad>();
     for (int w = 0; w < weeks; w++) {
       LocalDate start = monday.plusWeeks(w);
@@ -230,16 +280,29 @@ public class Effort {
           .query((rs, n) -> new Load(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getLong(4))).list();
       var people = new ArrayList<PersonLoad>();
       if (!loads.isEmpty()) {
-        Instant s = start.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant e = end.atStartOfDay().toInstant(ZoneOffset.UTC);
+        var ids = loads.stream().map(Load::id).toList();
+        var zones = new HashMap<UUID, ZoneId>();
+        for (UUID id : ids) zones.put(id, zoneOf(id, week.workspaceZone()));
+        // A day either side, so every time zone's week is covered; each person's busy time is then cut to their own week.
+        Instant s = start.minusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant e = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         var busy = new HashMap<UUID, Integer>();
-        for (var p : availability.busy(loads.stream().map(Load::id).toList(), s, e, null)) busy.put(p.membershipId(), workHoursBusy(p.busy()));
+        for (var p : availability.busy(ids, s, e, null)) busy.put(p.membershipId(), workHoursBusy(p.busy(), week, zones.get(p.membershipId()), start));
+        var away = new HashMap<UUID, Integer>();
+        var source = leave.getIfAvailable();
+        if (source != null) {
+          for (var a : source.approvedBetween(ids, start, end.minusDays(1))) away.merge(a.membershipId(), leaveMinutes(a, week, start), Integer::sum);
+        }
+        int capacity = week.capacity(start);
         for (var l : loads) {
           int logged = jdbc.sql("select coalesce(sum(minutes), 0) from time_entries where membership_id = ? and worked_on >= ? and worked_on < ?")
               .params(l.id(), start, end).query(Integer.class).single();
-          int b = busy.getOrDefault(l.id(), 0);
-          int available = Math.max(0, WEEK_CAPACITY_MINUTES - b);
-          people.add(new PersonLoad(l.id(), l.name(), (int) l.estimated(), (int) l.unestimated(), logged, b, WEEK_CAPACITY_MINUTES, available,
+          // Approved leave shows on the calendar as busy, so it is inside the busy time; it is reported on its own.
+          int taken = busy.getOrDefault(l.id(), 0);
+          int onLeave = Math.min(capacity, away.getOrDefault(l.id(), 0));
+          int meetings = Math.max(0, taken - onLeave);
+          int available = Math.max(0, capacity - Math.max(taken, onLeave));
+          people.add(new PersonLoad(l.id(), l.name(), (int) l.estimated(), (int) l.unestimated(), logged, meetings, onLeave, capacity, available,
               l.estimated() > available));
         }
       }
@@ -248,23 +311,28 @@ public class Effort {
     return out;
   }
 
-  /** Minutes of busy time that fall on weekdays between the working hours (UTC). */
-  static int workHoursBusy(List<Availability.Block> blocks) {
+  /** Working minutes of a leave span that fall in the seven days from {@code from}. */
+  static int leaveMinutes(OutOfOffice.Away a, WorkWeek week, LocalDate from) {
+    int n = 0;
+    for (int d = 0; d < 7; d++) {
+      LocalDate day = from.plusDays(d);
+      if (!day.isBefore(a.from()) && !day.isAfter(a.to()) && week.days().contains(day.getDayOfWeek())) n++;
+    }
+    return n * week.dayMinutes();
+  }
+
+  /** Minutes of busy time inside working hours on working days, in the person's own time zone, in the seven days from {@code from}. */
+  static int workHoursBusy(List<Availability.Block> blocks, WorkWeek week, ZoneId zone, LocalDate from) {
     long minutes = 0;
-    for (var b : blocks) {
-      Instant cursor = b.startsAt();
-      while (cursor.isBefore(b.endsAt())) {
-        var day = cursor.atOffset(ZoneOffset.UTC);
-        Instant dayStart = day.toLocalDate().atTime(DAY_START_HOUR, 0).toInstant(ZoneOffset.UTC);
-        Instant dayEnd = day.toLocalDate().atTime(DAY_END_HOUR, 0).toInstant(ZoneOffset.UTC);
-        Instant nextMidnight = day.toLocalDate().plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-        boolean weekday = day.getDayOfWeek() != DayOfWeek.SATURDAY && day.getDayOfWeek() != DayOfWeek.SUNDAY;
-        if (weekday) {
-          Instant s = cursor.isAfter(dayStart) ? cursor : dayStart;
-          Instant e = b.endsAt().isBefore(dayEnd) ? b.endsAt() : dayEnd;
-          if (e.isAfter(s)) minutes += Duration.between(s, e).toMinutes();
-        }
-        cursor = nextMidnight;
+    for (int d = 0; d < 7; d++) {
+      LocalDate day = from.plusDays(d);
+      if (!week.days().contains(day.getDayOfWeek())) continue;
+      Instant dayStart = day.atTime(week.start()).atZone(zone).toInstant();
+      Instant dayEnd = day.atTime(week.end()).atZone(zone).toInstant();
+      for (var b : blocks) {
+        Instant s = b.startsAt().isAfter(dayStart) ? b.startsAt() : dayStart;
+        Instant e = b.endsAt().isBefore(dayEnd) ? b.endsAt() : dayEnd;
+        if (e.isAfter(s)) minutes += Duration.between(s, e).toMinutes();
       }
     }
     return (int) minutes;
