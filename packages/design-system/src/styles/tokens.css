@@ -8,6 +8,8 @@
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Phones and tablets: no hover, so anything shown on hover must also show here. */
+@custom-variant touch (@media (hover: none));
 
 :root {
   /* avatars: one colour per person, chosen from their name. White initials meet AA on every colour, in both themes. */

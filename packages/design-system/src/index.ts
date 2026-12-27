@@ -1,4 +1,5 @@
 export { cn } from './lib/utils';
+export { PHONE_QUERY, useIsMobile } from './lib/use-is-mobile';
 
 // shadcn/ui base, styled with content-engine tokens
 export * from './ui/avatar';

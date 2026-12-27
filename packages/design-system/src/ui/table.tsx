@@ -1,11 +1,50 @@
+'use client';
+
 import * as React from 'react';
 
 import { cn } from '../lib/utils';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+/**
+ * Gives every body cell the text of its column heading as `data-label`, so a stacked table can show
+ * "Status: Open" on a phone. Follows rows as they are added, removed or re-rendered.
+ */
+function useStackLabels(ref: React.RefObject<HTMLTableElement | null>, on: boolean) {
+  React.useLayoutEffect(() => {
+    const table = ref.current;
+    if (!on || !table) return;
+    const label = () => {
+      const heads = [...table.querySelectorAll(':scope > thead > tr:last-child > th')].map((th) => th.textContent?.trim() ?? '');
+      for (const row of table.querySelectorAll(':scope > tbody > tr')) {
+        let col = 0;
+        for (const cell of row.children) {
+          const text = heads[col] ?? '';
+          if (!cell.hasAttribute('data-label') || cell.getAttribute('data-label-auto') === '1') {
+            cell.setAttribute('data-label', text);
+            cell.setAttribute('data-label-auto', '1');
+          }
+          col += Number((cell as HTMLTableCellElement).colSpan) || 1;
+        }
+      }
+    };
+    label();
+    if (typeof MutationObserver === 'undefined') return;
+    const watch = new MutationObserver(label);
+    watch.observe(table, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [ref, on]);
+}
+
+/**
+ * A data table. With `stack`, each row becomes a card on a phone: the first cell is the title, the rest read
+ * "Heading: value" (labels come from the column headings; set `data-label` on a cell to override, or `""` to
+ * hide one). Wide tables without `stack` scroll sideways.
+ */
+function Table({ className, stack = false, ...props }: React.ComponentProps<'table'> & { stack?: boolean }) {
+  const ref = React.useRef<HTMLTableElement>(null);
+  useStackLabels(ref, stack);
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
-      <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
+      <table ref={ref} data-slot="table" data-stack={stack ? '' : undefined} className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );
 }
@@ -65,4 +104,5 @@ function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) 
   return <caption data-slot="table-caption" className={cn('mt-4 text-sm text-muted-foreground', className)} {...props} />;
 }
 
+export { useStackLabels };
 export { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow };
