@@ -161,6 +161,20 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] Workload: the grid shows each person's weeks against their own working hours, leave in its own colour.
 - [ ] Billing (needs `PAYSTACK_SECRET_KEY` or `STRIPE_SECRET_KEY` with test keys, and the provider's webhook pointed at `/api/v1/webhooks/billing/<provider>`): choose a plan, pay on the provider's test page, come back to the plan shown as active; add seats; cancel and see the paid period kept.
 
+## 8b. On a phone (browser device mode at 390px and 412px, or a real phone)
+
+1. Sign in: the card fits, nothing zooms when typing.
+2. The bottom bar shows Home, Inbox (with a count), Chat, Search and More. More opens the whole menu; Search opens the command centre.
+3. Inbox: tap an item. It fills the screen without the bottom bar; Back returns to the list.
+4. New task (the + menu): the dialog takes the whole screen; pick a project from the searchable list, which slides up from the bottom.
+5. A task: properties are folded under Details; open them and change the status.
+6. A project's board: swipe from column to column.
+7. Chat: open a conversation (the bottom bar gives way to the composer), tap a message to see its actions.
+8. Calendar: it opens on the agenda; the Calendars button shows the sidebar.
+9. Directory, Procurement and the platform's lists show cards, not wide tables.
+10. Any dialog (Roles → New role): it slides up from the bottom with its buttons full width.
+11. In Chrome, "Install app" (or Safari's Add to Home Screen) adds Company Brain; opened from the home screen it has no browser bar.
+
 ## 9. Accessibility spot check
 - [ ] On three busy screens (task detail, timeline, reports) use only the keyboard.
 - [ ] Zoom to 200%; nothing overlaps.
