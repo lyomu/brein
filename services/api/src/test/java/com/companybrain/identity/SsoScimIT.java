@@ -110,6 +110,33 @@ class SsoScimIT extends IntegrationTest {
     return who.get("/api/v1/auth/me").body().path("user").path("membershipId").asString();
   }
 
+  /**
+   * Saves the provider switched off, shows that switching it on is refused until a test passes, passes a test
+   * sign-in as the owner (which signs nobody in and records what the provider sent), then saves it as asked.
+   */
+  private static Browser.Response connectTested(Workspace ws, Map<String, Object> body) {
+    var off = new HashMap<>(body);
+    off.put("enabled", false);
+    off.put("enforced", false);
+    assertThat(ws.owner().put("/api/v1/access/sso", off).status()).isEqualTo(200);
+    var early = ws.owner().put("/api/v1/access/sso", body);
+    assertThat(early.status()).isEqualTo(409);
+    assertThat(early.body().path("code").asString()).isEqualTo("not_tested");
+    String location = ws.owner().post("/api/v1/access/sso/test", Map.of()).body().path("url").asString();
+    assertThat(location).startsWith(idp() + "/authorize");
+    var q = new HashMap<String, String>();
+    for (String kv : URI.create(location).getRawQuery().split("&")) { var p = kv.split("=", 2); q.put(p[0], URLDecoder.decode(p[1], StandardCharsets.UTF_8)); }
+    EMAIL.set(ws.email());
+    NONCE.set(q.get("nonce"));
+    ws.owner().get("/api/v1/auth/sso/callback?code=the-code&state=" + q.get("state"));
+    String back = ws.owner().lastLocation();
+    assertThat(back).startsWith("/admin/sso?test=");
+    var result = ws.owner().get("/api/v1/access/sso/tests/" + back.substring(back.indexOf('=') + 1)).body();
+    assertThat(result.path("ok").asBoolean()).isTrue();
+    assertThat(result.path("email").asString()).isEqualTo(ws.email());
+    return ws.owner().put("/api/v1/access/sso", body);
+  }
+
   /** Walks the browser through start, the provider and back to the callback, with the given email in the ID token. */
   private static String signInAs(Browser b, String email, String code) {
     b.get("/api/v1/auth/sso/start");
@@ -133,7 +160,7 @@ class SsoScimIT extends IntegrationTest {
     body.put("issuer", idp()); body.put("clientId", "cb-client"); body.put("clientSecret", "cb-secret"); body.put("allowedDomains", List.of(domain));
     body.put("provisionNewPeople", true); body.put("defaultRole", "member"); body.put("enabled", true); body.put("enforced", false);
     assertThat(kofi.put("/api/v1/access/sso", body).status()).isEqualTo(403);
-    var saved = ws.owner().put("/api/v1/access/sso", body);
+    var saved = connectTested(ws, body);
     assertThat(saved.status()).isEqualTo(200);
     assertThat(saved.body().path("hasSecret").asBoolean()).isTrue();
     assertThat(saved.body().toString()).doesNotContain("cb-secret");
@@ -179,7 +206,7 @@ class SsoScimIT extends IntegrationTest {
     assertThat(browser(ws.host()).post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password")).status()).isNotEqualTo(403);
     var body = new HashMap<String, Object>();
     body.put("issuer", idp()); body.put("clientId", "cb-client"); body.put("clientSecret", "cb-secret"); body.put("enabled", true); body.put("enforced", true);
-    assertThat(ws.owner().put("/api/v1/access/sso", body).status()).isEqualTo(200);
+    assertThat(connectTested(ws, body).status()).isEqualTo(200);
     var login = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password"));
     assertThat(login.status()).isEqualTo(403);
     assertThat(login.body().path("code").asString()).isEqualTo("sso_required");

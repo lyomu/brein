@@ -262,7 +262,8 @@ class PlatformCommercialIT extends IntegrationTest {
       }
       assertThat(wrong).isEmpty();
       assertThat(refused).isGreaterThan(200);
-      assertThat(allowed).isLessThan(30);
+      // The short list: sign-in (including SAML), billing so a late payer can pay, and the providers' webhooks.
+      assertThat(allowed).isLessThan(40);
     } finally {
       sql("update tenants set access_mode = 'full' where slug = ?", ws.slug());
       directory.evict(ws.slug());
