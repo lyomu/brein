@@ -15,7 +15,7 @@ public final class SupportContext {
   public static final String WORK = "work";
   public static final String SETTINGS = "settings";
 
-  /** The repairs a workspace can let support make (ADR 0045), and the kinds of access. */
+  /** The repairs a workspace can let support make (ADR 0050), and the kinds of access. */
   public static final Set<String> REPAIRS = Set.of("restore", "workflow", "sharing", "integrations");
   public static final String GRANT = "grant";
   public static final String BREAK_GLASS = "break_glass";

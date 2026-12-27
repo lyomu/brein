@@ -29,7 +29,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * ADR 0045, platform admin stage 6: repairs a workspace lets support make, each kept with before and after; break-glass access that
+ * ADR 0050, platform admin stage 6: repairs a workspace lets support make, each kept with before and after; break-glass access that
  * needs a second Owner, lasts an hour and is told to the workspace when it ends; and the public status page.
  */
 @TestPropertySource(properties = {

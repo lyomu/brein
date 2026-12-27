@@ -1,4 +1,4 @@
-# ADR 0045: Break-glass access, support repairs and the public status page
+# ADR 0050: Break-glass access, support repairs and the public status page
 
 Status: Accepted (owner, 2026-12-25). Extends ADR 0041 (decisions 30–35, support access) and ADR 0043 (stage 6 of the platform admin build plan).
 
@@ -20,7 +20,7 @@ Three stage 6 items waited for stages 4 and 5: emergency access without the work
 
 ## Consequences
 
-- Migration V64 adds `kind` and `repairs` to grants and sessions, the `support_repairs` table, `cb_support_break_glass`, `cb_support_changes`, `platform.incidents.on_status_page` and `platform.status_page`. `task_events.actor_id` may now be empty.
+- Migration V84 adds `kind` and `repairs` to grants and sessions, the `support_repairs` table, `cb_support_break_glass`, `cb_support_changes`, `platform.incidents.on_status_page` and `platform.status_page`. `task_events.actor_id` may now be empty.
 - New staff permission `BREAK_GLASS` (Owner only).
 - New settings: `cb.status.prefix`, `cb.status.public-url`, `cb.status.product-name`.
 - Not tried with a real second Owner or a real public address; tests use stand-ins.

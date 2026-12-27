@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * The work repairs a workspace can let support make (ADR 0045): restore an archived project, move a task to another status, reassign
+ * The work repairs a workspace can let support make (ADR 0050): restore an archived project, move a task to another status, reassign
  * someone's open tasks, and change a project's workspace-wide access. Only on projects support can see (shared with the workspace), and
  * only from a support session the workspace allowed the repair for; the support module checks that before calling. A repair does not
  * notify followers or start workflow rules: it is recorded in the task's history, the workspace's audit log and the session's changes.

@@ -66,7 +66,7 @@ export const supportAreas: { value: SupportArea; label: string; detail: string }
   { value: 'settings', label: 'Settings, roles and integrations', detail: 'Shown without their secrets.' },
 ];
 
-/** The repairs a workspace can let support make (ADR 0045), each needing the area it works in. */
+/** The repairs a workspace can let support make (ADR 0050), each needing the area it works in. */
 export const supportRepairs: { value: SupportRepair; area: SupportArea; label: string; detail: string }[] = [
   { value: 'restore', area: 'work', label: 'Restore archived projects and deleted wiki pages', detail: 'Only ones shared with the workspace.' },
   { value: 'workflow', area: 'work', label: 'Move tasks between statuses and reassign tasks', detail: 'For example, tasks left with someone who has gone.' },

@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The public status page from the console's side (ADR 0045): when it was last published, a preview, and publishing now. */
+/** The public status page from the console's side (ADR 0050): when it was last published, a preview, and publishing now. */
 @RestController
 @RequestMapping("/api/v1/platform/status-page")
 class StatusPageController {

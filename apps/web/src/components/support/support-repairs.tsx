@@ -18,7 +18,7 @@ const levels = [
 ];
 
 /**
- * Repairs in a support session (ADR 0045): only the ones the workspace allowed. Each is a single, narrow change, kept with what it
+ * Repairs in a support session (ADR 0050): only the ones the workspace allowed. Each is a single, narrow change, kept with what it
  * was before and after, and listed for the workspace's admins in Administration > Support access.
  */
 export function SupportRepairsPage() {

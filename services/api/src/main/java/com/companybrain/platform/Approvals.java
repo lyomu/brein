@@ -81,7 +81,7 @@ class Approvals {
   }
 
   /**
-   * Break-glass (ADR 0045): read-only entry to a workspace without its grant, for a security incident. A different Owner must approve;
+   * Break-glass (ADR 0050): read-only entry to a workspace without its grant, for a security incident. A different Owner must approve;
    * with no other active Owner it can't be asked for at all. Approved, it lasts one hour, for the Owner who asked.
    */
   StaffApproval requestBreakGlass(UUID workspace, @Nullable List<String> areas, String reason) {

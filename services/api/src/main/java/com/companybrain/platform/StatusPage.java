@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The public status page (ADR 0045): a small static page and its JSON, built from the services' health and the incidents staff chose to
+ * The public status page (ADR 0050): a small static page and its JSON, built from the services' health and the incidents staff chose to
  * show, and published to file storage under its own prefix, so it can be served from separate hosting that stays up when the product is
  * down. Nothing about any workspace is on it: no names, no counts. Published every five minutes and whenever an incident changes.
  */

@@ -118,7 +118,7 @@ class PlatformSupport {
   }
 
   /**
-   * Makes the one-hour, read-only access a break-glass approval stands for (ADR 0045), for the Owner who asked. Called by Approvals in
+   * Makes the one-hour, read-only access a break-glass approval stands for (ADR 0050), for the Owner who asked. Called by Approvals in
    * its transaction, once a different Owner has approved. The workspace's own audit log has it at once; its admins are emailed when it ends.
    */
   void breakGlass(UUID workspace, UUID staff, String staffName, String reason, List<String> areas, UUID approval) {

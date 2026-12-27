@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Repairs in a support session (ADR 0045). The security chain lets a session reach only the repairs its workspace allowed. */
+/** Repairs in a support session (ADR 0050). The security chain lets a session reach only the repairs its workspace allowed. */
 @RestController
 @RequestMapping("/api/v1/support/repairs")
 class SupportRepairsController {

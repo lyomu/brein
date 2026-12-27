@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * The wiki repairs a workspace can let support make (ADR 0045): bring back a deleted page and change a page's workspace-wide access.
+ * The wiki repairs a workspace can let support make (ADR 0050): bring back a deleted page and change a page's workspace-wide access.
  * Only on pages shared with the workspace and not drafts, and only from a support session the workspace allowed the repair for.
  */
 @Service

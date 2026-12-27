@@ -124,7 +124,7 @@ class SupportSessions implements SupportGate {
       staffAudit(session.id(), "support.started", null, "{\"areas\": \"" + String.join(",", session.areas()) + "\"}");
     });
     sessions.signIn(http, res, SessionUser.support(session.staffId(), tenantId, session.id(), session.staffName()), Authorities.SUPPORT);
-    // Break-glass is for security incidents: the workspace is told when it ends, within the hour, not while it is under way (ADR 0045).
+    // Break-glass is for security incidents: the workspace is told when it ends, within the hour, not while it is under way (ADR 0050).
     if (SupportContext.BREAK_GLASS.equals(session.kind())) return session;
     tellAdmins(tenantId, "Company Brain support has started a session",
         session.staffName() + " from Company Brain support has started a session in your workspace. It can open: "

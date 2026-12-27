@@ -72,7 +72,7 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
       },
     });
 
-  // Break-glass (ADR 0045): for a security incident, without the workspace's grant. Another Owner approves it in Approvals.
+  // Break-glass (ADR 0050): for a security incident, without the workspace's grant. Another Owner approves it in Approvals.
   const breakGlass = () => {
     setGlass(['work']);
     glassAreas.current = ['work'];

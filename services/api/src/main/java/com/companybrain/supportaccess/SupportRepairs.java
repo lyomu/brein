@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Repairs inside a support session (ADR 0045). The workspace chose which repairs support can make when it gave access; each one is a
+ * Repairs inside a support session (ADR 0050). The workspace chose which repairs support can make when it gave access; each one is a
  * narrow change, made in the module that owns the data, and kept with what it was before and after in the session's changes, the
  * workspace's audit log and the staff audit log.
  */

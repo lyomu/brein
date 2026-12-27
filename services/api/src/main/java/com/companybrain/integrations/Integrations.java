@@ -457,7 +457,7 @@ public class Integrations {
   }
 
   /**
-   * A repair a workspace let support make (ADR 0045): runs a connection's sync again as the person who connected it, which also starts a
+   * A repair a workspace let support make (ADR 0050): runs a connection's sync again as the person who connected it, which also starts a
    * stopped connection again. The support module checks the session's repair first. Returns the status before and after, and what the
    * sync said. Refused when the person who connected it has left.
    */

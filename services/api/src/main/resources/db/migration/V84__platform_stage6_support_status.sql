@@ -1,4 +1,4 @@
--- Platform admin stage 6 (ADR 0045): break-glass access, repairs a workspace can let support make, and the public status page.
+-- Platform admin stage 6 (ADR 0050): break-glass access, repairs a workspace can let support make, and the public status page.
 
 -- ---------------------------------------------------------------------------------------------
 -- Grants and sessions learn their kind and the repairs they allow.

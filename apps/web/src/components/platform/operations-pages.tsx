@@ -475,7 +475,7 @@ const overallNames: Record<StatusPageState['overall'], string> = {
   major_outage: 'Major outage',
 };
 
-/** The public status page (ADR 0045): what it says now, when it was last published, a preview, and publishing now. */
+/** The public status page (ADR 0050): what it says now, when it was last published, a preview, and publishing now. */
 function StatusPagePanel() {
   const { may } = useStaff();
   const { data, error, reload } = useLoad(() => platform.statusPage());

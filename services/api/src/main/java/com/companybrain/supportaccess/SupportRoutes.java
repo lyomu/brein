@@ -48,7 +48,7 @@ final class SupportRoutes {
   /** Ending itself is the one change every support session can make. */
   private static final Set<String> WRITES = Set.of("/api/v1/support/leave");
 
-  /** What each repair a workspace can allow opens (ADR 0045): the reads it needs and its narrow changes. */
+  /** What each repair a workspace can allow opens (ADR 0050): the reads it needs and its narrow changes. */
   private static final Map<String, List<String>> REPAIR_READS = Map.of(
       "restore", List.of("/api/v1/support/repairs/trash"),
       "workflow", List.of("/api/v1/support/repairs/people"),
