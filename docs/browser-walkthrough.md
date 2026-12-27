@@ -146,6 +146,21 @@ Use two browser profiles (or one normal and one private window): amara in one, k
 - [ ] `/search` finds a mail subject for amara, not for kofi (who isn't a member of her mailbox).
 - [ ] Phone width: list and conversation take turns; the floating Compose button shows.
 
+## 8a. The 2026-12-27 round (as amara unless said)
+- [ ] Sign up a new workspace at `/start`: you land on Administration → Setup; the banner over every page says how many steps are done, and the count goes up when you finish one somewhere else (set the currency, invite someone). "Not now" hides it for a week; kofi (a member) never sees it.
+- [ ] Inbox: clicking an item opens it on the right without leaving the list; `J`/`K` and the arrow keys move; the address keeps `?item=`; reload reopens it; Esc closes. Reviews and Drafts behave the same. At phone width the item takes the screen with a back button.
+- [ ] Task page: plain title (no type icon), description as page text, properties in a quiet column; every shortcut (`E`, `S`, `A`, `P`, `L`, `M`, `?`) still works.
+- [ ] New task (`C`): title, description, then the sentence "In …, for …, due …, … priority"; typing a title like an existing task offers "Likely project" (Tab takes it) and similar keys; the assignee shows "you", with initials AO; Labels lists the project's labels, or says to type one; Status shows the first status.
+- [ ] Account → Preferences → Appearance: switch to Classic sidebar. Each area opens to its pages, the one you are in stays open, Inbox shows its count; collapsed, hovering an icon shows the area's pages.
+- [ ] People picked anywhere (event invitees, briefings, a goal's owner, a request's assignee) look the same: photo, name, tick box or dropdown with search.
+- [ ] Settings → Currency: UGX and KES are offered by name; after choosing one, money on budgets and dashboards shows in it; the rates table marks currencies that need a rate.
+- [ ] Settings → Document numbering: set invoices to `INV-{YYYY}-{SEQ:4}`, create an invoice to a customer and a supplier invoice; both get numbers, the bill keeps the supplier's reference beside ours.
+- [ ] Time zones (settings, a location, your profile, an event): a searchable list with offsets, never a text box.
+- [ ] Roles: New role opens a dialog; a custom role can be edited, copied and deleted (asking where its people go); built-in roles open read-only with "Copy to customise".
+- [ ] Single sign-on: pick Keycloak (the local one, ADR 0008) for OpenID Connect, then SAML from its metadata URL; "On" stays off until Test sign-in passes and shows the claims; add a domain and see the TXT record to publish.
+- [ ] Workload: the grid shows each person's weeks against their own working hours, leave in its own colour.
+- [ ] Billing (needs `PAYSTACK_SECRET_KEY` or `STRIPE_SECRET_KEY` with test keys, and the provider's webhook pointed at `/api/v1/webhooks/billing/<provider>`): choose a plan, pay on the provider's test page, come back to the plan shown as active; add seats; cancel and see the paid period kept.
+
 ## 9. Accessibility spot check
 - [ ] On three busy screens (task detail, timeline, reports) use only the keyboard.
 - [ ] Zoom to 200%; nothing overlaps.

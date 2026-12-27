@@ -24,3 +24,10 @@
 - **Initiatives on the goal:** projects linked to a goal from the project page ("initiatives", ADR 0016 update) show on the goal under "Projects serving this goal", with "Private work" for those the reader can't open. They don't count toward progress, so nothing is counted twice. Portfolios serving the goal show beside them (ADR 0036 update).
 - **The Goals page** opens with figures over the goals shown (count, average progress, how many need attention, how many have had no check-in for 30 days) and filters by level, owner and "running now"; archived goals show on request and can be restored. `/work/goals?goal=<id>` opens one goal.
 - **Deleting a goal** moves its sub-goals, archived ones too, up to its parent instead of leaving them orphaned.
+
+## Update · 2026-12-27: workload from the real working week
+
+- **Capacity comes from the workspace's working week** (days and hours in workspace settings, ADR 0033) instead of a fixed 40 hours, less approved leave on working days. Busy calendar time is counted only inside each person's working hours, **in their own time zone** (their profile's, else their location's, else the workspace's).
+- The API returns `capacityMinutes` and `leaveMinutes` with each person's week. The page shows a grid: people down the side, weeks across, each cell a bar of leave, meetings and estimated work against that person's capacity, with the list one click away.
+- The demo data now has estimates, logged time and meetings, so the page shows something real.
+- Not yet: public holidays (no holiday calendar exists) and part-time hours per person.

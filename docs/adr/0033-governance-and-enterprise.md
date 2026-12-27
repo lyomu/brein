@@ -51,3 +51,15 @@ Status: proposed, for the owner to review. Covers p5-01 to p5-06 as they are bui
 - **Deletion** is two steps: "request" suspends the workspace and starts a 14-day grace period; "delete now" is only accepted after the grace period and when the operator types the workspace address. Deleting removes every tenant row (iterating over all tables with a `tenant_id`) and the workspace's MinIO files. All of it is written to the platform audit trail. The platform admin can cancel during the grace period.
 - **Consequences / not built.** User accounts are global, so a deleted workspace's people accounts remain as orphans (no memberships). There is no per-workspace release or migration rollout, because all workspaces share one schema. Billing belongs to p5-06.
 - **Tested** against a real database (`PlatformOpsIT`, `PlatformAdminIT`, `TenantIsolationIT`) and in the web console (`platform-ops.test.tsx`, with an accessibility check). Not tried in a browser.
+
+## Update · 2026-12-27: setup guide, roles in a dialog, SAML single sign-on
+
+- **Setup guide** (Administration → Setup): a new workspace's owner lands on it. It lists basics, currency, security, organisation, invitations, integrations, document numbering, a first project and Company AI, each ticked from the real configuration (`GET /workspace/setup`), never from clicks. Optional steps can be skipped. Owners and admins see a banner with how far setup has got until it is finished; it can be hidden for a week or for good. Skips and the reminder choice are stored per workspace (`tenant_setup`).
+- **Roles open in a dialog** to create, edit, copy or read, with permissions grouped and explained; nobody can give a permission they don't hold. Built-in roles can be read and copied, not changed. Deleting a role that people hold asks which role they move to (`DELETE /access/roles/{key}?moveTo=`).
+- **Single sign-on over SAML 2.0 as well as OpenID Connect**, set up from provider cards (Okta, Entra, Google, OneLogin, JumpCloud, Keycloak, any other) that show the steps and our addresses to copy. SAML is read with the JDK's own XML signature checking, hardened against entity and wrapping tricks (one signed assertion, references by ID, allowed transforms only, audience, recipient, request and time checked), so no new library was added.
+  - **Test before use:** single sign-on can't be switched on until a test sign-in has passed since the provider last changed; the test shows what the provider sent.
+  - **Certificates** show their expiry and can be added before the old one is removed, for roll-over.
+  - **Verified domains** (DNS TXT record) let sign-in find the workspace from someone's email address and let new people in from that domain. Public mail domains can't be claimed, and a domain belongs to one workspace.
+  - **Groups to roles:** groups sent by the provider map to roles when people are created and on later sign-ins (adding roles, never owner). SCIM tokens show when they were last used.
+  - The owner's password stays as the way back in.
+- Not yet: SCIM groups, refreshing SAML metadata from its address on a schedule.

@@ -95,3 +95,11 @@ The owner chose to:
   - auto-renewing contracts by themselves (auto-renew is recorded, and a person still presses Renew)
   - receiving that adds assets line by line ("Add as assets" works on the whole order, as before)
 - Tests: `BusinessDocumentsIT`, plus the updated `BusinessIT`, `CrmIT`, `OperationsIT` and `TenantIsolationIT`. Web: `business-documents.test.tsx`, `business-pdf.test.ts`, and updates to `business.test.tsx` and `operations.test.tsx`.
+
+## Update · 2026-12-27: numbers the workspace sets
+
+- **Every document is numbered by the server** from a format the workspace sets in Settings → Document numbering: purchase orders, supplier invoices (bills), quotes and invoices to customers. A format may use `{YYYY}`, `{YY}`, `{MM}`, `{SEQ}` and `{SEQ:n}` (padded to n digits); anything else is kept as written, so `INV-{YYYY}-{SEQ:4}` gives INV-2027-0042. Each type can start again every year or month, or never, and can be given the next number when a company moves from another system. The settings show the next number as an example.
+- **Numbers are safe.** A counter per type and period moves on in one statement, so two saves at once never get the same number; a number is never handed out again, even after its document is deleted. A changed format applies to new documents only; each document keeps the number it was given in a stored `reference`. The old fixed formats are the defaults, so existing numbers read as before.
+- **Supplier invoices get our own number**; the number on the supplier's paper is an optional "Supplier's reference", checked for duplicates per supplier.
+- Screens, mails, CSVs, PDFs and the ledger show the stored reference. Forms show "Assigned when saved" until then.
+- Not yet: numbering for assets, expenses, contracts and credit notes (no such numbers exist yet), and one place in finance that still prints a purchase order as PO plus its counter.
