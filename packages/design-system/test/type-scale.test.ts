@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
  * The type scale (ADR 0039) and the rules that keep screens on it: sizes come from tokens, headings
  * from Heading, forms from Field, and dropdowns from the design system.
  */
-const SCALE = { '2xs': 11, xs: 12, sm: 13, section: 15, title: 20 };
+const SCALE = { '2xs': 11, xs: 12, sm: 13, card: 15, section: 17, title: 22 };
 const WIKI = { h4: 14, h3: 16, h2: 20, h1: 24, 'page-title': 40 };
 const root = join(__dirname, '..', '..', '..');
 const library = join(root, 'packages/design-system/src');
@@ -49,7 +49,7 @@ describe('type scale', () => {
 
 describe('screens use the shared components', () => {
   it('takes headings from Heading', () => {
-    expect(find([web], /<h[1-3][\s>]|\btext-(section|title)\b/g, (f) => !isWiki(f))).toEqual([]);
+    expect(find([web], /<h[1-3][\s>]|\btext-(card|section|title)\b/g, (f) => !isWiki(f))).toEqual([]);
   });
 
   it('has no hand-written page header bar', () => {

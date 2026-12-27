@@ -208,10 +208,12 @@
   --text-xs--line-height: 16px;
   --text-sm: 13px;
   --text-sm--line-height: 20px;
-  --text-section: 15px;
-  --text-section--line-height: 22px;
-  --text-title: 20px;
-  --text-title--line-height: 28px;
+  --text-card: 15px;
+  --text-card--line-height: 22px;
+  --text-section: 17px;
+  --text-section--line-height: 24px;
+  --text-title: 22px;
+  --text-title--line-height: 30px;
   /* Wiki page titles and headings inside pages (ADR 0013). Used only by the wiki; a test keeps
      these classes out of the rest of the app. */
   --text-h4: 14px;

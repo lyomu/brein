@@ -109,7 +109,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
       </div>
 
       <nav aria-label={section ? `${section.label} navigation` : 'Section navigation'} className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
-        {section && <p className="mb-2 px-2.5 text-xs font-semibold text-sidebar-muted">{section.label}</p>}
+        {section && <p className="mb-2 px-2.5 text-sm font-semibold text-sidebar-foreground-active">{section.label}</p>}
         {sections.map((s, i) => (
           <div key={i} className={cn(i > 0 && 'mt-6')}>
             {s.label && <p className="mb-2 px-2.5 text-xs font-medium text-sidebar-muted">{s.label}</p>}

@@ -4,8 +4,14 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 
 /* The only place heading sizes are set. `page` once per screen, `section` for its parts, `card` inside those. */
-const headingVariants = cva('min-w-0 font-display font-semibold text-foreground', {
-  variants: { size: { page: 'text-title', section: 'text-section', card: 'text-sm' } },
+const headingVariants = cva('min-w-0 font-display text-foreground', {
+  variants: {
+    size: {
+      page: 'text-title font-bold tracking-tight',
+      section: 'text-section font-semibold tracking-tight',
+      card: 'text-card font-semibold',
+    },
+  },
   defaultVariants: { size: 'section' },
 });
 
