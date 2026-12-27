@@ -52,6 +52,14 @@ for (const m of (await amara.get('/members')) ?? []) people[m.email.split('@')[0
 const id = n => people[n]?.membershipId;
 console.log('people:', Object.keys(people).join(', '));
 
+const sessions_ = { amara };
+/** A signed-in session for a demo person, made once. */
+async function sessionOf(who) {
+  if (!who || !people[who]) return null;
+  sessions_[who] ??= await new Session(`${who}@demo.example.com`).login();
+  return sessions_[who];
+}
+
 const existing = (await amara.get('/work/projects')) ?? [];
 if (existing.some(p => p.key === 'LNCH')) { console.log('Demo content already seeded (project LNCH exists). Nothing to do.'); process.exit(0); }
 
@@ -127,7 +135,16 @@ for (const p of projects) {
   const taskIds = [];
   for (const [title, status, priority, who, due, mi] of p.tasks) {
     const t = await amara.post(`/work/projects/${pid}/tasks`, { title, status, priority, assigneeId: id(who), dueDate: day(due), description: `${title}.\n\nPart of **${p.name}**.` });
-    if (t?.id) { taskIds.push(t.id); if (ms[mi]) await amara.patch(`/work/tasks/${t.id}`, { milestoneId: ms[mi] }); }
+    if (t?.id) {
+      taskIds.push(t.id);
+      if (ms[mi]) await amara.patch(`/work/tasks/${t.id}`, { milestoneId: ms[mi] });
+      // Estimates on most tasks, so Workload has something to weigh (every fourth stays unestimated, as in real life).
+      if (taskIds.length % 4 !== 0) await amara.patch(`/work/tasks/${t.id}/schedule`, { estimateMinutes: [120, 240, 360, 480, 720, 960][taskIds.length % 6] });
+      if (status === 'in_progress' || status === 'in_review') {
+        const s = await sessionOf(who);
+        await s?.post(`/work/tasks/${t.id}/time`, { minutes: 90 + (taskIds.length % 4) * 45, workedOn: day(-1), note: 'Worked on it' });
+      }
+    }
   }
   // a few comments from different people on the first active-looking tasks
   const talk = [['priya', 'Copy is approved on my side, over to you.'], ['kofi', 'Blocked on a config change, should be unblocked by tomorrow.'], ['tomas', 'Looks good. Added a screenshot to the shared drive.']];
@@ -165,6 +182,21 @@ if (goal) {
     const g = await amara.post(`/work/goals/${gid}/key-results`, { title });
     const kr = g?.keyResults?.find(k => k.title === title);
     if (kr && links[i]) await amara.post(`/work/key-results/${kr.id}/links`, { type: 'project', id: links[i] });
+  }
+}
+
+// ---- meetings, so Workload's "In meetings" and the calendar aren't empty ---------------------------------
+const at = (dayOffset, hour, minutes = 0) => { const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(hour, minutes, 0, 0); return d.toISOString(); };
+const meetings = [
+  // [title, first day from today, hour, length in hours, people, how many weeks it repeats]
+  ['Weekly team sync', 1, 10, 1, ['kofi', 'priya', 'tomas', 'zainab'], 4],
+  ['Launch planning', 2, 14, 2, ['kofi', 'priya', 'tomas'], 3],
+  ['Hiring panel', 3, 11, 3, ['zainab', 'tomas'], 2],
+  ['Design partner calls', 4, 9, 4, ['priya', 'kofi'], 3],
+];
+for (const [title, first, hour, hours, who, weeks] of meetings) {
+  for (let w = 0; w < weeks; w++) {
+    await amara.post('/calendar/events', { title, startsAt: at(first + w * 7, hour), endsAt: at(first + w * 7, hour + hours), attendeeIds: who.map(id).filter(Boolean) });
   }
 }
 
