@@ -23,7 +23,7 @@ import { AccountMenu } from './account-menu';
 import { Brand, SidebarNav } from './sidebar-nav';
 import { ThemeToggle } from './theme-toggle';
 
-/** The original top bar: organisation switcher, search, theme, notifications and account. */
+/** The classic top bar: search, theme, notifications and account. On small screens it also holds the organisation switcher, which the sidebar carries from md up. */
 export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const me = useMe();
@@ -44,7 +44,7 @@ export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) 
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="md" className="gap-2 px-3" aria-label={`Organisation: ${org.name}`}>
+          <Button variant="secondary" size="md" className="gap-2 px-3 md:hidden" aria-label={`Organisation: ${org.name}`}>
             <span className="flex size-5 items-center justify-center rounded bg-primary-subtle text-2xs font-semibold text-primary-subtle-foreground">
               {org.name[0]}
             </span>

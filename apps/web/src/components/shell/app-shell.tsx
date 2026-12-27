@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {layout === 'rail' ? (
           <Sidebar collapsed={collapsed} onToggle={toggle} onOpenCommand={openCommand} />
         ) : (
-          <ClassicSidebar collapsed={collapsed} onToggle={toggle} />
+          <ClassicSidebar collapsed={collapsed} onToggle={toggle} onOpenCommand={openCommand} />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           {layout === 'rail' ? <TopBar onOpenCommand={openCommand} /> : <ClassicTopBar onOpenCommand={openCommand} />}
