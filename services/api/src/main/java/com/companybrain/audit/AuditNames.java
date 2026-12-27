@@ -40,7 +40,7 @@ class AuditNames {
       Map.entry("portfolio", new Kind("select id, name from portfolios where id = any (?)", "/work/portfolios?portfolio={id}")),
       Map.entry("budget", new Kind("select id, name from budgets where id = any (?)", "/operations/finance/budgets/{id}")),
       Map.entry("expense", new Kind("select id, left(coalesce(nullif(description, ''), 'Expense'), 80) from expense_requests where id = any (?)", "/operations/finance/expenses/{id}")),
-      Map.entry("purchase_order", new Kind("select id, 'PO-' || number from purchase_orders where id = any (?)", "/operations/procurement/orders/{id}")),
+      Map.entry("purchase_order", new Kind("select id, reference from purchase_orders where id = any (?)", "/operations/procurement/orders/{id}")),
       Map.entry("vendor", new Kind("select id, name from vendors where id = any (?)", "/operations/procurement/vendors/{id}")),
       Map.entry("cost_centre", new Kind("select id, name from cost_centres where id = any (?)", null)),
       Map.entry("crm_customer", new Kind("select id, name from crm_customers where id = any (?)", "/operations/crm/{id}")),

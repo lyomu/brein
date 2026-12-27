@@ -37,8 +37,10 @@ public class Invoices {
   private final Crm crm;
   private final FxRates fx;
   private final Quotes quotes;
+  private final DocumentNumbers numbers;
 
-  Invoices(JdbcClient jdbc, Access access, AuditLog audit, Crm crm, FxRates fx, Quotes quotes) {
+  Invoices(JdbcClient jdbc, Access access, AuditLog audit, Crm crm, FxRates fx, Quotes quotes, DocumentNumbers numbers) {
+    this.numbers = numbers;
     this.quotes = quotes;
     this.jdbc = jdbc;
     this.access = access;
@@ -52,7 +54,8 @@ public class Invoices {
   /** overdue: issued and past its due date. */
   public record CrmInvoiceSummary(UUID id, int number, String title, @Schema(allowableValues = {"draft", "issued", "paid", "void"}) String status, boolean overdue,
       UUID customerId, String customerName, @Nullable UUID quoteId, @Nullable Integer quoteNumber, @Nullable UUID contractId, @Nullable String contractTitle,
-      @Nullable LocalDate issuedOn, @Nullable LocalDate dueOn, @Nullable LocalDate paidOn, String currency, long totalCents, LocalDate createdOn) {}
+      @Nullable LocalDate issuedOn, @Nullable LocalDate dueOn, @Nullable LocalDate paidOn, String currency, long totalCents, LocalDate createdOn, String reference,
+      @Nullable String quoteReference) {}
 
   /** Who the invoice is addressed to: the customer's main contact and its own details. */
   public record BillTo(String name, String email, String phone, String address, @Nullable String contactName, @Nullable String contactEmail) {}
@@ -61,7 +64,7 @@ public class Invoices {
       UUID customerId, String customerName, BillTo billTo, @Nullable UUID quoteId, @Nullable Integer quoteNumber, @Nullable UUID contractId, @Nullable String contractTitle,
       @Nullable UUID opportunityId, @Nullable String opportunityName, @Nullable LocalDate issuedOn, @Nullable LocalDate dueOn, @Nullable LocalDate paidOn, String paymentReference,
       String currency, int taxRateBp, String notes, String terms, List<CrmInvoiceLine> lines, long subtotalCents, long discountCents, long taxCents, long totalCents,
-      String createdByName, LocalDate createdOn) {}
+      String createdByName, LocalDate createdOn, String reference, @Nullable String quoteReference) {}
 
   /** Where a new draft comes from: an accepted quote, a contract, or just a customer. */
   public record NewCrmInvoice(@Nullable UUID customerId, @Nullable UUID quoteId, @Nullable UUID contractId) {}
@@ -87,7 +90,7 @@ public class Invoices {
 
   private static final String SUMMARY = """
       select v.id, v.number, v.title, v.status, v.status = 'issued' and v.due_on < current_date, c.id, c.name, v.quote_id, q.number, v.contract_id, k.title,
-             v.issued_on, v.due_on, v.paid_on, v.currency, v.total_cents, v.created_at::date
+             v.issued_on, v.due_on, v.paid_on, v.currency, v.total_cents, v.created_at::date, v.reference, q.reference
       from crm_invoices v join crm_customers c on c.id = v.customer_id left join crm_quotes q on q.id = v.quote_id left join crm_contracts k on k.id = v.contract_id
       """;
 
@@ -97,10 +100,11 @@ public class Invoices {
     guard();
     return jdbc.sql(SUMMARY + """
             where (cast(? as uuid) is null or c.id = ?) and (cast(? as uuid) is null or q.opportunity_id = ?)
-            order by v.number desc""").params(customerId, customerId, opportunityId, opportunityId)
+            order by v.created_at desc""").params(customerId, customerId, opportunityId, opportunityId)
         .query((rs, n) -> new CrmInvoiceSummary(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), rs.getObject(6, UUID.class),
             rs.getString(7), rs.getObject(8, UUID.class), rs.getObject(9, Integer.class), rs.getObject(10, UUID.class), rs.getString(11), rs.getObject(12, LocalDate.class),
-            rs.getObject(13, LocalDate.class), rs.getObject(14, LocalDate.class), rs.getString(15), rs.getLong(16), rs.getObject(17, LocalDate.class))).list();
+            rs.getObject(13, LocalDate.class), rs.getObject(14, LocalDate.class), rs.getString(15), rs.getLong(16), rs.getObject(17, LocalDate.class), rs.getString(18),
+            rs.getString(19))).list();
   }
 
   @Transactional(readOnly = true)
@@ -120,7 +124,7 @@ public class Invoices {
     return jdbc.sql("""
             select v.id, v.number, v.title, v.status, v.status = 'issued' and v.due_on < current_date, c.id, c.name, c.email, c.phone, c.address, ct.name, ct.email,
                    v.quote_id, q.number, v.contract_id, k.title, o.id, o.name, v.issued_on, v.due_on, v.paid_on, v.payment_reference, v.currency, v.tax_rate_bp, v.notes, v.terms,
-                   u.name, v.created_at::date
+                   u.name, v.created_at::date, v.reference, q.reference
             from crm_invoices v join crm_customers c on c.id = v.customer_id
               left join crm_contacts ct on ct.customer_id = c.id and ct.is_main
               left join crm_quotes q on q.id = v.quote_id left join crm_opportunities o on o.id = q.opportunity_id
@@ -133,7 +137,7 @@ public class Invoices {
               new BillTo(rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12)),
               rs.getObject(13, UUID.class), rs.getObject(14, Integer.class), rs.getObject(15, UUID.class), rs.getString(16), rs.getObject(17, UUID.class), rs.getString(18),
               rs.getObject(19, LocalDate.class), rs.getObject(20, LocalDate.class), rs.getObject(21, LocalDate.class), rs.getString(22), rs.getString(23), rs.getInt(24),
-              rs.getString(25), rs.getString(26), lines, sub, sub - netTotal, tax, netTotal + tax, rs.getString(27), rs.getObject(28, LocalDate.class));
+              rs.getString(25), rs.getString(26), lines, sub, sub - netTotal, tax, netTotal + tax, rs.getString(27), rs.getObject(28, LocalDate.class), rs.getString(29), rs.getString(30));
         }).optional().orElseThrow(() -> ApiException.notFound("That invoice doesn't exist."));
   }
 
@@ -174,16 +178,16 @@ public class Invoices {
     }
     Crm.requireOpen(crm.customer(customerId));
     UUID tenant = TenantContext.require();
-    // Numbers count up within a workspace; the lock keeps two invoices made at once from taking the same one.
-    jdbc.sql("select 1 from (select pg_advisory_xact_lock(hashtext('crm_invoices:' || cast(? as text)))) l").param(tenant.toString()).query(Integer.class).single();
-    int number = jdbc.sql("select coalesce(max(number), 0) + 1 from crm_invoices").query(Integer.class).single();
+    // The workspace's numbering (ADR 0047 update): the counter moves on in one statement, so no two invoices share a number.
+    var taken = numbers.next("invoice", today());
+    int number = taken.value();
     UUID id = UUID.randomUUID();
     jdbc.sql("""
-        insert into crm_invoices (id, tenant_id, number, customer_id, quote_id, contract_id, title, currency, tax_rate_bp, terms, created_by)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-        .params(id, tenant, number, customerId, quoteId, contractId, title(title), fx.homeCurrency(), taxRateBp, terms, me).update();
+        insert into crm_invoices (id, tenant_id, number, reference, customer_id, quote_id, contract_id, title, currency, tax_rate_bp, terms, created_by)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, tenant, number, taken.reference(), customerId, quoteId, contractId, title(title), fx.homeCurrency(), taxRateBp, terms, me).update();
     writeLines(id, lines);
-    audit.record("crm_invoice.created", "crm_invoice", id, Map.of("number", number, "from", quoteId != null ? "quote" : contractId != null ? "contract" : "blank"));
+    audit.record("crm_invoice.created", "crm_invoice", id, Map.of("number", taken.reference(), "from", quoteId != null ? "quote" : contractId != null ? "contract" : "blank"));
     return invoice(id);
   }
 
@@ -242,7 +246,7 @@ public class Invoices {
     LocalDate due = v.dueOn() == null ? issued.plusDays(DEFAULT_DUE_DAYS) : v.dueOn();
     if (due.isBefore(issued)) throw ApiException.badRequest("bad_dates", "The due date is before the issue date.");
     jdbc.sql("update crm_invoices set status = 'issued', issued_on = ?, due_on = ? where id = ?").params(issued, due, id).update();
-    audit.record("crm_invoice.issued", "crm_invoice", id, Map.of("number", v.number(), "totalCents", v.totalCents()));
+    audit.record("crm_invoice.issued", "crm_invoice", id, Map.of("number", v.reference(), "totalCents", v.totalCents()));
     return invoice(id);
   }
 
@@ -255,7 +259,7 @@ public class Invoices {
     if (v.issuedOn() != null && on.isBefore(v.issuedOn())) throw ApiException.badRequest("bad_date", "The payment date is before the invoice was issued.");
     jdbc.sql("update crm_invoices set status = 'paid', paid_on = ?, payment_reference = ? where id = ?")
         .params(on, Text.optional(p == null ? null : p.reference(), 120, "Keep the reference under 120 characters."), id).update();
-    audit.record("crm_invoice.paid", "crm_invoice", id, Map.of("number", v.number(), "totalCents", v.totalCents()));
+    audit.record("crm_invoice.paid", "crm_invoice", id, Map.of("number", v.reference(), "totalCents", v.totalCents()));
     return invoice(id);
   }
 

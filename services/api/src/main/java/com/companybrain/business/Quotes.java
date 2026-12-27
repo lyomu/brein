@@ -35,8 +35,10 @@ public class Quotes {
   private final Access access;
   private final AuditLog audit;
   private final Crm crm;
+  private final DocumentNumbers numbers;
 
-  Quotes(JdbcClient jdbc, Access access, AuditLog audit, Crm crm) {
+  Quotes(JdbcClient jdbc, Access access, AuditLog audit, Crm crm, DocumentNumbers numbers) {
+    this.numbers = numbers;
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
@@ -50,7 +52,7 @@ public class Quotes {
   public record QuoteLine(UUID id, @Nullable UUID productId, String description, BigDecimal quantity, long unitPriceCents, int discountBp, long totalCents) {}
 
   public record QuoteSummary(UUID id, int number, String title, @Schema(allowableValues = {"draft", "sent", "accepted", "declined", "expired"}) String status,
-      UUID opportunityId, String opportunityName, UUID customerId, String customerName, @Nullable LocalDate validUntil, long totalCents, LocalDate createdOn) {}
+      UUID opportunityId, String opportunityName, UUID customerId, String customerName, @Nullable LocalDate validUntil, long totalCents, LocalDate createdOn, String reference) {}
 
   public record Recipient(String name, String email, String jobTitle) {}
 
@@ -58,7 +60,7 @@ public class Quotes {
       UUID opportunityId, String opportunityName, @Schema(allowableValues = {"prospecting", "proposal", "negotiation", "won", "lost"}) String opportunityStage,
       UUID customerId, String customerName, @Nullable Recipient recipient, @Nullable LocalDate validUntil, int taxRateBp, String notes, String terms,
       List<QuoteLine> lines, long subtotalCents, long discountCents, long taxCents, long totalCents,
-      String createdByName, LocalDate createdOn, @Nullable Instant sentAt, @Nullable Instant decidedAt) {}
+      String createdByName, LocalDate createdOn, @Nullable Instant sentAt, @Nullable Instant decidedAt, String reference) {}
 
   /** discountBp: none when left out. */
   public record LineInput(@Nullable UUID productId, @Nullable String description, @Nullable BigDecimal quantity, long unitPriceCents, @Nullable Integer discountBp) {
@@ -158,10 +160,10 @@ public class Quotes {
     guard();
     return jdbc.sql("""
             select q.id, q.number, q.title, %s, o.id, o.name, c.id, c.name, q.valid_until, q.created_at::date, q.tax_rate_bp,
-                   coalesce((select array_agg(l.quantity::text || ':' || l.unit_price_cents || ':' || l.discount_bp) from crm_quote_lines l where l.quote_id = q.id), '{}')
+                   coalesce((select array_agg(l.quantity::text || ':' || l.unit_price_cents || ':' || l.discount_bp) from crm_quote_lines l where l.quote_id = q.id), '{}'), q.reference
             from crm_quotes q join crm_opportunities o on o.id = q.opportunity_id join crm_customers c on c.id = o.customer_id
             where (cast(? as uuid) is null or o.id = ?) and (cast(? as uuid) is null or c.id = ?)
-            order by q.number desc""".formatted(STATUS)).params(opportunityId, opportunityId, customerId, customerId)
+            order by q.created_at desc""".formatted(STATUS)).params(opportunityId, opportunityId, customerId, customerId)
         .query((rs, n) -> {
           long net = 0;
           for (String l : (String[]) rs.getArray(12).getArray()) {
@@ -170,7 +172,7 @@ public class Quotes {
           }
           long total = net + share(net, rs.getInt(11));
           return new QuoteSummary(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getObject(7, UUID.class),
-              rs.getString(8), rs.getObject(9, LocalDate.class), total, rs.getObject(10, LocalDate.class));
+              rs.getString(8), rs.getObject(9, LocalDate.class), total, rs.getObject(10, LocalDate.class), rs.getString(13));
         }).list();
   }
 
@@ -190,7 +192,7 @@ public class Quotes {
     final long netTotal = net;
     return jdbc.sql("""
             select q.id, q.number, q.title, %s, o.id, o.name, o.stage, c.id, c.name, q.valid_until, q.tax_rate_bp, q.notes, q.terms, u.name, q.created_at::date, q.sent_at, q.decided_at,
-                   k.name, k.email, k.job_title
+                   k.name, k.email, k.job_title, q.reference
             from crm_quotes q join crm_opportunities o on o.id = q.opportunity_id join crm_customers c on c.id = o.customer_id
               join memberships m on m.id = q.created_by join users u on u.id = m.user_id
               left join crm_contacts k on k.customer_id = c.id and k.is_main
@@ -200,7 +202,7 @@ public class Quotes {
           return new Quote(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7),
               rs.getObject(8, UUID.class), rs.getString(9), rs.getString(18) == null ? null : new Recipient(rs.getString(18), rs.getString(19), rs.getString(20)),
               rs.getObject(10, LocalDate.class), rs.getInt(11), rs.getString(12), rs.getString(13), lines, sub, sub - netTotal, tax, netTotal + tax,
-              rs.getString(14), rs.getObject(15, LocalDate.class), instant(rs.getObject(16, OffsetDateTime.class)), instant(rs.getObject(17, OffsetDateTime.class)));
+              rs.getString(14), rs.getObject(15, LocalDate.class), instant(rs.getObject(16, OffsetDateTime.class)), instant(rs.getObject(17, OffsetDateTime.class)), rs.getString(21));
         }).optional().orElseThrow(() -> ApiException.notFound("That quote doesn't exist."));
   }
 
@@ -217,14 +219,14 @@ public class Quotes {
     var in = input == null ? new QuoteInput(o.name(), LocalDate.now().plusDays(30), 0, null, null, List.of()) : input;
     UUID id = UUID.randomUUID();
     UUID tenant = TenantContext.require();
-    // Numbers count up within a workspace; the lock keeps two quotes made at once from taking the same one.
-    jdbc.sql("select 1 from (select pg_advisory_xact_lock(hashtext('crm_quotes:' || cast(? as text)))) l").param(tenant.toString()).query(Integer.class).single();
-    int number = jdbc.sql("select coalesce(max(number), 0) + 1 from crm_quotes").query(Integer.class).single();
-    jdbc.sql("insert into crm_quotes (id, tenant_id, opportunity_id, number, title, valid_until, tax_rate_bp, notes, terms, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .params(id, tenant, opportunityId, number, title(in.title() == null || in.title().isBlank() ? o.name() : in.title()), in.validUntil(), taxRate(in.tax()),
+    // The workspace's numbering (ADR 0047 update): the counter moves on in one statement, so no two quotes share a number.
+    var taken = numbers.next("quote", LocalDate.now());
+    int number = taken.value();
+    jdbc.sql("insert into crm_quotes (id, tenant_id, opportunity_id, number, reference, title, valid_until, tax_rate_bp, notes, terms, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .params(id, tenant, opportunityId, number, taken.reference(), title(in.title() == null || in.title().isBlank() ? o.name() : in.title()), in.validUntil(), taxRate(in.tax()),
             notes(in.notes()), terms(in.terms()), me).update();
     writeLines(id, in.lines());
-    audit.record("quote.created", "crm_quote", id, Map.of("number", number, "opportunity", opportunityId.toString()));
+    audit.record("quote.created", "crm_quote", id, Map.of("number", taken.reference(), "opportunity", opportunityId.toString()));
     return quote(id);
   }
 
@@ -320,7 +322,7 @@ public class Quotes {
     if (q.validUntil() == null || q.validUntil().isBefore(LocalDate.now())) throw ApiException.badRequest("bad_valid_until", "Set a valid-until date that hasn't passed.");
     if (!Crm.OPEN_STAGES.contains(q.opportunityStage())) throw ApiException.conflict("deal_closed", "That opportunity is " + q.opportunityStage() + ".");
     jdbc.sql("update crm_quotes set status = 'sent', sent_at = now() where id = ?").param(id).update();
-    audit.record("quote.sent", "crm_quote", id, Map.of("number", q.number(), "totalCents", q.totalCents()));
+    audit.record("quote.sent", "crm_quote", id, Map.of("number", q.reference(), "totalCents", q.totalCents()));
     if ("prospecting".equals(q.opportunityStage())) crm.setStage(q.opportunityId(), "proposal");
     return quote(id);
   }
@@ -338,7 +340,7 @@ public class Quotes {
     jdbc.sql("update crm_quotes set status = 'declined', decided_at = now() where opportunity_id = ? and id <> ? and status = 'sent'").params(q.opportunityId(), id).update();
     jdbc.sql("update crm_quotes set status = 'accepted', decided_at = now() where id = ?").param(id).update();
     jdbc.sql("update crm_opportunities set amount_cents = ? where id = ?").params(q.totalCents(), q.opportunityId()).update();
-    audit.record("quote.accepted", "crm_quote", id, Map.of("number", q.number(), "totalCents", q.totalCents()));
+    audit.record("quote.accepted", "crm_quote", id, Map.of("number", q.reference(), "totalCents", q.totalCents()));
     if (markWon) crm.setStage(q.opportunityId(), "won");
     return quote(id);
   }
@@ -348,7 +350,7 @@ public class Quotes {
     var q = quote(id);
     if (!"sent".equals(q.status()) && !"expired".equals(q.status())) throw ApiException.conflict("not_sent", "Only a sent quote can be declined.");
     jdbc.sql("update crm_quotes set status = 'declined', decided_at = now() where id = ?").param(id).update();
-    audit.record("quote.declined", "crm_quote", id, Map.of("number", q.number()));
+    audit.record("quote.declined", "crm_quote", id, Map.of("number", q.reference()));
     return quote(id);
   }
 
@@ -360,7 +362,7 @@ public class Quotes {
     var lines = new ArrayList<LineInput>();
     for (var l : q.lines()) lines.add(new LineInput(l.productId(), l.description(), l.quantity(), l.unitPriceCents(), l.discountBp()));
     var copy = create(q.opportunityId(), new QuoteInput(q.title(), valid, q.taxRateBp(), q.notes(), q.terms(), lines));
-    audit.record("quote.revised", "crm_quote", id, Map.of("into", copy.number()));
+    audit.record("quote.revised", "crm_quote", id, Map.of("into", copy.reference()));
     return copy;
   }
 

@@ -1,6 +1,7 @@
 package com.companybrain.business;
 
 import com.companybrain.shared.Nullable;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -30,15 +31,29 @@ class BusinessController {
   private final Crm crm;
   private final Spending spending;
   private final Ledger ledger;
+  private final DocumentNumbers numbers;
 
-  BusinessController(Procurement procurement, Crm crm, Spending spending, Ledger ledger) {
+  BusinessController(Procurement procurement, Crm crm, Spending spending, Ledger ledger, DocumentNumbers numbers) {
     this.ledger = ledger;
+    this.numbers = numbers;
     this.procurement = procurement;
     this.crm = crm;
     this.spending = spending;
   }
 
   record OrderAssets(int count, @NotBlank String name, @Nullable String category) {}
+
+  /** How each kind of document is numbered, with the number the next one gets. */
+  @GetMapping("/document-numbering")
+  List<DocumentNumbers.DocumentFormat> documentNumbering() {
+    return numbers.formats();
+  }
+
+  /** Changes how one kind of document is numbered; documents already numbered keep their numbers. */
+  @PutMapping("/document-numbering/{docType}")
+  DocumentNumbers.DocumentFormat updateDocumentNumbering(@PathVariable String docType, @RequestBody DocumentNumbers.DocumentFormatChange body) {
+    return numbers.update(docType, body);
+  }
 
   record CostCentreRequest(@NotBlank String code, @NotBlank String name, @NotNull UUID ownerId, @Nullable UUID departmentId, @Nullable Long yearlyBudgetCents) {}
 
@@ -75,7 +90,7 @@ class BusinessController {
   record DecisionRequest(boolean approve, @Nullable String note) {}
 
   /** Without lines, amountCents and taxRateBp make one line. dueOn: the vendor's payment terms after issuedOn when left out. */
-  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @NotBlank String number, @Nullable Long amountCents, @Nullable LocalDate dueOn, @Nullable String currency,
+  record InvoiceRequest(@NotNull UUID vendorId, @Nullable UUID poId, @Nullable @Schema(description = "The supplier's own number for their invoice, when it has one") String number, @Nullable Long amountCents, @Nullable LocalDate dueOn, @Nullable String currency,
       @Nullable Integer taxRateBp, @Nullable LocalDate issuedOn, @Nullable List<Procurement.InvoiceLineInput> lines, @Nullable String note) {}
 
   record LeadRequest(@NotBlank String name, @Nullable String company, @Nullable String email, @Nullable String source) {}

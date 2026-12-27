@@ -54,7 +54,7 @@ class BusinessReminders {
     for (var v : due("""
         update crm_invoices v set reminded_on = current_date from crm_customers c
         where c.id = v.customer_id and v.status = 'issued' and v.due_on < current_date and (v.reminded_on is null or v.reminded_on < v.due_on)
-        returning v.id, 'INV-' || lpad(v.number::text, 4, '0'), v.due_on, c.owner_id, c.name""")) {
+        returning v.id, v.reference, v.due_on, c.owner_id, c.name""")) {
       notifications.notify(v.who(), NotificationType.REMINDER, "Invoice " + v.title() + " to " + v.extra() + " was due on " + v.on() + " and isn't paid", null, "/operations/crm/invoices/" + v.id(), null);
     }
     var invoices = due("""

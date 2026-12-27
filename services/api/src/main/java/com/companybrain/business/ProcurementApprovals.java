@@ -42,7 +42,7 @@ class ProcurementApprovals implements ApprovalSubjects {
     if (access.has(me, Permissions.FINANCE_MANAGE)) {
       for (var i : procurement.invoices()) {
         if (!"received".equals(i.status())) continue;
-        out.add(new ApprovalItem("invoice", i.id(), "Invoice " + i.number() + " from " + i.vendorName(), (i.poNumber() == null ? "No order" : "PO-" + i.poNumber())
+        out.add(new ApprovalItem("invoice", i.id(), "Invoice " + i.reference() + " from " + i.vendorName(), (i.poReference() == null ? "No order" : i.poReference())
             + (i.dueOn() == null ? "" : " · due " + i.dueOn()) + (i.overOrder() ? " · more than the order" : ""),
             i.vendorName(), i.amountCents() + i.taxCents(), i.currency(), i.homeAmountCents(), i.receivedOn().atStartOfDay(ZoneId.of("UTC")).toInstant(),
             "/operations/procurement/invoices/" + i.id(), "finance", List.of()));

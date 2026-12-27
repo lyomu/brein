@@ -208,14 +208,10 @@ public class CrmCsv {
       case "products" -> Csv.of("Name,Code,Description,Unit price,Active\r\n", quotes.products().stream()
           .map(p -> Csv.line(p.name(), p.code(), p.description(), Csv.money(p.unitPriceCents()), p.active() ? "yes" : "no")).toList());
       case "quotes" -> Csv.of("Number,Title,Customer,Opportunity,Status,Valid until,Total,Created on\r\n", quotes.quotes(null, null).stream()
-          .map(q -> Csv.line(quoteNumber(q.number()), q.title(), q.customerName(), q.opportunityName(), q.status(), q.validUntil(), Csv.money(q.totalCents()), q.createdOn())).toList());
+          .map(q -> Csv.line(q.reference(), q.title(), q.customerName(), q.opportunityName(), q.status(), q.validUntil(), Csv.money(q.totalCents()), q.createdOn())).toList());
       default -> throw ApiException.notFound("There is no export of that kind.");
     };
     audit.record("crm.exported", "export", what, Map.of());
     return csv;
-  }
-
-  static String quoteNumber(int n) {
-    return "Q-%04d".formatted(n);
   }
 }

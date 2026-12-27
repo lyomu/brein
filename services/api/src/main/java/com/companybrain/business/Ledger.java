@@ -47,15 +47,15 @@ public class Ledger {
 
   List<Row> rows(LocalDate from, LocalDate to) {
     var out = new ArrayList<Row>(jdbc.sql("""
-            select i.created_at::date, i.number, v.name, coalesce(c.code, ''), coalesce(p.description, ''), i.amount_cents, i.tax_cents, i.currency, i.fx_rate, i.home_amount_cents,
-                   i.status, p.number
+            select i.created_at::date, i.reference, v.name, coalesce(c.code, ''), coalesce(p.description, ''), i.amount_cents, i.tax_cents, i.currency, i.fx_rate, i.home_amount_cents,
+                   i.status, p.reference
             from invoices i join vendors v on v.id = i.vendor_id left join purchase_orders p on p.id = i.po_id left join cost_centres c on c.id = p.cost_centre_id
             where i.status <> 'disputed' and i.created_at::date between ? and ? order by i.created_at""").params(from, to)
         .query((rs, n) -> {
           long net = rs.getLong(6);
           long tax = rs.getLong(7);
-          Integer po = rs.getObject(12, Integer.class);
-          String what = rs.getString(5).isBlank() ? "" : (po == null ? "" : "PO-" + po + " ") + rs.getString(5);
+          String po = rs.getString(12);
+          String what = rs.getString(5).isBlank() ? "" : (po == null ? "" : po + " ") + rs.getString(5);
           return new Row(rs.getObject(1, LocalDate.class), rs.getString(2), "bill", rs.getString(3), rs.getString(4), what, net, tax, net + tax, rs.getString(8), rs.getBigDecimal(9),
               rs.getLong(10), rs.getString(11));
         }).list());

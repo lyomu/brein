@@ -86,10 +86,10 @@ public class Spending {
     access.require(access.me(), Permissions.FINANCE_MANAGE);
     String csv = switch (what) {
       case "orders" -> Csv.of("Number,Vendor,Cost centre,Description,Net,Tax,Currency,Home amount,Status,Requested by,Requested on,Invoiced\r\n", procurement.orders().stream()
-          .map(o -> Csv.line("PO-" + o.number(), o.vendorName(), o.costCentreName(), o.description(), Csv.money(o.amountCents()), Csv.money(o.taxCents()), o.currency(), Csv.money(o.homeAmountCents()),
+          .map(o -> Csv.line(o.reference(), o.vendorName(), o.costCentreName(), o.description(), Csv.money(o.amountCents()), Csv.money(o.taxCents()), o.currency(), Csv.money(o.homeAmountCents()),
               o.status(), o.requesterName(), o.requestedOn(), Csv.money(o.invoicedCents()))).toList());
-      case "invoices" -> Csv.of("Number,Vendor,Order,Net,Tax,Currency,Home amount,Status,Received on,Due on,Paid on,Note\r\n", procurement.invoices().stream()
-          .map(i -> Csv.line(i.number(), i.vendorName(), i.poNumber() == null ? "" : "PO-" + i.poNumber(), Csv.money(i.amountCents()), Csv.money(i.taxCents()), i.currency(), Csv.money(i.homeAmountCents()),
+      case "invoices" -> Csv.of("Number,Supplier reference,Vendor,Order,Net,Tax,Currency,Home amount,Status,Received on,Due on,Paid on,Note\r\n", procurement.invoices().stream()
+          .map(i -> Csv.line(i.reference(), i.number(), i.vendorName(), i.poReference(), Csv.money(i.amountCents()), Csv.money(i.taxCents()), i.currency(), Csv.money(i.homeAmountCents()),
               i.status(), i.receivedOn(), i.dueOn(), i.paidOn(), i.note())).toList());
       case "spending" -> Csv.of("Cost centre,Budget,Ordered,Invoiced,Paid\r\n", summary(year).byCostCentre().stream()
           .map(l -> Csv.line(l.name(), l.budgetCents() == null ? null : Csv.money(l.budgetCents()), Csv.money(l.orderedCents()), Csv.money(l.invoicedCents()), Csv.money(l.paidCents()))).toList());

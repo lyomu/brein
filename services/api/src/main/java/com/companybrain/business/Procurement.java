@@ -50,9 +50,12 @@ public class Procurement {
   private final FxRates fx;
   private final ApprovalChain chain;
   private final AssetDesk assets;
+  private final DocumentNumbers numbers;
 
-  Procurement(JdbcClient jdbc, Access access, Notifications notifications, AuditLog audit, FxRates fx, ApprovalChain chain, AssetDesk assets) {
+  Procurement(JdbcClient jdbc, Access access, Notifications notifications, AuditLog audit, FxRates fx, ApprovalChain chain, AssetDesk assets,
+      DocumentNumbers numbers) {
     this.assets = assets;
+    this.numbers = numbers;
     this.fx = fx;
     this.chain = chain;
     this.jdbc = jdbc;
@@ -81,7 +84,7 @@ public class Procurement {
       long invoicedCents, boolean canDecide, LocalDate requestedOn, @Nullable String decidedByName, String currency, BigDecimal fxRate, int taxRateBp, long taxCents,
       long homeAmountCents, @Schema(allowableValues = {"owner", "finance", "manager"}) @Nullable String waitingOn, UUID costCentreOwnerId,
       @Nullable LocalDate expectedOn, String deliveryAddress, String vendorReference, String notes, @Nullable Instant receivedAt, List<OrderLine> lines,
-      boolean canEdit, boolean canReceive, boolean canCancel) {}
+      boolean canEdit, boolean canReceive, boolean canCancel, String reference) {}
 
   /** taxRateBp: none when left out. */
   public record OrderLineInput(@Nullable String description, @Nullable BigDecimal quantity, long unitPriceCents, @Nullable Integer taxRateBp) {}
@@ -109,10 +112,14 @@ public class Procurement {
       @Nullable List<InvoiceLineInput> lines, @Nullable Long amountCents, @Nullable Integer taxRateBp, @Nullable String note) {}
 
   /** amountCents is net in currency; taxCents is added on top; homeAmountCents is net plus tax in the home currency. */
-  public record Invoice(UUID id, UUID vendorId, String vendorName, @Nullable UUID poId, @Nullable Integer poNumber, String number, long amountCents, @Nullable LocalDate dueOn,
+  /**
+   * reference is our number for the invoice ("BILL-0007"); number is the supplier's own, when they gave one;
+   * poReference is the order's number as shown.
+   */
+  public record Invoice(UUID id, UUID vendorId, String vendorName, @Nullable UUID poId, @Nullable Integer poNumber, @Nullable String number, long amountCents, @Nullable LocalDate dueOn,
       @Schema(allowableValues = {"received", "approved", "paid", "disputed"}) String status, boolean overOrder,
       String note, LocalDate receivedOn, @Nullable LocalDate paidOn, String currency, BigDecimal fxRate, int taxRateBp, long taxCents, long homeAmountCents,
-      @Nullable LocalDate issuedOn, String paymentMethod, String paymentReference, List<InvoiceLine> lines) {}
+      @Nullable LocalDate issuedOn, String paymentMethod, String paymentReference, List<InvoiceLine> lines, String reference, @Nullable String poReference) {}
 
   /** Tax on a net amount at a rate in basis points (2000 is 20%), rounded half up. */
   static long tax(long netCents, int rateBp) {
@@ -173,7 +180,7 @@ public class Procurement {
     var out = new ArrayList<Line>();
     if (in.lines() == null || in.lines().isEmpty()) {
       if (in.amountCents() == null || in.amountCents() <= 0) throw ApiException.badRequest("bad_invoice", "Give the invoice number and amount.");
-      out.add(line(0, null, "Invoice " + in.number().strip(), BigDecimal.ONE, in.amountCents(), in.taxRateBp()));
+      out.add(line(0, null, in.number() == null || in.number().isBlank() ? "Invoice" : "Invoice " + in.number().strip(), BigDecimal.ONE, in.amountCents(), in.taxRateBp()));
       return out;
     }
     for (int i = 0; i < in.lines().size(); i++) {
@@ -325,13 +332,13 @@ public class Procurement {
                    coalesce((select sum(i.amount_cents) from invoices i where i.po_id = p.id), 0), c.owner_id, p.created_at::date, du.name,
                    p.currency, p.fx_rate, p.tax_rate_bp, p.tax_cents, p.home_amount_cents,
                    p.expected_on, p.delivery_address, p.vendor_reference, p.notes, p.received_at,
-                   exists (select 1 from invoices i where i.po_id = p.id)
+                   exists (select 1 from invoices i where i.po_id = p.id), p.reference
             from purchase_orders p join vendors v on v.id = p.vendor_id join cost_centres c on c.id = p.cost_centre_id
               join memberships rm on rm.id = p.requested_by join users ru on ru.id = rm.user_id
               left join memberships dm on dm.id = p.decided_by left join users du on du.id = dm.user_id
             where :all or p.requested_by = :me or c.owner_id = :me
                or (:manager and exists (select 1 from approval_steps s where s.subject_type = 'order' and s.subject_id = p.id and s.approver = 'manager'))
-            order by p.number desc""").param("all", all).param("me", me).param("manager", access.has(me, Permissions.ORG_MANAGE))
+            order by p.created_at desc""").param("all", all).param("me", me).param("manager", access.has(me, Permissions.ORG_MANAGE))
         .query((rs, n) -> {
           UUID id = rs.getObject(1, UUID.class);
           UUID requester = rs.getObject(10, UUID.class);
@@ -352,7 +359,7 @@ public class Procurement {
               rs.getLong(8), status, requester, rs.getString(11), rs.getString(12), rs.getLong(13), canDecide,
               rs.getObject(15, LocalDate.class), rs.getString(16), rs.getString(17), rs.getBigDecimal(18), rs.getInt(19), rs.getLong(20), rs.getLong(21), next, owner,
               rs.getObject(22, LocalDate.class), rs.getString(23), rs.getString(24), rs.getString(25), received == null ? null : received.toInstant(), own,
-              canEdit, canReceive, canCancel);
+              canEdit, canReceive, canCancel, rs.getString(28));
         }).list();
   }
 
@@ -392,20 +399,20 @@ public class Procurement {
     var converted = fx.convert(in.currency(), t.netCents() + t.taxCents(), LocalDate.now());
     UUID owner = requireVendorAndCentre(in.vendorId(), in.costCentreId());
     UUID tenant = TenantContext.require();
-    // Numbers count up within a workspace; the lock keeps two orders made at once from taking the same one.
-    jdbc.sql("select 1 from (select pg_advisory_xact_lock(hashtext('purchase_orders:' || cast(? as text)))) l").param(tenant.toString()).query(Integer.class).single();
-    int number = jdbc.sql("select coalesce(max(number), 0) + 1 from purchase_orders").query(Integer.class).single();
+    // The workspace's numbering (ADR 0047 update): the counter moves on in one statement, so no two orders share a number.
+    var taken = numbers.next("purchase_order", LocalDate.now());
+    int number = taken.value();
     UUID id = UUID.randomUUID();
     jdbc.sql("""
-        insert into purchase_orders (id, tenant_id, number, vendor_id, cost_centre_id, description, amount_cents, requested_by, currency, fx_rate, tax_rate_bp, tax_cents, home_amount_cents,
+        insert into purchase_orders (id, tenant_id, number, reference, vendor_id, cost_centre_id, description, amount_cents, requested_by, currency, fx_rate, tax_rate_bp, tax_cents, home_amount_cents,
                                      expected_on, delivery_address, vendor_reference, notes)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-        .params(id, tenant, number, in.vendorId(), in.costCentreId(), description, t.netCents(), me, converted.currency(), converted.rate(), t.taxRateBp(), t.taxCents(),
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+        .params(id, tenant, number, taken.reference(), in.vendorId(), in.costCentreId(), description, t.netCents(), me, converted.currency(), converted.rate(), t.taxRateBp(), t.taxCents(),
             converted.homeCents(), x.expectedOn(), x.deliveryAddress(), x.vendorReference(), x.notes()).update();
     writeOrderLines(id, lines);
     chain.start(ApprovalChain.ORDER, id, converted.homeCents(), true, false);
-    audit.record("purchase_order.requested", "purchase_order", id, Map.of("number", number, "amountCents", t.netCents(), "currency", converted.currency(), "lines", lines.size()));
-    tellNext(id, owner, access.name(me) + " asked for purchase order PO-" + number, description, me);
+    audit.record("purchase_order.requested", "purchase_order", id, Map.of("number", taken.reference(), "amountCents", t.netCents(), "currency", converted.currency(), "lines", lines.size()));
+    tellNext(id, owner, access.name(me) + " asked for purchase order " + taken.reference(), description, me);
     return order(id);
   }
 
@@ -438,7 +445,7 @@ public class Procurement {
     writeOrderLines(id, lines);
     chain.restart(ApprovalChain.ORDER, id, home, true, false);
     audit.record("purchase_order.updated", "purchase_order", id, Map.of("number", po.number(), "fromCents", po.amountCents(), "amountCents", t.netCents()));
-    tellNext(id, owner, "PO-" + po.number() + " changed and needs your approval", description, me);
+    tellNext(id, owner, po.reference() + " changed and needs your approval", description, me);
     return order(id);
   }
 
@@ -459,13 +466,13 @@ public class Procurement {
     var outcome = chain.decide(ApprovalChain.ORDER, id, po.requestedBy(), po.costCentreOwnerId(), approve, note);
     if (outcome == ApprovalChain.Outcome.PENDING) {
       audit.record("purchase_order.step_approved", "purchase_order", id, Map.of("number", po.number()));
-      tellNext(id, po.costCentreOwnerId(), "PO-" + po.number() + " needs your approval", po.description(), me);
+      tellNext(id, po.costCentreOwnerId(), po.reference() + " needs your approval", po.description(), me);
       return order(id);
     }
     boolean approved = outcome == ApprovalChain.Outcome.APPROVED;
     jdbc.sql("update purchase_orders set status = ?, decided_by = ?, decision_note = ? where id = ?").params(approved ? "approved" : "rejected", me, note == null ? "" : note.strip(), id).update();
     audit.record("purchase_order." + (approved ? "approved" : "rejected"), "purchase_order", id, Map.of("number", po.number()));
-    notifications.notify(po.requestedBy(), NotificationType.PEOPLE_DECISION, "PO-" + po.number() + " was " + (approved ? "approved" : "declined"), note, "/operations/procurement/orders/" + id, me);
+    notifications.notify(po.requestedBy(), NotificationType.PEOPLE_DECISION, po.reference() + " was " + (approved ? "approved" : "declined"), note, "/operations/procurement/orders/" + id, me);
     return order(id);
   }
 
@@ -533,7 +540,7 @@ public class Procurement {
     chain.skipPending(ApprovalChain.ORDER, id);
     audit.record("purchase_order.cancelled", "purchase_order", id, Map.of("number", po.number()));
     if (!po.requestedBy().equals(me)) {
-      notifications.notify(po.requestedBy(), NotificationType.PEOPLE_DECISION, "PO-" + po.number() + " was cancelled", why.isEmpty() ? null : why, "/operations/procurement/orders/" + id, me);
+      notifications.notify(po.requestedBy(), NotificationType.PEOPLE_DECISION, po.reference() + " was cancelled", why.isEmpty() ? null : why, "/operations/procurement/orders/" + id, me);
     }
     return order(id);
   }
@@ -586,14 +593,14 @@ public class Procurement {
             select i.id, i.vendor_id, v.name, i.po_id, p.number, i.number, i.amount_cents, i.due_on, i.status,
                    p.id is not null and (select sum(x.amount_cents) from invoices x where x.po_id = p.id) > p.amount_cents,
                    i.note, i.created_at::date, i.paid_on, i.currency, i.fx_rate, i.tax_rate_bp, i.tax_cents, i.home_amount_cents,
-                   i.issued_on, i.payment_method, i.payment_reference
+                   i.issued_on, i.payment_method, i.payment_reference, i.reference, p.reference
             from invoices i join vendors v on v.id = i.vendor_id left join purchase_orders p on p.id = i.po_id order by i.created_at desc""")
         .query((rs, n) -> {
           UUID id = rs.getObject(1, UUID.class);
           return new Invoice(id, rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getObject(5, Integer.class), rs.getString(6),
               rs.getLong(7), rs.getObject(8, LocalDate.class), rs.getString(9), rs.getBoolean(10),
               rs.getString(11), rs.getObject(12, LocalDate.class), rs.getObject(13, LocalDate.class), rs.getString(14), rs.getBigDecimal(15), rs.getInt(16), rs.getLong(17), rs.getLong(18),
-              rs.getObject(19, LocalDate.class), rs.getString(20), rs.getString(21), lines.getOrDefault(id, List.of()));
+              rs.getObject(19, LocalDate.class), rs.getString(20), rs.getString(21), lines.getOrDefault(id, List.of()), rs.getString(22), rs.getString(23));
         }).list();
   }
 
@@ -650,9 +657,16 @@ public class Procurement {
     return issuedOn.plusDays(days);
   }
 
+  /** The supplier's own number for their invoice, when it has one; ours comes from the workspace's numbering. */
+  private static @Nullable String supplierReference(@Nullable String v) {
+    String s = v == null || v.isBlank() ? null : v.strip();
+    if (s != null && s.length() > 60) throw ApiException.badRequest("bad_invoice", "Keep the supplier's reference to 60 characters.");
+    return s;
+  }
+
   public List<Invoice> addInvoice(InvoiceInput in) {
     access.require(access.me(), Permissions.FINANCE_MANAGE);
-    String number = Text.required(in.number(), 60, "bad_invoice", "Give the invoice number and amount.");
+    String number = supplierReference(in.number());
     if (jdbc.sql("select count(*) from vendors where id = ?").param(in.vendorId()).query(Integer.class).single() == 0) throw ApiException.badRequest("bad_vendor", "Choose a vendor from the list.");
     requireVendorsOrder(in.vendorId(), in.poId());
     var lines = invoiceLines(in);
@@ -661,17 +675,18 @@ public class Procurement {
     LocalDate issued = in.issuedOn() == null ? LocalDate.now() : in.issuedOn();
     var converted = fx.convert(invoiceCurrency(in.poId(), in.currency()), t.netCents() + t.taxCents(), LocalDate.now());
     UUID id = UUID.randomUUID();
+    var taken = numbers.next("bill", issued);
     try {
       jdbc.sql("""
-          insert into invoices (id, tenant_id, vendor_id, po_id, number, amount_cents, due_on, currency, fx_rate, tax_rate_bp, tax_cents, home_amount_cents, issued_on, note)
-          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-          .params(id, TenantContext.require(), in.vendorId(), in.poId(), number, t.netCents(), dueOn(in.vendorId(), issued, in.dueOn()), converted.currency(), converted.rate(),
+          insert into invoices (id, tenant_id, vendor_id, po_id, number, reference, amount_cents, due_on, currency, fx_rate, tax_rate_bp, tax_cents, home_amount_cents, issued_on, note)
+          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+          .params(id, TenantContext.require(), in.vendorId(), in.poId(), number, taken.reference(), t.netCents(), dueOn(in.vendorId(), issued, in.dueOn()), converted.currency(), converted.rate(),
               t.taxRateBp(), t.taxCents(), converted.homeCents(), issued, note(in.note())).update();
     } catch (DuplicateKeyException e) {
-      throw ApiException.conflict("invoice_exists", "That vendor's invoice number is already recorded.");
+      throw ApiException.conflict("invoice_exists", "That supplier's reference is already recorded against another of their invoices.");
     }
     writeInvoiceLines(id, lines);
-    audit.record("invoice.received", "invoice", number, Map.of("amountCents", t.netCents(), "lines", lines.size()));
+    audit.record("invoice.received", "invoice", taken.reference(), Map.of("supplierReference", number == null ? "" : number, "amountCents", t.netCents(), "lines", lines.size()));
     return invoices();
   }
 
@@ -697,7 +712,7 @@ public class Procurement {
   public List<Invoice> updateInvoice(UUID id, InvoiceInput in) {
     var inv = invoice(id);
     if (!List.of("received", "disputed").contains(inv.status())) throw ApiException.conflict("already_approved", "An approved or paid invoice can't be changed.");
-    String number = Text.required(in.number(), 60, "bad_invoice", "Give the invoice number and amount.");
+    String number = supplierReference(in.number());
     requireVendorsOrder(inv.vendorId(), in.poId());
     // Without lines and without an amount, the lines stay as they are.
     boolean keepLines = (in.lines() == null || in.lines().isEmpty()) && in.amountCents() == null;
@@ -718,13 +733,13 @@ public class Procurement {
           where id = ?""")
           .params(in.poId(), number, t.netCents(), in.dueOn() == null ? inv.dueOn() : in.dueOn(), note(in.note()), code, fxRate, t.taxRateBp(), t.taxCents(), home, issued, id).update();
     } catch (DuplicateKeyException e) {
-      throw ApiException.conflict("invoice_exists", "That vendor's invoice number is already recorded.");
+      throw ApiException.conflict("invoice_exists", "That supplier's reference is already recorded against another of their invoices.");
     }
     if (!keepLines) {
       jdbc.sql("delete from invoice_lines where invoice_id = ?").param(id).update();
       writeInvoiceLines(id, lines);
     }
-    audit.record("invoice.updated", "invoice", id, Map.of("number", number, "fromCents", inv.amountCents(), "amountCents", t.netCents()));
+    audit.record("invoice.updated", "invoice", id, Map.of("number", number == null ? "" : number, "fromCents", inv.amountCents(), "amountCents", t.netCents()));
     return invoices();
   }
 
@@ -762,7 +777,7 @@ public class Procurement {
     } else {
       jdbc.sql("update invoices set status = ?, note = case when ? = '' then note else ? end, paid_on = null where id = ?").params(status, why, why, id).update();
     }
-    audit.record("invoice." + status, "invoice", id, Map.of("number", inv.number()));
+    audit.record("invoice." + status, "invoice", id, Map.of("number", inv.reference()));
     return invoices();
   }
 }
