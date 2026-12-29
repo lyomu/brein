@@ -13,9 +13,10 @@ Based on 103 ClickUp screenshots compared with our code, database, API and plan,
 | Start with Batch 1? | Yes. Begin with task trash, assigned comments, and the timer with timesheets. Then build task import. |
 | Rail or classic sidebar? (d-16) | The rail; it suits a product this broad. The new finish is on the rail only, and the classic sidebar still works. The plan says a user test decides this (p2-14). |
 | Let people call the AI inside chat? | Only when someone mentions it, and only for that thread. Today chat is deliberately kept out of what the AI reads. |
-| Limit AI spending per person and per agent? (d-12) | Yes. We already record the cost. Decision d-12 says a workspace budget only, with no per-agent limits for now, so this changes it. |
 | Are Anthropic's data terms acceptable? (d-06) | Settle this first. It blocks using AI on real customer data. |
 | What are the mobile and desktop priorities? (d-13) | Decide before any app work starts. |
+
+**Decided on 29 December 2026 (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. The design is under AI controls, and nothing is built yet.
 
 ## Before adding much
 
@@ -263,7 +264,7 @@ ClickUp gives admins a whole section for AI. We cover usage, budgets and agents 
 
 - **What it does:** An admin decides, role by role, who may use the assistant, create agents, run agents, use Studio and AI Apps, and connect outside tools. ClickUp shows this as a grid of roles and switches.
 - **Today:** One permission, “manage agents”, covers creating agents, AI usage, the budget and providers. Owners and admins have it. Which roles may use the assistant can't be set.
-- **What we'd build:** Separate permissions for each of those abilities, shown on our existing Roles page and usable in custom roles. The server checks them, not only the screen. Current access stays the same until an admin changes it.
+- **What we'd build:** Separate permissions for each of those abilities, shown on our existing Roles page and usable in custom roles. Built-in roles can't be edited today, so their AI abilities would become editable, except Owner's. The server checks them, not only the screen. Current access stays the same until an admin changes it.
 - **Why, and what to watch:** Larger companies ask who can use AI and what it may do before they buy. Build this first; the other controls rest on it.
 
 #### AI spending limits per person and per agent
@@ -273,7 +274,7 @@ ClickUp gives admins a whole section for AI. We cover usage, budgets and agents 
 - **What it does:** An admin sets a monthly amount for everyone, with exceptions for a person or agent. People see what they have left, and get a clear message when it runs out.
 - **Today:** One monthly budget covers the workspace, with a warning level and an optional hard stop. We already record the cost of each call by person and by agent. An agent also has daily run and step limits, but no money limit.
 - **What we'd build:** A default limit plus exceptions, checked before each AI call, with a warning before the limit and a table of limit, used and left. The strictest limit wins.
-- **Why, and what to watch:** It stops one person or a faulty agent from using the whole budget. Decision d-12 says no per-agent limits for now, so you would need to change it. Calls to a model without a set price can't count towards a limit.
+- **Why, and what to watch:** It stops one person or a faulty agent from using the whole budget. You changed decision d-12 to allow this. Calls to a model without a set price can't count towards a limit.
 
 #### Switches for single AI features
 
@@ -319,6 +320,109 @@ ClickUp gives admins a whole section for AI. We cover usage, budgets and agents 
 - **Today:** The server already accepts a separate username. The form doesn't ask for it, so it always uses the email address.
 - **What we'd build:** Add an optional username field to the form, with the hint “Leave empty if it's your email address”.
 - **Why, and what to watch:** A very small fix. Without it, those mailboxes can't be connected from the screen.
+
+### Design for the first four AI controls
+
+You approved changing decision d-12 on 29 December 2026, so AI money limits per person and per agent are now allowed. Nothing below is built yet. The details are proposals for you to check before work starts.
+
+#### Who may do what
+
+Six abilities, set role by role. The starting column matches what people can do today, so nobody gains or loses access when this ships. The server checks each one; the screens only follow.
+
+| Ability | What it allows | Who has it at the start |
+|---|---|---|
+| Use AI | Ask the assistant, and use AI help in pages, projects, meetings and briefings. Without it, every AI button is hidden and the server refuses the call. | Every role |
+| Use Studio and AI Apps | Draft documents and decks in Studio, and have the AI draft a tracker or calculator. Apps that already exist stay usable without it. | Every role |
+| Run agents | Start an agent that is yours or shared with you, and give it tasks. | Every role |
+| Create agents | Make agents, and change or delete your own. Sharing one with everyone stays with people who manage agents. | Owner, Admin, and custom roles that can manage agents |
+| Connect outside tools | Add an MCP server and choose which of its tools the AI may use. Today this comes with “manage the workspace”. | Owner, Admin, Manager, and custom roles that can manage the workspace |
+| Manage agents (exists today) | See and change every agent, and manage AI usage, budgets, limits, providers and feature switches. | Owner, Admin, and custom roles that have it |
+
+#### How roles would change
+
+Built-in roles can't be edited today, so an admin couldn't take AI away from ordinary members without moving them all to a custom role. These rules fix that.
+
+- **Only the AI abilities of built-in roles become editable.** Everything else about Admin, Manager and Member stays fixed. Owner always keeps every ability, so nobody can lock the workspace out.
+- **Roles add up.** Someone with two roles has an ability if either role gives it. To remove it, remove it from both.
+- **You can only give what you hold.** This rule already protects the Roles page, and it would cover the new abilities too.
+- **Changes apply at once and go in the audit log,** with who changed what.
+
+#### How spending limits would work
+
+Limits are in US dollars per calendar month (UTC), like the workspace budget. That budget stays as it is.
+
+| Question | Answer |
+|---|---|
+| Which limits can be set? | A default for every person, an exception for one person (a different amount, or no limit), and an amount for any agent. Nothing is limited until an admin sets an amount. |
+| What happens at 80%? | The person gets one notification that month. For an agent, its owner gets it. |
+| What happens at 100%? | The next AI call is refused, with a message saying whose limit was reached, when it resets and who can raise it. This differs from the workspace budget, which only warns unless the hard stop is on. |
+| Which limit wins? | The strictest. A call must fit the plan's allowance, the workspace budget if its hard stop is on, the person's limit and the agent's limit. |
+| Who pays for an agent's run? | It counts towards the agent and the person it acts for. A scheduled run acts for the agent's owner, so it counts towards the owner. |
+| Can a limit be passed? | Slightly. The cost is known only after a call finishes, so the call that crosses the line completes and the next one stops. |
+| What isn't counted? | Calls to a model with no price in the server's configuration. The page would say so and show how many there were. |
+| Who sees what? | Admins see a table of limit, used and left for each person and agent. Everyone else sees only their own figures. |
+
+#### Which features get a switch
+
+Each switch shows this text, so an admin knows what the AI reads before deciding. In every case the AI reads only what the person asking may open.
+
+| Feature | What the AI reads | When it's off |
+|---|---|---|
+| Assistant | Wiki pages, people, company memory, projects, tasks and meeting transcripts. Not chat or mail. | The assistant is hidden. Old conversations stay readable. |
+| Writing help in Knowledge | The page or the text you selected. | The AI menu disappears from the editor. |
+| Project summaries and drafts | The project's details and tasks. | The buttons disappear. Existing text stays. |
+| Focus time ordering | Your own open tasks. | Focus time still works, ordered by due date and priority. |
+| Create a project with AI \* | Only what you type in the conversation. | The normal new-project form is used. |
+| Studio | Your request, any text you paste, and company knowledge only if you ask for it. | No new drafts. Saved drafts stay. |
+| App builder | Only your description of the app. | Apps are built by hand. Existing apps keep working. |
+| Briefings | Figures and facts gathered from screens you can already open. | A briefing shows the facts without the written summary. |
+| Meeting summaries | The transcript, once every attendee has agreed. | No summary is written. |
+| Email summaries and drafts \* | The one conversation you have open. | The buttons disappear from mail. |
+| Replies to requests \* | The form's answers and public replies. Never internal notes. | The draft button disappears. |
+| People finder \* | Names, job titles, teams, skills and bios from the directory, and names of projects you can open. | The directory's normal search is used. |
+| Agents and ready-made skills | Whatever each agent's or skill's tools allow. | Runs are refused, and scheduled runs are recorded as stopped with the reason. |
+
+\* Off on the server until you settle decision d-06 on Anthropic's data terms. An admin's switch can't turn these on by itself.
+
+#### What each screen would show
+
+No new top-level pages, except one for the switches.
+
+- **Roles and permissions:** the AI group gains the new abilities. Opening a built-in role lets you change its AI abilities only.
+- **AI usage:** under the budget, a default limit per person, then a table of people and agents with limit, used and left. Choosing a row sets an exception.
+- **AI features (new, in Administration):** the list above, with a switch for each.
+- **For each person:** what they've used and have left this month, shown in the assistant when a limit applies to them.
+- **Mail setup:** an optional username field in “Connect a mailbox”, with the hint “Leave empty if it's your email address”.
+
+#### What the server checks, in order
+
+All AI calls already pass through one gateway, so the new checks go there and no feature can skip them. Each refusal is recorded with its reason, so admins can see it under AI usage.
+
+1. **Paused:** has the platform team paused AI?
+2. **Ability (new):** does the person's role allow this kind of AI use?
+3. **Feature (new):** is this feature switched on?
+4. **Provider and model:** is one allowed and set up?
+5. **Workspace money:** is the plan's allowance or the hard-stop budget used up?
+6. **Personal and agent money (new):** is the person's or agent's limit used up?
+
+#### Order of work, and how we'd know it's done
+
+Each step can be released by itself.
+
+| Step | Done when |
+|---|---|
+| 1. Mailbox username | A mailbox whose sign-in name isn't its address can be connected from the form. |
+| 2. AI abilities by role | Existing people keep the same access after the update. Taking “Use AI” from Member hides the assistant and the server refuses a direct call. Owner can't be changed. |
+| 3. Feature switches | Switching off email drafts removes the button and refuses the call, while the assistant still works. |
+| 4. Spending limits | A person over their limit is stopped while a colleague carries on. Exceptions replace the default. An agent over its limit stops for everyone. One warning a month is sent. One workspace never sees another's limits. |
+
+#### Three points to settle first
+
+| Question | My suggestion |
+|---|---|
+| Should guests be able to use AI? | Guests hold no role, so role abilities don't cover them. Add one “guests may use AI” setting, starting with today's behaviour, and check exactly what guests can reach before building. |
+| Should personal limits always stop, or only warn? | Always stop. A personal limit that only warns doesn't protect the shared budget. |
+| Should managers see their team's spending? | Not at first. Keep it with people who manage agents, because spending by person is sensitive. |
 
 ## Add later
 

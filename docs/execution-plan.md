@@ -311,7 +311,7 @@ Open decisions from blueprint §19.3 and §19.2, with the phase that needs each 
 | [ ] | d-16 | Navigation design: rail and panel, or classic sidebar | Phase 2: Work management | Both are built; decided by the test in p2-14 | Open |
 | [ ] | d-10 | Elixir as realtime gateway for the whole product, not chat only (recommended) | Phase 3: Collaboration and operations | §19.2; decide before p3-01 | Open |
 | [ ] | d-11 | Agent governance and approval matrix | Phase 4: Intelligence and AI workforce | Decided: read and draft only; every change waits for a person (ADR 0029) | Decided |
-| [ ] | d-12 | AI usage and pricing model | Phase 4: Intelligence and AI workforce | Decided: workspace budget, warn only unless a manager turns on the hard stop; no per-agent limits for now (ADR 0027) | Decided |
+| [ ] | d-12 | AI usage and pricing model | Phase 4: Intelligence and AI workforce | Decided: workspace budget, warn only unless a manager turns on the hard stop. Changed 2026-12-29: monthly limits per person and per agent are allowed as well (ADR 0027); not built yet | Decided |
 | [ ] | d-13 | Mobile and desktop release priorities | Phase 5: Enterprise and ecosystem |  | Open |
 | [ ] | d-14 | Product analytics and operational service-level objectives | Phase 6: Launch readiness |  | Open |
 | [ ] | d-15 | Final brand identity and visual direction | Phase 6: Launch readiness | Beyond the design system and typeface | Open |
