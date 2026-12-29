@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Icon,
   Tooltip,
@@ -17,12 +18,10 @@ import { can, useMe } from '@/lib/session';
 
 import { AccountMenu } from './account-menu';
 import { useCreate, useCreateItems } from './create';
-import { activeHref, navGroups, type NavGroup, type NavItem } from './nav';
-import { showsArea, useMyAi } from '@/lib/ai-controls';
+import { activeHref, type NavItem } from './nav';
+import { useArrangedNav, useNavChoice } from './nav-choice';
 
 const isPinned = (item: NavItem) => item.id === 'admin';
-const areas: NavGroup[] = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !isPinned(i)) })).filter((g) => g.items.length > 0);
-const pinned = navGroups.flatMap((g) => g.items).filter(isPinned);
 
 function RailButton({ label, icon, onClick, pressed }: { label: string; icon: string; onClick: () => void; pressed?: boolean }) {
   return (
@@ -85,8 +84,11 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
   const me = useMe();
   const create = useCreate();
   const createItems = useCreateItems();
-  const ai = useMyAi();
-  const shown = areas.map((g) => ({ ...g, items: g.items.filter((i) => showsArea(ai, i.id)) })).filter((g) => g.items.length > 0);
+  const { groups, more, ready } = useArrangedNav();
+  const { openCustomise } = useNavChoice();
+  const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => !isPinned(i)) })).filter((g) => g.items.length > 0);
+  const pinned = groups.flatMap((g) => g.items).filter(isPinned);
+  const moreActive = more.some((i) => i.href === active);
 
   return (
     <div className="flex h-full w-20 shrink-0 flex-col items-center bg-shell py-3">
@@ -109,13 +111,54 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <nav aria-label="Main" className="flex min-h-0 w-full flex-1 flex-col">
+      {/* Hidden until the saved layout is known, so the areas don't jump into place. */}
+      <nav aria-label="Main" className={cn('flex min-h-0 w-full flex-1 flex-col', !ready && 'invisible')}>
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {shown.map((group, gi) => (
           <ul key={gi} className={cn('flex w-full flex-col items-center gap-1.5', gi > 0 && 'mt-4')}>
             {group.items.map((item) => <RailItem key={item.id} item={item} active={item.href === active} />)}
           </ul>
         ))}
+        {more.length > 0 && (
+          <ul className="mt-4 flex w-full flex-col items-center">
+            <li className="w-full px-0.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`More areas, ${more.length}`}
+                    className="group flex w-full flex-col items-center gap-0.5 rounded-lg py-0.5 focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span
+                      className={cn(
+                        'flex h-8 w-11 items-center justify-center rounded-lg transition-colors',
+                        moreActive ? 'bg-sidebar-accent text-sidebar-foreground-active' : 'text-sidebar-foreground group-hover:bg-sidebar-hover group-hover:text-sidebar-foreground-active',
+                      )}
+                    >
+                      <Icon name="more_horiz" size={20} />
+                    </span>
+                    <span className={cn('w-full truncate text-center text-3xs font-medium', moreActive ? 'text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground')}>
+                      More
+                    </span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="right" align="start" className="w-56">
+                  {more.map((item) => (
+                    <DropdownMenuItem key={item.id} asChild>
+                      <Link href={item.href} aria-current={item.href === active ? 'page' : undefined}>
+                        <Icon name={item.icon} size={18} /> {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={openCustomise}>
+                    <Icon name="tune" size={18} /> Customise navigation
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          </ul>
+        )}
         </div>
         {/* Outside the part that scrolls, so Administration is in reach on a short window. */}
         <ul className="mt-2 shrink-0">
@@ -131,6 +174,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
           pressed={panelOpen}
         />
         {can(me, 'members.invite') && <RailButton label="Invite people" icon="person_add" onClick={create.invite} />}
+        <RailButton label="Customise navigation" icon="tune" onClick={openCustomise} />
         <RailButton label="Help" icon="help" onClick={create.help} />
         <div className="mt-1">
           <AccountMenu />

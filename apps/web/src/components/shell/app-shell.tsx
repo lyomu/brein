@@ -8,6 +8,7 @@ import { ClassicSidebar } from './classic-sidebar';
 import { ClassicTopBar } from './classic-top-bar';
 import { CommandCentre } from './command-centre';
 import { CreateProvider } from './create';
+import { NavChoiceProvider } from './nav-choice';
 import { NAV_LAYOUT_KEY, NavLayoutContext, type NavLayout } from './nav-layout';
 import { useHomeCurrency } from '@/components/operations/ops-parts';
 
@@ -62,6 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <NavLayoutContext.Provider value={{ layout, setLayout }}>
       <MobileChromeContext.Provider value={chrome}>
       <CreateProvider>
+      <NavChoiceProvider>
       <div className={cn('flex h-dvh overflow-hidden bg-background', layout === 'rail' && 'md:bg-shell')}>
         <a
           href="#main"
@@ -96,6 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <MobileNav open={navOpen} onOpenChange={setNavOpen} />
         <MobileTabBar onSearch={openCommand} onMore={openNav} hidden={tabBarHidden || commandOpen} />
       </div>
+      </NavChoiceProvider>
       </CreateProvider>
       </MobileChromeContext.Provider>
     </NavLayoutContext.Provider>
