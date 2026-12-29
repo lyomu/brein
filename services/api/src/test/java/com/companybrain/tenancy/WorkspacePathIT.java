@@ -26,7 +26,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 class WorkspacePathIT extends IntegrationTest {
   private static final String APP = "app.localhost:3000";
   /** Paths that prove themselves with their own token or signature (ADR 0052 point 3). */
-  private static final List<String> MACHINE = List.of("/api/v1/webhooks/", "/api/v1/scim/", "/api/v1/invitations/");
+  private static boolean machine(String template) {
+    return WorkspacePath.isMachine(template);
+  }
 
   @Autowired
   TenantDirectory tenants;
@@ -113,7 +115,7 @@ class WorkspacePathIT extends IntegrationTest {
     String nowhere = missing();
     var leaks = new ArrayList<String>();
     for (var op : operations) {
-      if (MACHINE.stream().anyMatch(op[1]::startsWith)) continue;
+      if (machine(op[1])) continue;
       String path = fill(op[1]);
       var other = stranger.raw(op[0], w(b.slug(), path), bodyFor(op[0]));
       var none = stranger.raw(op[0], w(nowhere, path), bodyFor(op[0]));
@@ -130,7 +132,7 @@ class WorkspacePathIT extends IntegrationTest {
     String nowhere = missing();
     var leaks = new ArrayList<String>();
     for (var op : operations) {
-      if (MACHINE.stream().anyMatch(op[1]::startsWith)) continue;
+      if (machine(op[1])) continue;
       String path = fill(op[1]);
       var real = stranger.raw(op[0], w(a.slug(), path), bodyFor(op[0]));
       var none = stranger.raw(op[0], w(nowhere, path), bodyFor(op[0]));

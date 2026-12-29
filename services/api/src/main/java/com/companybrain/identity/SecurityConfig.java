@@ -33,7 +33,8 @@ import org.springframework.security.web.context.SecurityContextRepository;
  *   <li>Sessions live in Redis (Spring Session); the cookie is HttpOnly, SameSite=Lax and has no
  *       Domain attribute, so it belongs to one subdomain only.
  *   <li>CSRF uses the SPA pattern: a readable XSRF-TOKEN cookie echoed in the X-XSRF-TOKEN header.
- *   <li>A tenant session is only valid on the subdomain of the tenant it was created for, and a
+ *   <li>A tenant session is only valid on the subdomain of the tenant it was created for, or on the
+ *       shared address for that tenant's path once its membership is checked (ADR 0052); a
  *       platform-admin session only on the platform host.
  * </ul>
  */
@@ -60,7 +61,7 @@ class SecurityConfig {
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
       org.springframework.beans.factory.ObjectProvider<StaffSessions> staff, DailyActivity activity,
       org.springframework.beans.factory.ObjectProvider<SupportGate> support, org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> settings,
-      Users users, com.companybrain.shared.CbProperties props,
+      Users users, com.companybrain.shared.CbProperties props, com.companybrain.tenancy.TenantDirectory tenants,
       @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
@@ -68,8 +69,12 @@ class SecurityConfig {
           csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**", "/api/v1/auth/sso/saml/acs");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support, settings, users, props),
+        // The shared address: the company in the path counts only for its active members (ADR 0052). It needs the
+        // session loaded, and runs before the session rules so they see the tenant it sets.
+        .addFilterAfter(new WorkspaceAccessFilter(memberships, tenants),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
+        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support, settings, users, props),
+            WorkspaceAccessFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
@@ -119,11 +124,15 @@ class SecurityConfig {
     return http.build();
   }
 
-  /** Signed in to this tenant (the one the subdomain resolved to) with the given authority. */
+  /**
+   * Signed in to this tenant with the given authority: the one the subdomain resolved to, or on the shared
+   * address the one in the path, once {@link WorkspaceAccessFilter} has checked the membership.
+   */
   static AuthorizationManager<RequestAuthorizationContext> tenantSession(String authority) {
     return (authentication, context) -> decide(authentication.get(), authority, user ->
         user.isTenantUser()
-            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
+            && (RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
+                || com.companybrain.tenancy.WorkspacePath.opened(context.getRequest()))
             && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
   }
 

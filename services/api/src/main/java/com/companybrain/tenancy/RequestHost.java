@@ -5,10 +5,14 @@ import java.util.Locale;
 
 /**
  * What the request's host name points at: the bare domain (sign-up, landing), the platform admin
- * host, or a tenant subdomain.
+ * host, the shared address every company uses (app.<domain>, ADR 0052; the company is then in the
+ * path, see {@link WorkspacePath}), or a tenant subdomain (until step 6 of ADR 0052 removes them).
  */
 public record RequestHost(Kind kind, String slug) {
-  public enum Kind { ROOT, PLATFORM, TENANT, UNKNOWN }
+  public enum Kind { ROOT, PLATFORM, APP, TENANT, UNKNOWN }
+
+  /** The shared address's label: app.<domain>. Reserved as a company name (SlugRules). */
+  public static final String APP_SUBDOMAIN = "app";
 
   public static final String ATTRIBUTE = RequestHost.class.getName();
 
@@ -18,7 +22,7 @@ public record RequestHost(Kind kind, String slug) {
   }
 
   /**
-   * acme.localhost:3000 -> TENANT acme; admin.localhost -> PLATFORM; localhost -> ROOT; anything
+   * acme.localhost:3000 -> TENANT acme; admin.localhost -> PLATFORM; app.localhost -> APP; localhost -> ROOT; anything
    * outside the base domain, or nested deeper than one label, -> UNKNOWN.
    */
   public static RequestHost classify(String rawHost, String baseDomain, String platformSubdomain) {
@@ -36,6 +40,7 @@ public record RequestHost(Kind kind, String slug) {
     String label = host.substring(0, host.length() - base.length() - 1);
     if (label.isEmpty() || label.contains(".")) return new RequestHost(Kind.UNKNOWN, null);
     if (label.equals(platformSubdomain)) return new RequestHost(Kind.PLATFORM, null);
+    if (label.equals(APP_SUBDOMAIN)) return new RequestHost(Kind.APP, null);
     return new RequestHost(Kind.TENANT, label);
   }
 }

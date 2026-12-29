@@ -1,6 +1,6 @@
 # 0052. One shared address for every company
 
-**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: step 1. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
+**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: step 1 (the API) done 2026-12-29. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
 
 ## Context
 

@@ -15,6 +15,8 @@ class RequestHostTest {
       "ACME.Localhost, TENANT, acme",
       "acme.localhost., TENANT, acme",
       "admin.localhost:3000, PLATFORM, ",
+      "app.localhost:3000, APP, ",
+      "APP.localhost, APP, ",
       "'acme.localhost, evil.example', TENANT, acme",
       "a.b.localhost, UNKNOWN, ",
       "evil.example, UNKNOWN, ",
