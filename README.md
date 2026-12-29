@@ -88,3 +88,7 @@ Not written yet. Until they exist, the blueprint section in brackets covers each
 - Each doc has a **Status**: `Draft`, `Proposed`, or `Accepted`. Only `Accepted` decisions are binding.
 - Decisions that are expensive to reverse get an ADR in `docs/adr/`. To change one, write a new ADR that supersedes it. Don't edit history.
 - When building with AI assistants, point them at these docs first. Keep them short enough to be read in full.
+
+## Changing a screen
+
+A change to a screen updates its help guide (`apps/web/src/help/`) and pictures (`node infra/tools/help-screenshots.mjs`) in the same piece of work.
