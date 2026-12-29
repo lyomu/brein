@@ -2,6 +2,7 @@ package com.companybrain.assistant;
 
 import com.companybrain.ai.AiFeatures;
 import com.companybrain.orchestrator.AiProposals;
+import com.companybrain.orchestrator.PageContexts;
 import com.companybrain.orchestrator.AiTool;
 import com.companybrain.orchestrator.Orchestrator;
 import com.companybrain.orchestrator.Registry;
@@ -71,13 +72,16 @@ public class AssistantActions {
   private final AiProposals proposals;
   private final Conversations conversations;
   private final AiFeatures features;
+  private final PageContexts contexts;
 
-  AssistantActions(Orchestrator orchestrator, Registry registry, AiProposals proposals, Conversations conversations, AiFeatures features) {
+  AssistantActions(Orchestrator orchestrator, Registry registry, AiProposals proposals, Conversations conversations, AiFeatures features,
+      PageContexts contexts) {
     this.orchestrator = orchestrator;
     this.registry = registry;
     this.proposals = proposals;
     this.conversations = conversations;
     this.features = features;
+    this.contexts = contexts;
   }
 
   /** Whether this person may use the tool's AI feature now, such as email only while that switch is on (AC-3). */
@@ -113,11 +117,34 @@ public class AssistantActions {
     return false;
   }
 
+  /** The open record and what this person could ask for there (AA-3); with no record, what works anywhere. */
+  public record PageView(@Nullable String kind, @Nullable String id, @Nullable String title, List<PageContexts.Suggestion> suggestions) {}
+
+  /**
+   * What the "Ask AI" panel offers on a page. Refused for people without the AI ability or with actions switched
+   * off; a record the person can't open is not found. Only changes they could make by hand, and that are switched on, are suggested.
+   */
+  public PageView page(@Nullable String kind, @Nullable String id) {
+    var me = CurrentUser.require();
+    features.refusal(me.membershipId(), "actions").ifPresent(e -> { throw e; });
+    var ctx = contexts.optional(kind, id);
+    var list = ctx == null ? contexts.anywhere() : ctx.suggestions();
+    var allowedList = list.stream().filter(s -> CHANGES.contains(s.tool()) && registry.tool(s.tool()).map(t -> allowed(t, me.membershipId())).orElse(false)).toList();
+    return ctx == null ? new PageView(null, null, null, allowedList) : new PageView(ctx.kind(), ctx.id(), ctx.title(), allowedList);
+  }
+
   public Outcome act(String request, List<Assistant.Turn> history, @Nullable UUID conversationId) {
+    return act(request, history, conversationId, null, null);
+  }
+
+  public Outcome act(String request, List<Assistant.Turn> history, @Nullable UUID conversationId, @Nullable String contextKind, @Nullable String contextId) {
     var me = CurrentUser.require();
     String text = request == null ? "" : request.strip();
     if (text.isEmpty()) throw ApiException.badRequest("empty_request", "Say what you want done.");
     if (text.length() > MAX_REQUEST) throw ApiException.badRequest("request_too_long", "Keep it under " + MAX_REQUEST + " characters.");
+    // The page names a record; it is checked again here as the person, never trusted, before anything is saved.
+    // Only its kind, name and id reach the AI, not its text.
+    var ctx = contexts.optional(contextKind, contextId);
     UUID conversation = conversations.ensure(me.membershipId(), conversationId, text);
 
     var drafts = new ArrayList<AiProposals.StepDraft>();
@@ -161,7 +188,8 @@ public class AssistantActions {
     var tools = LOOKUPS.stream().filter(n -> registry.tool(n).map(t -> allowed(t, me.membershipId())).orElse(false)).toList();
     var skill = new Skill("assistant_actions", "Propose changes the person asked for.", "chat", "actions", SYSTEM, tools, MAX_STEPS,
         Validator.nonEmpty());
-    var run = orchestrator.run(skill, input(text, history), new Orchestrator.RunPolicy(null, 2, extra, sink, "ai.actions_run"));
+    String modelInput = ctx == null ? input(text, history) : "Open page: " + ctx.line() + "\n\n" + input(text, history);
+    var run = orchestrator.run(skill, modelInput, new Orchestrator.RunPolicy(null, 2, extra, sink, "ai.actions_run"));
 
     String reply = run.text().isBlank() ? "I couldn't work out what to do. Say it another way, naming the project or task." : run.text();
     AiProposals.ProposalView card = null;

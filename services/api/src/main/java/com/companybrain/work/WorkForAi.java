@@ -73,6 +73,37 @@ public class WorkForAi {
         .param(taskId).query(String.class).optional();
   }
 
+  /** A task by the key people see, such as LCH-4: empty when it doesn't exist or the person can't open it. */
+  public Optional<UUID> taskByKey(String key) {
+    var parts = java.util.regex.Pattern.compile("([A-Za-z][A-Za-z0-9]*)-(\\d{1,9})").matcher(key == null ? "" : key.strip());
+    if (!parts.matches()) return Optional.empty();
+    UUID me = CurrentUser.require().membershipId();
+    return jdbc.sql("select t.id, t.project_id from tasks t join projects p on p.id = t.project_id where p.key = ? and t.number = ?")
+        .params(parts.group(1).toUpperCase(java.util.Locale.ROOT), Integer.parseInt(parts.group(2)))
+        .query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)}).optional()
+        .filter(r -> canOpen(r[1], me)).map(r -> r[0]);
+  }
+
+  /** Whether the signed-in person could add a task to the project by hand. */
+  public boolean canCreateTask(UUID projectId) {
+    try {
+      requireCanCreateTask(projectId);
+      return true;
+    } catch (ApiException e) {
+      return false;
+    }
+  }
+
+  /** Whether the signed-in person could comment on the task by hand. */
+  public boolean canComment(UUID taskId) {
+    try {
+      requireCanComment(taskId);
+      return true;
+    } catch (ApiException e) {
+      return false;
+    }
+  }
+
   /** Projects the person can open whose name or key contains every word, at most 10. */
   public List<ProjectChoice> findProjects(String words) {
     var me = CurrentUser.require().membershipId();

@@ -34,6 +34,8 @@ import tools.jackson.databind.JsonNode;
 class AiActionsIT extends IntegrationTest {
   static class Script implements AiProvider {
     final Queue<AiMessage> replies = new ArrayDeque<>();
+    /** What the model was sent, newest last, so a test can check what reached it. */
+    final List<AiRequest> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @Override
     public String id() {
@@ -42,6 +44,7 @@ class AiActionsIT extends IntegrationTest {
 
     @Override
     public synchronized AiResponse complete(String model, AiRequest request) {
+      seen.add(request);
       var reply = replies.isEmpty() ? AiMessage.assistant("I proposed it. It waits for your approval.") : replies.poll();
       boolean tool = reply.content().stream().anyMatch(b -> b instanceof AiMessage.ToolCall);
       return new AiResponse("stand-in", model, reply, tool ? "tool_use" : "end_turn", new AiResponse.Usage(30, 6));

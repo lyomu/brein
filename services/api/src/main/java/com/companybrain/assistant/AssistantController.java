@@ -127,7 +127,8 @@ class AssistantController {
    * @param history earlier turns of this conversation, oldest first
    * @param conversationId a saved conversation of the asker's to add this to; absent starts a new one
    */
-  public record ActRequest(String request, @Nullable List<AskTurn> history, @Nullable UUID conversationId) {}
+  public record ActRequest(String request, @Nullable List<AskTurn> history, @Nullable UUID conversationId, @Nullable String contextKind,
+      @Nullable String contextId) {}
 
   /**
    * Asks the AI to do something (AA-2, ADR 0054). Nothing changes here: the reply comes with an
@@ -141,7 +142,18 @@ class AssistantController {
       throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "ai_not_configured",
           "Company AI is not set up for this workspace yet. Ask an admin to connect a model.");
     }
-    return actions.act(body.request(), turns(body.history()), body.conversationId());
+    return actions.act(body.request(), turns(body.history()), body.conversationId(), body.contextKind(), body.contextId());
+  }
+
+  /**
+   * What the "Ask AI" panel offers on the page the person is on (AA-3): the open record, checked as them, and
+   * the changes they could make there. Without kind and id, what works anywhere.
+   */
+  @GetMapping("/page")
+  AssistantActions.PageView page(@org.springframework.web.bind.annotation.RequestParam(required = false) @Nullable String kind,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) @Nullable String id) {
+    if (!CurrentUser.require().isTenantUser()) throw ApiException.forbidden("Company AI is for workspace members.");
+    return actions.page(kind, id);
   }
 
   @GetMapping("/conversations")
