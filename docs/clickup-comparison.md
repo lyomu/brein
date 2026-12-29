@@ -12,12 +12,14 @@ Based on 108 ClickUp screenshots compared with our code, database, API and plan,
 |---|---|
 | Start with Batch 1? | Yes. Begin with task trash, assigned comments, and the timer with timesheets. Then build task import. |
 | Rail or classic sidebar? (d-16) | The rail; it suits a product this broad. The new finish is on the rail only, and the classic sidebar still works. The plan says a user test decides this (p2-14). |
-| Who approves what the AI proposes? (d-11) | The person who asked, then whoever owns the client, project or budget if that's someone else. Decision d-11 already says every change waits for a person. |
 | Let people call the AI inside chat? | Only when someone mentions it, and only for that thread. Today chat is deliberately kept out of what the AI reads. |
 | Are Anthropic's data terms acceptable? (d-06) | Settle this first. It blocks using AI on real customer data. |
 | What are the mobile and desktop priorities? (d-13) | Decide before any app work starts. |
 
-**Decided on 29 December 2026 (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. Personal limits stop AI, managers see their own team's spending, and one setting covers all guests. The design is under AI controls, and nothing is built yet.
+**Decided on 29 December 2026:**
+
+- **AI spending (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. Personal limits stop AI, managers see their own team's spending, and one setting covers all guests. The design is under AI controls, and nothing is built yet.
+- **Who approves AI actions (d-11):** The person who asked approves first, then the owner of the client, project, page or budget if that's someone else. Every change still waits for a person. The design is under AI actions, and nothing is built yet.
 
 ## Before adding much
 
@@ -294,7 +296,7 @@ Taken from ClickUp's Customize window (Navigation, Home, Sections and Themes) an
 - **What we'd build:** One AI panel available on every page, which passes along the record being viewed and offers only the actions this person may take there.
 - **Why, and what to watch:** Without it people must name every client and project in full. Text inside records must be treated as information, never as instructions, so a hostile email or document can't trigger an action.
 
-You asked for this on 29 December 2026. It isn't built, and the approvers and rules below are proposals for you to check. AI permissions by role, feature switches and spending limits should come first, because they decide who may use these actions.
+You asked for this on 29 December 2026. The same day you decided who approves: the person who asked, then the record's owner if that's someone else. It isn't built, and the finer details below are still proposals. AI permissions by role, feature switches and spending limits should come first, because they decide who may use these actions.
 
 #### What people could ask for
 
@@ -326,6 +328,7 @@ We don't have an SLA record for a client today. Response targets exist only on r
 #### Rules for every action
 
 - **Nothing runs without approval,** even when the person asking is the workspace owner.
+- **Two approvals at most from this rule.** The person who asked approves first. If the client, project, page or budget belongs to someone else, its owner approves next. If it's the same person, or nobody owns it, one approval is enough.
 - **The AI never exceeds the person.** If they can't create invoices, the AI can't propose one for them.
 - **Approving means doing it yourself.** The change is made with the approver's permissions and recorded in the audit log as proposed by AI and approved by them.
 - **Existing approvals still apply.** Asking the AI for a purchase order doesn't skip finance.
