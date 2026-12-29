@@ -4,7 +4,7 @@ Company Brain already covers most of ClickUp's core. The gaps are in personal pr
 
 **Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role come before AI actions across the app, and can move ahead of Batch 2 if larger companies are the target.
 
-Based on 108 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
+Based on 116 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
 
 ## Decisions needed
 
@@ -266,6 +266,91 @@ Taken from ClickUp's Customize window (Navigation, Home, Sections and Themes) an
 | Light and dark | Light, Dark and Auto, each with a small picture. | Light, dark and system. | Show the same choices as small pictures, in the same window. |
 | Accent colour | Ten colours. | None. | Five or six colours, each checked for readable contrast in light and dark. The brand blue stays the default. |
 | AI mascot style | Different looks for the Brain character. | No mascot. | Skip. |
+
+### Help centre
+
+#### A help centre with step-by-step guides
+
+**Size:** L
+
+- **What it does:** Someone who is stuck searches “connect my email” and finds a short guide with numbered steps, screenshots and fixes for common problems. ClickUp's has categories, search, related articles and a contact button.
+- **Today:** A small Help window in the app, with links to the main areas and four keyboard shortcuts. The public site has a questions page. There are no guides.
+- **What we'd build:** Public pages under /help on our site, open without signing in. Guides are kept as files with the code, so each release and each self-hosted installation carries the guides that match it.
+- **Why, and what to watch:** New customers can set themselves up, and support answers fewer repeat questions. Writing and checking the guides is most of the work, not the pages.
+
+#### Screenshots that stay up to date
+
+**Size:** M
+
+- **What it does:** Each guide shows the real screen with the right button marked.
+- **Today:** None. The demo workspace already has believable sample content to photograph.
+- **What we'd build:** A script that opens the demo workspace, takes every screenshot in the guides, and shows which ones changed.
+- **Why, and what to watch:** Many screens are about to change (AI controls, navigation), so pictures taken by hand would soon be wrong.
+
+#### Help where you need it
+
+**Size:** S–M
+
+- **What it does:** Pressing Help on the Mail setup page opens the mailbox guide beside the form, so the person doesn't lose their place.
+- **Today:** The Help window shows the same links on every page.
+- **What we'd build:** Each page names its guide, the Help window shows it first, and difficult forms get a “How this works” link.
+- **Why, and what to watch:** Most people won't go looking for a separate site. Build it once the first guides exist.
+
+You asked for this on 29 December 2026, using ClickUp's guide to connecting email as the example. It isn't built. The plan below is a proposal.
+
+#### What each guide looks like
+
+The same layout every time, so people learn where to look. This follows what works in ClickUp's article, in our own design.
+
+- **Finding it:** search at the top, categories, a path back up, and the other guides in the same category at the side.
+- **What you'll need:** which role or plan it takes, and whether guests can do it, before the steps start.
+- **Steps:** numbered and short, using the exact words on the buttons, with a screenshot where a picture helps.
+- **Notes:** a tip or warning only where people really go wrong.
+- **If something goes wrong:** the common problems and their fixes, in the same guide.
+- **At the end:** “Was this helpful?”, related guides, a “last checked” date and a way to contact us.
+
+#### How the screenshots work
+
+ClickUp's IMAP article has no pictures in the parts you sent. Ours would, and stale pictures are the main risk.
+
+- **Taken by a script,** from the demo workspace, so every picture has the same size, theme and sample people.
+- **Never real data.** Only the demo company appears, with no customer names, addresses or passwords.
+- **Easy to follow:** the button or field in question is outlined and numbered to match the step.
+- **Kept current:** the script retakes them all after a screen changes, and a person looks over the ones that differ.
+- **Readable by everyone:** each has a text description, opens larger, and the steps make sense without it.
+
+#### The first guides
+
+Written for features that exist today. New features get their guide as part of being finished.
+
+| Category | Guides to write first |
+|---|---|
+| Getting started | Create your workspace; invite your team; find your way around; set up your profile and notifications |
+| Work | Create a project; add and assign tasks; use the board, table and timeline; plan a sprint |
+| Knowledge | Write a wiki page; share a page; suggest and review edits; record a decision |
+| Communication and mail | Channels and direct messages; connect a mailbox (Gmail, Outlook, Yahoo and others); share an inbox; set up a sending domain |
+| Calendar | Create an event; find a time; book a room; keep meeting notes |
+| Company AI | Ask a question and check the sources; what the AI can and can't read; use Studio; set up an agent and approve its proposals |
+| Operations | Send and handle requests; build a workflow; manage clients, quotes and invoices; request leave and expenses |
+| Administration | Roles and permissions; two-step sign-in and single sign-on; AI usage and budget; billing; export your data |
+
+#### Example: “Connect a mailbox”
+
+A good one to write first: the steps differ by email provider, and there is plenty to go wrong.
+
+- **Before you start:** your address, your password or an app password, and who may connect a mailbox.
+- **Steps:** open Mail setup, enter the address, press “Find settings”, check the servers, then connect.
+- **App passwords:** what one is, when you need it, and links to the Gmail, Outlook, Yahoo and Apple instructions.
+- **If it won't connect:** typing errors, aliases, company firewalls, and Microsoft accounts that no longer accept passwords for IMAP.
+
+#### Order of work for the help centre
+
+| Step | What it adds |
+|---|---|
+| 1. The pages | Home, categories, search and the guide layout, plus the screenshot script, proven with “Connect a mailbox”. |
+| 2. The first guides | The list above, starting with Getting started, then mail and administration. |
+| 3. Help inside the app | The Help window opens the guide for the page you're on, and forms link to theirs. |
+| 4. Ask a question | Company AI answers from the guides, with a link to each one it used. |
 
 ### AI actions across the app
 
