@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server';
 
+import { GET as toHelp } from '@/app/to-help/route';
+import { HELP_PATH_HEADER } from '@/lib/host';
 import { proxy, SITE_PAGES } from '@/proxy';
 
 /** Where the public site is served (ADR 0051): the bare domain only, never a workspace's or the console's address. */
@@ -24,10 +26,29 @@ describe('public site routing', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
-  it.each([...SITE_PAGES, '/welcome', '/start', '/platform'])('keeps %s off the shared address', (page) => {
+  it.each([...SITE_PAGES.filter((p) => p !== '/help'), '/welcome', '/start', '/platform'])('keeps %s off the shared address', (page) => {
     const res = request('app.localhost:3000', page === '/product' ? '/product/knowledge' : page);
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get('location')!).pathname).toBe('/signin');
+  });
+
+  it.each(['app.localhost:3000', 'admin.localhost:3000'])('sends /help on %s to the help centre on the bare domain', async (host) => {
+    for (const path of ['/help', '/help/connect-a-mailbox']) {
+      const res = request(host, path);
+      const to = new URL(rewrittenTo(res)!);
+      expect(to.pathname).toBe('/to-help');
+      expect(res.headers.get(`x-middleware-request-${HELP_PATH_HEADER}`)).toBe(path);
+      const sent = toHelp(new NextRequest(to, { headers: { host, [HELP_PATH_HEADER]: path } }));
+      expect(sent.status).toBe(307);
+      expect(sent.headers.get('location')).toBe(`http://localhost:3000${path}`);
+    }
+  });
+
+  it('sends only help addresses from /to-help', () => {
+    for (const path of ['//evil.example/help', 'https://evil.example', '/signin', '/help/../w/acme']) {
+      const req = new NextRequest('http://app.localhost:3000/to-help', { headers: { host: 'app.localhost:3000', [HELP_PATH_HEADER]: path } });
+      expect(toHelp(req).headers.get('location')).toBe('http://localhost:3000/help');
+    }
   });
 
   it('serves workspaces and sign-in on the shared address (ADR 0052)', () => {

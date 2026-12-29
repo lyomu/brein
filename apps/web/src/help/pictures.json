@@ -1,0 +1,26 @@
+{
+  "en/mail-setup-link": {
+    "path": "/mail",
+    "step": 1,
+    "highlight": "nav a[href$=\"/admin/mail\"]"
+  },
+  "en/connect-a-mailbox-form": {
+    "path": "/admin/mail",
+    "step": 2,
+    "highlight": "#mb-address",
+    "area": "form:has(#mb-address)",
+    "fill": { "#mb-address": "amara@demo.example.com" }
+  },
+  "en/connect-mailbox-button": {
+    "path": "/admin/mail",
+    "step": 8,
+    "highlight": "form:has(#mb-address) button[type=submit]",
+    "area": "form:has(#mb-address)",
+    "fill": {
+      "#mb-address": "amara@demo.example.com",
+      "#mb-password": "not-a-real-password",
+      "#mb-imap": "imap.demo.example.com",
+      "#mb-smtp": "smtp.demo.example.com"
+    }
+  }
+}

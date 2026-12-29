@@ -137,6 +137,7 @@ export const nav = [
   { label: 'Pricing', href: '/#pricing' },
   { label: 'Security', href: '/security' },
   { label: 'FAQ', href: '/faq' },
+  { label: 'Help', href: '/help' },
 ];
 
 export const hero = {
@@ -465,7 +466,7 @@ export const closing = {
 
 export const footer = [
   { title: 'Product', links: [...modules.map((m) => ({ label: m.name, href: `/product/${m.slug}` })), { label: 'Pricing', href: '/#pricing' }] },
-  { title: 'Learn', links: [{ label: 'How it works', href: '/how-it-works' }, { label: 'Security', href: '/security' }, { label: 'FAQ', href: '/faq' }] },
+  { title: 'Learn', links: [{ label: 'How it works', href: '/how-it-works' }, { label: 'Security', href: '/security' }, { label: 'FAQ', href: '/faq' }, { label: 'Help centre', href: '/help' }] },
   {
     title: 'Company',
     links: [

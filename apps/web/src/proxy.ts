@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { AREA_HEADER, classifyHost, PREVIEW } from '@/lib/host';
+import { AREA_HEADER, classifyHost, HELP_PATH_HEADER, PREVIEW } from '@/lib/host';
 import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 
 /*
@@ -13,7 +13,7 @@ import { FRAME_HOSTS } from '@/lib/wiki/embeds';
  */
 
 /** The public site's pages (ADR 0051): on the bare domain only. */
-export const SITE_PAGES = ['/product', '/how-it-works', '/security', '/faq', '/privacy'];
+export const SITE_PAGES = ['/product', '/how-it-works', '/security', '/faq', '/privacy', '/help'];
 const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse', ...SITE_PAGES];
 /** Pages of the shared address that belong to no workspace: sign-in and links from emails. Workspace pages are under /w/. */
 const APP_PAGES = ['/w', '/signin', '/forgot-password', '/support', '/terms', '/gallery'];
@@ -53,6 +53,7 @@ export function proxy(request: NextRequest) {
   const header = ENFORCE ? 'content-security-policy' : 'content-security-policy-report-only';
   const forward = new Headers(request.headers);
   forward.delete(AREA_HEADER); // only this proxy says a page is a support session's
+  forward.delete(HELP_PATH_HEADER);
   forward.set('x-nonce', nonce);
   forward.set(header, csp);
   const finish = (res: NextResponse) => {
@@ -65,6 +66,12 @@ export function proxy(request: NextRequest) {
   const { kind } = classifyHost(request.headers.get('host'));
   const { pathname } = request.nextUrl;
   const to = (path: string) => rewrite(new URL(path, request.url));
+  // The help centre lives on the bare domain only; on the app and console addresses /help goes there. A route
+  // handler sends it, because Next turns a proxy redirect to the same port into a relative one, which would loop.
+  if ((kind === 'app' || kind === 'platform') && (pathname === '/help' || pathname.startsWith('/help/'))) {
+    forward.set(HELP_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
+    return finish(to('/to-help'));
+  }
 
   switch (kind) {
     case 'root':

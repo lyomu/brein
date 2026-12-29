@@ -7,6 +7,8 @@ export const PLATFORM_SUBDOMAIN = 'admin';
 export const APP_SUBDOMAIN = 'app';
 /** Set by the proxy on a support session's pages (/s/<company>), which show the same screens as /w/<company>. */
 export const AREA_HEADER = 'x-cb-area';
+/** The /help address asked for on the app or console host, passed from the proxy to app/to-help. */
+export const HELP_PATH_HEADER = 'x-cb-help-path';
 
 /** A host name never names a company (ADR 0052): companies live in paths on the shared address. */
 export function classifyHost(rawHost: string | null | undefined): { kind: HostKind } {
