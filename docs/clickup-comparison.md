@@ -22,6 +22,140 @@ Based on 121 ClickUp screenshots compared with our code, database, API and plan,
 - **Who approves AI actions (d-11):** The person who asked approves first, then the owner of the client, project, page or budget if that's someone else. Every change still waits for a person. The design is under AI actions, and nothing is built yet.
 - **Company addresses (d-20):** Every company uses one address, such as app.companybrain.app/w/acme, with no subdomain per company and no custom domains. The path names the company, and the server checks membership on every request. Not built yet. It should be done before the first customer, because it changes sign-in and every saved link.
 
+## Tracker
+
+One line for every change in this document. Last updated 29 December 2026. When work starts or finishes, change the status here first. There are 58 changes.
+
+| Status | Changes | Meaning |
+|---|---|---|
+| Built | 6 | In the app, on the branch site/landing. Not pushed or released. |
+| Ready, not in the app | 1 | Built and tested, but kept on its own branch until you want it. |
+| In progress | 0 | Being built now. |
+| Agreed, not started | 14 | You asked for it or decided it. Work hasn't begun. |
+| Proposed | 28 | I recommend it. You haven't agreed to it yet. |
+| Later | 9 | Large, or blocked by something else. |
+
+### Tracker: Shared address
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| SA-1 | One shared address for every company, replacing subdomains (d-20) | L | Agreed, not started | Suggested first, before the first customer. Design in ADR 0052 |
+| SA-2 | Remove the custom domains tool | S | Agreed, not started | The last step of SA-1 |
+| SA-3 | Block injected scripts, and make risky uploads download | M | Agreed, not started | Needed before SA-1 goes live |
+
+### Tracker: Before adding much
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| PR-1 | Google, Microsoft and Slack connections working against the real services | L | Proposed | Accounts and app registrations with each provider |
+| PR-2 | Finish and check the plan items still “In review” | L | Proposed | Your review of each item |
+
+### Tracker: Batch 1: what people miss daily, or what stops a team switching
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| B1-1 | Import tasks from CSV, then Jira, Trello, Asana and Monday | M–L | Proposed | Start with CSV; the other tools follow |
+| B1-2 | Live timer and weekly timesheet with approval | M | Proposed | – |
+| B1-3 | Trash for tasks | S | Proposed | Suggested first |
+| B1-4 | Assign and resolve comments | S | Proposed | Suggested second |
+| B1-5 | Personal reminders and a notepad | S–M | Proposed | – |
+| B1-6 | Custom status, do not disturb and quiet hours | S–M | Proposed | Build before browser push |
+| B1-7 | Browser push and notification presets | M | Proposed | Custom status and quiet hours (B1-6) |
+
+### Tracker: Batch 2: work and chat
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| B2-1 | Turn a chat message into a task | S | Proposed | – |
+| B2-2 | Scheduled messages and titled posts | S–M | Proposed | – |
+| B2-3 | Channel bookmarks and a task tab | M | Proposed | – |
+| B2-4 | Workspace-wide custom fields and more field types | M | Proposed | – |
+| B2-5 | Task templates, a tag manager and custom task types | M | Proposed | – |
+| B2-6 | Several assignees per task | L | Proposed | Your choice: several assignees, or one owner plus helpers |
+| B2-7 | Public forms that create tasks, with conditional questions | M | Proposed | Protection from spam and harmful files |
+| B2-8 | More automation triggers, and webhooks that post to a channel | M | Proposed | – |
+| B2-9 | Team page with stand-up, priorities per person and workload | M | Proposed | The timer (B1-2) would make workload more reliable |
+
+### Tracker: Batch 3: AI and setup
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| B3-1 | AI skills that users write themselves | M | Proposed | AI permissions by role (AC-1) |
+| B3-2 | More AI providers and a choice of model | M | Proposed | A check of each provider's data terms, like d-06 |
+| B3-3 | Save or share Studio drafts as wiki pages | S | Proposed | – |
+| B3-4 | Voice dictation | M | Proposed | – |
+| B3-5 | Directory of ready-made MCP connections | S–M | Proposed | A trust check of each listed server |
+| B3-6 | Google and Microsoft sign-up | S–M | Proposed | The shared address (SA-1), because it changes sign-in |
+| B3-7 | Customise the navigation | M | Agreed, not started | Can go in at any time; show, hide and reorder first |
+| B3-8 | Favourites everywhere | S | Proposed | Pairs well with B3-7 |
+
+### Tracker: Help centre
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| HC-1 | A help centre with step-by-step guides | L | Agreed, not started | The shared address, AI controls and navigation, which change many screens; a real support address before it goes live |
+| HC-2 | Screenshots that stay up to date | M | Agreed, not started | Built together with HC-1 |
+| HC-3 | Help where you need it | S–M | Agreed, not started | The first guides (HC-1) |
+
+### Tracker: AI actions across the app
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| AA-1 | Ask the AI to do things, not only answer | L | Agreed, not started | AC-1, AC-2 and AC-3; decision d-06 before real customer data |
+| AA-2 | Approval cards that show the whole change | M | Agreed, not started | Built first, as step 1 of AA-1 |
+| AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
+
+### Tracker: AI controls
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| AC-1 | AI permissions by role | M | Agreed, not started | Build before the other AI controls that depend on roles |
+| AC-2 | AI spending limits per person and per agent | M | Agreed, not started | AI permissions by role (AC-1) |
+| AC-3 | Switches for single AI features | S | Agreed, not started | AI permissions by role (AC-1) |
+| AC-4 | A models page | M | Proposed | A second AI provider (B3-2) and AC-1 |
+| AC-5 | Agent comparison table | S | Proposed | – |
+| AC-6 | Create an agent from a description | M | Proposed | AI permissions by role (AC-1) |
+| AC-7 | Mailbox username field | S | Agreed, not started | Very small; can go in at any time |
+
+### Tracker: Interface
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| UI-1 | Rail names smaller, in the same colours | S | Built | – |
+| UI-2 | New icons, including a document icon for Knowledge | S | Built | – |
+| UI-3 | Separate surfaces for the menu, panel and page | S | Built | – |
+| UI-4 | Calmer selected items | S | Built | – |
+| UI-5 | Overview panel with projects, channels, messages and AI chats | M | Built | – |
+| UI-6 | Administration at the foot of the rail, and one notification bell | S | Built | – |
+| UI-7 | Clearer choices in the new task form | S | Ready, not in the app | Your go-ahead to merge the branch site/new-task-chips |
+
+### Tracker: Later
+
+| ID | Change | Size | Status | Notes |
+|---|---|---|---|---|
+| LT-1 | Custom dashboards | – | Later | First of the later group |
+| LT-2 | Public API keys and our own MCP server | – | Later | AI permissions by role (AC-1) |
+| LT-3 | Search across Drive, Gmail, Slack and SharePoint | – | Later | Connections tested against the real services (PR-1) |
+| LT-4 | Mobile and desktop apps | – | Later | Decision d-13 |
+| LT-5 | AI notetaker that joins calls | – | Later | A consent rule that covers guests |
+| LT-6 | Web research in AI, then AI-made web pages and slides | – | Later | A switch for it (AC-3) |
+| LT-7 | Whiteboards | – | Later | Embedding an existing tool is cheaper |
+| LT-8 | Voice and video calls, then screen recordings | – | Later | Zoom and Meet links cover this for now |
+| LT-9 | Full spreadsheets and offline use | – | Later | Serves fewer people than the items above |
+
+### Tracker: decisions
+
+| Decision | Subject | Status |
+|---|---|---|
+| d-20 | Company addresses | Decided: one shared address |
+| d-12 | AI spending limits | Decided: per person and per agent; personal limits stop AI |
+| d-11 | Who approves AI actions | Decided: the person who asked, then the record's owner |
+| d-06 | Anthropic's data terms | Open. Blocks AI on real customer data |
+| d-13 | Mobile and desktop priorities | Open. Blocks LT-4 |
+| d-16 | Rail or classic sidebar | Open. The new menu finish is on the rail only |
+| No number | Start with Batch 1 | Open. Affects B1-1 to B1-7 |
+| No number | AI inside chat, only when mentioned | Open. Not in the list above until you agree |
+
 ## Before adding much
 
 - **Most of the plan is still “In review”.** New features compete with finishing and checking what is already built.
@@ -758,6 +892,24 @@ On the rail layout only:
 
 - **The crowded rail.** Theirs has 14 items, “Whiteboards” is cut off, and Labs, Install and Upgrade take up space. Ours has 12, all real work areas.
 - **Their look.** Keep our warm light theme, sharp icons and own colours, so the product is clearly ours.
+
+## Interface changes
+
+Built on 29 December 2026. The menu changes are in the app, on the branch site/landing. The new task form is finished and tested, but kept on the branch site/new-task-chips, so it is not in the app yet.
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| New task form: the choices (not in the app yet) | Project, person, date, priority, type, status and labels were grey words with a faint dotted line under them. | Each one is a bordered chip with a fill, brighter text and a small arrow. | People couldn't tell which words they were meant to choose. |
+| New task form: the project | “choose a project” looked like every other empty choice. | It is blue until a project is chosen, then looks like the other chips. | A task can't be created without a project, so it is the choice to make first. |
+| New task form: the status | Before a project was chosen, status looked like something you could click. | It is faded until a project is chosen. | Statuses belong to a project, so there is nothing to choose before then. |
+| New task form: the wording | Commas and a full stop sat between the choices. | The small words “In”, “for” and “due” stay, and the punctuation is gone. | The chips already separate the choices. |
+| Rail names | 11px | 10px, in the same colours, on a slightly narrower rail. | Closer to ClickUp's and less crowded. |
+| Rail icons | Knowledge had a book, and several areas shared one icon. | Knowledge has a document icon. Operations, Workflows, Meetings and Studio have their own. | Each area can be recognised by its icon. |
+| Menu layers | Rail, panel and page were one flat surface. | The panel and page are rounded surfaces on a frame. | It is clearer where each part begins. |
+| Selected menu item | The icon turned solid and the text got heavier. | A soft background; the icon stays in outline and the text keeps its weight. | Rows no longer seem to jump. |
+| Overview panel | Home, Inbox and My tasks only. | Also your projects, channels, direct messages and AI chats, in sections that fold and have an “add” row. | The menu shows your own work, not only a list of areas. |
+| Rail footer and bell | Administration could sit out of sight, and there were two notification bells. | Administration is fixed at the foot of the rail, and the only bell is in the top bar. | Both are always in the same place. |
+
 
 ## What we already have
 
