@@ -16,7 +16,7 @@ Based on 103 ClickUp screenshots compared with our code, database, API and plan,
 | Are Anthropic's data terms acceptable? (d-06) | Settle this first. It blocks using AI on real customer data. |
 | What are the mobile and desktop priorities? (d-13) | Decide before any app work starts. |
 
-**Decided on 29 December 2026 (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. The design is under AI controls, and nothing is built yet.
+**Decided on 29 December 2026 (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. Personal limits stop AI, managers see their own team's spending, and one setting covers all guests. The design is under AI controls, and nothing is built yet.
 
 ## Before adding much
 
@@ -323,7 +323,7 @@ ClickUp gives admins a whole section for AI. We cover usage, budgets and agents 
 
 ### Design for the first four AI controls
 
-You approved changing decision d-12 on 29 December 2026, so AI money limits per person and per agent are now allowed. Nothing below is built yet. The details are proposals for you to check before work starts.
+You approved changing decision d-12 on 29 December 2026, so AI money limits per person and per agent are now allowed. The same day you decided that personal limits stop AI, that managers see their team's spending, and that guests get one setting. Nothing below is built yet; the finer details are still proposals.
 
 #### Who may do what
 
@@ -360,7 +360,28 @@ Limits are in US dollars per calendar month (UTC), like the workspace budget. Th
 | Who pays for an agent's run? | It counts towards the agent and the person it acts for. A scheduled run acts for the agent's owner, so it counts towards the owner. |
 | Can a limit be passed? | Slightly. The cost is known only after a call finishes, so the call that crosses the line completes and the next one stops. |
 | What isn't counted? | Calls to a model with no price in the server's configuration. The page would say so and show how many there were. |
-| Who sees what? | Admins see a table of limit, used and left for each person and agent. Everyone else sees only their own figures. |
+| Who sees what? | People who manage agents see limit, used and left for every person and agent. Managers see the same for their own team, read-only. Everyone else sees only their own figures. |
+
+#### What managers would see
+
+A manager here is someone our records name as one: a person's manager, a team's lead or a department's head. It isn't the workspace role called Manager.
+
+- **Whose spending:** people who report to them directly, members of teams they lead, and people in departments they head. Nobody else's.
+- **What they see:** each person's limit, amount used, amount left and number of AI requests this month, and which features the money went on.
+- **What they don't see:** the questions asked, the answers or the documents used.
+- **What they can change:** nothing. They ask someone who manages agents to raise a limit.
+- **Openness:** each person's own usage view says that their manager can see these figures.
+
+#### Guests
+
+One “Guests may use AI” switch covers every guest, and it starts on because guests can use some AI today.
+
+| Question | Answer |
+|---|---|
+| What can guests use now? | From the code: the assistant, AI help on pages and projects shared with them, briefings on those projects, and summaries of meetings they were invited to. The AI reads only what the guest may open. |
+| What is already closed to them? | Studio, drafting apps with AI, agents and ready-made skills are for members only. That stays the same. |
+| What happens when it's off? | AI disappears from every guest's screens and the server refuses their calls. Their pages, projects and meetings still work. |
+| Do limits apply to guests? | Yes. The default personal limit covers guests too, and an admin can set an exception. |
 
 #### Which features get a switch
 
@@ -386,11 +407,12 @@ Each switch shows this text, so an admin knows what the AI reads before deciding
 
 #### What each screen would show
 
-No new top-level pages, except one for the switches.
+Two new pages: one for the switches, and one for managers.
 
 - **Roles and permissions:** the AI group gains the new abilities. Opening a built-in role lets you change its AI abilities only.
+- **Team AI usage (new, for managers):** the read-only table for their own people.
 - **AI usage:** under the budget, a default limit per person, then a table of people and agents with limit, used and left. Choosing a row sets an exception.
-- **AI features (new, in Administration):** the list above, with a switch for each.
+- **AI features (new, in Administration):** the list above with a switch for each, and the guest switch at the top.
 - **For each person:** what they've used and have left this month, shown in the assistant when a limit applies to them.
 - **Mail setup:** an optional username field in “Connect a mailbox”, with the hint “Leave empty if it's your email address”.
 
@@ -399,7 +421,7 @@ No new top-level pages, except one for the switches.
 All AI calls already pass through one gateway, so the new checks go there and no feature can skip them. Each refusal is recorded with its reason, so admins can see it under AI usage.
 
 1. **Paused:** has the platform team paused AI?
-2. **Ability (new):** does the person's role allow this kind of AI use?
+2. **Ability (new):** does the person's role allow this kind of AI use? For a guest, is the guest switch on?
 3. **Feature (new):** is this feature switched on?
 4. **Provider and model:** is one allowed and set up?
 5. **Workspace money:** is the plan's allowance or the hard-stop budget used up?
@@ -413,16 +435,16 @@ Each step can be released by itself.
 |---|---|
 | 1. Mailbox username | A mailbox whose sign-in name isn't its address can be connected from the form. |
 | 2. AI abilities by role | Existing people keep the same access after the update. Taking “Use AI” from Member hides the assistant and the server refuses a direct call. Owner can't be changed. |
-| 3. Feature switches | Switching off email drafts removes the button and refuses the call, while the assistant still works. |
-| 4. Spending limits | A person over their limit is stopped while a colleague carries on. Exceptions replace the default. An agent over its limit stops for everyone. One warning a month is sent. One workspace never sees another's limits. |
+| 3. Feature switches | Switching off email drafts removes the button and refuses the call, while the assistant still works. Switching guests off stops every guest and no member. |
+| 4. Spending limits | A person over their limit is stopped while a colleague carries on. Exceptions replace the default. An agent over its limit stops for everyone. One warning a month is sent. A manager sees their own team's figures and is refused anyone else's. One workspace never sees another's limits. |
 
-#### Three points to settle first
+#### Your answers on 29 December 2026
 
-| Question | My suggestion |
+| Question | Decided |
 |---|---|
-| Should guests be able to use AI? | Guests hold no role, so role abilities don't cover them. Add one “guests may use AI” setting, starting with today's behaviour, and check exactly what guests can reach before building. |
-| Should personal limits always stop, or only warn? | Always stop. A personal limit that only warns doesn't protect the shared budget. |
-| Should managers see their team's spending? | Not at first. Keep it with people who manage agents, because spending by person is sensitive. |
+| Should guests be able to use AI? | One setting for all guests, starting with what they can do today. |
+| Should personal limits always stop, or only warn? | Stop. |
+| Should managers see their team's spending? | Yes. |
 
 ## Add later
 
