@@ -35,6 +35,8 @@ export interface ProposalStep {
   recipients: ProposalRecipient[];
   /** Such as that a sent message can't be taken back. */
   warning: string | null;
+  /** The full text the step will save, such as a client document filled from its template. */
+  preview?: string | null;
 }
 
 export interface ProposalApprover {

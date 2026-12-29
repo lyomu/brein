@@ -43,6 +43,7 @@ import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { canEdit, listProjects } from '@/lib/work';
 
+import { ClientDocumentsSection } from './client-documents';
 import { ContractsTable } from './contracts-table';
 import { CrmInvoicesTable, NewCrmInvoiceForm } from './crm-invoices';
 import { ContractForm, CustomerForm, LostForm, OpportunityForm } from './crm-forms';
@@ -60,7 +61,7 @@ const KINDS: Record<HistoryItem['kind'], { label: string; icon: string }> = {
 const webHref = (site: string) => (/^https?:\/\//i.test(site) ? site : `https://${site}`);
 
 /** Everything about one customer: what was said, what is being sold, and what happens next. */
-export function CustomerPage({ id }: { id: string }) {
+export function CustomerPage({ id, document }: { id: string; document?: string }) {
   const router = useRouter();
   const c = useData(`customer-${id}`, () => customer(id), null as Customer | null);
   const people = useData(`customer-${id}-contacts`, () => contacts(id), []);
@@ -206,6 +207,7 @@ export function CustomerPage({ id }: { id: string }) {
         <Section title="Contracts" actions={<Button size="sm" variant="outline" disabled={d.archived} onClick={() => setForm({ what: 'contract' })}><Icon name="add" size={16} /> New contract</Button>}>
           <ContractsTable contracts={rows(deals.data).filter((k) => k.customerId === id)} reload={deals.reload} empty={deals.data && <p className="text-sm text-muted-foreground">No contracts yet. Winning an opportunity drafts one.</p>} />
         </Section>
+        <ClientDocumentsSection customerId={id} customerName={d.name} archived={d.archived} opened={document} onChanged={deals.reload} />
       </RecordLayout>
       {form?.what === 'customer' && <CustomerForm customer={d} onClose={close} onSaved={() => void c.reload()} />}
       {form?.what === 'opportunity' && <OpportunityForm customerId={id} opportunity={form.opportunity} onClose={close} onSaved={() => { void opps.reload(); void c.reload(); }} />}

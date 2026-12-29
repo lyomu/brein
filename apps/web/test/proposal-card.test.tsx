@@ -126,4 +126,12 @@ describe('AI › approval card', () => {
     expect(screen.getByText(/We don’t know if this happened/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check and finish' })).toBeInTheDocument();
   });
+
+  it('shows the whole document a template will make, with what is still to be confirmed picked out', () => {
+    const step = { ...card.steps[0]!, tool: 'create_client_document', title: 'Create a client document',
+      preview: 'Service agreement for Northwind\n\nWe reply within 4 hours. Credits: [to be confirmed: service credits].' };
+    render(<ProposalCard proposal={{ ...card, steps: [step] }} onChange={() => undefined} />);
+    expect(screen.getByText('The document as it will be saved')).toBeInTheDocument();
+    expect(screen.getByText('[to be confirmed: service credits]').tagName).toBe('MARK');
+  });
 });

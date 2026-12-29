@@ -15,7 +15,8 @@ import {
   type StepEdit,
 } from '@/lib/proposals';
 import { client, unwrap } from '@/lib/api';
-import { deleteContact, deleteHistory, deleteQuote } from '@/lib/business';
+import { deleteClientDocument, deleteContact, deleteHistory, deleteQuote } from '@/lib/business';
+import { DocumentText } from '@/components/business/client-documents';
 import { deleteEvent } from '@/lib/calendar';
 import { discardDraft } from '@/lib/mail';
 import { deleteTask, deleteTaskComment } from '@/lib/work';
@@ -102,6 +103,7 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
       else if (step.undo.kind === 'mail_draft') await discardDraft(step.undo.id);
       else if (step.undo.kind === 'event') await deleteEvent(step.undo.id);
       else if (step.undo.kind === 'quote') await deleteQuote(step.undo.id);
+      else if (step.undo.kind === 'client_document') await deleteClientDocument(step.undo.id);
       else if (step.undo.kind === 'page') await unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: step.undo.id } } }));
       else if (step.undo.kind === 'contact' || step.undo.kind === 'customer_history') {
         // Recorded as "<customer id>:<id>".
@@ -193,6 +195,12 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
                     ))}
                   </ul>
                 </div>
+              )}
+              {s.preview && s.status === 'waiting' && (
+                <details className="mt-2" open>
+                  <summary className="cursor-pointer text-xs font-medium text-muted-foreground">The document as it will be saved</summary>
+                  <DocumentText body={s.preview} />
+                </details>
               )}
               {s.warning && s.status === 'waiting' && <p className="mt-2 text-xs text-muted-foreground">{s.warning}</p>}
               {(s.outcome || s.link) && (

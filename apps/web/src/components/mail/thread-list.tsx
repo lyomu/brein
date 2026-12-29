@@ -17,7 +17,7 @@ import {
 } from '@company-brain/design-system';
 
 import { StatusBadge } from '@/components/records/parts';
-import { others as otherPeople, type Draft, type Outgoing, type ThreadActionName, type ThreadRow } from '@/lib/mail';
+import { others as otherPeople, replyDue, type Draft, type Outgoing, type ThreadActionName, type ThreadRow } from '@/lib/mail';
 import { listTime } from '@/lib/mail-compose';
 
 import { FOLDERS, type FolderId } from './folder-rail';
@@ -224,6 +224,7 @@ export function ThreadList({
           const isOpen = openId === t.id;
           const people = otherPeople(t.participants, address);
           const who = t.fromName || people[0] || '(unknown)';
+          const due = replyDue(t.replyDueAt);
           return (
             <li key={t.id} data-thread={t.id}
               className={cn('group relative border-b border-border', isOpen ? 'bg-primary-subtle' : selected.has(t.id) ? 'bg-accent' : t.unread ? 'bg-card' : 'bg-muted/40',
@@ -232,7 +233,7 @@ export function ThreadList({
                 <Checkbox aria-label={`Select ${t.subject || 'conversation'}`} checked={selected.has(t.id)} onCheckedChange={(v) => onSelect(t.id, v === true)} />
               </span>
               <button type="button" onClick={() => onOpen(t.id)} aria-current={isOpen ? 'true' : undefined}
-                aria-label={`${t.unread ? 'Unread. ' : ''}${who}: ${t.subject || '(no subject)'}. ${listTime(t.lastMessageAt)}`}
+                aria-label={`${t.unread ? 'Unread. ' : ''}${who}: ${t.subject || '(no subject)'}. ${listTime(t.lastMessageAt)}${due ? `. ${due.label}` : ''}`}
                 className="flex w-full items-start gap-3 py-3 pl-11 pr-3 text-left hover:bg-muted/70">
                 <Avatar size="md" className="mt-0.5 hidden sm:flex"><AvatarFallback name={who} /></Avatar>
                 <span className="min-w-0 flex-1">
@@ -245,6 +246,7 @@ export function ThreadList({
                   </span>
                   <span className={cn('block truncate text-sm', t.unread ? 'font-semibold text-foreground' : 'text-foreground')}>{t.subject || '(no subject)'}</span>
                   <span className="block truncate text-xs text-muted-foreground">{t.snippet}</span>
+                  {due && <span className="mt-1 inline-block"><StatusBadge status={due.overdue ? 'overdue' : 'pending'} label={due.label} /></span>}
                 </span>
               </button>
               <span className="absolute bottom-2.5 right-3">

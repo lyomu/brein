@@ -102,6 +102,7 @@ export function CrmPage({ tab: initial, lead: linkedLead }: { tab?: string; lead
       description="Who you sell to, what is in the pipeline and what has been agreed."
       actions={
         <>
+          <Button asChild size="sm" variant="outline"><Link href="/operations/crm/templates"><Icon name="description" size={16} /> Templates</Link></Button>
           {importKind && <Button size="sm" variant="outline" onClick={() => setForm({ what: 'import' })}><Icon name="upload" size={16} /> Import</Button>}
           {tab !== 'invoices' && <Button asChild size="sm" variant="outline"><a href={crmExportUrl(tab)} download><Icon name="download" size={16} /> Export</a></Button>}
           <Button size="sm" disabled={needsCustomer || needsDeal} title={needsCustomer ? 'Add a customer first' : needsDeal ? 'Add an open opportunity first' : undefined} onClick={() => setForm({ what: 'add' })}>
