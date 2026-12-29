@@ -2,6 +2,8 @@
  * Previous and next on a task's page ("3 / 122"), in the order of the list it was opened from. Lists
  * remember what they showed in this tab; nothing leaves the browser.
  */
+import { scopedKey } from '@/lib/company';
+
 const KEY = 'task-nav';
 
 export interface TaskNavList {
@@ -13,7 +15,7 @@ export interface TaskNavList {
 
 export function rememberTaskList(list: TaskNavList) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ ...list, keys: list.keys.slice(0, 2000) }));
+    sessionStorage.setItem(scopedKey(KEY), JSON.stringify({ ...list, keys: list.keys.slice(0, 2000) }));
   } catch {
     // Private mode or full storage: the arrows just don't show.
   }
@@ -21,7 +23,7 @@ export function rememberTaskList(list: TaskNavList) {
 
 export function taskNeighbours(key: string): { list: TaskNavList; index: number; prev: string | null; next: string | null } | null {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    const raw = sessionStorage.getItem(scopedKey(KEY));
     if (!raw) return null;
     const list = JSON.parse(raw) as TaskNavList;
     if (!Array.isArray(list.keys)) return null;

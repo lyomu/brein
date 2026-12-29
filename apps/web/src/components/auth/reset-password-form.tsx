@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Field, PasswordInput } from '@company-brain/design-system';

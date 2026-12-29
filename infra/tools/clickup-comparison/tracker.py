@@ -22,7 +22,7 @@ W={
 LW=["First of the later group","AI permissions by role (AC-1)","Connections tested against the real services (PR-1)","Decision d-13","A consent rule that covers guests","A switch for it (AC-3)","Embedding an existing tool is cheaper","Zoom and Meet links cover this for now","Serves fewer people than the items above"]
 TRACK=[]
 TRACK.append(("Shared address",[
- ("SA-1","One shared address for every company, replacing subdomains (d-20)","L","In progress","Steps 1 and 2 of 6 (the API, sign-in) built on 29 December 2026; next, the web app. Design in ADR 0052"),
+ ("SA-1","One shared address for every company, replacing subdomains (d-20)","L","In progress","Steps 1 to 3 of 6 (the API, sign-in, the web app) built on 29 December 2026; next, links in emails and callbacks. Design in ADR 0052"),
  ("SA-2","Remove the custom domains tool","S",NS,"The last step of SA-1"),
  ("SA-3","Block injected scripts, and make risky uploads download","M",NS,"Needed before SA-1 goes live"),
 ]))

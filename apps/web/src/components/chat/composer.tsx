@@ -8,6 +8,7 @@ import { kb, postMessage, uploadFile, type Channel, type ChatFile, type Message,
 
 import { toStored } from './chat-markdown';
 import { EmojiPicker } from './emoji-picker';
+import { scopedKey } from '@/lib/company';
 
 const MAX_FILE = 10 * 1024 * 1024;
 const MAX_FILES = 10;
@@ -16,7 +17,7 @@ const FORMAT_KEY = 'cb.chat.show-format';
 interface Pending { key: string; name: string; type: string; size: number; preview: string | null; uploaded: ChatFile | null; failed: boolean }
 interface Draft { text: string; picked: Person[] }
 
-const draftKey = (channelId: string, parentId?: string) => `cb.chat.draft.${channelId}${parentId ? `:${parentId}` : ''}`;
+const draftKey = (channelId: string, parentId?: string) => scopedKey(`cb.chat.draft.${channelId}${parentId ? `:${parentId}` : ''}`);
 
 function readDraft(key: string): Draft {
   try {

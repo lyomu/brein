@@ -31,8 +31,8 @@ describe('host classification (mirrors the API)', () => {
 describe('routing by host', () => {
   const run = (url: string) => proxy(new NextRequest(url, { headers: { host: new URL(url).host } }));
 
-  it('sends the bare domain to sign-up', () => {
-    expect(run('http://localhost:3000/').headers.get('x-middleware-rewrite')).toContain('/start');
+  it('shows the public site on the bare domain', () => {
+    expect(run('http://localhost:3000/').headers.get('x-middleware-rewrite')).toContain('/welcome');
     expect(run('http://localhost:3000/work').headers.get('location')).toBe('http://localhost:3000/');
   });
 
@@ -40,11 +40,12 @@ describe('routing by host', () => {
     expect(run('http://admin.localhost:3000/anything').headers.get('x-middleware-rewrite')).toContain('/platform');
     expect(run('http://admin.localhost:3000/').headers.get('x-middleware-rewrite')).toBe('http://admin.localhost:3000/platform');
     expect(run('http://admin.localhost:3000/join?token=t1').headers.get('x-middleware-rewrite')).toBe('http://admin.localhost:3000/platform/join?token=t1');
-    expect(run('http://acme.localhost:3000/platform').headers.get('location')).toBe('http://acme.localhost:3000/');
+    expect(run('http://app.localhost:3000/platform').headers.get('location')).toBe('http://app.localhost:3000/signin');
   });
 
-  it('lets workspace pages through and refuses unknown hosts', () => {
-    expect(run('http://acme.localhost:3000/work').headers.get('x-middleware-next')).toBe('1');
+  it('lets workspace pages through on the shared address and refuses unknown hosts', () => {
+    expect(run('http://app.localhost:3000/w/acme/work').headers.get('x-middleware-next')).toBe('1');
+    expect(run('http://acme.localhost:3000/work').headers.get('location')).toBe('http://app.localhost:3000/w/acme/work');
     expect(run('http://a.b.localhost:3000/').status).toBe(404);
   });
 });

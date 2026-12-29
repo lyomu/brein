@@ -1,5 +1,6 @@
 /* Workflows, service desk, people operations, assets and finance. Shapes mirror services/api automation and operations. */
 import type { Schema } from '@company-brain/api-client';
+import { apiUrl } from './company';
 
 import { asList, makeCall, preview } from './api-call';
 
@@ -123,7 +124,7 @@ export const placeAsset = (id: string, b: { personId?: string; teamId?: string; 
 export const nextAssetTag = () => preview<{ tag: string }>({ tag: 'AST-0001' }, () => ops<{ tag: string }>('GET', '/assets/next-tag'));
 export const setAssetCondition = (id: string, condition: string, note?: string) => ops<Asset>('PUT', `/assets/${id}/condition`, { condition, note });
 export const importAssets = (csv: string, check: boolean) => ops<AssetImportResult>('POST', '/assets/import', { csv, check });
-export const ASSET_IMPORT_TEMPLATE = '/api/v1/operations/assets/import/template';
+export const assetImportTemplateUrl = () => apiUrl('/api/v1/operations/assets/import/template');
 export const equipment = (personId: string) => preview<Equipment | null>(null, () => ops<Equipment>('GET', `/people/${personId}/equipment`));
 export const returnEquipment = (personId: string, b: { assetIds?: string[]; licenceIds?: string[] } = {}) => ops<Equipment>('POST', `/people/${personId}/equipment/return`, b);
 export const addMaintenance = (id: string, b: Body) => ops('POST', `/assets/${id}/maintenance`, b);
@@ -150,7 +151,7 @@ export const updateExpense = (id: string, b: Body) => ops<Expense>('PUT', `/expe
 /** Sends a declined claim again, changed, for a new decision. */
 export const resubmitExpense = (id: string, b: Body) => ops<Expense>('POST', `/expenses/${id}/resubmit`, b);
 export const withdrawExpense = (id: string) => ops<Expense>('POST', `/expenses/${id}/withdraw`);
-export const EXPENSES_CSV = '/api/v1/operations/expenses/export';
+export const expensesCsvUrl = () => apiUrl('/api/v1/operations/expenses/export');
 export const getExpense = (id: string) => preview<ExpenseDetail | null>(null, () => ops<ExpenseDetail>('GET', `/expenses/${id}`));
 export const getBudget = (id: string) => preview<BudgetDetail | null>(null, () => ops<BudgetDetail>('GET', `/budgets/${id}`));
 

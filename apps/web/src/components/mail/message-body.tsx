@@ -5,6 +5,7 @@ import { Button } from '@company-brain/design-system';
 
 import { attachmentUrl, type MailAttachment } from '@/lib/mail';
 import { cleanMailHtml, mailFrameDocument, pictureRefs, type PictureSources } from '@/lib/mail-html';
+import { apiUrl } from '@/lib/company';
 
 const MAX_INLINE_BYTES = 2 * 1024 * 1024;
 const MAX_LINKED = 40;
@@ -12,7 +13,7 @@ const PICTURE_TYPE = /^image\/(png|jpe?g|gif|webp)$/i;
 
 /** Fetches a picture with the reader's sign-in and returns it as a data address, which is the only kind the message frame may show. */
 async function asDataAddress(url: string, type?: string): Promise<string> {
-  const res = await fetch(url, { credentials: 'same-origin' });
+  const res = await fetch(apiUrl(url), { credentials: 'same-origin' });
   if (!res.ok) throw new Error(`Could not fetch the picture (${res.status}).`);
   const blob = await res.blob();
   const typed = type ? new Blob([blob], { type }) : blob;

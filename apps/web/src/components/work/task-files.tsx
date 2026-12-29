@@ -8,6 +8,7 @@ import { kb } from '@/lib/chat';
 import { shortDate } from '@/lib/dates';
 import { addFile, deleteFile, listFiles, MAX_FILE_BYTES, recordFileUrl, type RecordFile } from '@/lib/files';
 import { useData } from '@/lib/use-data';
+import { apiUrl } from '@/lib/company';
 import { pictureUrl } from '@/lib/work-editor';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
@@ -93,7 +94,7 @@ export function TaskFiles({ files, uploading, editable, onUpload, onRemoved }: {
               <div className="flex h-24 items-center justify-center bg-secondary/60">
                 {isPicture(f) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={pictureUrl(f.id)} alt="" loading="lazy" className="size-full object-cover" />
+                  <img src={apiUrl(pictureUrl(f.id))} alt="" loading="lazy" className="size-full object-cover" />
                 ) : (
                   <Icon name={iconFor(f.contentType)} size={32} className="text-muted-foreground" />
                 )}

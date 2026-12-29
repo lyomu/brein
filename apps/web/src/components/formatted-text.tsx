@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn, Heading } from '@company-brain/design-system';
+import { apiUrl, pagePath } from '@/lib/company';
 
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const INLINE = new RegExp(
@@ -30,7 +31,7 @@ function inline(text: string, names: Names, key = ''): ReactNode[] {
     if (part.startsWith('![')) {
       const m = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(part)!;
       // eslint-disable-next-line @next/next/no-img-element
-      return <img key={k} src={m[2]} alt={m[1] || 'Picture'} loading="lazy" className="my-2 block max-h-96 max-w-full rounded-md border border-border" />;
+      return <img key={k} src={apiUrl(m[2]!)} alt={m[1] || 'Picture'} loading="lazy" className="my-2 block max-h-96 max-w-full rounded-md border border-border" />;
     }
     if (part.startsWith('<@')) {
       const name = names[part.slice(2, -1)];
@@ -44,7 +45,7 @@ function inline(text: string, names: Names, key = ''): ReactNode[] {
     const label = link ? unescape(link[1]!) : part;
     const href = safeHref(link ? link[2]! : part);
     return href ? (
-      <a key={k} href={href} rel="noreferrer noopener" className="text-primary underline">{label}</a>
+      <a key={k} href={pagePath(href)} rel="noreferrer noopener" className="text-primary underline">{label}</a>
     ) : (
       label
     );

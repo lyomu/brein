@@ -9,6 +9,7 @@ import { ApiError } from '../api';
 import { csrfToken, readEvents } from '../assistant';
 import { PREVIEW } from '../host';
 import { wikiExtensions } from './extensions';
+import { apiUrl } from '@/lib/company';
 
 export type WikiAiSkill = 'improve' | 'proofread' | 'reformat' | 'edit' | 'explain' | 'summarise' | 'actions' | 'ask';
 
@@ -48,7 +49,7 @@ export async function* runWikiAi(pageId: string, task: WikiAiTask, signal?: Abor
   let res: Response;
   try {
     const token = await csrfToken();
-    res = await fetch(`/api/v1/wiki/pages/${encodeURIComponent(pageId)}/ai`, {
+    res = await fetch(apiUrl(`/api/v1/wiki/pages/${encodeURIComponent(pageId)}/ai`), {
       method: 'POST',
       credentials: 'same-origin',
       signal,

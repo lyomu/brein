@@ -2,6 +2,7 @@
 import type { Schema } from '@company-brain/api-client';
 
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from './company';
 
 const call = makeCall('/api/v1/automation');
 
@@ -36,4 +37,4 @@ export const cancelRun = (id: string) => call<WorkflowRun>('POST', `/runs/${id}/
 export const listApprovals = () => preview<WorkflowApproval[]>([], async () => asList<WorkflowApproval>(await call('GET', '/approvals')));
 export const decideApproval = (id: string, approve: boolean, comment?: string) => call<WorkflowApproval>('POST', `/approvals/${id}`, { approve, comment });
 
-export const webhookUrl = (w: Workflow) => (w.webhookToken ? `${typeof window === 'undefined' ? '' : window.location.origin}/api/v1/webhooks/automation/${w.id}/${w.webhookToken}` : null);
+export const webhookUrl = (w: Workflow) => (w.webhookToken ? `${typeof window === 'undefined' ? '' : window.location.origin}${apiUrl(`/api/v1/webhooks/automation/${w.id}/${w.webhookToken}`)}` : null);

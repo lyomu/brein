@@ -2,6 +2,7 @@
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from '@/lib/company';
 
 const call = makeCall('/api/v1/chat');
 
@@ -44,7 +45,7 @@ export const saveMessage = (id: string, on: boolean) => call<Message>('PUT', `/m
 export const listPins = (id: string) => call<Message[]>('GET', `/channels/${id}/pins`).then((l) => asList<Message>(l));
 export const listShared = (id: string) => call<Shared>('GET', `/channels/${id}/shared`);
 export const listSaved = () => preview<SavedItem[]>([], async () => asList<SavedItem>(await call('GET', '/saved')));
-export const previewImageUrl = (id: string) => `/api/v1/chat/previews/${id}/image`;
+export const previewImageUrl = (id: string) => apiUrl(`/api/v1/chat/previews/${id}/image`);
 export const getThread = (id: string) => preview<Message[]>([], async () => asList<Message>(await call('GET', `/messages/${id}/thread`)));
 export const myThreads = () => preview<ThreadSummary[]>([], async () => asList<ThreadSummary>(await call('GET', '/threads')));
 export const postMessage = (id: string, b: { body?: string; parentId?: string; fileIds?: string[]; mentionIds?: string[] }) => call<Message>('POST', `/channels/${id}/messages`, b);
@@ -53,12 +54,12 @@ export const deleteMessage = (id: string) => call<void>('DELETE', `/messages/${i
 export const react = (id: string, emoji: string, on: boolean) => call<Message>('PUT', `/messages/${id}/reaction`, { emoji, on });
 export const searchChat = (q: string) => call<Hit[]>('GET', `/search?q=${encodeURIComponent(q)}`).then((l) => asList<Hit>(l));
 export const roomToken = (id: string) => call<{ token: string; topic: string; expiresInSeconds: number }>('POST', `/channels/${id}/realtime`, {});
-export const fileUrl = (id: string) => `/api/v1/chat/files/${id}`;
+export const fileUrl = (id: string) => apiUrl(`/api/v1/chat/files/${id}`);
 
 /** The file's bytes are the request body. */
 export async function uploadFile(channelId: string, file: File): Promise<ChatFile> {
   const token = await csrfToken();
-  const r = await fetch(`/api/v1/chat/channels/${channelId}/files?name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type || 'application/octet-stream')}`, {
+  const r = await fetch(apiUrl(`/api/v1/chat/channels/${channelId}/files?name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type || 'application/octet-stream')}`), {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/octet-stream', ...(token ? { 'x-xsrf-token': token } : {}) },

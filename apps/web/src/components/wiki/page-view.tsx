@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link, { useRouter } from '@/lib/nav';
 import type { Editor } from '@tiptap/react';
 import { avatarColourIndex, Button, cn, EmptyState, Heading, Icon, Sheet, SheetBody, SheetContent, SheetTitle, toast } from '@company-brain/design-system';
 

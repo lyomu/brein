@@ -6,13 +6,14 @@
 import { ApiError, followMove } from './api';
 import { csrfToken } from './assistant';
 import { PREVIEW } from './host';
+import { apiUrl } from '@/lib/company';
 
 export function makeCall(base: string) {
   return async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = method === 'GET' ? undefined : await csrfToken();
     let r: Response;
     try {
-      r = await fetch(`${base}${path}`, {
+      r = await fetch(apiUrl(`${base}${path}`), {
         method,
         credentials: 'same-origin',
         headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Badge, Button, Card, cn, Icon, Page, toast } from '@company-brain/design-system';

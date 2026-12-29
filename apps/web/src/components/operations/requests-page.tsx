@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useEffect, useState } from 'react';
 import { Badge, Button, cn, DataList, Dropdown, EmptyState, FormRow, Heading, Icon, Input, Page, Section, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast, type DataColumn } from '@company-brain/design-system';
 

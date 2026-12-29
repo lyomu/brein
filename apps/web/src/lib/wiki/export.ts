@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 
 import { pageTitle } from './api';
+import { apiUrl } from '@/lib/company';
 
 /** The light-theme wiki colours, written out so an exported file looks right on its own. */
 export const WIKI_LIGHT: Record<string, string> = {
@@ -148,7 +149,7 @@ export async function exportPage(editor: Editor, title: string, format: ExportFo
 
 /** A synced block's original, read as whoever exports; null when they can't open it. */
 async function fetchSyncedBlock(pageId: string, blockId: string) {
-  const res = await fetch(`/api/v1/wiki/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}`, { credentials: 'same-origin' });
+  const res = await fetch(apiUrl(`/api/v1/wiki/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}`), { credentials: 'same-origin' });
   if (!res.ok) return null;
   const body = (await res.json()) as { content?: string };
   try {

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/nav';
 
 import { Icon } from '@company-brain/design-system';
 

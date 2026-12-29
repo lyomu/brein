@@ -3,7 +3,7 @@
 import { ChatHistory } from '@/components/ai/chat-history';
 import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
 import { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/nav';
 import { cn, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
 
 import { useCreate } from './create';

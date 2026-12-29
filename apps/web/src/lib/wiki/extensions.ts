@@ -15,6 +15,7 @@ import { filterQuery, taskHref, type SavedView } from '@/lib/work';
 
 import { BlockId } from './block-id';
 import { BLOCK_NODES, INLINE_NODES } from './nodes';
+import { apiUrl } from '@/lib/company';
 
 /** The colours people can give text and highlights: names map to the `--wiki-*` design tokens. */
 export const WIKI_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'] as const;
@@ -253,7 +254,7 @@ export const TaskView = Node.create({
 type TaskRow = { id: string; key: string; title: string; statusKind: string; statusName: string; assigneeName: string | null; dueDate: string | null };
 
 async function getJson(url: string): Promise<unknown> {
-  const r = await fetch(url, { credentials: 'same-origin' });
+  const r = await fetch(apiUrl(url), { credentials: 'same-origin' });
   return r.ok ? r.json() : null;
 }
 

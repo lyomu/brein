@@ -26,6 +26,7 @@ import { appendToPage } from '@/lib/wiki/move-block';
 
 import { SYNCED_CLIP_KEY } from './blocks/structure-views';
 import { openInsertMenu, type EditorActions } from './slash-menu';
+import { scopedKey } from '@/lib/company';
 
 const label = (c: string) => c[0]!.toUpperCase() + c.slice(1);
 const TEXT_LIKE = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'callout', 'details']);
@@ -211,7 +212,7 @@ export function BlockGutter({ editor, actions, pageId }: { editor: Editor; actio
                   id = editor.state.doc.nodeAt(x.pos)?.attrs.blockId as string | undefined;
                 }
                 if (!id) return toast.error('Try again in a moment.');
-                localStorage.setItem(SYNCED_CLIP_KEY, JSON.stringify({ pageId, sourceBlockId: id, pageTitle: editor.storage.wikiPage?.pageTitle ?? '' }));
+                localStorage.setItem(scopedKey(SYNCED_CLIP_KEY), JSON.stringify({ pageId, sourceBlockId: id, pageTitle: editor.storage.wikiPage?.pageTitle ?? '' }));
                 toast.success('Copied and synced. On another page, choose “Paste synced copy” from the insert menu.');
               })}
             >

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/lib/nav';
 import { Button, EmptyState, Icon, cn, toast } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';

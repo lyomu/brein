@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { Icon, cn } from '@company-brain/design-system';

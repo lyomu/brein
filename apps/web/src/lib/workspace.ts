@@ -4,6 +4,7 @@ import type { Schema } from '@company-brain/api-client';
 import { ApiError, client, unwrap } from './api';
 import { preview } from './api-call';
 import { csrfToken } from './assistant';
+import { apiUrl } from '@/lib/company';
 
 export type WorkspaceGeneral = Schema<'WorkspaceGeneral'>;
 export type WorkspaceGeneralUpdate = Schema<'WorkspaceGeneralUpdate'>;
@@ -31,7 +32,7 @@ export async function uploadLogo(file: File): Promise<WorkspaceGeneral> {
   const form = new FormData();
   form.append('file', file);
   const token = await csrfToken();
-  const res = await fetch('/api/v1/workspace/logo', {
+  const res = await fetch(apiUrl('/api/v1/workspace/logo'), {
     method: 'POST',
     body: form,
     credentials: 'same-origin',
@@ -42,7 +43,7 @@ export async function uploadLogo(file: File): Promise<WorkspaceGeneral> {
   return body as unknown as WorkspaceGeneral;
 }
 
-export const logoUrl = (version: number) => `/api/v1/workspace/logo?v=${version}`;
+export const logoUrl = (version: number) => apiUrl(`/api/v1/workspace/logo?v=${version}`);
 
 export const WEEKDAYS = [
   { value: 1, label: 'Monday', short: 'Mon' },

@@ -1,8 +1,10 @@
 /** Mirrors the API's RequestHost: what a host name points at. */
-export type HostKind = 'root' | 'platform' | 'tenant' | 'unknown';
+export type HostKind = 'root' | 'platform' | 'app' | 'tenant' | 'unknown';
 
 export const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'localhost';
 export const PLATFORM_SUBDOMAIN = 'admin';
+/** The shared address every company uses: app.<domain>/w/<company> (ADR 0052). */
+export const APP_SUBDOMAIN = 'app';
 
 export function classifyHost(rawHost: string | null | undefined): { kind: HostKind; slug?: string } {
   if (!rawHost) return { kind: 'unknown' };
@@ -13,6 +15,7 @@ export function classifyHost(rawHost: string | null | undefined): { kind: HostKi
   const label = host.slice(0, -(base.length + 1));
   if (!label || label.includes('.')) return { kind: 'unknown' };
   if (label === PLATFORM_SUBDOMAIN) return { kind: 'platform' };
+  if (label === APP_SUBDOMAIN) return { kind: 'app' };
   return { kind: 'tenant', slug: label };
 }
 

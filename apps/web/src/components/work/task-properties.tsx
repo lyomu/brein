@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useState } from 'react';
 import { Avatar, AvatarFallback, Badge, Button, cn, Dropdown, Icon, Input, toast, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
 

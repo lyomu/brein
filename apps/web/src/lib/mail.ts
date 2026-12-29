@@ -2,6 +2,7 @@
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from '@/lib/company';
 
 const call = makeCall('/api/v1/mail');
 
@@ -72,7 +73,7 @@ export async function uploadFile(mailboxId: string, file: File, onProgress?: (do
   const token = await csrfToken();
   return await new Promise<Upload>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/api/v1/mail/mailboxes/${mailboxId}/uploads`);
+    xhr.open('POST', apiUrl(`/api/v1/mail/mailboxes/${mailboxId}/uploads`));
     xhr.withCredentials = true;
     if (token) xhr.setRequestHeader('x-xsrf-token', token);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
@@ -125,4 +126,4 @@ export const webhookUrls = () => call<{ postmark: string; ses: string }>('GET', 
 export interface MailboxHealth { id: string; address: string; kind: 'personal' | 'shared'; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; lagSeconds: number | null; behind: boolean; live: boolean; queued: number; failedLastDay: number; sentLastDay: number; attachmentsWaiting: number; attachmentsBlocked: number }
 export interface MailHealthView { mailboxes: MailboxHealth[]; suppressedAddresses: number; bouncesLastWeek: number; oldestQueuedSeconds: number | null; domainsBroken: number; scannerConfigured: boolean; fileStoreEnabled: boolean; liveUpdatesEnabled: boolean; brainDomainIsPlaceholder: boolean }
 export const mailHealth = () => call<MailHealthView>('GET', '/health');
-export const attachmentUrl = (id: string) => `/api/v1/mail/attachments/${id}`;
+export const attachmentUrl = (id: string) => apiUrl(`/api/v1/mail/attachments/${id}`);

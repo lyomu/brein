@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useMemo, useState } from 'react';
 import { Button, cn, Icon, Popover, PopoverContent, PopoverTrigger } from '@company-brain/design-system';
 

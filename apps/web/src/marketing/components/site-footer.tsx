@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/nav';
 
 import { footer, hero } from '../content';
 import { Wordmark } from './wordmark';

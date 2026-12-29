@@ -28,6 +28,7 @@ import { sampleDepartments } from '@/lib/sample-data';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { createWorkflow, deleteWorkflow, KIND_INFO, KINDS, listWorkflows, saveWorkflow, type Kind, type Workflow } from '@/lib/work';
+import { pagePath } from '@/lib/company';
 
 interface Row {
   key?: string;
@@ -129,7 +130,7 @@ export function WorkflowsAdmin() {
         <>
           The statuses a task moves through. Projects use their department&apos;s list, or the default one. For automated steps and
           approvals, use{' '}
-          <a href="/operations/workflows" className="underline underline-offset-2">
+          <a href={pagePath('/operations/workflows')} className="underline underline-offset-2">
             Operations → Workflows
           </a>
           .

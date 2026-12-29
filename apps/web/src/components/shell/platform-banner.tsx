@@ -7,6 +7,7 @@ import type { Schema } from '@company-brain/api-client';
 import { TermsPrompt } from '@/components/auth/terms-prompt';
 import { client, unwrap } from '@/lib/api';
 import { PREVIEW } from '@/lib/host';
+import { pagePath } from '@/lib/company';
 
 export type ProductBanner = Schema<'ProductBanner'>;
 
@@ -77,7 +78,7 @@ export function PlatformBanner({ initial }: { initial?: ProductBanner[] }) {
                 {b.link && (
                   <>
                     {' '}
-                    <a href={b.link} className="font-medium underline underline-offset-2">
+                    <a href={pagePath(b.link)} className="font-medium underline underline-offset-2">
                       {b.linkLabel || 'Read more'}
                     </a>
                   </>

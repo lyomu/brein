@@ -7,6 +7,7 @@ import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { shortDate } from './dates';
 import { PREVIEW } from './host';
+import { apiUrl } from '@/lib/company';
 
 /** A status's key, such as `todo` or `design_review`; each workflow defines its own. */
 export type StatusKey = string;
@@ -174,7 +175,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const token = method === 'GET' ? undefined : await csrfToken();
   let res: Response;
   try {
-    res = await fetch(`/api/v1/work${path}`, {
+    res = await fetch(apiUrl(`/api/v1/work${path}`), {
       method,
       credentials: 'same-origin',
       headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },

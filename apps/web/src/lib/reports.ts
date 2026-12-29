@@ -1,5 +1,6 @@
 /* Custom and scheduled reports. Shapes mirror services/api insights/Reports. */
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from './company';
 
 const call = makeCall('/api/v1/insights/reports');
 
@@ -13,4 +14,4 @@ export const createReport = (b: { name: string; dataset: string; groupBy: string
 export const deleteReport = (id: string) => call<void>('DELETE', `/${id}`);
 export const runReport = (id: string) => call<ReportResult>('GET', `/${id}/run`);
 export const scheduleReport = (id: string, frequency: string) => call<Report>('PUT', `/${id}/schedule`, { frequency });
-export const exportUrl = (id: string) => `/api/v1/insights/reports/${id}/export`;
+export const exportUrl = (id: string) => apiUrl(`/api/v1/insights/reports/${id}/export`);

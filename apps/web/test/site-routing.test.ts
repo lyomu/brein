@@ -24,10 +24,33 @@ describe('public site routing', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
-  it.each([...SITE_PAGES, '/welcome'])('keeps %s off a workspace address', (page) => {
-    const res = request('acme.localhost:3000', page === '/product' ? '/product/knowledge' : page);
+  it.each([...SITE_PAGES, '/welcome', '/start', '/platform'])('keeps %s off the shared address', (page) => {
+    const res = request('app.localhost:3000', page === '/product' ? '/product/knowledge' : page);
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get('location')!).pathname).toBe('/');
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/signin');
+  });
+
+  it('serves workspaces and sign-in on the shared address (ADR 0052)', () => {
+    expect(new URL(request('app.localhost:3000', '/').headers.get('location')!).pathname).toBe('/signin');
+    for (const page of ['/w/acme', '/w/acme/work/tasks', '/signin', '/invite/abc', '/reset-password']) {
+      const res = request('app.localhost:3000', page);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('location')).toBeNull();
+    }
+  });
+
+  it('moves an old workspace address to the same page on the shared address', () => {
+    const moved = (path: string) => {
+      const res = request('acme.localhost:3000', path);
+      expect(res.status).toBe(308);
+      const to = new URL(res.headers.get('location')!);
+      expect(to.host).toBe('app.localhost:3000');
+      return to.pathname + to.search;
+    };
+    expect(moved('/')).toBe('/w/acme');
+    expect(moved('/work/tasks?view=board')).toBe('/w/acme/work/tasks?view=board');
+    expect(moved('/invite/abc')).toBe('/invite/abc');
+    expect(moved('/product/knowledge')).toBe('/product/knowledge');
   });
 
   it('keeps the console host on the console', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/nav';
 import { Button, Card, EmptyState, Heading, Icon, toast } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';

@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link, { usePathname } from '@/lib/nav';
 import { cn, Icon } from '@company-brain/design-system';
 
 import { useQueueCounts } from './use-queue-counts';

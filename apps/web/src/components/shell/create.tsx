@@ -1,6 +1,7 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useRouter } from '@/lib/nav';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { InviteDialog } from '@/components/people/invite-dialog';

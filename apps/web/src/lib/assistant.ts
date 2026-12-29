@@ -6,6 +6,7 @@
 import { ApiError } from './api';
 import { searchType } from './search';
 import { PREVIEW } from './host';
+import { apiUrl } from '@/lib/company';
 
 /** A page or record the answer was drawn from. `number` is what [1] in the answer refers to. */
 export interface AssistantSource {
@@ -100,7 +101,7 @@ export async function* askAssistant(
   let res: Response;
   try {
     const token = await csrfToken();
-    res = await fetch('/api/v1/assistant/ask', {
+    res = await fetch(apiUrl('/api/v1/assistant/ask'), {
       method: 'POST',
       credentials: 'same-origin',
       signal,
@@ -170,7 +171,7 @@ async function call<T>(method: 'GET' | 'DELETE', path: string): Promise<T> {
   let res: Response;
   try {
     const token = method === 'GET' ? undefined : await csrfToken();
-    res = await fetch(path, {
+    res = await fetch(apiUrl(path), {
       method,
       credentials: 'same-origin',
       headers: { accept: 'application/json', ...(token ? { 'x-xsrf-token': token } : {}) },

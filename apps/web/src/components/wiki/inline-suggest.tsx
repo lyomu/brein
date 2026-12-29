@@ -9,6 +9,7 @@ import { cn } from '@company-brain/design-system';
 
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { pageTitle } from '@/lib/wiki/api';
+import { apiUrl } from '@/lib/company';
 
 /** One thing a suggestion list can offer: a person, a page or an emoji. */
 export type InlineOption = { id: string; label: string; detail?: string; emoji?: string; photoFileId?: string | null; kind: 'person' | 'page' | 'emoji' };
@@ -22,7 +23,7 @@ export type InlineBridge = {
 
 async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { credentials: 'same-origin' });
+    const r = await fetch(apiUrl(url), { credentials: 'same-origin' });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;

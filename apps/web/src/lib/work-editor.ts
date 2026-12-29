@@ -8,6 +8,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { Suggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
+import { apiUrl } from './company';
 
 export interface MentionPerson {
   id: string;
@@ -15,7 +16,9 @@ export interface MentionPerson {
 }
 
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
-const PICTURE = new RegExp(`^/api/v1/files/(${UUID})/picture$`);
+// Kept without the company; shown with it (ADR 0052), and read back either way when pasted.
+const PICTURE = new RegExp(`^/api/v1/(?:w/[a-z0-9-]+/)?files/(${UUID})/picture$`);
+const stored = (src: string) => src.replace(/^\/api\/v1\/w\/[a-z0-9-]+\/files\//, '/api/v1/files/');
 
 /** The address a task file is shown at inside text. */
 export const pictureUrl = (fileId: string) => `/api/v1/files/${fileId}/picture`;
@@ -78,7 +81,7 @@ export const TaskPicture = Node.create({
   markdownTokenName: 'image',
   addAttributes() {
     return {
-      src: { default: '', parseHTML: (el) => el.getAttribute('src') ?? '' },
+      src: { default: '', parseHTML: (el) => stored(el.getAttribute('src') ?? '') },
       alt: { default: '', parseHTML: (el) => el.getAttribute('alt') ?? '' },
     };
   },
@@ -88,7 +91,7 @@ export const TaskPicture = Node.create({
   renderHTML({ node }) {
     const { src, alt } = node.attrs as { src: string; alt: string };
     if (!showable(src)) return ['span', {}, alt || 'picture'];
-    return ['img', { src, alt, class: 'task-picture', loading: 'lazy' }];
+    return ['img', { src: apiUrl(src), alt, class: 'task-picture', loading: 'lazy' }];
   },
   parseMarkdown(token, h) {
     const src = String(token.href ?? '');

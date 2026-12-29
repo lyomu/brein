@@ -10,17 +10,11 @@ import { navItems, sectionLanding } from '@/components/shell/nav';
 
 const sections = navItems.filter((i) => i.href !== '/');
 
-export function generateStaticParams() {
-  return sections.map((i) => ({ section: i.href.slice(1) }));
-}
-
-export const dynamicParams = false;
-
-type Props = { params: Promise<{ section: string }> };
+type Props = { params: Promise<{ company: string; section: string }> };
 
 export default async function SectionPage({ params }: Props) {
-  const { section } = await params;
+  const { company, section } = await params;
   const item = sections.find((i) => i.href === `/${section}`);
   if (!item) notFound();
-  redirect(sectionLanding(item));
+  redirect(`/w/${company}${sectionLanding(item)}`);
 }

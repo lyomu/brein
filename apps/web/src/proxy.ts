@@ -1,20 +1,23 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { classifyHost, PREVIEW } from '@/lib/host';
+import { companyPath } from '@/lib/company';
+import { APP_SUBDOMAIN, BASE_DOMAIN, classifyHost, PREVIEW } from '@/lib/host';
 import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 
 /*
  * Routes by host (Next.js 16 "proxy", formerly middleware):
  *   localhost            → the public site (/ is app/(site)/welcome, ADR 0051) and sign-up (/start)
  *   admin.localhost      → platform admin (/staff there is app/platform/staff)
- *   <slug>.localhost     → that workspace's app
+ *   app.localhost        → every workspace, at /w/<workspace>, and sign-in (ADR 0052)
+ *   <slug>.localhost     → the old per-workspace address: pages move to app.localhost/w/<slug>
  * Anything else is a 404. /gallery stays reachable everywhere for design reviews.
  */
 
 /** The public site's pages (ADR 0051): on the bare domain only. */
 export const SITE_PAGES = ['/product', '/how-it-works', '/security', '/faq', '/privacy'];
 const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse', ...SITE_PAGES];
-const TENANT_ONLY_BLOCKED = ['/start', '/platform', '/workspace-export', '/welcome', ...SITE_PAGES];
+/** Pages of the shared address that belong to no workspace: sign-in and links from emails. Workspace pages are under /w/. */
+const APP_PAGES = ['/w', '/signin', '/forgot-password', '/reset-password', '/invite', '/event-invite', '/support', '/terms', '/gallery'];
 
 /*
  * Content-Security-Policy with a fresh nonce per request (release gate p6-12, ADR 0036). Scripts run
@@ -72,11 +75,17 @@ export function proxy(request: NextRequest) {
       if (pathname === '/gallery') return finish(next());
       // /staff in the address bar is app/platform/staff; the query (a link's token) travels with it.
       return finish(to(`/platform${pathname === '/' ? '' : pathname}${request.nextUrl.search}`));
-    case 'tenant':
-      if (TENANT_ONLY_BLOCKED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-        return NextResponse.redirect(new URL('/', request.url));
-      }
-      return finish(next());
+    case 'app':
+      if (pathname === '/') return NextResponse.redirect(new URL('/signin', request.url));
+      if (APP_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return finish(next());
+      return NextResponse.redirect(new URL('/signin', request.url));
+    case 'tenant': {
+      // A workspace's old address (bookmarks, links in old emails): the same page on the shared address.
+      const url = new URL(request.url);
+      url.hostname = `${APP_SUBDOMAIN}.${BASE_DOMAIN}`;
+      url.pathname = companyPath(classifyHost(request.headers.get('host')).slug!, pathname);
+      return NextResponse.redirect(url, 308);
+    }
     default:
       return new NextResponse('Not found', { status: 404 });
   }

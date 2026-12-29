@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link, { usePathname } from '@/lib/nav';
 import { cn, Icon, Popover, PopoverContent, PopoverTrigger } from '@company-brain/design-system';
 
 import {

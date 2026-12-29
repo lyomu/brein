@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { EmptyState, List, ListRow, Page, Section, StatGroup } from '@company-brain/design-system';
 
 import { shortDate } from '@/lib/dates';

@@ -42,8 +42,8 @@ describe('public site', () => {
 
   it('only sends sign-in to a workspace address on our own domain', () => {
     const at = { protocol: 'http:', port: '3000' };
-    expect(signInUrl(' Acme ', at)).toBe('http://acme.localhost:3000/signin');
-    expect(signInUrl('acme', { protocol: 'https:', port: '' })).toBe('https://acme.localhost/signin');
+    expect(signInUrl(' Acme ', at)).toBe('http://app.localhost:3000/signin?next=%2Fw%2Facme');
+    expect(signInUrl('acme', { protocol: 'https:', port: '' })).toBe('https://app.localhost/signin?next=%2Fw%2Facme');
     for (const bad of ['evil.com/x', 'a.b', '-acme', 'acme-', '', 'https://evil.com', '//evil.com']) expect(signInUrl(bad, at)).toBeNull();
 
     render(<WorkspaceSignIn id="t" />);

@@ -1,6 +1,6 @@
 # 0052. One shared address for every company
 
-**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: steps 1 (the API) and 2 (sign-in) done 2026-12-29. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
+**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: steps 1 (the API), 2 (sign-in) and 3 (the web app) done 2026-12-29. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
 
 ## Context
 
@@ -38,6 +38,7 @@ Agreed by the owner on 2026-12-29:
 ## Notes from building
 
 - Step 2: the session's principal on the shared address is a person (`SessionUser.Kind.PERSON`); each opened company is a `CompanySessions.Opened` attribute. A request to `/w/<company>` runs as that company's member for that request only, and `SessionAuth.signIn` refuses to save a session from a company's path, so one company's member can never replace the person. Opening a company needs a password sign-in in this session: a session that only came through one company's single sign-on (step 4) opens nothing else.
+- Step 3: pages live under `app/w/[company]/`, whose layout passes the company to `CompanyProvider`. `@/lib/nav` wraps Next's `Link` and `useRouter` to put the company in front of paths inside the app, and its `usePathname` answers without the company, so code keeps linking to `/work/tasks`. API calls get the company in `apiUrl` (`lib/company.ts`), used by the typed client's middleware and by every direct `fetch`, download link and picture address. Pictures in task text stay stored without the company and get it when shown. Browser data that holds company content (chat drafts, synced-block clips, task lists, dashboard filters) is keyed by company and person with `scopedKey`; offline wiki copies were already keyed by membership. Opening `/w/<company>` while signed in opens that company with `/auth/open`; a company the person isn't in shows the same "nothing here" page as one that doesn't exist. Old addresses (`acme.<domain>/work`) redirect to `app.<domain>/w/acme/work`.
 - Turning on two-step takes the password; replacing an authenticator that is on, or making new recovery codes, takes a current code (recovery codes also accept the password). Someone created through single sign-on with no password can't turn on two-step here; their identity provider does that.
 
 ## What we give up

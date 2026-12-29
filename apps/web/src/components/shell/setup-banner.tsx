@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import Link, { usePathname, useRouter } from '@/lib/nav';
 import { useEffect, useState } from 'react';
 import { Button, Icon, toast } from '@company-brain/design-system';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Icon } from '@company-brain/design-system';
 
 import { listConversations, sampleConversations } from '@/lib/assistant';
@@ -13,13 +13,14 @@ import { listProjects, type Project } from '@/lib/work';
 
 import { useCreate } from './create';
 import { PanelItem } from './panel-item';
+import { scopedKey } from '@/lib/company';
 
 const CLOSED_KEY = 'cb.nav.overview.closed';
 const SHOWN = 5;
 
 function readClosed(): string[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]');
+    const v: unknown = JSON.parse(localStorage.getItem(scopedKey(CLOSED_KEY)) ?? '[]');
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
@@ -109,7 +110,7 @@ export function OverviewPanel() {
       const next = closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id];
       setClosed(next);
       try {
-        localStorage.setItem(CLOSED_KEY, JSON.stringify(next));
+        localStorage.setItem(scopedKey(CLOSED_KEY), JSON.stringify(next));
       } catch {
         /* private mode: keep it for this visit only */
       }

@@ -1,8 +1,8 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import Link, { useRouter } from '@/lib/nav';
+import { useSearchParams } from 'next/navigation';
 import {
   Button,
   cn,

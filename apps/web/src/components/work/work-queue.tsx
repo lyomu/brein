@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Link, { usePathname, useRouter } from '@/lib/nav';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, cn, EmptyState, Heading, Icon, Page, toast } from '@company-brain/design-system';
 
@@ -20,6 +20,7 @@ import { discardProjectDraft, listProjectDrafts, type Project } from '@/lib/work
 import { useHideTabBar } from '@/components/shell/mobile-chrome';
 import { ProjectIcon } from './project-bits';
 import { TaskPage } from './task-page';
+import { scopedKey } from '@/lib/company';
 
 const VIEWS: Record<QueueView, { title: string; description: string; empty: string; emptyIcon: string }> = {
   inbox: {
@@ -52,7 +53,7 @@ function useSeen(keys: string[]) {
   const [seen, setSeen] = useState<Set<string>>(new Set());
   useEffect(() => {
     try {
-      setSeen(new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]));
+      setSeen(new Set(JSON.parse(localStorage.getItem(scopedKey(SEEN_KEY)) ?? '[]') as string[]));
     } catch {
       /* nothing remembered */
     }
@@ -64,7 +65,7 @@ function useSeen(keys: string[]) {
         const next = new Set(prev).add(key);
         try {
           const keep = keys.length ? [...next].filter((k) => keys.includes(k) || k === key) : [...next];
-          localStorage.setItem(SEEN_KEY, JSON.stringify(keep.slice(-500)));
+          localStorage.setItem(scopedKey(SEEN_KEY), JSON.stringify(keep.slice(-500)));
         } catch {
           /* private mode */
         }

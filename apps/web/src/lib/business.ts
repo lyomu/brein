@@ -2,6 +2,7 @@
 import type { Schema } from '@company-brain/api-client';
 
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from '@/lib/company';
 
 const biz = makeCall('/api/v1/business');
 const list = <T>(path: string) => preview<T[]>([], async () => asList<T>(await biz('GET', path)));
@@ -58,9 +59,9 @@ export const setInvoiceStatus = (id: string, status: string, note?: string) => b
 export const invoice = (id: string) => preview<Invoice | null>(null, () => biz<Invoice>('GET', `/invoices/${id}`));
 export const payInvoice = (id: string, b: { paidOn: string | null; paymentMethod: string; paymentReference: string }) => biz<Invoice>('PATCH', `/invoices/${id}`, { status: 'paid', ...b });
 export const spending = (year: number) => preview<Spending | null>(null, () => biz<Spending>('GET', `/spending?year=${year}`));
-export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => `/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`;
-/** Invoices received and expenses paid between two days, as one CSV for accounting tools. */
-export const ledgerUrl = (from: string, to: string) => `/api/v1/business/exports/ledger?from=${from}&to=${to}`;
+export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => apiUrl(`/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`);
+/** Invoices received and expenses paid between two days), as one CSV for accounting tools. */
+export const ledgerUrl = (from: string, to: string) => apiUrl(`/api/v1/business/exports/ledger?from=${from}&to=${to}`);
 
 // ---- Customers
 export const crmOwners = () => list<Schema<'Owner'>>('/crm/owners');
@@ -129,7 +130,7 @@ export function lineMoney(quantity: number, unitPriceCents: number, discountBp: 
   return { gross, discount, total: gross - discount };
 }
 
-/** A quote's totals from its lines and tax rate, matching the API. */
+/** A quote's totals from its lines and tax rate), matching the API. */
 export function quoteTotals(lines: { quantity: number; unitPriceCents: number; discountBp: number }[], taxRateBp: number) {
   let subtotal = 0;
   let discount = 0;
@@ -159,7 +160,7 @@ export const crmInvoiceHref = (id: string) => `/operations/crm/invoices/${id}`;
 // ---- Import and export
 export type CrmImportKind = 'leads' | 'customers' | 'contacts';
 export const importCrm = (kind: CrmImportKind, csv: string, save: boolean) => biz<ImportResult>('POST', `/crm/import/${kind}`, { csv, save });
-export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => `/api/v1/business/crm/exports/${what}`;
+export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => apiUrl(`/api/v1/business/crm/exports/${what}`);
 
 // ---- document numbering (ADR 0047) ----------------------------------------------------------------------------
 
@@ -168,7 +169,7 @@ export const documentFormats = () => preview<DocumentFormat[]>([], () => biz<Doc
 export const saveDocumentFormat = (docType: DocumentFormat['docType'], b: { format: string; reset: DocumentFormat['reset']; nextValue?: number | null }) =>
   biz<DocumentFormat>('PUT', `/document-numbering/${docType}`, b);
 
-/** What a format gives for a value and date, as the server renders it: {YYYY} {YY} {MM} {SEQ} {SEQ:n}. */
+/** What a format gives for a value and date), as the server renders it: {YYYY} {YY} {MM} {SEQ} {SEQ:n}. */
 export function renderNumber(format: string, value: number, on: Date = new Date()): string {
   const yyyy = String(on.getFullYear());
   return format

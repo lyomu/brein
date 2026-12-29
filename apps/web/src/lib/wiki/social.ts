@@ -8,6 +8,7 @@ import type { Editor } from '@tiptap/core';
 import { ApiError } from '../api';
 import { csrfToken } from '../assistant';
 import { PREVIEW } from '../host';
+import { apiUrl } from '@/lib/company';
 
 /** The reactions people may use; the server accepts only these. */
 export const REACTIONS: { emoji: string; name: string }[] = [
@@ -44,7 +45,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const token = method === 'GET' ? undefined : await csrfToken();
   let res: Response;
   try {
-    res = await fetch(`/api/v1/wiki${path}`, {
+    res = await fetch(apiUrl(`/api/v1/wiki${path}`), {
       method,
       credentials: 'same-origin',
       headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },

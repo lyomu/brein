@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Fragment, type ReactNode } from 'react';
 import { Badge, cn, Icon } from '@company-brain/design-system';
 

@@ -28,7 +28,7 @@ import { addFile } from '@/lib/files';
 import { fromCents, moneyIn, toCents } from '@/lib/money';
 import {
   addAsset,
-  ASSET_IMPORT_TEMPLATE,
+  assetImportTemplateUrl,
   importAssets,
   nextAssetTag,
   placeAsset,
@@ -354,7 +354,7 @@ export function ImportAssets({ onClose, onSaved }: Close) {
         <DialogHeader>
           <DialogTitle>Import assets</DialogTitle>
           <DialogDescription>
-            A CSV file with a header line; only name is needed. <a href={ASSET_IMPORT_TEMPLATE} download className="font-medium text-primary hover:underline">Download the template</a> to see every column.
+            A CSV file with a header line; only name is needed. <a href={assetImportTemplateUrl()} download className="font-medium text-primary hover:underline">Download the template</a> to see every column.
           </DialogDescription>
         </DialogHeader>
         {result?.saved ? (

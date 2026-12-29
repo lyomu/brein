@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import Link, { useRouter } from '@/lib/nav';
+import { useSearchParams } from 'next/navigation';
 import { cn, Icon, toast } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';

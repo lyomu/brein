@@ -11,6 +11,7 @@ import { toEmbed } from '@/lib/wiki/embeds';
 import { mediaUrl, safeHttp, type BookmarkAttrs, type EmbedAttrs, type MediaAttrs } from '@/lib/wiki/nodes';
 
 import { formatBytes, pageOf } from './context';
+import { apiUrl } from '@/lib/company';
 
 const ACCEPT: Record<MediaAttrs['kind'], string> = { image: 'image/png,image/jpeg,image/gif,image/webp', video: 'video/*', audio: 'audio/*', file: '' };
 const NOUN: Record<MediaAttrs['kind'], string> = { image: 'an image', video: 'a video', audio: 'an audio clip', file: 'a file' };
@@ -31,7 +32,7 @@ function useBlobUrl(fileId: string, mime: string, enabled: boolean) {
     if (!enabled || !fileId) return;
     let made: string | null = null;
     let live = true;
-    void fetch(`/api/v1/files/${fileId}`, { credentials: 'same-origin' })
+    void fetch(apiUrl(`/api/v1/files/${fileId}`), { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((buf) => {
         if (!buf || !live) return;
@@ -198,7 +199,7 @@ function ResizableImage({ src, alt, width, editable, onWidth }: { src: string; a
 /** Asks the API for a link's title and description (it fetches the page through a guarded fetch). */
 export async function lookupLink(url: string): Promise<BookmarkAttrs> {
   const token = await csrfToken();
-  const r = await fetch('/api/v1/wiki/link-preview', {
+  const r = await fetch(apiUrl('/api/v1/wiki/link-preview'), {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json', ...(token ? { 'x-xsrf-token': token } : {}) },

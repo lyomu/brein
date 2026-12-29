@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from '@tiptap/core';
+import { apiUrl } from '../company';
 
 /**
  * The block and inline nodes added with the Notion-style insert menu (ADR 0046). These are the
@@ -26,7 +27,7 @@ export type MediaAttrs = {
 
 /** Where a media block's bytes come from: a file on the page (pictures through the picture route) or a link. */
 export function mediaUrl(a: Pick<MediaAttrs, 'kind' | 'fileId' | 'src'>): string {
-  if (a.fileId) return a.kind === 'image' ? `/api/v1/files/${a.fileId}/picture` : `/api/v1/files/${a.fileId}`;
+  if (a.fileId) return apiUrl(a.kind === 'image' ? `/api/v1/files/${a.fileId}/picture` : `/api/v1/files/${a.fileId}`);
   return safeHttp(a.src);
 }
 
