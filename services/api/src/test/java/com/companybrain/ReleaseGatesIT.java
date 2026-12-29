@@ -43,19 +43,7 @@ class ReleaseGatesIT extends IntegrationTest {
   void load() throws Exception {
     ws = signUp("gates");
     guest = invite(ws, "guest@" + ws.slug() + ".example.com", "guest", null);
-    var res = HttpClient.newHttpClient().send(
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v3/api-docs")).build(),
-        HttpResponse.BodyHandlers.ofString());
-    JsonNode paths = JsonMapper.builder().build().readTree(res.body()).path("paths");
-    for (var e : paths.properties()) {
-      for (var m : e.getValue().properties()) {
-        String method = m.getKey().toUpperCase();
-        if (List.of("GET", "POST", "PUT", "PATCH", "DELETE").contains(method)) {
-          operations.add(new String[] {method, e.getKey()});
-        }
-      }
-    }
-    assertThat(operations.size()).as("operations in the contract").isGreaterThan(300);
+    operations.addAll(contractOperations());
   }
 
   private static String fill(String path) {
