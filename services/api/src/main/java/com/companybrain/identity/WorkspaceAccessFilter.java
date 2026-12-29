@@ -38,6 +38,10 @@ class WorkspaceAccessFilter extends OncePerRequestFilter {
       return;
     }
     var tenant = path.tenant();
+    if (path.support()) {
+      supportRequest(tenant, request, response, chain);
+      return;
+    }
     if (WorkspacePath.isMachine(request.getRequestURI())) {
       if (tenant == null) {
         WorkspacePath.notFound(response);
@@ -75,6 +79,24 @@ class WorkspaceAccessFilter extends OncePerRequestFilter {
     context.setAuthentication(CompanySessions.memberFor(person, opened));
     SecurityContextHolder.setContext(context);
     request.setAttribute(WorkspacePath.OPENED, Boolean.TRUE);
+    chain.doFilter(request, response);
+  }
+
+  /**
+   * A support session's path (ADR 0052 point 9): only the console's one-time link, or the support session made for this
+   * very company, gets past. Anyone else, members included, gets the answer for a company that doesn't exist. Which
+   * operations the session may then call is decided by security, from the areas the company opened.
+   */
+  private static void supportRequest(@com.companybrain.shared.Nullable TenantDirectory.Tenant tenant, HttpServletRequest request,
+      HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+    var user = com.companybrain.shared.CurrentUser.get().orElse(null);
+    boolean entering = "/api/v1/support/enter".equals(request.getRequestURI());
+    if (tenant == null || !(entering || (user != null && user.isSupport() && tenant.id().equals(user.tenantId())))) {
+      WorkspacePath.notFound(response);
+      return;
+    }
+    TenantContext.set(tenant.id());
+    if (WorkspacePath.refuse(tenant, request, response)) return;
     chain.doFilter(request, response);
   }
 }

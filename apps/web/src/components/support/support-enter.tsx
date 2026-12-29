@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { AuthCard, FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
 import { supportAccess } from '@/lib/support-access';
+import { pagePath } from '@/lib/company';
 
 /** Where a support session lands: the first area the workspace opened. */
 export function supportHome(areas: string[]) {
@@ -25,10 +26,10 @@ export function SupportEnter() {
   useEffect(() => {
     if (!token || used.current) return;
     used.current = true;
-    window.history.replaceState(null, '', '/support/enter');
+    window.history.replaceState(null, '', window.location.pathname); // keeps the company
     supportAccess
       .enter(token)
-      .then((s) => window.location.assign(supportHome(s.areas)))
+      .then((s) => window.location.assign(pagePath(supportHome(s.areas))))
       .catch((e) => setError(errorMessage(e)));
   }, [token]);
 

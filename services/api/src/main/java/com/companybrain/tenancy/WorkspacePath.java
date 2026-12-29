@@ -18,14 +18,17 @@ import java.util.regex.Pattern;
  * @param tenant the company at that name, or null
  * @param movedTo where a company that used to have this name is now, or null
  */
-public record WorkspacePath(String slug, @Nullable TenantDirectory.Tenant tenant, @Nullable String movedTo) {
+public record WorkspacePath(String slug, @Nullable TenantDirectory.Tenant tenant, @Nullable String movedTo, boolean support) {
   public static final String ATTRIBUTE = WorkspacePath.class.getName();
   /** Set once the access filter has let a member through, so security knows the tenant came from a checked path. */
   public static final String OPENED = WorkspacePath.class.getName() + ".opened";
   public static final String PREFIX = "/api/v1/w/";
+  /** A Company Brain support session's own path (ADR 0052 point 9): /api/v1/s/<company>/..., with its own cookie. */
+  public static final String SUPPORT_PREFIX = "/api/v1/s/";
 
   /** The company name exactly as sign-up allows it (SlugRules), then the operation's own path, if any. */
-  private static final Pattern PATH = Pattern.compile("^/api/v1/w/([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)(/.*)?$");
+  private static final Pattern PATH = Pattern.compile("^/api/v1/[ws]/([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)(/.*)?$");
+  private static final Pattern SUPPORT_PATH = Pattern.compile("^/api/v1/s/([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)(/.*)?$");
   /** Dot segments, doubled slashes, and encoded or odd separators: refused here, so they get the same answer as no company. */
   private static final Pattern ODD = Pattern.compile("(^|/)\\.{1,2}(/|$)|//|;|\\\\|%2[eEfF]|%5[cC]");
 
@@ -71,10 +74,23 @@ public record WorkspacePath(String slug, @Nullable TenantDirectory.Tenant tenant
     return PREFIX + m.group(1) + uri.substring("/api/v1".length()) + (query == null ? "" : "?" + query);
   }
 
+  /** The company a support session's path names (/api/v1/s/acme/... -> acme), from the path as it arrived; null otherwise. */
+  @Nullable
+  public static String supportCompany(String uri) {
+    var m = SUPPORT_PATH.matcher(uri);
+    return m.matches() ? m.group(1) : null;
+  }
+
+  /** Whether this request came in on a support session's path. */
+  public static boolean support(HttpServletRequest request) {
+    var p = of(request);
+    return p != null && p.support();
+  }
+
   /** A page of the company this request came in for, as a path the browser can follow: /admin/sso -> /w/acme/admin/sso. */
   public static String page(HttpServletRequest request, String path) {
     var p = of(request);
-    return p == null || !path.startsWith("/") ? path : "/w/" + p.slug() + path;
+    return p == null || !path.startsWith("/") ? path : (p.support() ? "/s/" : "/w/") + p.slug() + path;
   }
 
   /** The company name and the operation path, or null if the path names no company in a valid form. */

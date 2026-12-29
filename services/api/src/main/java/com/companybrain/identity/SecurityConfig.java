@@ -158,7 +158,7 @@ class SecurityConfig {
       SupportGate gate = support.getIfAvailable();
       var request = context.getRequest();
       return gate != null && user.isSupport()
-          && RequestHost.of(request).kind() == RequestHost.Kind.TENANT
+          && (RequestHost.of(request).kind() == RequestHost.Kind.TENANT || com.companybrain.tenancy.WorkspacePath.support(request))
           && Objects.equals(TenantContext.current().orElse(null), user.tenantId())
           && com.companybrain.shared.SupportContext.current()
               .filter(s -> s.id().equals(user.membershipId()))

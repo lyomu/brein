@@ -6,6 +6,7 @@ import { Button, toast } from '@company-brain/design-system';
 
 import { errorMessage, type Me } from '@/lib/api';
 import { supportAccess } from '@/lib/support-access';
+import { apiUrl, pagePath } from '@/lib/company';
 
 type Support = NonNullable<Me['support']>;
 
@@ -35,9 +36,10 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
   useEffect(() => {
     sessionStorage.setItem(SUPPORT_FLAG, '1');
     const timer = window.setInterval(() => {
-      void fetch('/api/v1/support/session', { credentials: 'same-origin' })
+      void fetch(apiUrl('/api/v1/support/session'), { credentials: 'same-origin' })
         .then((r) => {
-          if (r.status === 401 || r.status === 403) window.location.assign(ENDED);
+          // Ended: on its own path a session that is gone gets the same answer as a company that doesn't exist.
+          if (r.status === 401 || r.status === 403 || r.status === 404) window.location.assign(pagePath(ENDED));
         })
         .catch(() => undefined);
     }, 30_000);
@@ -47,7 +49,7 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
   // When time runs out the API refuses the session; send staff to the ended page rather than leave a broken screen.
   useEffect(() => {
     const left = ends.getTime() - Date.now();
-    const timer = window.setTimeout(() => window.location.assign(ENDED), Math.max(0, Math.min(left, 2_147_000_000)));
+    const timer = window.setTimeout(() => window.location.assign(pagePath(ENDED)), Math.max(0, Math.min(left, 2_147_000_000)));
     return () => window.clearTimeout(timer);
   }, [ends]);
 
@@ -58,7 +60,7 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
     } catch (e) {
       toast(errorMessage(e));
     }
-    window.location.assign(ENDED);
+    window.location.assign(pagePath(ENDED));
   };
 
   const shown = [

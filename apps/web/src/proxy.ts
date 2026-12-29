@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { companyPath } from '@/lib/company';
-import { APP_SUBDOMAIN, BASE_DOMAIN, classifyHost, PREVIEW } from '@/lib/host';
+import { APP_SUBDOMAIN, AREA_HEADER, BASE_DOMAIN, classifyHost, PREVIEW } from '@/lib/host';
 import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 
 /*
  * Routes by host (Next.js 16 "proxy", formerly middleware):
  *   localhost            → the public site (/ is app/(site)/welcome, ADR 0051) and sign-up (/start)
  *   admin.localhost      → platform admin (/staff there is app/platform/staff)
- *   app.localhost        → every workspace, at /w/<workspace>, and sign-in (ADR 0052)
+ *   app.localhost        → every workspace, at /w/<workspace>, and sign-in (ADR 0052); a support session's /s/<workspace>
  *   <slug>.localhost     → the old per-workspace address: pages move to app.localhost/w/<slug>
  * Anything else is a 404. /gallery stays reachable everywhere for design reviews.
  */
@@ -55,6 +55,7 @@ export function proxy(request: NextRequest) {
   const csp = policy(nonce);
   const header = ENFORCE ? 'content-security-policy' : 'content-security-policy-report-only';
   const forward = new Headers(request.headers);
+  forward.delete(AREA_HEADER); // only this proxy says a page is a support session's
   forward.set('x-nonce', nonce);
   forward.set(header, csp);
   const finish = (res: NextResponse) => {
@@ -79,6 +80,14 @@ export function proxy(request: NextRequest) {
       return finish(to(`/platform${pathname === '/' ? '' : pathname}${request.nextUrl.search}`));
     case 'app':
       if (pathname === '/') return NextResponse.redirect(new URL('/signin', request.url));
+      {
+        // A support session's pages are the company's own screens, shown under /s/ (ADR 0052 point 9).
+        const s = /^\/s\/([^/]+)(\/.*)?$/.exec(pathname);
+        if (s) {
+          forward.set(AREA_HEADER, 's');
+          return finish(to(`/w/${s[1]}${s[2] ?? ''}${request.nextUrl.search}`));
+        }
+      }
       if (APP_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return finish(next());
       return NextResponse.redirect(new URL('/signin', request.url));
     case 'tenant': {

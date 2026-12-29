@@ -5,6 +5,8 @@ export const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'localhost';
 export const PLATFORM_SUBDOMAIN = 'admin';
 /** The shared address every company uses: app.<domain>/w/<company> (ADR 0052). */
 export const APP_SUBDOMAIN = 'app';
+/** Set by the proxy on a support session's pages (/s/<company>), which show the same screens as /w/<company>. */
+export const AREA_HEADER = 'x-cb-area';
 
 export function classifyHost(rawHost: string | null | undefined): { kind: HostKind; slug?: string } {
   if (!rawHost) return { kind: 'unknown' };

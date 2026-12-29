@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { usePathname, useRouter } from '@/lib/nav';
 
 import { ApiError, client, errorMessage, unwrap, type Me } from './api';
-import { currentCompany, setStorageScope } from './company';
+import { currentArea, currentCompany, setStorageScope } from './company';
 import { PREVIEW } from './host';
 import { clearOffline } from './wiki/offline';
 
@@ -59,6 +59,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
     }
     setStorageScope(null, null);
+    // A support session has nothing to open: once its path stops answering, it has ended.
+    if (currentArea() === 's') {
+      setState({ status: 'signed-out' });
+      return;
+    }
     const company = currentCompany();
     // Signed in on the shared address, but this company isn't open yet: open it under its own rules (ADR 0052 point 4).
     const account = await unwrap(client.GET('/api/v1/auth/account')).catch(() => null);

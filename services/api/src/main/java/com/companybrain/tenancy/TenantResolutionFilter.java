@@ -49,7 +49,8 @@ class TenantResolutionFilter extends OncePerRequestFilter {
       return;
     }
     String uri = request.getRequestURI();
-    if (uri.startsWith(WorkspacePath.PREFIX) || uri.equals("/api/v1/w")) {
+    boolean support = uri.startsWith(WorkspacePath.SUPPORT_PREFIX) || uri.equals("/api/v1/s");
+    if (uri.startsWith(WorkspacePath.PREFIX) || uri.equals("/api/v1/w") || support) {
       String[] parts = host.kind() == RequestHost.Kind.APP ? WorkspacePath.split(uri) : null;
       if (parts == null) {
         // A company named in a form sign-up never allows, or the path form on any other address.
@@ -57,9 +58,10 @@ class TenantResolutionFilter extends OncePerRequestFilter {
         return;
       }
       var tenant = tenants.findBySlug(parts[0]).orElse(null);
-      String moved = tenant == null ? tenants.movedTo(parts[0]).orElse(null) : null;
+      // A support session is for one company under one name: after a rename it ends rather than following it.
+      String moved = tenant == null && !support ? tenants.movedTo(parts[0]).orElse(null) : null;
       var stripped = new WorkspacePath.Stripped(request, parts[1]);
-      stripped.setAttribute(WorkspacePath.ATTRIBUTE, new WorkspacePath(parts[0], tenant, moved));
+      stripped.setAttribute(WorkspacePath.ATTRIBUTE, new WorkspacePath(parts[0], tenant, moved, support));
       try {
         chain.doFilter(stripped, response);
       } finally {

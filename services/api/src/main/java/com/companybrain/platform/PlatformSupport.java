@@ -191,7 +191,7 @@ class PlatformSupport {
           Map.of("grant", body.grantId().toString(), "areas", s.areas(), "endsAt", s.endsAt().toString()));
       return s;
     });
-    String url = props.tenantUrl(target.slug()) + "/support/enter?token=" + tokens.issue(session, workspace);
+    String url = props.appUrl() + "/s/" + target.slug() + "/support/enter?token=" + tokens.issue(session, workspace);
     return new SupportSessionLink(session, url, started.endsAt(), started.areas());
   }
 

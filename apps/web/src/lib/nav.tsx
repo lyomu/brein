@@ -9,21 +9,29 @@ import NextLink from 'next/link';
 import { usePathname as useNextPathname, useRouter as useNextRouter } from 'next/navigation';
 import { type ComponentProps, createContext, forwardRef, useContext, useMemo } from 'react';
 
-import { companyPath, withoutCompany } from './company';
+import { type Area, companyPath, withoutCompany } from './company';
 
 /*
  * The company comes from the /w/[company] layout rather than from reading the address, so the server and the browser
  * render the same links, and components rendered outside a company (tests, the gallery) link as written.
  */
-const CompanyContext = createContext<string | null>(null);
+const CompanyContext = createContext<{ company: string; area: Area } | null>(null);
 
-export function CompanyProvider({ company, children }: { company: string; children: React.ReactNode }) {
-  return <CompanyContext.Provider value={company}>{children}</CompanyContext.Provider>;
+/** The company these pages show, and whether to a member (w) or to a Company Brain support session (s). */
+export function CompanyProvider({ company, area = 'w', children }: { company: string; area?: Area; children: React.ReactNode }) {
+  const value = useMemo(() => ({ company, area }), [company, area]);
+  return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 
 /** The company the current page belongs to; null outside a company's pages. */
 export function useCompany(): string | null {
-  return useContext(CompanyContext);
+  return useContext(CompanyContext)?.company ?? null;
+}
+
+/** A page of the current company: /work -> /w/acme/work (or /s/acme/work); unchanged outside a company. */
+function usePlace() {
+  const place = useContext(CompanyContext);
+  return useMemo(() => (href: string) => (place ? companyPath(place.company, href, place.area) : href), [place]);
 }
 
 /** The current path without the company: /w/acme/work/tasks -> /work/tasks. */
@@ -34,9 +42,8 @@ export function usePathname(): string {
 /** The router, adding the company to paths inside the app. */
 export function useRouter() {
   const router = useNextRouter();
-  const company = useCompany();
+  const to = usePlace();
   return useMemo(() => {
-    const to = (href: string) => (company ? companyPath(company, href) : href);
     return {
       ...router,
       // Options are passed on only when given, so the call is the same as next/navigation's.
@@ -44,19 +51,15 @@ export function useRouter() {
       replace: (href: string, ...options: [Parameters<typeof router.replace>[1]?]) => router.replace(to(href), ...options),
       prefetch: (href: string, ...options: [Parameters<typeof router.prefetch>[1]?]) => router.prefetch(to(href), ...options),
     };
-  }, [router, company]);
+  }, [router, to]);
 }
 
 type LinkProps = ComponentProps<typeof NextLink>;
 
 /** next/link, adding the company to paths inside the app. */
 const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link({ href, ...rest }, ref) {
-  const company = useCompany();
-  let to = href;
-  if (company) {
-    if (typeof href === 'string') to = companyPath(company, href);
-    else if (href.pathname) to = { ...href, pathname: companyPath(company, href.pathname) };
-  }
+  const place = usePlace();
+  const to = typeof href === 'string' ? place(href) : href.pathname ? { ...href, pathname: place(href.pathname) } : href;
   return <NextLink ref={ref} href={to} {...rest} />;
 });
 
