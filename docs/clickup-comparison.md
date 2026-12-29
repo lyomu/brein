@@ -94,7 +94,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
 | HC-1 | A help centre with step-by-step guides | L | In progress | Started 2026-12-29: pages, search and the first guide (Connect a mailbox) built, not yet tested. The other guides wait for approval. A real support address before it goes live |
-| HC-2 | Screenshots that stay up to date | M | In progress | Started 2026-12-29: the screenshot script is written; its pictures wait for the local API to be rebuilt from this branch |
+| HC-2 | Screenshots that stay up to date | M | In progress | Started 2026-12-29: the script takes the first guide’s 3 pictures (98 KB), the same on every run |
 | HC-3 | Help where you need it | S–M | Agreed, not started | The first guides (HC-1) |
 
 ### Tracker: AI actions across the app
