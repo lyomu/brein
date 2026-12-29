@@ -14,12 +14,15 @@ import {
   TooltipTrigger,
 } from '@company-brain/design-system';
 
-import { NotificationBell } from '@/components/notifications/notification-bell';
 import { can, useMe } from '@/lib/session';
 
 import { AccountMenu } from './account-menu';
 import { useCreate, useCreateItems } from './create';
-import { activeHref, navGroups } from './nav';
+import { activeHref, navGroups, type NavGroup, type NavItem } from './nav';
+
+const isPinned = (item: NavItem) => item.id === 'admin';
+const areas: NavGroup[] = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !isPinned(i)) })).filter((g) => g.items.length > 0);
+const pinned = navGroups.flatMap((g) => g.items).filter(isPinned);
 
 function RailButton({ label, icon, onClick, pressed }: { label: string; icon: string; onClick: () => void; pressed?: boolean }) {
   return (
@@ -37,6 +40,38 @@ function RailButton({ label, icon, onClick, pressed }: { label: string; icon: st
       </TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** An area: its icon with a short name under it. */
+function RailItem({ item, active }: { item: NavItem; active: boolean }) {
+  return (
+    <li className="w-full px-0.5">
+      <Link
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        className="group flex w-full flex-col items-center gap-0.5 rounded-lg py-0.5 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span
+          className={cn(
+            'flex h-8 w-11 items-center justify-center rounded-lg transition-colors',
+            active
+              ? 'bg-sidebar-accent text-sidebar-foreground-active'
+              : 'text-sidebar-foreground group-hover:bg-sidebar-hover group-hover:text-sidebar-foreground-active',
+          )}
+        >
+          <Icon name={item.icon} size={20} />
+        </span>
+        <span
+          className={cn(
+            'w-full truncate text-center text-3xs font-medium',
+            active ? 'text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
+          )}
+        >
+          {item.label}
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -72,42 +107,18 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <nav aria-label="Main" className="flex w-full flex-1 flex-col items-center overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {navGroups.map((group, gi) => (
+      <nav aria-label="Main" className="flex min-h-0 w-full flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {areas.map((group, gi) => (
           <ul key={gi} className={cn('flex w-full flex-col items-center gap-1.5', gi > 0 && 'mt-4')}>
-            {group.items.map((item) => {
-              const isActive = item.href === active;
-              return (
-                <li key={item.id} className="w-full px-0.5">
-                  <Link
-                    href={item.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className="group flex w-full flex-col items-center gap-0.5 rounded-lg py-0.5 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span
-                      className={cn(
-                        'flex h-8 w-11 items-center justify-center rounded-lg transition-colors',
-                        isActive
-                          ? 'bg-sidebar-accent text-sidebar-foreground-active'
-                          : 'text-sidebar-foreground group-hover:bg-sidebar-hover group-hover:text-sidebar-foreground-active',
-                      )}
-                    >
-                      <Icon name={item.icon} size={20} />
-                    </span>
-                    <span
-                      className={cn(
-                        'w-full truncate text-center text-3xs font-medium',
-                        isActive ? 'text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
-                      )}
-                    >
-                      {item.label}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+            {group.items.map((item) => <RailItem key={item.id} item={item} active={item.href === active} />)}
           </ul>
         ))}
+        </div>
+        {/* Outside the part that scrolls, so Administration is in reach on a short window. */}
+        <ul className="mt-2 shrink-0">
+          {pinned.map((item) => <RailItem key={item.id} item={item} active={item.href === active} />)}
+        </ul>
       </nav>
 
       <div className="mt-2 flex flex-col items-center gap-1">
@@ -118,7 +129,6 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
           pressed={panelOpen}
         />
         {can(me, 'members.invite') && <RailButton label="Invite people" icon="person_add" onClick={create.invite} />}
-        <NotificationBell placement="rail" />
         <RailButton label="Help" icon="help" onClick={create.help} />
         <div className="mt-1">
           <AccountMenu />

@@ -12,9 +12,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   toast,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from '@company-brain/design-system';
 
 import { client, errorMessage, unwrap, type AppNotification } from '@/lib/api';
@@ -73,7 +70,7 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: (n: AppNotification) =
  * The bell: unread count, the latest notifications, mark as read. It refreshes live when the
  * gateway says a notification arrived for you.
  */
-export function NotificationBell({ placement = 'bar' }: { placement?: 'bar' | 'rail' }) {
+export function NotificationBell() {
   const me = useMe();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -117,23 +114,6 @@ export function NotificationBell({ placement = 'bar' }: { placement?: 'bar' | 'r
     </span>
   );
 
-  const trigger =
-    placement === 'rail' ? (
-      <button
-        type="button"
-        aria-label={label}
-        className="relative flex size-9 items-center justify-center rounded-full text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground-active focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Icon name="notifications" size={20} />
-        {count}
-      </button>
-    ) : (
-      <Button variant="ghost" size="icon" aria-label={label} className="relative">
-        <Icon name="notifications" size={20} />
-        {count}
-      </Button>
-    );
-
   return (
     <Popover
       open={open}
@@ -142,19 +122,15 @@ export function NotificationBell({ placement = 'bar' }: { placement?: 'bar' | 'r
         if (o) void inbox.reload();
       }}
     >
-      {placement === 'rail' ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="right">Notifications</TooltipContent>
-        </Tooltip>
-      ) : (
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      )}
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} className="relative">
+          <Icon name="notifications" size={20} />
+          {count}
+        </Button>
+      </PopoverTrigger>
       <PopoverContent
-        side={placement === 'rail' ? 'right' : 'bottom'}
-        align={placement === 'rail' ? 'end' : 'end'}
+        side="bottom"
+        align="end"
         className="w-80 p-0"
         aria-label="Notifications"
       >
