@@ -39,6 +39,7 @@ public enum NotificationType {
   PEOPLE_DECISION("people.decision", "Leave and expense decisions", "When your leave or expense request is decided, or one needs your decision.", true, true),
   LIFECYCLE_TASK("lifecycle.task", "Onboarding and offboarding steps", "When a step in someone's onboarding or offboarding is yours.", true, false),
   AI_BUDGET("ai.budget", "AI budget alerts", "When the workspace has used most of its monthly AI budget.", true, true),
+  AI_LIMIT("ai.limit", "Your AI limit", "When you, or an agent you own, have used most of a monthly AI limit.", true, true),
   KNOWLEDGE_REVIEW("knowledge.review", "Pages to review", "When a page you created has not been reviewed or edited for a long time.", true, false),
   REMINDER("reminder.due", "Renewals and due dates", "When a contract, licence, invoice, maintenance or customer follow-up you look after is coming up.", true, true),
   BUDGET_ALERT("budget.alert", "Budget alerts", "When a budget you own is nearly spent or overspent.", true, true),

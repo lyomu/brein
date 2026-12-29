@@ -63,7 +63,7 @@ public class Mcp {
 
   private UUID manager() {
     var u = CurrentUser.require();
-    if (!u.isTenantUser() || !permissions.tenantPermissions(Principal.membership(u.membershipId())).contains(Permissions.ORG_MANAGE)) throw ApiException.forbidden("Only people who manage the workspace can do that.");
+    if (!u.isTenantUser() || !permissions.tenantPermissions(Principal.membership(u.membershipId())).contains(Permissions.AI_TOOLS)) throw ApiException.forbidden("Your role doesn't include connecting outside tools.");
     return u.membershipId();
   }
 

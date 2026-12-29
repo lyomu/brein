@@ -67,6 +67,11 @@ public class Agents {
     return permissions.tenantPermissions(Principal.membership(CurrentUser.require().membershipId())).contains(Permissions.AGENTS_MANAGE);
   }
 
+  /** Holds "Run agents" (AC-1). */
+  boolean mayRun() {
+    return permissions.tenantPermissions(Principal.membership(CurrentUser.require().membershipId())).contains(Permissions.AGENTS_RUN);
+  }
+
   private static final String SELECT = """
        select a.id, a.name, a.role, a.purpose, a.instructions, a.tools::text, a.action_level, a.shared, a.schedule_hours, a.daily_run_limit,
               a.max_steps, a.delegates::text, a.status, a.owner_membership_id, u.name, a.created_at,
@@ -111,9 +116,29 @@ public class Agents {
     return jdbc.sql(SELECT + " where a.id = ?").param(id).query((rs, n) -> map(rs)).optional();
   }
 
+  /** Holds "Create agents" (AC-1): may make agents for themself and change or delete their own, but not share them with everyone. */
+  boolean isCreator() {
+    return permissions.tenantPermissions(Principal.membership(CurrentUser.require().membershipId())).contains(Permissions.AGENTS_CREATE);
+  }
+
+  /** A manager may change any agent; someone who can create agents only their own, keeping its owner and sharing. */
+  private void requireMayChange(AgentView current, AgentSettings in) {
+    if (isManager()) return;
+    boolean own = current.ownerId().equals(CurrentUser.require().membershipId());
+    if (!own || !isCreator()) throw ApiException.forbidden("Only people who manage agents can do that.");
+    if ((in.ownerId() != null && !in.ownerId().equals(current.ownerId())) || (in.shared() != null && in.shared() != current.shared())) {
+      throw ApiException.forbidden("Only people who manage agents can share an agent or give it to someone else.");
+    }
+  }
+
   public AgentView create(AgentSettings in) {
     var me = CurrentUser.require();
-    requireManager();
+    if (!isManager()) {
+      if (!isCreator()) throw ApiException.forbidden("Your role doesn't include creating agents.");
+      if ((in.ownerId() != null && !in.ownerId().equals(me.membershipId())) || Boolean.TRUE.equals(in.shared())) {
+        throw ApiException.forbidden("Only people who manage agents can share an agent or make one for someone else.");
+      }
+    }
     UUID owner = in.ownerId() == null ? me.membershipId() : in.ownerId();
     String name = clean(in.name(), 80, "bad_name", "Give the agent a name.", true);
     var tools = checkTools(in.tools() == null ? List.of() : in.tools(), in.actionLevel() == null ? 1 : in.actionLevel());
@@ -139,8 +164,8 @@ public class Agents {
   }
 
   public AgentView update(UUID id, AgentSettings in) {
-    requireManager();
-    var current = load(id).orElseThrow(() -> ApiException.notFound("There is no such agent."));
+    var current = find(id).orElseThrow(() -> ApiException.notFound("There is no such agent."));
+    requireMayChange(current, in);
     int level = in.actionLevel() == null ? current.actionLevel() : in.actionLevel();
     var tools = checkTools(in.tools() == null ? current.tools() : in.tools(), level);
     UUID owner = in.ownerId() == null ? current.ownerId() : in.ownerId();
@@ -169,10 +194,11 @@ public class Agents {
   }
 
   public void delete(UUID id) {
-    requireManager();
-    var current = load(id).orElseThrow(() -> ApiException.notFound("There is no such agent."));
-    // Other agents that could hand work to it forget it.
-    for (var other : list()) {
+    var current = find(id).orElseThrow(() -> ApiException.notFound("There is no such agent."));
+    requireMayChange(current, new AgentSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+    // Other agents that could hand work to it forget it, including ones the deleter can't see.
+    for (var other : jdbc.sql(SELECT + " where a.delegates @> cast(? as jsonb)").param(JSON.writeValueAsString(List.of(id.toString())))
+        .query((rs, n) -> map(rs)).list()) {
       if (other.delegates().contains(id)) {
         var kept = other.delegates().stream().filter(d -> !d.equals(id)).map(UUID::toString).toList();
         jdbc.sql("update agents set delegates = cast(? as jsonb) where id = ?").params(JSON.writeValueAsString(kept), other.id()).update();

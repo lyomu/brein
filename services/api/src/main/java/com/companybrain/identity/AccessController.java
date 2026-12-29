@@ -29,6 +29,9 @@ class AccessController {
 
   record RoleBody(@NotBlank String name, String description, @NotNull List<String> permissions) {}
 
+  /** @param permissions the AI abilities the built-in role should hold; any others are refused */
+  record AiAbilitiesBody(@NotNull List<String> permissions) {}
+
   record TemporaryBody(@NotNull UUID membershipId, @NotBlank String roleKey, int days) {}
 
   record RequestBody2(@NotBlank String roleKey, int days, @NotBlank String reason) {}
@@ -49,6 +52,12 @@ class AccessController {
   @PutMapping("/roles/{key}")
   CustomRoles.RoleView update(@PathVariable String key, @Valid @RequestBody RoleBody b) {
     return roles.update(key, b.name(), b.description(), b.permissions());
+  }
+
+  /** A built-in role's AI abilities, the only part of it that can change (AC-1). */
+  @PutMapping("/roles/{key}/ai")
+  CustomRoles.RoleView updateAi(@PathVariable String key, @Valid @RequestBody AiAbilitiesBody b) {
+    return roles.updateAiAbilities(key, b.permissions());
   }
 
   @DeleteMapping("/roles/{key}")
