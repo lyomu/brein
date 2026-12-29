@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -974,6 +990,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["verifyMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["open_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10831,6 +10863,24 @@ export interface components {
         AcceptResult: {
             mfaRequired: boolean;
         };
+        Account: {
+            user: components["schemas"]["AccountUser"];
+            workspaces: components["schemas"]["AccountWorkspace"][];
+        };
+        AccountUser: {
+            email: string;
+            /** Format: uuid */
+            id: string;
+            mfaEnabled: boolean;
+            name: string;
+        };
+        AccountWorkspace: {
+            /** @enum {string} */
+            kind: "member" | "guest";
+            name: string;
+            open: boolean;
+            slug: string;
+        };
         Action: {
             /** Format: uuid */
             assigneeId?: string | null;
@@ -14980,6 +15030,13 @@ export interface components {
             password: string;
             token: string;
         };
+        OpenRequest: {
+            slug: string;
+        };
+        Opened: {
+            name: string;
+            slug: string;
+        };
         OperationsBudgetUpdate: {
             /** Format: int64 */
             amountCents: number;
@@ -15877,6 +15934,10 @@ export interface components {
             summary: string;
             /** Format: date */
             targetDate?: string | null;
+        };
+        ProofRequest: {
+            code?: string | null;
+            password?: string | null;
         };
         ProposedMilestone: {
             description: string;
@@ -20537,6 +20598,26 @@ export interface operations {
             };
         };
     };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
     csrf: {
         parameters: {
             query: {
@@ -20700,7 +20781,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProofRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -20720,7 +20805,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProofRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -20753,6 +20842,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SignInResult"];
+                };
+            };
+        };
+    };
+    open_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opened"];
                 };
             };
         };

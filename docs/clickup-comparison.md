@@ -39,7 +39,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| SA-1 | One shared address for every company, replacing subdomains (d-20) | L | In progress | Step 1 of 6 (the API) built on 29 December 2026; next, sign-in. Design in ADR 0052 |
+| SA-1 | One shared address for every company, replacing subdomains (d-20) | L | In progress | Steps 1 and 2 of 6 (the API, sign-in) built on 29 December 2026; next, the web app. Design in ADR 0052 |
 | SA-2 | Remove the custom domains tool | S | Agreed, not started | The last step of SA-1 |
 | SA-3 | Block injected scripts, and make risky uploads download | M | Agreed, not started | Needed before SA-1 goes live |
 

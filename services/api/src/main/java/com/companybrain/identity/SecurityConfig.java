@@ -92,7 +92,7 @@ class SecurityConfig {
             // Service metrics are for platform operators only
             .requestMatchers("/actuator/metrics/**", "/actuator/metrics").access(platformSession(Authorities.PLATFORM_ADMIN))
             // Tenant sign-in and invitations
-            .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/*").permitAll()
+            .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/account", "/api/v1/auth/subdomains/*").permitAll()
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
                 "/api/v1/auth/logout", "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
             .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
@@ -105,7 +105,9 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/auth/sso/saml/acs").permitAll()
             .requestMatchers("/api/v1/scim/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
-            .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
+            .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(anyOf(tenantSession(Authorities.MFA_PENDING), personSession(Authorities.MFA_PENDING)))
+            // The shared address: a signed-in person opens a company (ADR 0052)
+            .requestMatchers(POST, "/api/v1/auth/open").access(personSession(Authorities.PERSON))
             // Platform admin
             .requestMatchers(GET, "/api/v1/platform/auth/me").permitAll()
             .requestMatchers(POST, "/api/v1/platform/auth/login", "/api/v1/platform/auth/logout",
@@ -134,6 +136,17 @@ class SecurityConfig {
             && (RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
                 || com.companybrain.tenancy.WorkspacePath.opened(context.getRequest()))
             && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
+  }
+
+  /**
+   * A person signed in on the shared address, asking about their account rather than a company: app.<domain>, with no
+   * company in the path (ADR 0052).
+   */
+  static AuthorizationManager<RequestAuthorizationContext> personSession(String authority) {
+    return (authentication, context) -> decide(authentication.get(), authority, user ->
+        user.isPerson()
+            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.APP
+            && com.companybrain.tenancy.WorkspacePath.of(context.getRequest()) == null);
   }
 
   /**

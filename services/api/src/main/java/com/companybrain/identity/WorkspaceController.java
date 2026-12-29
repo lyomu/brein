@@ -90,7 +90,10 @@ class WorkspaceController {
   @PostMapping("/security/sign-out-everyone")
   SignedOut signOutEveryone(HttpServletRequest http, HttpServletResponse res) {
     var at = settings.signOutEveryone();
-    sessions.signIn(http, res, CurrentUser.require().resignedAt(at), Authorities.TENANT_USER);
+    var me = CurrentUser.require();
+    // On the shared address only this company is stamped again; the caller's other companies are untouched (ADR 0052).
+    if (com.companybrain.tenancy.WorkspacePath.opened(http)) CompanySessions.reopenedAt(http, me.tenantId(), at);
+    else sessions.signIn(http, res, me.resignedAt(at), Authorities.TENANT_USER);
     return new SignedOut(at);
   }
 

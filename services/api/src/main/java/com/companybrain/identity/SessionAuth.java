@@ -20,6 +20,11 @@ public class SessionAuth {
   }
 
   public void signIn(HttpServletRequest request, HttpServletResponse response, SessionUser user, String... authorities) {
+    if (com.companybrain.tenancy.WorkspacePath.opened(request)) {
+      // On a company's path the request runs as that company's member for this request only (ADR 0052): saving it would
+      // replace the person, and every other company they have open, with one company's member.
+      throw new IllegalStateException("A session can't be replaced from a company's path; use CompanySessions");
+    }
     var auth = UsernamePasswordAuthenticationToken.authenticated(user, null,
         List.of(authorities).stream().map(SimpleGrantedAuthority::new).toList());
     var context = SecurityContextHolder.createEmptyContext();

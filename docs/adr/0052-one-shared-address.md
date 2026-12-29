@@ -1,6 +1,6 @@
 # 0052. One shared address for every company
 
-**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: step 1 (the API) done 2026-12-29. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
+**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: steps 1 (the API) and 2 (sign-in) done 2026-12-29. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
 
 ## Context
 
@@ -34,6 +34,11 @@ Agreed by the owner on 2026-12-29:
 - Today a suspended, read-only or moved company answers before anyone is checked, which would show strangers that it exists. Hence the order in point 2.
 - One fixed callback for customer single sign-on would take the `state` lookup outside the company and lose the per-company SAML entity ID. Only our own apps get a fixed callback (point 7).
 - Already true today: a session opened through single sign-on could replace the person's authenticator app and recovery codes without a password or code. Fixed in step 2 (point 5).
+
+## Notes from building
+
+- Step 2: the session's principal on the shared address is a person (`SessionUser.Kind.PERSON`); each opened company is a `CompanySessions.Opened` attribute. A request to `/w/<company>` runs as that company's member for that request only, and `SessionAuth.signIn` refuses to save a session from a company's path, so one company's member can never replace the person. Opening a company needs a password sign-in in this session: a session that only came through one company's single sign-on (step 4) opens nothing else.
+- Turning on two-step takes the password; replacing an authenticator that is on, or making new recovery codes, takes a current code (recovery codes also accept the password). Someone created through single sign-on with no password can't turn on two-step here; their identity provider does that.
 
 ## What we give up
 

@@ -105,6 +105,59 @@
         "required" : [ "mfaRequired" ],
         "type" : "object"
       },
+      "Account" : {
+        "properties" : {
+          "user" : {
+            "$ref" : "#/components/schemas/AccountUser"
+          },
+          "workspaces" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountWorkspace"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "user", "workspaces" ],
+        "type" : "object"
+      },
+      "AccountUser" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mfaEnabled" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "mfaEnabled", "name" ],
+        "type" : "object"
+      },
+      "AccountWorkspace" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "member", "guest" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "name", "open", "slug" ],
+        "type" : "object"
+      },
       "Action" : {
         "properties" : {
           "assigneeId" : {
@@ -11149,6 +11202,28 @@
         "required" : [ "email", "password", "token" ],
         "type" : "object"
       },
+      "OpenRequest" : {
+        "properties" : {
+          "slug" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "slug" ],
+        "type" : "object"
+      },
+      "Opened" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ],
+        "type" : "object"
+      },
       "OperationsBudgetUpdate" : {
         "properties" : {
           "amountCents" : {
@@ -13537,6 +13612,17 @@
           }
         },
         "required" : [ "description", "milestones", "name", "priority", "summary" ],
+        "type" : "object"
+      },
+      "ProofRequest" : {
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "password" : {
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "ProposedMilestone" : {
@@ -23576,6 +23662,24 @@
         "tags" : [ "people-controller" ]
       }
     },
+    "/api/v1/auth/account" : {
+      "get" : {
+        "operationId" : "account",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Account"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/auth/csrf" : {
       "get" : {
         "operationId" : "csrf",
@@ -23740,6 +23844,15 @@
     "/api/v1/auth/mfa/recovery-codes" : {
       "post" : {
         "operationId" : "regenerateRecoveryCodes",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProofRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -23758,6 +23871,15 @@
     "/api/v1/auth/mfa/setup" : {
       "post" : {
         "operationId" : "setupMfa",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProofRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -23792,6 +23914,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SignInResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/open" : {
+      "post" : {
+        "operationId" : "open_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Opened"
                 }
               }
             },

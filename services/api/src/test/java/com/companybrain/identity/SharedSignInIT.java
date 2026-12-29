@@ -35,11 +35,11 @@ class SharedSignInIT extends IntegrationTest {
     return "/api/v1/w/" + slug + apiPath.substring("/api/v1".length());
   }
 
-  /** Someone who belongs to both companies. */
+  /** Someone who belongs to both companies: a member of A, and an admin of B. */
   private String inBoth(String name) {
     String email = name + "@" + a.slug() + ".example.com";
     invite(a, email, "member", null);
-    invite(b, email, "member", null);
+    invite(b, email, "member", "admin");
     return email;
   }
 
@@ -171,17 +171,22 @@ class SharedSignInIT extends IntegrationTest {
 
   @Test
   void signingEveryoneOutOfOneCompanyLeavesTheOthersOpen() {
-    var person = signIn(inBoth("revoked"), PASSWORD);
-    open(person, a.slug());
+    // Its own company, so the other tests' sessions in A survive.
+    var e = signUp("sse");
+    String email = "revoked@" + e.slug() + ".example.com";
+    invite(e, email, "member", null);
+    invite(b, email, "member", null);
+    var person = signIn(email, PASSWORD);
+    open(person, e.slug());
     open(person, b.slug());
-    var owner = signIn(a.email(), a.password());
-    assertThat(open(owner, a.slug()).status()).isEqualTo(200);
-    assertThat(owner.post(w(a.slug(), "/api/v1/workspace/security/sign-out-everyone"), Map.of()).status()).isEqualTo(200);
+    var owner = signIn(e.email(), e.password());
+    assertThat(open(owner, e.slug()).status()).isEqualTo(200);
+    assertThat(owner.post(w(e.slug(), "/api/v1/workspace/security/sign-out-everyone"), Map.of()).status()).isEqualTo(200);
 
-    assertThat(person.get(w(a.slug(), "/api/v1/departments")).status()).isIn(401, 404);
+    assertThat(person.get(w(e.slug(), "/api/v1/departments")).status()).isIn(401, 404);
     assertThat(person.get(w(b.slug(), "/api/v1/departments")).status()).isEqualTo(200);
     // The owner who did it carries on.
-    assertThat(owner.get(w(a.slug(), "/api/v1/departments")).status()).isEqualTo(200);
+    assertThat(owner.get(w(e.slug(), "/api/v1/departments")).status()).isEqualTo(200);
   }
 
   @Test
