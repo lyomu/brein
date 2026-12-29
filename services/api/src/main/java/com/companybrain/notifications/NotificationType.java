@@ -24,6 +24,8 @@ public enum NotificationType {
   TASK_ASSIGNED("task.assigned", "Tasks assigned to you", "When someone assigns a task to you.", true, true),
   TASK_COMMENT("task.comment", "Comments on your tasks", "When someone comments on a task you created or are assigned.",
       true, false),
+  TASK_COMMENT_ASSIGNED("task.comment_assigned", "Comments given to you",
+      "When someone gives you a task comment to act on. It stays in your Inbox until it's resolved.", true, true),
   TASK_UNBLOCKED("task.unblocked", "Tasks no longer blocked", "When the last task blocking one of yours is finished.", true, false),
   TASK_MENTIONED("task.mentioned", "Mentions in tasks", "When someone mentions you in a task's description or a comment.", true, true),
   TASK_UPDATED("task.updated", "Changes to tasks you follow", "When the status, assignee or due date of a task you follow changes.", true, false),

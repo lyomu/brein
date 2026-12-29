@@ -35,10 +35,12 @@ class WorkController {
   private final ProjectActivity activity;
   private final ProjectAgent agent;
   private final TaskTrash trash;
+  private final CommentAssignments commentAssignments;
 
   WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents, TaskFollowers followers, TaskViews views,
-      ProjectActivity activity, ProjectAgent agent, TaskTrash trash) {
+      ProjectActivity activity, ProjectAgent agent, TaskTrash trash, CommentAssignments commentAssignments) {
     this.trash = trash;
+    this.commentAssignments = commentAssignments;
     this.activity = activity;
     this.agent = agent;
     this.followers = followers;
@@ -151,7 +153,12 @@ class WorkController {
 
   record AttachPage(@jakarta.validation.constraints.NotNull UUID pageId) {}
 
-  record AddComment(@NotBlank @Size(max = 20000) String body) {}
+  record AddComment(@NotBlank @Size(max = 20000) String body, @Nullable UUID assigneeId) {}
+
+  /** Gives a comment to a person; null clears it. */
+  record AssignComment(@Nullable UUID assigneeId) {}
+
+  record ResolveComment(boolean resolved) {}
 
   record SaveView(@Nullable @Size(max = 80) String name, @Nullable java.util.Map<String, Object> query, @Nullable Boolean shared) {}
 
@@ -332,12 +339,30 @@ class WorkController {
   @PostMapping("/tasks/{id}/comments")
   @ResponseStatus(HttpStatus.CREATED)
   Tasks.WorkComment addComment(@PathVariable UUID id, @Valid @RequestBody AddComment req) {
-    return tasks.comment(id, req.body());
+    return tasks.comment(id, req.body(), req.assigneeId());
   }
 
   @PatchMapping("/comments/{id}")
   Tasks.WorkComment editComment(@PathVariable UUID id, @Valid @RequestBody AddComment req) {
     return tasks.editComment(id, req.body());
+  }
+
+  @PutMapping("/comments/{id}/assignee")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void assignComment(@PathVariable UUID id, @RequestBody AssignComment req) {
+    commentAssignments.assign(id, req.assigneeId());
+  }
+
+  @PutMapping("/comments/{id}/resolved")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void resolveComment(@PathVariable UUID id, @RequestBody ResolveComment req) {
+    commentAssignments.resolve(id, req.resolved());
+  }
+
+  /** Open comments given to the signed-in person, across the projects they can open (B1-4). */
+  @GetMapping("/comments/assigned")
+  List<CommentAssignments.AssignedComment> assignedComments() {
+    return commentAssignments.mine(200);
   }
 
   @DeleteMapping("/comments/{id}")
