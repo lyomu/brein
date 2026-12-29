@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 9 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 10 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 13 | You asked for it or decided it. Work hasn't begun. |
+| Agreed, not started | 12 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 27 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -115,7 +115,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | AC-4 | A models page | M | Proposed | A second AI provider (B3-2) and AC-1 |
 | AC-5 | Agent comparison table | S | Proposed | – |
 | AC-6 | Create an agent from a description | M | Proposed | AI permissions by role (AC-1) |
-| AC-7 | Mailbox username field | S | Agreed, not started | Very small; can go in at any time |
+| AC-7 | Mailbox username field | S | Built | Built on 29 December 2026. The form also sent the server settings in a shape the API refused, so no mailbox could be connected from it; fixed with this. Not yet tested |
 
 ### Tracker: Interface
 

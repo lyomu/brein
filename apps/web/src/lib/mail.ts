@@ -119,7 +119,9 @@ export const addDomain = (domain: string) => call<MailDomain>('POST', '/domains'
 export const checkDomain = (id: string) => call<MailDomain>('POST', `/domains/${id}/check`, {});
 export const removeDomain = (id: string) => call<void>('DELETE', `/domains/${id}`);
 export const discoverServer = (address: string) => call<ServerSettings>('POST', '/discover', { address });
-export const connectMailbox = (b: Record<string, unknown>) => call<Mailbox>('POST', '/mailboxes', b);
+/** The API's Mailboxes.Connect: the servers as one object; username only when the sign-in name isn't the address. */
+export interface MailboxConnect { address: string; kind: string; username: string | null; password: string; server: ServerSettings }
+export const connectMailbox = (b: MailboxConnect) => call<Mailbox>('POST', '/mailboxes', b);
 export const disconnectMailbox = (id: string) => call<void>('DELETE', `/mailboxes/${id}`);
 export const webhookUrls = () => call<{ postmark: string; ses: string }>('GET', '/webhook-urls');
 

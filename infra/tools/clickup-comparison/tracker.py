@@ -17,7 +17,7 @@ W={
 "Batch 3":("B3",PR,["AI permissions by role (AC-1)","A check of each provider's data terms, like d-06","","","A trust check of each listed server",(NS,"The shared address (SA-1), because it changes sign-in; apps registered with Google and Microsoft"),(NS,"Can go in at any time; show, hide and reorder first"),"Pairs well with B3-7"]),
 "Help centre":("HC",NS,["The shared address, AI controls and navigation, which change many screens; a real support address before it goes live","Built together with HC-1","The first guides (HC-1)"]),
 "AI actions":("AA",NS,["AC-1, AC-2 and AC-3; decision d-06 before real customer data","Built first, as step 1 of AA-1","The other AI actions (AA-1)"]),
-"AI controls":("AC",NS,["Build before the other AI controls that depend on roles","AI permissions by role (AC-1)","AI permissions by role (AC-1)",(PR,"A second AI provider (B3-2) and AC-1"),(PR,""),(PR,"AI permissions by role (AC-1)"),"Very small; can go in at any time"]),
+"AI controls":("AC",NS,["Build before the other AI controls that depend on roles","AI permissions by role (AC-1)","AI permissions by role (AC-1)",(PR,"A second AI provider (B3-2) and AC-1"),(PR,""),(PR,"AI permissions by role (AC-1)"),(BU,"Built on 29 December 2026. The form also sent the server settings in a shape the API refused, so no mailbox could be connected from it; fixed with this. Not yet tested")]),
 }
 LW=["First of the later group","AI permissions by role (AC-1)","Connections tested against the real services (PR-1)","Decision d-13","A consent rule that covers guests","A switch for it (AC-3)","Embedding an existing tool is cheaper","Zoom and Meet links cover this for now","Serves fewer people than the items above"]
 TRACK=[]

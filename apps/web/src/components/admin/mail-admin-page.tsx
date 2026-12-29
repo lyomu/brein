@@ -21,6 +21,7 @@ import {
   webhookUrls,
   type DnsRecord,
   type Mailbox,
+  type MailboxConnect,
   type MailboxMember,
 } from '@/lib/mail';
 import { useData } from '@/lib/use-data';
@@ -32,6 +33,31 @@ const hookUrl = (path: string) => (typeof window === 'undefined' ? path : `${win
 const STATUS: Record<DnsRecord['status'], string> = { ok: 'Correct', missing: 'Not found', wrong: 'Different value' };
 
 /** Administration → Mail setup: sending domains and their DNS records, connected mailboxes and their health. */
+type MailboxForm = {
+  address: string; username: string; password: string; kind: string;
+  imapHost: string; imapPort: string; imapTls: string; smtpHost: string; smtpPort: string; smtpTls: string; source: string;
+};
+
+const emptyMailbox: MailboxForm = {
+  address: '', username: '', password: '', kind: 'personal',
+  imapHost: '', imapPort: '993', imapTls: 'tls', smtpHost: '', smtpPort: '587', smtpTls: 'starttls', source: 'guess',
+};
+
+/** What the API's Mailboxes.Connect takes: the servers as one object, and a sign-in name only when it differs from the address. */
+export function mailboxRequest(f: MailboxForm): MailboxConnect {
+  const smtpHost = f.smtpHost.trim();
+  return {
+    address: f.address.trim(),
+    kind: f.kind,
+    username: f.username.trim() || null,
+    password: f.password,
+    server: {
+      imapHost: f.imapHost.trim(), imapPort: Number(f.imapPort), imapTls: f.imapTls,
+      smtpHost: smtpHost || null, smtpPort: smtpHost ? Number(f.smtpPort) : null, smtpTls: f.smtpTls, source: f.source,
+    },
+  };
+}
+
 export function MailAdminPage() {
   const domains = useData('mail-domains', () => listDomains(), []);
   const boxes = useData('mail-admin-boxes', () => listMailboxes(), []);
@@ -40,7 +66,7 @@ export function MailAdminPage() {
   const domainRows = Array.isArray(domains.data) ? domains.data : [];
   const boxRows = Array.isArray(boxes.data) ? boxes.data : [];
   const [domain, setDomain] = useState('');
-  const [form, setForm] = useState({ address: '', password: '', kind: 'personal', imapHost: '', imapPort: '993', smtpHost: '', smtpPort: '587' });
+  const [form, setForm] = useState(emptyMailbox);
   const [found, setFound] = useState('');
   const [sharing, setSharing] = useState<Mailbox | null>(null);
 
@@ -56,7 +82,10 @@ export function MailAdminPage() {
   async function discover() {
     try {
       const s = await discoverServer(form.address);
-      setForm((f) => ({ ...f, imapHost: s.imapHost, imapPort: String(s.imapPort), smtpHost: s.smtpHost ?? '', smtpPort: String(s.smtpPort ?? 587) }));
+      setForm((f) => ({
+        ...f, imapHost: s.imapHost, imapPort: String(s.imapPort), imapTls: s.imapTls, smtpHost: s.smtpHost ?? '', smtpPort: String(s.smtpPort ?? 587),
+        smtpTls: s.smtpTls, source: s.source,
+      }));
       setFound(`Found settings (${s.source}).`);
     } catch (err) {
       setFound('');
@@ -125,10 +154,13 @@ export function MailAdminPage() {
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(connectMailbox({ address: form.address, password: form.password, kind: form.kind, imapHost: form.imapHost, imapPort: Number(form.imapPort), smtpHost: form.smtpHost || null, smtpPort: Number(form.smtpPort) }), () => { setForm({ ...form, password: '' }); void boxes.reload(); toast('Mailbox connected.'); });
+            void run(connectMailbox(mailboxRequest(form)), () => { setForm({ ...form, password: '' }); void boxes.reload(); toast('Mailbox connected.'); });
           }}
         >
           <Field id="mb-address" label="Email address"><Input id="mb-address" type="email" required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+          <Field id="mb-username" label="Sign-in name (optional)" hint="Only if the mailbox signs in with a name that isn’t its email address.">
+            <Input id="mb-username" autoComplete="off" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+          </Field>
           <Field id="mb-password" label="Password or app password"><PasswordInput id="mb-password" required autoComplete="off" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
           <Field id="mb-kind" label="Kind">
             <Dropdown id="mb-kind" value={form.kind} onChange={(v) => setForm({ ...form, kind: v })} options={[{ value: 'personal', label: 'Personal (only the owner sees it)' }, { value: 'shared', label: 'Shared inbox' }]} />
