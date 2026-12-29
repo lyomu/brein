@@ -16,10 +16,13 @@ const OUTSIDE = [
   '/security', '/faq', '/privacy', '/platform', '/icons/', '/fonts/', '/manifest.webmanifest', '/favicon.ico',
 ];
 
-/** API calls about the person, not a company: signing in, the account, and public or platform calls. */
+/**
+ * API calls about the person, not a company: signing in, the account, and public or platform calls. A link from an email
+ * (an invitation, a password reset, an event invitation) opens under its company's path, so its calls carry the company.
+ */
 const ACCOUNT_API = [
-  '/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/account', '/api/v1/auth/open', '/api/v1/auth/csrf',
-  '/api/v1/auth/signup', '/api/v1/auth/handoff', '/api/v1/auth/password/forgot', '/api/v1/auth/password/reset',
+  '/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/account', '/api/v1/auth/open', '/api/v1/auth/csrf', '/api/v1/auth/mfa/verify',
+  '/api/v1/auth/signup', '/api/v1/auth/handoff', '/api/v1/auth/password/forgot',
   '/api/v1/auth/subdomains/', '/api/v1/auth/sso/discover', '/api/v1/public/', '/api/v1/platform/', '/api/v1/export-links/',
   '/api/v1/support/enter',
 ];
@@ -50,7 +53,7 @@ function isCompanyPage(href: string): boolean {
   return !OUTSIDE.some((p) => href === p.replace(/\/$/, '') || href.startsWith(p.endsWith('/') ? p : `${p}/`) || href.startsWith(`${p}?`));
 }
 
-/** A page of the given company: inPath('acme', '/work') -> /w/acme/work. */
+/** A page of the given company: companyPath('acme', '/work') -> /w/acme/work. */
 export function companyPath(company: string, href: string): string {
   if (!isCompanyPage(href)) return href;
   return href === '/' ? `/w/${company}` : href.startsWith('/?') || href.startsWith('/#') ? `/w/${company}${href.slice(1)}` : `/w/${company}${href}`;
@@ -64,7 +67,7 @@ export function pagePath(href: string, company: string | null = currentCompany()
 /** An API address for the company this tab is showing: /api/v1/files/1 -> /api/v1/w/acme/files/1. */
 export function apiUrl(url: string, company: string | null = currentCompany()): string {
   if (!company || !url.startsWith('/api/v1/') || url.startsWith('/api/v1/w/')) return url;
-  if (ACCOUNT_API.some((p) => url === p || url.startsWith(p.endsWith('/') ? p : `${p}/`) || url.startsWith(`${p}?`))) return url;
+  if (!url.startsWith('/api/v1/public/events/') && ACCOUNT_API.some((p) => url === p || url.startsWith(p.endsWith('/') ? p : `${p}/`) || url.startsWith(`${p}?`))) return url;
   return `/api/v1/w/${company}${url.slice('/api/v1'.length)}`;
 }
 

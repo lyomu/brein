@@ -218,7 +218,7 @@ class AuthController {
       terms.acceptCurrent(p.tenantId(), membershipId);
     });
     String token = handoffs.issue(userId[0], created.tenantId(), false);
-    return new Redirect(props.tenantUrl(created.slug()) + "/signin?handoff=" + token);
+    return new Redirect(props.appUrl() + "/signin?handoff=" + token + "&next=%2Fw%2F" + created.slug());
   }
 
   @PostMapping("/login")
@@ -391,6 +391,11 @@ class AuthController {
   @PostMapping("/password/forgot")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void forgotPassword(@RequestBody ForgotPasswordRequest req, HttpServletRequest http) {
+    if (RequestHost.of(http).kind() == RequestHost.Kind.APP && com.companybrain.tenancy.WorkspacePath.of(http) == null) {
+      // Sign-in on the shared address names no company, so neither does asking for a new password (ADR 0052).
+      resets.requestForAccount(Invitations.normaliseEmail(req.email()));
+      return;
+    }
     requireHost(http, RequestHost.Kind.TENANT);
     resets.request(Invitations.normaliseEmail(req.email()));
   }
@@ -399,7 +404,7 @@ class AuthController {
   @PostMapping("/password/reset")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void resetPassword(@RequestBody ResetPasswordRequest req, HttpServletRequest http) {
-    requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     resets.reset(req.token(), req.password());
   }
 
@@ -429,6 +434,16 @@ class AuthController {
   /** Completes a hand-off from sign-up or a workspace switch. */
   @PostMapping("/handoff")
   SignInResult handoff(@RequestBody TokenRequest req, HttpServletRequest http, HttpServletResponse res) {
+    if (RequestHost.of(http).kind() == RequestHost.Kind.APP && com.companybrain.tenancy.WorkspacePath.of(http) == null) {
+      // From sign-up, which proved the password: the person is signed in on the shared address, and the page opens the company.
+      var h = handoffs.consume(req.token())
+          .orElseThrow(() -> ApiException.unauthorized("This sign-in link has expired. Sign in with your password."));
+      var user = users.findById(h.userId()).orElseThrow(() -> ApiException.unauthorized("Sign in with your password."));
+      companies.signInPerson(http, res, user);
+      if (user.mfaEnabled() && h.secondFactorDone()) companies.completeTwoStep(http, res, SessionUser.person(user.id(), user.name(), user.email()));
+      users.touchLogin(user.id());
+      return new SignInResult(user.mfaEnabled() && !h.secondFactorDone());
+    }
     requireHost(http, RequestHost.Kind.TENANT);
     var h = handoffs.consume(req.token())
         .filter(x -> x.tenantId().equals(TenantContext.require()))
@@ -447,7 +462,7 @@ class AuthController {
         .orElseThrow(() -> ApiException.notFound("You're not a member of that workspace."));
     var user = users.findById(me.id()).orElseThrow();
     String token = handoffs.issue(me.id(), target.tenantId(), user.mfaEnabled());
-    return new Redirect(props.tenantUrl(target.slug()) + "/signin?handoff=" + token);
+    return new Redirect(props.appUrl() + "/signin?handoff=" + token + "&next=%2Fw%2F" + target.slug());
   }
 
   /** The signed-in person in this workspace, or 401. */
@@ -465,7 +480,7 @@ class AuthController {
     var tenant = tenants.findById(me.tenantId()).orElseThrow();
     var principal = Principal.membership(me.membershipId());
     var workspaces = users.tenantsOf(me.id()).stream()
-        .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.tenantUrl(t.slug()), t.tenantId().equals(tenant.id())))
+        .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.workspaceUrl(t.slug()), t.tenantId().equals(tenant.id())))
         .toList();
     return new Me(
         new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled(),
@@ -533,6 +548,11 @@ class AuthController {
     if (!totp.verify(secrets.open(user.mfaSecretEnc()), proof.code())) {
       throw ApiException.badRequest("invalid_code", "That code isn't right. Use the 6-digit code from your authenticator app.");
     }
+  }
+
+  /** A request for one company: on its old subdomain, or on its path on the shared address. */
+  static void requireCompany(HttpServletRequest http) {
+    if (com.companybrain.tenancy.WorkspacePath.of(http) == null) requireHost(http, RequestHost.Kind.TENANT);
   }
 
   static void requireHost(HttpServletRequest http, RequestHost.Kind kind) {

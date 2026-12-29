@@ -41,7 +41,22 @@ public record CbProperties(
     return publicUrlPattern.replace("{slug}.", "");
   }
 
-  /** The browser URL of a tenant, e.g. http://acme.localhost:3000. */
+  /** The shared address every company uses (ADR 0052), e.g. http://app.localhost:3000. */
+  public String appUrl() {
+    return tenantUrl("app"); // RequestHost.APP_SUBDOMAIN
+  }
+
+  /** A company's pages on the shared address, e.g. http://app.localhost:3000/w/acme. Links in emails start here. */
+  public String workspaceUrl(String slug) {
+    return appUrl() + "/w/" + slug;
+  }
+
+  /** A company's API on the shared address, e.g. http://app.localhost:3000/api/v1/w/acme, for callbacks from other services. */
+  public String workspaceApiUrl(String slug) {
+    return appUrl() + "/api/v1/w/" + slug;
+  }
+
+  /** The browser URL of a tenant's old subdomain, e.g. http://acme.localhost:3000. Kept until subdomains are removed (ADR 0052 step 6). */
   public String tenantUrl(String slug) {
     return publicUrlPattern.replace("{slug}", slug);
   }

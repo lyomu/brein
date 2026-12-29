@@ -24094,6 +24094,25 @@
         "tags" : [ "sso-controller" ]
       }
     },
+    "/api/v1/auth/sso/finish" : {
+      "get" : {
+        "operationId" : "finished",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "ticket",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sso-controller" ]
+      }
+    },
     "/api/v1/auth/sso/saml/acs" : {
       "post" : {
         "operationId" : "samlAnswer",

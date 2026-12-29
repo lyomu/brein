@@ -33,9 +33,16 @@ public record WorkspacePath(String slug, @Nullable TenantDirectory.Tenant tenant
    * Callers that aren't people prove themselves with their own token or signature (ADR 0052 point 3), so they
    * skip the membership check. Keep this list short: everything else needs an opened membership.
    */
-  private static final List<String> MACHINE_PREFIXES = List.of("/api/v1/scim/", "/api/v1/webhooks/");
-  /** An invitation's own link: the token in it is the proof. The invitation admin endpoints are not on this list. */
-  private static final Pattern INVITATION_LINK = Pattern.compile("^/api/v1/invitations/[^/]+/(preview|accept)$");
+  private static final List<String> MACHINE_PREFIXES = List.of("/api/v1/scim/", "/api/v1/webhooks/", "/api/v1/public/events/");
+  /**
+   * Links that carry their own proof: an invitation's or a password reset's token, and single sign-on, where the provider's
+   * signed answer and a state tied to the browser are the proof (ADR 0052 point 6). The admin endpoints are not on this list.
+   */
+  private static final Pattern LINKS = Pattern.compile(
+      "^/api/v1/(invitations/[^/]+/(preview|accept)|auth/password/reset|auth/sso/(start|callback|finish|saml/acs|saml/metadata))$");
+  /** The one callback each integration provider is registered with (ADR 0052 point 6); its state starts with the company. */
+  private static final Pattern INTEGRATION_CALLBACK = Pattern.compile("^/api/v1/integrations/callback/[a-z0-9-]+$");
+  private static final Pattern STATE_COMPANY = Pattern.compile("^([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)\\.[A-Za-z0-9_-]+$");
 
   @Nullable
   public static WorkspacePath of(HttpServletRequest request) {
@@ -49,7 +56,25 @@ public record WorkspacePath(String slug, @Nullable TenantDirectory.Tenant tenant
 
   /** Whether this path (with the company prefix already removed) belongs to a caller with its own proof. */
   public static boolean isMachine(String path) {
-    return MACHINE_PREFIXES.stream().anyMatch(path::startsWith) || INVITATION_LINK.matcher(path).matches();
+    return MACHINE_PREFIXES.stream().anyMatch(path::startsWith) || LINKS.matcher(path).matches();
+  }
+
+  /**
+   * For an integration provider's return to the shared address: the same callback under the company its state names, so
+   * the membership check runs before the callback does. Null if this isn't that callback or the state names no company.
+   */
+  @Nullable
+  public static String integrationReturn(String uri, @Nullable String state, @Nullable String query) {
+    if (!INTEGRATION_CALLBACK.matcher(uri).matches() || state == null) return null;
+    var m = STATE_COMPANY.matcher(state);
+    if (!m.matches()) return null;
+    return PREFIX + m.group(1) + uri.substring("/api/v1".length()) + (query == null ? "" : "?" + query);
+  }
+
+  /** A page of the company this request came in for, as a path the browser can follow: /admin/sso -> /w/acme/admin/sso. */
+  public static String page(HttpServletRequest request, String path) {
+    var p = of(request);
+    return p == null || !path.startsWith("/") ? path : "/w/" + p.slug() + path;
   }
 
   /** The company name and the operation path, or null if the path names no company in a valid form. */

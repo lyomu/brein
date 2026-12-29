@@ -17,7 +17,9 @@ import { FRAME_HOSTS } from '@/lib/wiki/embeds';
 export const SITE_PAGES = ['/product', '/how-it-works', '/security', '/faq', '/privacy'];
 const ROOT_PAGES = ['/start', '/gallery', '/workspace-export', '/terms', '/report-abuse', ...SITE_PAGES];
 /** Pages of the shared address that belong to no workspace: sign-in and links from emails. Workspace pages are under /w/. */
-const APP_PAGES = ['/w', '/signin', '/forgot-password', '/reset-password', '/invite', '/event-invite', '/support', '/terms', '/gallery'];
+const APP_PAGES = ['/w', '/signin', '/forgot-password', '/support', '/terms', '/gallery'];
+/** Links in emails sent before the shared address: they belong to the company whose old address they name. */
+const EMAIL_LINKS = ['/invite', '/event-invite', '/reset-password'];
 
 /*
  * Content-Security-Policy with a fresh nonce per request (release gate p6-12, ADR 0036). Scripts run
@@ -83,7 +85,8 @@ export function proxy(request: NextRequest) {
       // A workspace's old address (bookmarks, links in old emails): the same page on the shared address.
       const url = new URL(request.url);
       url.hostname = `${APP_SUBDOMAIN}.${BASE_DOMAIN}`;
-      url.pathname = companyPath(classifyHost(request.headers.get('host')).slug!, pathname);
+      const slug = classifyHost(request.headers.get('host')).slug!;
+      url.pathname = EMAIL_LINKS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? `/w/${slug}${pathname}` : companyPath(slug, pathname);
       return NextResponse.redirect(url, 308);
     }
     default:

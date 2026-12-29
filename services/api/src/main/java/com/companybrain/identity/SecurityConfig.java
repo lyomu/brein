@@ -100,7 +100,7 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/public/abuse-reports").permitAll()
             .requestMatchers("/api/v1/public/events/*").permitAll()
             .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback", "/api/v1/auth/sso/discover",
-                "/api/v1/auth/sso/saml/metadata").permitAll()
+                "/api/v1/auth/sso/saml/metadata", "/api/v1/auth/sso/finish").permitAll()
             // The SAML provider posts its signed answer from its own site; the answer itself is the credential.
             .requestMatchers(POST, "/api/v1/auth/sso/saml/acs").permitAll()
             .requestMatchers("/api/v1/scim/**").permitAll()

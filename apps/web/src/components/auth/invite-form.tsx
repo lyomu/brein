@@ -7,6 +7,7 @@ import { client, errorMessage, unwrap, type InvitationPreview as Preview } from 
 
 import { AuthCard, FormError } from './auth-card';
 import { CodeForm } from './code-form';
+import { pagePath } from '@/lib/company';
 
 export function InviteForm({ token }: { token: string }) {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -47,7 +48,7 @@ export function InviteForm({ token }: { token: string }) {
           onSubmit={async (code) => {
             try {
               await unwrap(client.POST('/api/v1/auth/mfa/verify', { body: { code } }));
-              window.location.assign('/');
+              window.location.assign(pagePath('/'));
             } catch (e) {
               throw new Error(errorMessage(e));
             }
@@ -81,7 +82,7 @@ export function InviteForm({ token }: { token: string }) {
               }),
             );
             if (r.mfaRequired) setNeedsCode(true);
-            else window.location.assign('/');
+            else window.location.assign(pagePath('/'));
           } catch (err) {
             setError(errorMessage(err));
             setBusy(false);

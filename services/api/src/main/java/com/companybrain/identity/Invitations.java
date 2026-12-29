@@ -167,7 +167,7 @@ public class Invitations {
     outbox.publish("invitation.created", Map.of("invitationId", id));
 
     var tenant = tenants.findById(TenantContext.require()).orElseThrow();
-    String link = props.tenantUrl(tenant.slug()) + "/invite/" + token;
+    String link = props.workspaceUrl(tenant.slug()) + "/invite/" + token;
     boolean mailed = mailer.send(email, invitedBy + " invited you to " + tenant.name() + " on Company Brain",
         "You've been invited to join " + tenant.name() + " on Company Brain.\n\n"
             + "Accept the invitation: " + link + "\n\nThe link expires in 7 days.");

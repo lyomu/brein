@@ -52,8 +52,9 @@ class IntegrationsController {
   /** Where the provider sends the browser back. Needs the signed-in session of the person who started it. */
   @GetMapping("/integrations/callback/{provider}")
   ResponseEntity<Void> callback(@PathVariable String provider, @RequestParam(required = false) String code, @RequestParam(required = false) String state,
-      @RequestParam(required = false) String error) {
-    return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(integrations.callback(provider, code, state, error))).build();
+      @RequestParam(required = false) String error, jakarta.servlet.http.HttpServletRequest http) {
+    String back = com.companybrain.tenancy.WorkspacePath.page(http, integrations.callback(provider, code, state, error));
+    return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(back)).build();
   }
 
   @PostMapping("/integrations/teams/webhook")

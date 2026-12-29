@@ -164,7 +164,7 @@ class PlatformSupport {
       mailer.send(email, "Company Brain support is asking to look at your workspace",
           me.name() + " from Company Brain support is asking for read-only access to " + target.name() + ":\n\n" + reason + "\n\n"
               + "Nothing changes unless an owner or admin approves. You choose what support can open and for how long, up to 72 hours, "
-              + "and you can revoke it at any time. Answer in Administration > Support access:\n" + props.tenantUrl(target.slug()) + "/admin/support"
+              + "and you can revoke it at any time. Answer in Administration > Support access:\n" + props.workspaceUrl(target.slug()) + "/admin/support"
               + "\n\nCompany Brain");
     }
   }

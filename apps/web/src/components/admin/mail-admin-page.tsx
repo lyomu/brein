@@ -24,6 +24,10 @@ import {
   type MailboxMember,
 } from '@/lib/mail';
 import { useData } from '@/lib/use-data';
+import { apiUrl } from '@/lib/company';
+
+/** A provider posts to the full address, with this company in its path (ADR 0052). */
+const hookUrl = (path: string) => (typeof window === 'undefined' ? path : `${window.location.origin}${apiUrl(path)}`);
 
 const STATUS: Record<DnsRecord['status'], string> = { ok: 'Correct', missing: 'Not found', wrong: 'Different value' };
 
@@ -140,8 +144,8 @@ export function MailAdminPage() {
 
       {hooks.data && 'postmark' in hooks.data && (
         <Section title="Bounce webhooks" description="Give these addresses to your sending provider so bounces and complaints reach Brain.">
-          <p className="break-all text-sm text-body">Postmark: {hooks.data.postmark}</p>
-          <p className="break-all text-sm text-body">Amazon SES: {hooks.data.ses}</p>
+          <p className="break-all text-sm text-body">Postmark: {hookUrl(hooks.data.postmark)}</p>
+          <p className="break-all text-sm text-body">Amazon SES: {hookUrl(hooks.data.ses)}</p>
         </Section>
       )}
       <Dialog open={!!sharing} onOpenChange={(o) => { if (!o) setSharing(null); }}>

@@ -132,7 +132,7 @@ class SupportSessions implements SupportGate {
             + (session.repairs().isEmpty() ? " It can't change anything." : " It can make only the repairs you allowed: " + describeRepairs(session.repairs()) + ".")
             + " It ends by " + WHEN.format(session.endsAt()) + " at the latest.\n\n"
             + "You can see every page support opens, and end the session at any time, in Administration > Support access:\n"
-            + props.tenantUrl(slug(tenantId)) + "/admin/support");
+            + props.workspaceUrl(slug(tenantId)) + "/admin/support");
     return session;
   }
 
@@ -178,7 +178,7 @@ class SupportSessions implements SupportGate {
             e.staffName() + " from Company Brain support used emergency (break-glass) access to your workspace while responding to a security "
                 + "incident. Two Company Brain owners approved it. It was read-only, lasted at most one hour, and has now ended. It opened "
                 + e.views() + (e.views() == 1 ? " page" : " pages") + ".\n\nThe reason given: " + e.reason() + "\n\n"
-                + "Every page it opened is listed in Administration > Support access:\n" + props.tenantUrl(slug(tenantId)) + "/admin/support");
+                + "Every page it opened is listed in Administration > Support access:\n" + props.workspaceUrl(slug(tenantId)) + "/admin/support");
         continue;
       }
       String why = switch (reason) {
@@ -191,7 +191,7 @@ class SupportSessions implements SupportGate {
               + " It opened " + e.views() + (e.views() == 1 ? " page" : " pages")
               + (e.changes() > 0 ? " and made " + e.changes() + (e.changes() == 1 ? " repair" : " repairs") : "")
               + ". The full list is in Administration > Support access:\n"
-              + props.tenantUrl(slug(tenantId)) + "/admin/support");
+              + props.workspaceUrl(slug(tenantId)) + "/admin/support");
     }
     return ended.size();
   }
@@ -219,7 +219,7 @@ class SupportSessions implements SupportGate {
               "Two Company Brain owners approved emergency (break-glass) access to your workspace for " + u.staffName()
                   + " while responding to a security incident. It was read-only, for one hour, and was not used. It has now ended.\n\n"
                   + "The reason given: " + u.reason() + "\n\nYou can see it in Administration > Support access:\n"
-                  + props.tenantUrl(slug(tenantId)) + "/admin/support");
+                  + props.workspaceUrl(slug(tenantId)) + "/admin/support");
         }
       } catch (RuntimeException e) {
         log.warn("Closing support access that ran out failed for a workspace: {}", e.toString());

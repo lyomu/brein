@@ -250,7 +250,7 @@ public class Billing {
       return new CheckoutResult(null, status());
     }
 
-    String back = props.tenantUrl(prep.slug()) + "/admin/billing";
+    String back = props.workspaceUrl(prep.slug()) + "/admin/billing";
     String email = prep.email() != null ? prep.email() : u.email();
     var co = provider.checkout(new BillingProvider.CheckoutRequest(tenant, prep.name(), email, customer, chosen.key(), chosen.name(), seats,
         seatAmount(chosen, interval), currency, interval, back + "?checkout=done", back + "?checkout=cancelled"));
@@ -319,7 +319,7 @@ public class Billing {
     var a = tx.execute(s -> account()).orElseThrow(() -> ApiException.conflict("no_subscription", "There is no subscription yet."));
     if (a.customerId() == null) throw ApiException.conflict("no_subscription", "The payment provider hasn't confirmed a payment yet.");
     String slug = tx.execute(s -> jdbc.sql("select slug from tenants where id = ?").param(TenantContext.require()).query(String.class).single());
-    String url = providerOf(a).manageUrl(a.customerId(), a.subscriptionId(), props.tenantUrl(slug) + "/admin/billing");
+    String url = providerOf(a).manageUrl(a.customerId(), a.subscriptionId(), props.workspaceUrl(slug) + "/admin/billing");
     if (url == null) throw ApiException.conflict("no_manage_page", "This payment provider has no page for that. Change the card at your next payment.");
     return new ManageLink(url);
   }

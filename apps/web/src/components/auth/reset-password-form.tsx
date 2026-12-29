@@ -20,7 +20,7 @@ export function ResetPasswordForm() {
 
   // Keep the token out of the address bar and browser history once it has been read.
   useEffect(() => {
-    if (params.get('token')) window.history.replaceState(null, '', '/reset-password');
+    if (params.get('token')) window.history.replaceState(null, '', window.location.pathname); // keeps the company
   }, [params]);
 
   if (!token) {

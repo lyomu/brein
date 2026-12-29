@@ -95,7 +95,7 @@ class MailGuard {
     String subject = "Outgoing mail from " + t.name() + " is paused";
     String body = why + "\n\nTo protect delivery for everyone, mail from " + t.name() + " is held until our team has looked at it. Nothing is lost: "
         + "held messages stay queued and go out when the pause ends. Check for old or mistyped addresses in your recent sends, then reply to this email.\n\n"
-        + props.tenantUrl(t.slug()) + "/mail\n";
+        + props.workspaceUrl(t.slug()) + "/mail\n";
     for (var o : db.jdbc().sql("select name, email from cb_tenant_owners(?)").param(id).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list()) {
       mailer.send(o[1], subject, "Hello " + o[0] + ",\n\n" + body);
     }

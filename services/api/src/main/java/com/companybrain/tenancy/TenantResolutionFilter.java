@@ -67,6 +67,15 @@ class TenantResolutionFilter extends OncePerRequestFilter {
       }
       return;
     }
+    if (host.kind() == RequestHost.Kind.APP && uri.startsWith("/api/v1/integrations/callback/")) {
+      String to = WorkspacePath.integrationReturn(uri, request.getParameter("state"), request.getQueryString());
+      if (to == null) {
+        WorkspacePath.notFound(response);
+        return;
+      }
+      response.sendRedirect(to);
+      return;
+    }
     if (host.kind() == RequestHost.Kind.TENANT) {
       var tenant = tenants.findBySlug(host.slug()).orElse(null);
       if (tenant == null) {

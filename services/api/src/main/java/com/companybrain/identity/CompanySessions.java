@@ -99,6 +99,28 @@ public class CompanySessions {
     fresh.setAttribute(TWO_STEP, false);
   }
 
+  /**
+   * Opens one company through its own single sign-on (ADR 0052 point 5). If this browser had someone else signed in, or
+   * nobody, the session starts afresh with this person, and it counts as no proof of their password: so it opens this
+   * company only, and every other company still asks for the password. The same person already signed in keeps their session.
+   */
+  void openViaSso(HttpServletRequest http, HttpServletResponse res, Sso.SignedIn who) {
+    UUID tenantId = TenantContext.require();
+    var current = person();
+    if (current == null || !current.id().equals(who.userId())) {
+      var session = http.getSession(false);
+      if (session != null) {
+        SecurityContextHolder.clearContext();
+        session.invalidate();
+      }
+      sessions.signIn(http, res, SessionUser.person(who.userId(), who.name(), who.email()), Authorities.PERSON);
+      var fresh = http.getSession();
+      fresh.setAttribute(PASSWORD, false);
+      fresh.setAttribute(TWO_STEP, false);
+    }
+    http.getSession().setAttribute(OPEN_PREFIX + tenantId, new Opened(tenantId, who.membershipId(), Instant.now(), true));
+  }
+
   /** The person's second step worked: they are now fully signed in. */
   void completeTwoStep(HttpServletRequest http, HttpServletResponse res, SessionUser pending) {
     sessions.signIn(http, res, pending, Authorities.PERSON);

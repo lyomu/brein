@@ -117,7 +117,7 @@ public class AccessStates {
           audit.record("billing.trial_ended", "tenant", id, Map.of());
           return null;
         }));
-        String link = props.tenantUrl(row.slug()) + "/admin/billing";
+        String link = props.workspaceUrl(row.slug()) + "/admin/billing";
         for (var o : owners(id)) {
           mailer.send(o[1], "The trial of " + row.name() + " has ended",
               "Hello " + o[0] + ",\n\nThe trial of " + row.name() + " on Company Brain has ended, so it is read-only for now: people can still sign in, read and "
@@ -196,7 +196,7 @@ public class AccessStates {
   }
 
   private void remind(UUID tenantId, Row row, int day) {
-    String link = props.tenantUrl(row.slug()) + "/admin/billing";
+    String link = props.workspaceUrl(row.slug()) + "/admin/billing";
     String next = day < READ_ONLY_FROM
         ? "If it isn't settled, " + row.name() + " becomes read-only in " + (READ_ONLY_FROM - day) + " day" + (READ_ONLY_FROM - day == 1 ? "" : "s")
             + ": people can still sign in, read and export, but not change anything."

@@ -95,6 +95,6 @@ class PlatformController {
   }
 
   private TenantRow row(TenantDirectory.Tenant t, long members) {
-    return new TenantRow(t.id(), t.slug(), t.name(), t.plan(), t.status(), members, t.createdAt(), props.tenantUrl(t.slug()));
+    return new TenantRow(t.id(), t.slug(), t.name(), t.plan(), t.status(), members, t.createdAt(), props.workspaceUrl(t.slug()));
   }
 }

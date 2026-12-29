@@ -111,20 +111,21 @@ public class Sso {
       @Nullable String tokenEndpoint, @Nullable String jwksUri, List<String> certificates, @Nullable String metadataUrl, List<String> domains, boolean provision,
       String defaultRole, List<GroupRole> groupRoles, boolean enabled, boolean enforced, @Nullable OffsetDateTime testedAt) {}
 
+  /** Each company's single sign-on answers under its own path on the shared address (ADR 0052 point 6). */
   private String base() {
-    return props.tenantUrl(tenants.findById(TenantContext.require()).orElseThrow().slug());
+    return props.workspaceApiUrl(tenants.findById(TenantContext.require()).orElseThrow().slug());
   }
 
   private String spEntityId() {
-    return base() + "/api/v1/auth/sso/saml/metadata";
+    return base() + "/auth/sso/saml/metadata";
   }
 
   private String acsUrl() {
-    return base() + "/api/v1/auth/sso/saml/acs";
+    return base() + "/auth/sso/saml/acs";
   }
 
   private String redirectUri() {
-    return base() + "/api/v1/auth/sso/callback";
+    return base() + "/auth/sso/callback";
   }
 
   private static List<String> array(java.sql.Array a) throws java.sql.SQLException {
@@ -175,7 +176,7 @@ public class Sso {
     var ds = domains.list();
     return tx.execute(s -> {
       var r = row();
-      String scim = base() + "/api/v1/scim/v2";
+      String scim = base() + "/scim/v2";
       if (r == null) {
         return new Config("oidc", "generic", "", "", false, "", List.of(), null, List.of(), false, "member", List.of(), false, false, null, redirectUri(), scim,
             spEntityId(), acsUrl(), spEntityId(), ds);
@@ -351,17 +352,20 @@ public class Sso {
   // ---- the round trip -----------------------------------------------------------------------------------
 
   /** The address to send the browser to at the provider. */
-  public String start() {
+  public Started start() {
     return begin("sign_in", null);
   }
+
+  /** Where to send the browser, and the state it will come back with (kept in the browser's session to tie the two). */
+  public record Started(String url, String state) {}
 
   /** A test sign-in for the owner: the provider is asked as for a real one, but nobody is signed in and the outcome is kept. */
   public TestStart startTest() {
     requireOwner();
-    return new TestStart(begin("test", CurrentUser.require().membershipId()));
+    return new TestStart(begin("test", CurrentUser.require().membershipId()).url());
   }
 
-  private String begin(String purpose, @Nullable UUID startedBy) {
+  private Started begin(String purpose, @Nullable UUID startedBy) {
     return tx.execute(s -> {
       var r = row();
       if (r == null || (!r.enabled() && "sign_in".equals(purpose))) throw ApiException.notFound("Single sign-on is not set up for this workspace.");
@@ -371,7 +375,7 @@ public class Sso {
         String requestId = "_" + state.replaceAll("[^A-Za-z0-9_-]", "");
         jdbc.sql("insert into sso_states (state, tenant_id, nonce, code_verifier, purpose, started_by) values (?, ?, ?, '', ?, ?)")
             .params(state, TenantContext.require(), requestId, purpose, startedBy).update();
-        return SamlMessages.requestUrl(r.authorizationEndpoint(), requestId, spEntityId(), acsUrl(), state, Instant.now());
+        return new Started(SamlMessages.requestUrl(r.authorizationEndpoint(), requestId, spEntityId(), acsUrl(), state, Instant.now()), state);
       }
       String nonce = Tokens.random();
       String verifier = Tokens.random() + Tokens.random();
@@ -384,9 +388,9 @@ public class Sso {
         throw new IllegalStateException(e);
       }
       String sep = r.authorizationEndpoint().contains("?") ? "&" : "?";
-      return r.authorizationEndpoint() + sep + "response_type=code&scope=" + enc("openid email profile") + "&client_id=" + enc(r.clientId())
+      return new Started(r.authorizationEndpoint() + sep + "response_type=code&scope=" + enc("openid email profile") + "&client_id=" + enc(r.clientId())
           + "&redirect_uri=" + enc(redirectUri()) + "&state=" + enc(state) + "&nonce=" + enc(nonce)
-          + "&code_challenge=" + enc(challenge) + "&code_challenge_method=S256";
+          + "&code_challenge=" + enc(challenge) + "&code_challenge_method=S256", state);
     });
   }
 

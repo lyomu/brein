@@ -146,7 +146,7 @@ public class Integrations {
   public List<ProviderView> list() {
     UUID me = me();
     boolean manages = manages(me);
-    String base = manages ? cb.tenantUrl(slug()) : null;
+    String base = manages ? cb.appUrl() : null;
     return inTx(() -> {
       var apps = new java.util.HashMap<String, String>();
       jdbc.sql("select provider, client_id from integration_apps").query((rs, n) -> apps.put(rs.getString(1), rs.getString(2))).list();
@@ -264,8 +264,13 @@ public class Integrations {
 
   // ---- connecting ---------------------------------------------------------------------------
 
+  /**
+   * One fixed callback per provider on the shared address, so each provider's app is registered once (ADR 0052 point 6).
+   * The state starts with the company's name; the shared address sends the browser on to that company's path, where the
+   * usual membership check runs before this callback does.
+   */
   private String redirectUri(String provider) {
-    return cb.tenantUrl(slug()) + "/api/v1/integrations/callback/" + provider;
+    return cb.appUrl() + "/api/v1/integrations/callback/" + provider;
   }
 
   /** The address to send the person to for signing in at the provider. */
@@ -276,7 +281,7 @@ public class Integrations {
     if (!cfg.configured() || cfg.authUrl() == null) throw ApiException.conflict("not_configured", a.label() + " isn't set up yet. Someone who manages the workspace can add its app in its settings.");
     if (a.workspaceLevel() && !manages(me)) throw ApiException.forbidden("Only people who manage the workspace can connect " + a.label() + ".");
     if (provider.equals("teams")) throw ApiException.badRequest("use_webhook", "Teams connects with an incoming-webhook address.");
-    String state = OAuth.random();
+    String state = slug() + "." + OAuth.random();
     String verifier = cfg.usesPkce() ? OAuth.random() : "";
     return inTx(() -> {
       jdbc.sql("delete from integration_states where created_at < now() - make_interval(mins => ?)").param(STATE_MINUTES).update();
@@ -387,7 +392,7 @@ public class Integrations {
       jdbc.sql("update integrations set signing_secret = ? where id = ?").params(box.seal(chosen), id).update();
       return (String) row[1];
     });
-    return new WebhookSetup(cb.tenantUrl(slug()) + "/api/v1/webhooks/integrations/" + id, chosen);
+    return new WebhookSetup(cb.workspaceApiUrl(slug()) + "/webhooks/integrations/" + id, chosen);
   }
 
   // ---- tokens and health --------------------------------------------------------------------
