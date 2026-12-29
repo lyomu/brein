@@ -28,11 +28,11 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 15 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 17 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 8 | You asked for it or decided it. Work hasn't begun. |
-| Proposed | 26 | I recommend it. You haven't agreed to it yet. |
+| Agreed, not started | 7 | You asked for it or decided it. Work hasn't begun. |
+| Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
 ### Tracker: Shared address
@@ -57,7 +57,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | B1-1 | Import tasks from CSV, then Jira, Trello, Asana and Monday | M–L | Proposed | Start with CSV; the other tools follow |
 | B1-2 | Live timer and weekly timesheet with approval | M | Proposed | – |
 | B1-3 | Trash for tasks | S | Built | Built 2026-12-29; not yet tested. Kept 30 days, then removed with its files |
-| B1-4 | Assign and resolve comments | S | Proposed | Suggested second |
+| B1-4 | Assign and resolve comments | S | Built | Built 2026-12-29 (migration V89); not yet tested. Anyone who can comment assigns; the person, the author or a project owner resolves. Open ones wait in the Inbox |
 | B1-5 | Personal reminders and a notepad | S–M | Proposed | – |
 | B1-6 | Custom status, do not disturb and quiet hours | S–M | Proposed | Build before browser push |
 | B1-7 | Browser push and notification presets | M | Proposed | Custom status and quiet hours (B1-6) |
@@ -86,7 +86,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | B3-4 | Voice dictation | M | Proposed | – |
 | B3-5 | Directory of ready-made MCP connections | S–M | Proposed | A trust check of each listed server |
 | B3-6 | Google and Microsoft login | M | Built | Built on 29 December 2026 (ADR 0053) against a stand-in provider only. It hasn't run against the real Google or Microsoft, whose apps are still to be registered; the buttons stay hidden until they are. Not yet tested |
-| B3-7 | Customise the navigation | M | Agreed, not started | Can go in at any time; show, hide and reorder first |
+| B3-7 | Customise the navigation | M | Built | First stage built 2026-12-29 (migration V90): show, hide and reorder, More, reset, saved to the account per company. Not yet tested. Home links, panel sections, icons only, theme pictures and accent colours wait for a go-ahead |
 | B3-8 | Favourites everywhere | S | Proposed | Pairs well with B3-7 |
 
 ### Tracker: Help centre
