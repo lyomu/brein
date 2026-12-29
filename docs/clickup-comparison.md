@@ -103,7 +103,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 |---|---|---|---|---|
 | AA-1 | Ask the AI to do things, not only answer | L | Built | Built on 29 December 2026 in four parts: chat messages, email drafts and sends, events; contacts, customer history, draft quotes, Knowledge pages and decisions; client documents from each company's own templates, with draft contracts, response targets and a reply-due clock on client mail (ADR 0055, migration V92); service requests, leave, expense claims, purchase orders and draft customer invoices. A send outside the company is its own card with a confirmation, outside addresses and amounts must come from the person, and the existing approvals still decide requests, leave and money. Not yet tested. Real customer data waits on decision d-06 |
 | AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
-| AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
+| AA-3 | Ask AI from any page | M | Agreed, not started | Not done. Left undone on 29 December 2026, after AI actions across the app (AA-1) were built. Start only with the owner's go-ahead |
 
 ### Tracker: AI controls
 
