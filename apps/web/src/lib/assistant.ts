@@ -148,6 +148,8 @@ export interface ConversationMessage {
   text: string;
   sources: AssistantSource[];
   grounded: boolean;
+  /** The approval card this reply proposed (AA-2), if any. */
+  proposalId?: string | null;
 }
 
 export interface Conversation {

@@ -23,7 +23,7 @@ export interface MyAiUsage { allowance: Allowance; byFeature: FeatureSpend[]; ma
 export interface TeamMember { membershipId: string; name: string; allowance: Allowance; byFeature: FeatureSpend[] }
 export interface TeamAiUsage { people: TeamMember[]; resetsOn: string }
 
-const ALL_FEATURES = ['assistant', 'writing', 'project_drafts', 'focus', 'studio', 'app_builder', 'briefings', 'meetings', 'agents'];
+const ALL_FEATURES = ['assistant', 'actions', 'writing', 'project_drafts', 'focus', 'studio', 'app_builder', 'briefings', 'meetings', 'agents'];
 export const sampleMyAi: MyAi = { useAi: true, studio: true, runAgents: true, createAgents: true, connectTools: true, manage: true, features: ALL_FEATURES };
 
 export const getMyAi = () => preview(sampleMyAi, () => call<MyAi>('GET', '/me'));

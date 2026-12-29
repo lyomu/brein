@@ -31,6 +31,8 @@ import {
   type AssistantTurn,
 } from '@/lib/assistant';
 import { ChatHistory } from './chat-history';
+import { ProposalCard } from './proposal-card';
+import { askToAct, getProposal, type Proposal } from '@/lib/proposals';
 import { PREVIEW } from '@/lib/host';
 import { useData } from '@/lib/use-data';
 
@@ -43,7 +45,12 @@ interface Exchange {
   cited: number[];
   status: 'working' | 'done' | 'stopped' | 'error';
   error?: string;
+  /** A request to do something (AA-2): its card, if the AI proposed changes. */
+  proposalId?: string | null;
+  proposal?: Proposal | null;
 }
+
+type Mode = 'ask' | 'act';
 
 const EXAMPLES = ['What is our leave policy?', 'Who works in the Platform team?', 'Where is the Nairobi office?'];
 
@@ -58,6 +65,7 @@ export function AssistantPage() {
   const status = useData('ai-status', () => unwrap(client.GET('/api/v1/ai/status')), { available: true });
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState('');
+  const [mode, setMode] = useState<Mode>('ask');
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
   const endRef = useRef<HTMLDivElement>(null);
@@ -68,6 +76,44 @@ export function AssistantPage() {
   const patch = useCallback((id: number, change: Partial<Exchange> | ((e: Exchange) => Partial<Exchange>)) => {
     setExchanges((all) => all.map((e) => (e.id === id ? { ...e, ...(typeof change === 'function' ? change(e) : change) } : e)));
   }, []);
+
+  const remember = useCallback(
+    (conversationId: string | null | undefined) => {
+      if (!conversationId) return;
+      // The chat is saved: keep it in the address so a reload comes back to it, and tell the list.
+      conversation.current = conversationId;
+      router.replace(`/ai?c=${encodeURIComponent(conversationId)}`, { scroll: false });
+      announceHistoryChanged();
+    },
+    [router],
+  );
+
+  /** Ask the AI to do something: it proposes changes as a card, and nothing happens until people approve. */
+  const act = useCallback(
+    async (raw: string) => {
+      const request = raw.trim();
+      if (!request || exchangesRef.current.some((e) => e.status === 'working')) return;
+      const history: AssistantTurn[] = exchangesRef.current
+        .filter((e) => e.status === 'done' && e.answer)
+        .slice(-4)
+        .flatMap((e) => [
+          { role: 'user' as const, text: e.question },
+          { role: 'assistant' as const, text: e.answer },
+        ]);
+      const id = nextId.current++;
+      setExchanges((all) => [...all, { id, question: request, sources: [], answer: '', cited: [], status: 'working' }]);
+      setDraft('');
+      setLoadError(null);
+      try {
+        const outcome = await askToAct(request, history, conversation.current);
+        patch(id, { answer: outcome.text, status: 'done', proposal: outcome.proposal, proposalId: outcome.proposal?.id ?? null });
+        remember(outcome.conversationId);
+      } catch (e) {
+        patch(id, { status: 'error', error: errorMessage(e) });
+      }
+    },
+    [patch, remember],
+  );
 
   const ask = useCallback(
     async (raw: string) => {
@@ -92,12 +138,7 @@ export function AssistantPage() {
           else if (event.type === 'delta') patch(id, (e) => ({ answer: e.answer + event.text }));
           else if (event.type === 'done') {
             patch(id, { answer: event.text, cited: event.cited, status: 'done' });
-            if (event.conversationId) {
-              // The chat is saved: keep it in the address so a reload comes back to it, and tell the list.
-              conversation.current = event.conversationId;
-              router.replace(`/ai?c=${encodeURIComponent(event.conversationId)}`, { scroll: false });
-              announceHistoryChanged();
-            }
+            remember(event.conversationId);
           }
           else if (event.type === 'error') patch(id, { status: 'error', error: event.message });
         }
@@ -109,7 +150,7 @@ export function AssistantPage() {
         abort.current = null;
       }
     },
-    [patch, router],
+    [patch, remember],
   );
 
   // Opening a saved chat from the list (?c=...) shows it; a chat this page just saved is already on screen.
@@ -140,9 +181,17 @@ export function AssistantPage() {
             answer: answer.text,
             cited: answer.sources.map((s) => s.number),
             status: 'done',
+            proposalId: answer.proposalId ?? null,
           });
         }
         setExchanges(loaded);
+        // Cards survive a reload: fetch each one's current state. One that is gone or hidden just doesn't show.
+        for (const e of loaded) {
+          if (!e.proposalId) continue;
+          getProposal(e.proposalId)
+            .then((proposal) => current && patch(e.id, { proposal }))
+            .catch(() => undefined);
+        }
       })
       .catch((e) => {
         if (!current) return;
@@ -152,7 +201,7 @@ export function AssistantPage() {
     return () => {
       current = false;
     };
-  }, [openId]);
+  }, [openId, patch]);
 
   // A question carried in the address (from the command centre) is asked once, on arrival.
   const initial = params.get('q');
@@ -172,6 +221,8 @@ export function AssistantPage() {
   const myAi = useMyAi();
   // AC-1 and AC-3: the role or the workspace's switch can take the assistant away; the server refuses it too.
   const allowed = PREVIEW || (myAi.useAi && hasAiFeature(myAi, 'assistant'));
+  const canAct = PREVIEW || (myAi.useAi && hasAiFeature(myAi, 'actions'));
+  const send = (text: string) => void (mode === 'act' && canAct ? act(text) : ask(text));
 
   return (
     <PageContainer className="flex min-h-[calc(100dvh-3.5rem)] max-w-3xl flex-col">
@@ -268,7 +319,13 @@ export function AssistantPage() {
                 }
               />
             ) : (
-              exchanges.map((exchange) => <ExchangeView key={exchange.id} exchange={exchange} />)
+              exchanges.map((exchange) => (
+                <ExchangeView
+                  key={exchange.id}
+                  exchange={exchange}
+                  onProposal={(proposal) => patch(exchange.id, { proposal })}
+                />
+              ))
             )}
             <div ref={endRef} />
           </div>
@@ -277,13 +334,32 @@ export function AssistantPage() {
             className="sticky bottom-0 -mx-1 space-y-2 bg-background px-1 pt-2 pb-1"
             onSubmit={(e) => {
               e.preventDefault();
-              void ask(draft);
+              send(draft);
             }}
           >
+            {canAct && (
+              <div role="radiogroup" aria-label="What you want" className="inline-flex rounded-md border border-border p-0.5">
+                {(['ask', 'act'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      'rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      mode === m ? 'bg-primary-subtle text-primary' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {m === 'ask' ? 'Ask a question' : 'Ask it to do something'}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex items-end gap-2">
               <Textarea
-                aria-label="Ask Company AI"
-                placeholder="Ask a question…"
+                aria-label={mode === 'act' ? 'Ask Company AI to do something' : 'Ask Company AI'}
+                placeholder={mode === 'act' ? 'For example: create a task in Website for Amina to update the pricing page…' : 'Ask a question…'}
                 rows={2}
                 maxLength={2000}
                 className="min-h-10 resize-none"
@@ -292,7 +368,7 @@ export function AssistantPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    void ask(draft);
+                    send(draft);
                   }
                 }}
               />
@@ -304,12 +380,14 @@ export function AssistantPage() {
               ) : (
                 <Button type="submit" disabled={!draft.trim()}>
                   <Icon name="arrow_upward" size={18} />
-                  Ask
+                  {mode === 'act' ? 'Propose' : 'Ask'}
                 </Button>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Company AI can make mistakes. Check the sources for anything important.
+              {mode === 'act'
+                ? 'Company AI only proposes. Nothing changes until you approve, and the record’s owner too if it isn’t yours.'
+                : 'Company AI can make mistakes. Check the sources for anything important.'}
             </p>
           </form>
         </>
@@ -318,8 +396,8 @@ export function AssistantPage() {
   );
 }
 
-function ExchangeView({ exchange }: { exchange: Exchange }) {
-  const { question, answer, sources, cited, status, error } = exchange;
+function ExchangeView({ exchange, onProposal }: { exchange: Exchange; onProposal: (p: Proposal) => void }) {
+  const { question, answer, sources, cited, status, error, proposal } = exchange;
   const shown = sources.filter((s) => cited.includes(s.number));
   return (
     <article aria-label={`Question: ${question}`} aria-busy={status === 'working'} className="space-y-3">
@@ -345,6 +423,7 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
               <CitedText text={answer} sources={sources} />
             </p>
           )}
+          {proposal && <ProposalCard proposal={proposal} onChange={onProposal} />}
           {status === 'stopped' && <p className="text-xs text-muted-foreground">Stopped.</p>}
           {status === 'error' && (
             <p role="alert" className="text-sm text-destructive">

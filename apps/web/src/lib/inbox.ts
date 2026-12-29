@@ -17,7 +17,8 @@ export type ItemKind =
   | 'studio_draft'
   | 'wiki_draft'
   | 'agent_proposal'
-  | 'task_comment';
+  | 'task_comment'
+  | 'ai_proposal';
 
 export interface WorkItem { category: ItemCategory; kind: ItemKind; id: string; title: string; detail: string; link: string; at: string; due: string | null }
 export interface QueueCounts { inbox: number; reviews: number; drafts: number }
@@ -45,4 +46,5 @@ export const KIND: Record<ItemKind, { icon: string; label: string }> = {
   wiki_draft: { icon: 'menu_book', label: 'Wiki draft' },
   agent_proposal: { icon: 'smart_toy', label: 'AI proposal' },
   task_comment: { icon: 'assignment_ind', label: 'Comment for you' },
+  ai_proposal: { icon: 'auto_awesome', label: 'AI proposal' },
 };
