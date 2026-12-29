@@ -1,6 +1,6 @@
 # ADR 0054: One proposal model for AI actions, with the two-step approval
 
-Status: proposed, 2026-12-29, for the owner to approve before any code. Covers AA-2, and the rules AA-1 and AA-3 build on. Extends ADR 0029 (agents and approvals) and its 2026-12-29 update. Decision d-06 is still open, so everything here is built and tried with demo data and the stand-in AI provider only.
+Status: accepted by the owner on 2026-12-29. Part 1 (AA-2) built the same day, not yet tested. Covers AA-2, and the rules AA-1 and AA-3 build on. Extends ADR 0029 (agents and approvals) and its 2026-12-29 update. Decision d-06 is still open, so everything here is built and tried with demo data and the stand-in AI provider only.
 
 ## Context
 
