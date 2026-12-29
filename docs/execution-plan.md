@@ -293,6 +293,7 @@ Status values: `Not started`, `In progress`, `In review`, `Done`, `Blocked`.
 | [ ] | p6-16 | Production deployment and CI/CD release pipeline | In review. Jenkinsfile (types, web, design system, whole API suite, chat tests, dependency audit, images, smoke test with load and restore check, manual deploy approval) and docs/operations.md. Never run on a real Jenkins; Helm chart never installed; no staging or production environment exists. | §20 |
 | [ ] | p6-18 | Public site: landing page, product pages, pricing, security, FAQ | In review (ADR 0051). Built 2026-12-27 on `site/landing`: the bare domain's `/` shows the landing page (sign-up stays at `/start`), six product pages, how it works, security, FAQ and a privacy frame; workspace addresses refuse them. `site.test.tsx` (axe on every page), `site-routing.test.ts`. Needs you: the privacy policy text, the contact address and a logo | §17 |
 | [ ] | p6-19 | One shared address for every company (`app.<domain>/w/<company>`); remove subdomain routing and custom domains | Not started. Decided 2026-12-29 (d-20, ADR 0052). Do it before the first customer: it changes sign-in, every link, single sign-on callbacks and chat | §10.1 |
+| [ ] | p6-20 | Google and Microsoft login on the sign-in, sign-up and invitation pages | Not started. Asked for 2026-12-29 (B3-6 in docs/clickup-comparison.md). After p6-19, so each provider needs one callback address. Needs apps registered with Google and Microsoft | §10.1 |
 
 ## Decisions tracker
 

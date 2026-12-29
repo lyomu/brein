@@ -31,8 +31,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | Built | 6 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 1 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 14 | You asked for it or decided it. Work hasn't begun. |
-| Proposed | 28 | I recommend it. You haven't agreed to it yet. |
+| Agreed, not started | 15 | You asked for it or decided it. Work hasn't begun. |
+| Proposed | 27 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
 ### Tracker: Shared address
@@ -85,7 +85,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | B3-3 | Save or share Studio drafts as wiki pages | S | Proposed | – |
 | B3-4 | Voice dictation | M | Proposed | – |
 | B3-5 | Directory of ready-made MCP connections | S–M | Proposed | A trust check of each listed server |
-| B3-6 | Google and Microsoft sign-up | S–M | Proposed | The shared address (SA-1), because it changes sign-in |
+| B3-6 | Google and Microsoft login | M | Agreed, not started | The shared address (SA-1), because it changes sign-in; apps registered with Google and Microsoft |
 | B3-7 | Customise the navigation | M | Agreed, not started | Can go in at any time; show, hide and reorder first |
 | B3-8 | Favourites everywhere | S | Proposed | Pairs well with B3-7 |
 
@@ -360,14 +360,14 @@ These build on what we already have. S, M and L are relative sizes, not time est
 - **What we'd build:** A checked list with name, description, address and sign-in type, leading into the setup we already have. All tools start switched off.
 - **Why, and what to watch:** A cheap way to offer more connections. Each listed server needs a trust check, because it can receive company data.
 
-#### Google and Microsoft sign-up
+#### Google and Microsoft login
 
-**Size:** S–M
+**Size:** M
 
-- **What it does:** A new customer creates a workspace with their Google or Microsoft account, with no new password.
-- **Today:** New customers use email and password. Single sign-on exists, but each workspace sets up its own.
-- **What we'd build:** Both buttons on the sign-up and sign-in pages, with safe linking to an existing account that has the same verified email.
-- **Why, and what to watch:** Fewer people give up at sign-up. Workspace rules on sign-in and two-step checks must still apply.
+- **What it does:** “Continue with Google” and “Continue with Microsoft” on the sign-in, sign-up and invitation pages. People use the account they already have, with no new password.
+- **Today:** People sign in with an email and password. A company can also set up its own single sign-on, including through Google or Microsoft, but an administrator has to configure it first. There are no general Google or Microsoft buttons.
+- **What we'd build:** Both buttons on those three pages. Someone who already has an account confirms it once with their password before the two are linked. In My account, people can link or unlink Google and Microsoft, but can't remove their only way to sign in. Administrators can turn either button off for their company.
+- **Why, and what to watch:** Fewer people give up at sign-up, and there are fewer forgotten passwords. Accounts must be matched by the provider's permanent ID, not by email alone, because an email address can be changed or, with some Microsoft accounts, never verified. Two-step sign-in and a company's rule to use only its own single sign-on must still apply. We need an app registered with Google and one with Microsoft.
 
 #### Customise the navigation
 
