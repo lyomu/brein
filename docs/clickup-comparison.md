@@ -20,6 +20,7 @@ Based on 121 ClickUp screenshots compared with our code, database, API and plan,
 
 - **AI spending (d-12):** AI spending can be limited per person and per agent, as well as for the whole workspace. Personal limits stop AI, managers see their own team's spending, and one setting covers all guests. The design is under AI controls, and nothing is built yet.
 - **Who approves AI actions (d-11):** The person who asked approves first, then the owner of the client, project, page or budget if that's someone else. Every change still waits for a person. The design is under AI actions, and nothing is built yet.
+- **Company addresses (d-20):** Every company uses one address, such as app.companybrain.app/w/acme, with no subdomain per company and no custom domains. The path names the company, and the server checks membership on every request. Not built yet. It should be done before the first customer, because it changes sign-in and every saved link.
 
 ## Before adding much
 

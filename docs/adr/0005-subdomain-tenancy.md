@@ -1,6 +1,6 @@
 # 0005. Each tenant on its own subdomain; organisations inside a tenant
 
-**Status:** Accepted · 2026-12-17
+**Status:** Accepted · 2026-12-17. Addresses, sessions and hand-off to be replaced by [ADR 0052](0052-one-shared-address.md) (2026-12-29): one shared address for every company. This describes the code until that is built.
 
 ## Context
 Customers expect their own address. A customer with several legal entities needs them under one roof.
@@ -13,5 +13,5 @@ Customers expect their own address. A customer with several legal entities needs
 - **Organisations.** A tenant starts with one default organisation; more can be added. Departments nest inside an organisation, and teams sit inside departments.
 
 ## Consequences
-- Custom domains (a `tenant_domains` table) and signing in to several workspaces at once are later work (decision d-02).
+- There will be no custom domains (ADR 0052). Signing in to several workspaces at once comes with ADR 0052.
 - Reserved subdomains (`admin`, `api`, `www`, …) can't be registered.
