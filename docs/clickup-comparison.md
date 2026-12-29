@@ -28,9 +28,9 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 18 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 19 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
-| In progress | 1 | Being built now. |
+| In progress | 0 | Being built now. |
 | Agreed, not started | 5 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
@@ -101,7 +101,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| AA-1 | Ask the AI to do things, not only answer | L | In progress | Built on 29 December 2026: chat messages, email drafts and sends, events, contacts, customer history, draft quotes, Knowledge pages and decisions. A send outside the company is its own card with a confirmation, and outside addresses must come from the person. Also client documents from each company's own templates, with draft contracts, response targets per client and a reply-due clock on client mail in shared inboxes (ADR 0055, migration V92). Requests, leave and money are next. Not yet tested. Real customer data waits on decision d-06 |
+| AA-1 | Ask the AI to do things, not only answer | L | Built | Built on 29 December 2026 in four parts: chat messages, email drafts and sends, events; contacts, customer history, draft quotes, Knowledge pages and decisions; client documents from each company's own templates, with draft contracts, response targets and a reply-due clock on client mail (ADR 0055, migration V92); service requests, leave, expense claims, purchase orders and draft customer invoices. A send outside the company is its own card with a confirmation, outside addresses and amounts must come from the person, and the existing approvals still decide requests, leave and money. Not yet tested. Real customer data waits on decision d-06 |
 | AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
 | AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
 
