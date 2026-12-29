@@ -15,7 +15,8 @@ import {
   type StepEdit,
 } from '@/lib/proposals';
 import { client, unwrap } from '@/lib/api';
-import { deleteClientDocument, deleteContact, deleteHistory, deleteQuote } from '@/lib/business';
+import { cancelOrder, deleteClientDocument, deleteContact, deleteCrmInvoice, deleteHistory, deleteQuote } from '@/lib/business';
+import { cancelLeave, withdrawExpense } from '@/lib/operations';
 import { DocumentText } from '@/components/business/client-documents';
 import { deleteEvent } from '@/lib/calendar';
 import { discardDraft } from '@/lib/mail';
@@ -30,6 +31,11 @@ const UNDONE: Record<string, string> = {
   customer_history: 'Removed it from the history.',
   quote: 'Deleted the draft quote.',
   page: 'Moved the page to the trash.',
+  client_document: 'Deleted the document and its draft contract.',
+  leave: 'Cancelled the leave request.',
+  expense: 'Withdrew the claim.',
+  purchase_order: 'Cancelled the purchase order.',
+  crm_invoice: 'Deleted the draft invoice.',
 };
 
 const STATUSES: StatusDefinition[] = [
@@ -104,6 +110,10 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
       else if (step.undo.kind === 'event') await deleteEvent(step.undo.id);
       else if (step.undo.kind === 'quote') await deleteQuote(step.undo.id);
       else if (step.undo.kind === 'client_document') await deleteClientDocument(step.undo.id);
+      else if (step.undo.kind === 'leave') await cancelLeave(step.undo.id);
+      else if (step.undo.kind === 'expense') await withdrawExpense(step.undo.id);
+      else if (step.undo.kind === 'purchase_order') await cancelOrder(step.undo.id, 'Undone from the AI card.');
+      else if (step.undo.kind === 'crm_invoice') await deleteCrmInvoice(step.undo.id);
       else if (step.undo.kind === 'page') await unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: step.undo.id } } }));
       else if (step.undo.kind === 'contact' || step.undo.kind === 'customer_history') {
         // Recorded as "<customer id>:<id>".
