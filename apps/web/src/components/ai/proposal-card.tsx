@@ -14,7 +14,16 @@ import {
   type ProposalStep,
   type StepEdit,
 } from '@/lib/proposals';
+import { deleteEvent } from '@/lib/calendar';
+import { discardDraft } from '@/lib/mail';
 import { deleteTask, deleteTaskComment } from '@/lib/work';
+
+const UNDONE: Record<string, string> = {
+  task: 'Moved the task to the trash.',
+  comment: 'Removed the comment.',
+  mail_draft: 'Discarded the draft.',
+  event: 'Removed the event.',
+};
 
 const STATUSES: StatusDefinition[] = [
   { key: 'waiting', label: 'Waiting for approval', tone: 'info' },
@@ -51,6 +60,7 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [rejecting, setRejecting] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const Heading = headingLevel;
   const many = p.steps.length > 1;
   const title = p.agentName ? `${p.agentName} proposes` : `Proposed by AI for ${p.askerName}`;
@@ -83,7 +93,10 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
     try {
       if (step.undo.kind === 'task') await deleteTask(step.undo.id);
       else if (step.undo.kind === 'comment') await deleteTaskComment(step.undo.id);
-      toast.success(step.undo.kind === 'task' ? 'Moved the task to the trash.' : 'Removed the comment.');
+      else if (step.undo.kind === 'mail_draft') await discardDraft(step.undo.id);
+      else if (step.undo.kind === 'event') await deleteEvent(step.undo.id);
+      else return;
+      toast.success(UNDONE[step.undo.kind] ?? 'Undone.');
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -149,6 +162,27 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
                   );
                 })}
               </dl>
+              {s.recipients.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-xs font-medium text-muted-foreground">Reaches</p>
+                  <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Who this reaches">
+                    {s.recipients.map((r, i) => (
+                      <li
+                        key={`${r.address ?? r.name}-${i}`}
+                        className={cn(
+                          'rounded-md px-2 py-0.5 text-xs',
+                          r.outside ? 'bg-warning-subtle text-warning-subtle-foreground' : 'bg-secondary text-foreground',
+                        )}
+                      >
+                        {r.name}
+                        {r.address && r.address !== r.name && <span className="text-muted-foreground"> · {r.address}</span>}
+                        {r.outside && <span className="font-medium"> · outside the company</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {s.warning && s.status === 'waiting' && <p className="mt-2 text-xs text-muted-foreground">{s.warning}</p>}
               {(s.outcome || s.link) && (
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
                   {s.outcome && <span className={cn(s.status === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>{s.outcome}</span>}
@@ -187,6 +221,13 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
       )}
       {p.outcome && p.status !== 'done' && <p className="text-sm text-muted-foreground">{p.outcome}</p>}
 
+      {p.outside && p.canDecide && !editing && !rejecting && (
+        <label className="flex items-start gap-2 rounded-md bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
+          <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={(v) => setConfirmed(v === true)} />
+          <span>This goes to people outside the company. I’ve checked who it goes to and the full text.</span>
+        </label>
+      )}
+
       {rejecting && (
         <div className="space-y-2">
           <label htmlFor={`reject-${p.id}`} className="text-xs font-medium text-muted-foreground">Why (optional)</label>
@@ -208,7 +249,11 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
         ) : (
           <>
             {p.canDecide && (
-              <Button loading={busy === 'approve'} onClick={() => void run('approve', () => decideProposal(p.id, true, p.version))}>
+              <Button
+                loading={busy === 'approve'}
+                disabled={p.outside && !confirmed}
+                onClick={() => void run('approve', () => decideProposal(p.id, true, p.version, undefined, p.outside && confirmed))}
+              >
                 {p.approvals.filter((a) => !a.decision).length > 1 ? 'Approve and send on' : 'Approve'}
               </Button>
             )}

@@ -29,7 +29,7 @@ const card: Proposal = {
   steps: [
     {
       id: 's1', position: 1, tool: 'create_task', title: 'Create a task', included: true, status: 'waiting',
-      outcome: null, link: null, undo: null, canUndo: false,
+      outcome: null, link: null, undo: null, canUndo: false, recipients: [], warning: null,
       fields: [
         { key: 'projectId', label: 'Project', value: 'pr1', display: 'Website', editable: false, multiline: false },
         { key: 'title', label: 'Title', value: 'Update the pricing page', display: null, editable: true, multiline: false },
@@ -42,7 +42,7 @@ const card: Proposal = {
     { position: 2, name: 'Juma Kariuki', reason: 'Owns Website', decision: null, decidedAt: null, comment: null, current: false },
   ],
   canEdit: true, canDecide: true, canWithdraw: true, canFinish: false, waitingForMe: true, outcome: null,
-  createdAt: '2026-12-29T09:00:00Z', expiresAt: '2027-01-05T09:00:00Z', finishedAt: null,
+  createdAt: '2026-12-29T09:00:00Z', expiresAt: '2027-01-05T09:00:00Z', finishedAt: null, outside: false,
 };
 
 describe('AI › approval card', () => {
@@ -98,6 +98,27 @@ describe('AI › approval card', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', expect.stringContaining('/work/tasks/t9'));
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  it('shows who an email reaches, and needs a confirmation before it goes outside the company', async () => {
+    const email: Proposal = {
+      ...card, summary: 'Send an email', outside: true,
+      approvals: [card.approvals[0]!],
+      steps: [{
+        ...card.steps[0]!, tool: 'send_email', title: 'Send an email', warning: 'Once it’s sent, an email can’t be taken back.',
+        fields: [{ key: 'body', label: 'Email', value: 'Thanks, Dana.', display: null, editable: true, multiline: true }],
+        recipients: [{ name: 'dana@northwind.test', address: 'dana@northwind.test', outside: true }],
+      }],
+    };
+    state.reply = { ...email, status: 'done' };
+    render(<ProposalCard proposal={email} onChange={() => undefined} />);
+    expect(screen.getByText(/outside the company/, { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText(/can’t be taken back/)).toBeInTheDocument();
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    expect(approve).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /I’ve checked who it goes to/ }));
+    await userEvent.click(approve);
+    await waitFor(() => expect(state.calls.at(-1)?.body).toMatchObject({ approve: true, confirmOutside: true }));
   });
 
   it('says plainly when it doesn’t know whether a change happened', () => {

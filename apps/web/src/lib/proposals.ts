@@ -13,6 +13,13 @@ export interface ProposalField {
   multiline: boolean;
 }
 
+/** Someone a change reaches. `outside`: not a member of this workspace. */
+export interface ProposalRecipient {
+  name: string;
+  address: string | null;
+  outside: boolean;
+}
+
 export interface ProposalStep {
   id: string;
   position: number;
@@ -25,6 +32,9 @@ export interface ProposalStep {
   link: string | null;
   undo: { kind: string; id: string } | null;
   canUndo: boolean;
+  recipients: ProposalRecipient[];
+  /** Such as that a sent message can't be taken back. */
+  warning: string | null;
 }
 
 export interface ProposalApprover {
@@ -62,6 +72,8 @@ export interface Proposal {
   createdAt: string;
   expiresAt: string;
   finishedAt: string | null;
+  /** It sends to people outside the company: approving needs `confirmOutside`. */
+  outside: boolean;
 }
 
 export interface StepEdit {
@@ -74,8 +86,8 @@ export const getProposal = (id: string) => call<Proposal>('GET', `/ai/proposals/
 export const listProposals = (list: 'mine' | 'reviews' | 'agents' | 'open') => call<Proposal[]>('GET', `/ai/proposals?list=${list}`);
 export const editProposal = (id: string, version: number, steps: StepEdit[]) =>
   call<Proposal>('PUT', `/ai/proposals/${encodeURIComponent(id)}`, { version, steps });
-export const decideProposal = (id: string, approve: boolean, version: number, comment?: string) =>
-  call<Proposal>('POST', `/ai/proposals/${encodeURIComponent(id)}/decision`, { approve, version, comment: comment || null });
+export const decideProposal = (id: string, approve: boolean, version: number, comment?: string, confirmOutside = false) =>
+  call<Proposal>('POST', `/ai/proposals/${encodeURIComponent(id)}/decision`, { approve, version, comment: comment || null, confirmOutside });
 export const withdrawProposal = (id: string) => call<Proposal>('POST', `/ai/proposals/${encodeURIComponent(id)}/withdraw`, {});
 export const finishProposal = (id: string) => call<Proposal>('POST', `/ai/proposals/${encodeURIComponent(id)}/finish`, {});
 
