@@ -1,10 +1,10 @@
 # ClickUp comparison: what to add, and when
 
-Company Brain already covers most of ClickUp's core. The gaps are in personal productivity, chat extras, AI flexibility, and a few large products such as whiteboards, calls and mobile apps.
+Company Brain already covers most of ClickUp's core. The gaps are in personal productivity, chat extras, AI controls and choice, and a few large products such as whiteboards, calls and mobile apps.
 
-**Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products.
+**Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role can move ahead of Batch 2 if larger companies are the target.
 
-Based on 89 ClickUp screenshots compared with our code, database, API and plan, December 2026. Nothing was run or tested. Claims about ClickUp cover only what the screenshots show.
+Based on 103 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
 
 ## Decisions needed
 
@@ -13,6 +13,7 @@ Based on 89 ClickUp screenshots compared with our code, database, API and plan, 
 | Start with Batch 1? | Yes. Begin with task trash, assigned comments, and the timer with timesheets. Then build task import. |
 | Rail or classic sidebar? (d-16) | The rail; it suits a product this broad. The new finish is on the rail only, and the classic sidebar still works. The plan says a user test decides this (p2-14). |
 | Let people call the AI inside chat? | Only when someone mentions it, and only for that thread. Today chat is deliberately kept out of what the AI reads. |
+| Limit AI spending per person and per agent? (d-12) | Yes. We already record the cost. Decision d-12 says a workspace budget only, with no per-agent limits for now, so this changes it. |
 | Are Anthropic's data terms acceptable? (d-06) | Settle this first. It blocks using AI on real customer data. |
 | What are the mobile and desktop priorities? (d-13) | Decide before any app work starts. |
 
@@ -27,64 +28,374 @@ These build on what we already have. S, M and L are relative sizes, not time est
 
 ### Batch 1: what people miss daily, or what stops a team switching
 
-| Feature | What we have today | Size |
-|---|---|---|
-| Import tasks from CSV, then Jira, Trello, Asana and Monday | Wiki import, plus CSV for CRM and assets | M–L |
-| Live timer and weekly timesheet with approval | Typed-in time entries only | M |
-| Trash for tasks | Wiki trash only; deleting a task is permanent | S |
-| Assign and resolve comments | Plain task comments | S |
-| Personal reminders and a notepad | Reminders on wiki dates and events only | S–M |
-| Custom status, do not disturb and quiet hours | Online presence and channel mute | S–M |
-| Browser push and notification presets | In-app and email switches per type | M |
+#### Import tasks from CSV, then Jira, Trello, Asana and Monday
+
+**Size:** M–L
+
+- **What it does:** A team brings its existing projects and tasks with it instead of retyping them. The importer reads the old tool's file, shows which column becomes which field, and previews the result before saving.
+- **Today:** The wiki imports Markdown, HTML, Word, CSV, Notion and Confluence. CRM contacts and assets import from CSV. Tasks have no import.
+- **What we'd build:** A CSV importer first: column matching, a preview, matching people by email, a list of rows that failed, and one-step undo of a whole import. Then ready-made mappings for exports from Jira, Trello, Asana and Monday.
+- **Why, and what to watch:** A team with hundreds of open tasks won't switch without this. Comments, attachments and history are harder to carry over, so the screen must say what is left behind.
+
+#### Live timer and weekly timesheet with approval
+
+**Size:** M
+
+- **What it does:** Someone presses Start on a task and Stop when done. A weekly grid shows hours by task and day, gaps can be filled in by hand, and a manager approves the week.
+- **Today:** People type minutes into a task by hand. Tasks also hold estimates. There is no timer, weekly grid or approval.
+- **What we'd build:** One running timer per person, visible from every page, that saves into the time entries we already have. A weekly timesheet page, a submit step, and approval through the existing approvals screen. Approved weeks are locked.
+- **Why, and what to watch:** Agencies and consultancies bill from this. It would also make workload and project cost figures more reliable.
+
+#### Trash for tasks
+
+**Size:** S
+
+- **What it does:** A deleted task goes to a trash list and can be restored for a set time, with its comments, files and subtasks.
+- **Today:** Deleting a task is permanent. Only wiki pages have a trash.
+- **What we'd build:** Mark tasks as deleted instead of removing them, hide them from lists, search and reports, and add a trash page with restore. A scheduled job clears old items under the workspace's retention rules.
+- **Why, and what to watch:** It protects people from an ordinary mistake. Every task list and report must leave out deleted tasks, so that needs careful testing.
+
+#### Assign and resolve comments
+
+**Size:** S
+
+- **What it does:** A comment can be given to a person as a small to-do. It stays open until someone marks it resolved, and each person sees all the comments waiting for them.
+- **Today:** Task comments are plain text with mentions. They have no assignee and no resolved state.
+- **What we'd build:** An assignee and a resolved state on task comments, a filter for open ones, an inbox notification, and a list of comments assigned to me.
+- **Why, and what to watch:** Requests made in comments often get lost. This keeps them visible without making a new task for each one.
+
+#### Personal reminders and a notepad
+
+**Size:** S–M
+
+- **What it does:** “Remind me about this on Thursday” from any task, message or page, plus a private scratch space for quick notes that can become a task or wiki page.
+- **Today:** Reminders exist only for dates in wiki pages and for calendar events. There is no private notepad.
+- **What we'd build:** A reminder with a time, an optional link to the item and a snooze, delivered through our notifications. A private notepad that opens from anywhere and can turn a line into a task.
+- **Why, and what to watch:** Small, but used every day. It keeps personal notes in the product instead of another app.
+
+#### Custom status, do not disturb and quiet hours
+
+**Size:** S–M
+
+- **What it does:** People show a short status such as “In a meeting” or “On leave until Monday”, pause notifications for a while, and set the hours when they don't want to be disturbed.
+- **Today:** We show whether someone is online, away, busy or offline, and a person can mute a channel. Nothing else.
+- **What we'd build:** A status with text, an emoji and an end time, shown beside names. A pause button, and quiet hours in the person's own time zone. Held notifications arrive together afterwards.
+- **Why, and what to watch:** Needed before browser push, or push becomes a nuisance. Status could later follow the calendar and approved leave.
+
+#### Browser push and notification presets
+
+**Size:** M
+
+- **What it does:** Important notifications reach people when the app isn't in front of them. Simple presets such as “Everything”, “Only what's for me” and “Quiet” replace a long list of switches.
+- **Today:** Each notification type has an in-app and an email switch. Nothing reaches a closed tab.
+- **What we'd build:** Browser push with permission asked at a sensible moment, a push column beside in-app and email, three or four presets, and a test button.
+- **Why, and what to watch:** Chat depends on it. Notification text can show on a lock screen, so sensitive details should be left out.
 
 ### Batch 2: work and chat
 
-| Feature | What we have today | Size |
-|---|---|---|
-| Turn a chat message into a task | Possible from email, not from chat | S |
-| Scheduled messages and titled posts | Instant messages only | S–M |
-| Channel bookmarks and a task tab | Pins and shared files | M |
-| Workspace-wide custom fields and more field types | Set per project: text, number, date, select | M |
-| Task templates, a tag manager and custom task types | Project templates, free-text labels, four fixed types | M |
-| Several assignees per task | One assignee. The change touches filters, workload and reports | L |
-| Public forms that create tasks, with conditional questions | Forms need sign-in and create requests | M |
-| More automation triggers, and webhooks that post to a channel | Task created or status changed, new request, webhook, schedule | M |
-| Team page with stand-up, priorities per person and workload | People, projects and lead | M |
+#### Turn a chat message into a task
+
+**Size:** S
+
+- **What it does:** From a message's menu, create a task with the text filled in and a link back to the conversation. The message then shows the task it became.
+- **Today:** We can do this from an email, but not from chat.
+- **What we'd build:** A “Make a task” action that opens the normal new-task form, filled in, and a two-way link between message and task.
+- **Why, and what to watch:** Much work is agreed in chat. A private conversation must not leak to people who can see only the task.
+
+#### Scheduled messages and titled posts
+
+**Size:** S–M
+
+- **What it does:** Write a message now and have it sent at 9:00 tomorrow. A post is a longer message with a title, for news people should find again.
+- **Today:** Messages are sent at once. Announcement channels exist, but messages there have no title.
+- **What we'd build:** A send-later choice with a list of waiting messages to edit or cancel, and a post type with a title and its own list in the channel.
+- **Why, and what to watch:** Useful for teams across time zones. Permission must be checked again at the moment of sending.
+
+#### Channel bookmarks and a task tab
+
+**Size:** M
+
+- **What it does:** Each channel keeps its important links along the top, and a tab shows the tasks of the project it belongs to.
+- **Today:** Channels have pinned messages and a list of shared files and links.
+- **What we'd build:** A bookmarks row for links, pages and projects, an optional link from a channel to a project, and a tab that reuses our task list.
+- **Why, and what to watch:** It ties conversation to work. People see only the tasks they may open.
+
+#### Workspace-wide custom fields and more field types
+
+**Size:** M
+
+- **What it does:** An admin defines a field once, such as “Customer” or “Cost centre”, and uses it in many projects. Reports can then compare projects on that field.
+- **Today:** Custom fields are set up separately in each project, with four types: text, number, date and select.
+- **What we'd build:** A field manager for the workspace, and new types: multiple choice, person, checkbox, link, money and a link to a customer record.
+- **Why, and what to watch:** Fields with the same name but different meanings can't be reported on together. Existing project fields need a safe way to move over.
+
+#### Task templates, a tag manager and custom task types
+
+**Size:** M
+
+- **What it does:** A repeated piece of work, such as onboarding a customer, starts from a template with subtasks, checklist and fields ready. Admins keep tags tidy and add their own task types.
+- **Today:** We have project templates. Task labels are free text, so “Urgent” and “urgent” are different. There are four fixed types: task, story, bug and epic.
+- **What we'd build:** Save any task as a template. A page to rename, merge, colour and delete tags. Extra task types with a name and icon.
+- **Why, and what to watch:** It saves repeated typing and makes filters dependable. Sprint and epic features rely on the built-in types, so those must stay.
+
+#### Several assignees per task
+
+**Size:** L
+
+- **What it does:** Two or more people share a task, and it appears in each person's list.
+- **Today:** A task has one assignee. Others can follow it.
+- **What we'd build:** A list of assignees with one person still marked as responsible, then updates to filters, boards, workload, reports, notifications, automations and imports.
+- **Why, and what to watch:** This is often asked for, but it touches most of the work module and can blur who is responsible. Decide whether “one owner plus helpers” is enough.
+
+#### Public forms that create tasks, with conditional questions
+
+**Size:** M
+
+- **What it does:** A customer or partner fills in a form at a public link, and it becomes a task in the right project. Questions appear depending on earlier answers.
+- **Today:** Our forms need sign-in and create service requests, not tasks.
+- **What we'd build:** A public link that can be switched off, a choice of project and field mapping, rules for showing questions, and optional file upload.
+- **Why, and what to watch:** Useful for support, sales and briefs. A public page needs protection from spam and harmful files.
+
+#### More automation triggers, and webhooks that post to a channel
+
+**Size:** M
+
+- **What it does:** Workflows can start from more events, such as a due date passing or a comment being added. Other systems can post messages into a chat channel.
+- **Today:** Workflows start from a task being created or changing status, a new request, an incoming webhook or a schedule.
+- **What we'd build:** Triggers for assignment, due date, comments, project status and approvals. An action that posts to a channel, and a private address per channel for outside systems.
+- **Why, and what to watch:** The visual builder already exists, so each trigger adds a lot for little work. We must stop workflows from setting each other off in a loop.
+
+#### Team page with stand-up, priorities per person and workload
+
+**Size:** M
+
+- **What it does:** A lead sees what each person is working on, their top priorities, and who has too much. People post a short daily update in one place.
+- **Today:** The team page shows its people, projects and lead. Workload is a separate page.
+- **What we'd build:** Tabs for priorities, stand-up and workload. Stand-ups could be drafted from the person's own activity, and that person checks the draft before posting.
+- **Why, and what to watch:** It replaces a daily status meeting. It should help planning and not feel like monitoring.
 
 ### Batch 3: AI and setup
 
-| Feature | What we have today | Size |
-|---|---|---|
-| AI skills that users write themselves | Built-in skills only | M |
-| Model choice, with more providers | Anthropic only; the code is ready for others | M |
-| Save or share Studio drafts as wiki pages | Drafts stay in Studio | S |
-| Voice dictation | Whisper transcribes uploaded meeting recordings | M |
-| Directory of ready-made MCP connections | Servers are added by hand | S–M |
-| Google and Microsoft sign-up | Single sign-on, set up per workspace | S–M |
-| Favourites everywhere, a custom sidebar and accent colours | Wiki favourites, two layouts, light and dark themes | M |
+#### AI skills that users write themselves
+
+**Size:** M
+
+- **What it does:** Someone writes instructions once, such as “Write our weekly client update”, gives them a name, and colleagues run them with one click.
+- **Today:** Two skills are built into the code: research, and a summary of my week. The plan lists user-written skills as still to do.
+- **What we'd build:** A skill editor with a name, instructions, inputs and allowed tools, a test run, sharing with a team or everyone, and version history.
+- **Why, and what to watch:** It lets each team shape the AI without a developer. Skills must keep our rule that any change waits for a person.
+
+#### More AI providers and a choice of model
+
+**Size:** M
+
+- **What it does:** A workspace can use models from more than one company, and a person can pick a faster or stronger one for a question.
+- **Today:** Only Anthropic is connected. The server's configuration decides which model does each kind of work, with fallback order. The code was designed to accept other providers.
+- **What we'd build:** A connection for servers that follow OpenAI's format, which also covers many self-hosted models, then a small model picker in the assistant.
+- **Why, and what to watch:** Some customers insist on a provider or on their own server. Each provider's data terms need checking, as with d-06.
+
+#### Save or share Studio drafts as wiki pages
+
+**Size:** S
+
+- **What it does:** A policy, brief or report drafted in Studio becomes a normal wiki page, or is shared with a colleague for review.
+- **Today:** Drafts stay in Studio with their versions. They can't be shared or saved to the wiki.
+- **What we'd build:** “Save as wiki page” with a choice of place, and read or comment access for chosen people.
+- **Why, and what to watch:** Without it people copy and paste, and the finished document never joins the company's knowledge.
+
+#### Voice dictation
+
+**Size:** M
+
+- **What it does:** Press the microphone, speak, and the words appear in the message, comment or question.
+- **Today:** Our self-hosted Whisper server turns uploaded meeting recordings into text. There is no microphone button anywhere.
+- **What we'd build:** One microphone button for the assistant, chat and comments, sending short recordings to that same server. The person checks the text before sending.
+- **Why, and what to watch:** Using our own server keeps recordings away from outside companies. Speed depends on the hardware.
+
+#### Directory of ready-made MCP connections
+
+**Size:** S–M
+
+- **What it does:** An admin picks a known tool from a list and connects it, without looking up addresses. MCP is a standard way for AI to use other software.
+- **Today:** Admins can add an MCP server by hand, choose exactly which of its tools are allowed, and each call is logged.
+- **What we'd build:** A checked list with name, description, address and sign-in type, leading into the setup we already have. All tools start switched off.
+- **Why, and what to watch:** A cheap way to offer more connections. Each listed server needs a trust check, because it can receive company data.
+
+#### Google and Microsoft sign-up
+
+**Size:** S–M
+
+- **What it does:** A new customer creates a workspace with their Google or Microsoft account, with no new password.
+- **Today:** New customers use email and password. Single sign-on exists, but each workspace sets up its own.
+- **What we'd build:** Both buttons on the sign-up and sign-in pages, with safe linking to an existing account that has the same verified email.
+- **Why, and what to watch:** Fewer people give up at sign-up. Workspace rules on sign-in and two-step checks must still apply.
+
+#### Favourites everywhere, a custom sidebar and accent colours
+
+**Size:** M
+
+- **What it does:** People pin the projects, channels and pages they use most, hide and reorder menu items, and choose a highlight colour.
+- **Today:** Only wiki pages can be favourites. There are two menu layouts and light, dark and system themes. The Overview panel now lists projects, channels, messages and AI chats.
+- **What we'd build:** A star on every kind of item, a Favourites section at the top of the panel, menu ordering saved to the account, and a small set of colours that stay readable.
+- **Why, and what to watch:** A broad product feels smaller when each person sees only what they use.
+
+### AI controls for administrators
+
+ClickUp gives admins a whole section for AI. We cover usage, budgets and agents well, but have little control by role, person or model.
+
+| ClickUp screen | Do we have it? | What we have | What is missing |
+|---|---|---|---|
+| Email account (IMAP and SMTP) | Yes | Personal and shared inboxes, sending domains and mail health. | The form has no username field. |
+| AI on or off for the workspace | Mostly | One switch for all AI, and allowed providers. | Switches for single features. |
+| AI usage | Yes | Cost and requests by feature, model, person, agent and day, with a budget, warning level and hard stop. | Nothing important. |
+| Agents | Yes | Tools, schedules, run and step limits, handing work to other agents, and approvals. | Templates, and creating one from a description. |
+| Agent performance | Partly | Runs, successes, failures and approvals for each agent; cost on the usage page. | One table for all agents, and a budget for each. |
+| AI permissions by role | Very little | One “manage agents” permission. | Separate control of each AI ability. |
+| Limits per person | No | We show what each person spent. | A limit, and what is left. |
+| AI models | No | Models are set in the server's configuration. Only Anthropic is connected. | Turning models on or off, and limits by role. |
+| AI notetaker | Partly | Transcripts and summaries of uploaded recordings, with everyone's consent. | A bot that joins calls, languages and note settings. |
+| Time and money saved | No | Nothing. | ClickUp's figure rests on assumed times and $50 an hour. |
+| Image, audio and video generation | No | Nothing. | I'd skip this. |
+
+#### AI permissions by role
+
+**Size:** M
+
+- **What it does:** An admin decides, role by role, who may use the assistant, create agents, run agents, use Studio and AI Apps, and connect outside tools. ClickUp shows this as a grid of roles and switches.
+- **Today:** One permission, “manage agents”, covers creating agents, AI usage, the budget and providers. Owners and admins have it. Which roles may use the assistant can't be set.
+- **What we'd build:** Separate permissions for each of those abilities, shown on our existing Roles page and usable in custom roles. The server checks them, not only the screen. Current access stays the same until an admin changes it.
+- **Why, and what to watch:** Larger companies ask who can use AI and what it may do before they buy. Build this first; the other controls rest on it.
+
+#### AI spending limits per person and per agent
+
+**Size:** M
+
+- **What it does:** An admin sets a monthly amount for everyone, with exceptions for a person or agent. People see what they have left, and get a clear message when it runs out.
+- **Today:** One monthly budget covers the workspace, with a warning level and an optional hard stop. We already record the cost of each call by person and by agent. An agent also has daily run and step limits, but no money limit.
+- **What we'd build:** A default limit plus exceptions, checked before each AI call, with a warning before the limit and a table of limit, used and left. The strictest limit wins.
+- **Why, and what to watch:** It stops one person or a faulty agent from using the whole budget. Decision d-12 says no per-agent limits for now, so you would need to change it. Calls to a model without a set price can't count towards a limit.
+
+#### Switches for single AI features
+
+**Size:** S
+
+- **What it does:** An admin turns off one feature, such as meeting summaries or AI email drafts, and keeps the rest.
+- **Today:** One switch turns all AI off for the workspace, and each provider can be allowed or blocked. Nothing sits in between.
+- **What we'd build:** A list of AI features with a plain description of what each one reads, and a switch for each. Switched-off features disappear from the screens and are refused by the server.
+- **Why, and what to watch:** Some companies accept AI on tasks but not on email or meetings. Every AI call already carries a feature name, which gives us a place to check.
+
+#### A models page
+
+**Size:** M
+
+- **What it does:** Admins see each model with its relative speed and cost, turn models on or off, and choose which roles may use the expensive ones.
+- **Today:** Models and prices are set in the server's configuration. The admin page shows providers, not models.
+- **What we'd build:** A page listing the models the operator has set up, with on/off, allowed roles and a default for each kind of work. The server refuses a model that isn't allowed.
+- **Why, and what to watch:** Build it after a second provider is connected and role permissions exist. Until then there is little to choose between.
+
+#### Agent comparison table
+
+**Size:** S
+
+- **What it does:** One table shows every agent with its owner, runs, success rate, approved and rejected changes, and cost, so an admin can spot the ones that don't earn their keep.
+- **Today:** Each agent has its own figures for runs, failures and approvals. Cost by agent is on the AI usage page.
+- **What we'd build:** Bring both together in one sortable table with a period filter and a link to each agent.
+- **Why, and what to watch:** ClickUp also shows money saved, worked out from assumed times and $50 an hour. I'd leave that out unless it rests on real numbers.
+
+#### Create an agent from a description
+
+**Size:** M
+
+- **What it does:** Someone writes “Check overdue invoices every Monday and draft reminders”, and the AI fills in the agent's name, instructions, tools and schedule. Ready-made examples help people start.
+- **Today:** Agents are made with a detailed form: role, purpose, instructions, tools, action level, schedule and limits.
+- **What we'd build:** A description box that fills in that same form, plus a few templates. A person reviews every setting, especially the tools, before saving.
+- **Why, and what to watch:** The form is powerful but slow for beginners. The AI must never give an agent access by itself.
+
+#### Mailbox username field
+
+**Size:** S
+
+- **What it does:** Some mail servers use a sign-in name that isn't the email address. The person can enter it when connecting a mailbox.
+- **Today:** The server already accepts a separate username. The form doesn't ask for it, so it always uses the email address.
+- **What we'd build:** Add an optional username field to the form, with the hint “Leave empty if it's your email address”.
+- **Why, and what to watch:** A very small fix. Without it, those mailboxes can't be connected from the screen.
 
 ## Add later
 
-Large, or blocked by something else. In suggested order:
+Large, or blocked by something else. In suggested order.
 
-1. **Custom dashboards.** Drag-and-drop cards, templates and sharing. Our dashboards have fixed tabs.
-2. **Public API keys and our own MCP server.** Lets other tools use Company Brain.
-3. **Search across Drive, Gmail, Slack and SharePoint.** Needs real provider connections, and must respect each person's permissions.
-4. **Mobile and desktop apps.** Waiting on decision d-13.
-5. **AI notetaker that joins calls.** Today we only transcribe uploaded recordings.
-6. **Web research in AI, then AI-made web pages and slides.** The assistant answers from company sources only; Studio drafts text.
-7. **Whiteboards.** We have nothing like this today.
-8. **Voice and video calls, then screen recordings.** Until then, events can carry a Zoom or Meet link.
-9. **Full spreadsheets and offline use.** We have trackers and wiki tables; offline work has not started.
+### 1. Custom dashboards
+
+- **What it is:** People build their own dashboard by dragging cards for tasks, money, goals or sales, then share it or have it emailed.
+- **Today:** Dashboards have fixed tabs with filters. Saved and scheduled reports exist separately.
+- **What it takes:** A card library, a layout editor, saved layouts with sharing, and templates by role.
+- **Why it waits:** First of the later group, because the figures already exist. Each viewer must see only the data they may open.
+
+### 2. Public API keys and our own MCP server
+
+- **What it is:** Customers connect their own scripts and AI tools to Company Brain.
+- **Today:** Our web app uses a large documented API, but customers can't create keys for it. We can call MCP servers but don't offer one.
+- **What it takes:** Keys with limited rights and expiry dates, rate limits, usage logs, and a small set of stable endpoints we promise to keep.
+- **Why it waits:** Once published, an API is hard to change. It should follow the role permissions work.
+
+### 3. Search across Drive, Gmail, Slack and SharePoint
+
+- **What it is:** One search, and one AI answer, that also covers files and messages kept in other tools.
+- **Today:** Search and AI answers cover our own content. Most connections only sign in and check health.
+- **What it takes:** Reading and indexing each source, keeping it up to date, and copying each file's sharing rules.
+- **Why it waits:** It waits for connections tested against the real services. A mistake with permissions could show private files to the wrong person.
+
+### 4. Mobile and desktop apps
+
+- **What it is:** Phone apps for notifications, chat, approvals and tasks, and a desktop app with quick capture.
+- **Today:** The web app works on phones. There are no installed apps.
+- **What it takes:** A choice of technology, phone push notifications, secure sign-in on the device, and app store releases.
+- **Why it waits:** Waiting on decision d-13, which sets the priorities.
+
+### 5. AI notetaker that joins calls
+
+- **What it is:** A bot joins Zoom, Meet or Teams calls, records them, and produces notes with speaker names. ClickUp also lets people set its name, join message, languages, calendars for auto-join, and what the notes include.
+- **Today:** People upload a recording. We transcribe and summarise it only when every attendee has agreed.
+- **What it takes:** Meeting bots for each service, or a paid provider of them, plus storage, speaker recognition and those settings.
+- **Why it waits:** Costly to run, and recording laws differ by country. Our consent rule must still hold when a bot records guests.
+
+### 6. Web research in AI, then AI-made web pages and slides
+
+- **What it is:** The assistant looks things up online with links to its sources, and turns results into a page or slide deck.
+- **Today:** The assistant answers from company sources only. Studio writes outlines and text, not finished slides.
+- **What it takes:** A search provider, clear separation of web and company sources, then page and slide output.
+- **Why it waits:** Search queries can reveal company information, so admins need a switch for it first.
+
+### 7. Whiteboards
+
+- **What it is:** A shared canvas for sticky notes, drawings and diagrams, where notes become tasks.
+- **Today:** Nothing like it. Wiki pages can hold Mermaid diagrams.
+- **What it takes:** A canvas editor with live cooperation, export, and links to tasks and pages.
+- **Why it waits:** A large product of its own, and good tools already exist. Embedding one is cheaper.
+
+### 8. Voice and video calls, then screen recordings
+
+- **What it is:** Start a call from a channel or message, and record a short clip instead of writing a long explanation.
+- **Today:** None. Events can carry a Zoom or Meet link.
+- **What it takes:** Call servers, bandwidth, recording storage and support for many devices.
+- **Why it waits:** High running cost, and customers already pay for a call tool.
+
+### 9. Full spreadsheets and offline use
+
+- **What it is:** Spreadsheets with formulas inside the product, and the ability to keep working without a connection.
+- **Today:** We have trackers, calculators and wiki tables. An offline plan is written, but the work hasn't started.
+- **What it takes:** A spreadsheet engine; and separately, local storage with a way to settle conflicting edits.
+- **Why it waits:** Both are large and serve fewer people than the items above.
 
 ## Skip
 
+- **Image, audio and video generation, and “money saved” figures.** The first is far from our purpose. The second is an estimate that looks like a fact.
 - **GIFs, custom emoji, a Labs programme, upgrade banners and AI credit locks.** They add little for our users.
 - **Agents that act without approval.** This would break our rule that every change waits for a person.
 
 ## The menu
 
-**Steps 1 to 5 were built on 29 December 2026.** The table compares ClickUp with the menu as it was before.
+**Steps 1 to 5 were built on 29 December 2026.** Administration also moved to the foot of the rail so it is always in reach, and the second notification bell was removed. The table compares ClickUp with the menu as it was before.
 
 Our structure already matches ClickUp's: an icon rail with a panel beside it. The difference is in the finish and in what the panel holds.
 
