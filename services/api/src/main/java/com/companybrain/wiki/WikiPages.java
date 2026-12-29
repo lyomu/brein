@@ -75,7 +75,8 @@ public class WikiPages {
       @Nullable String lockedBy,
       boolean favourite,
       @Schema(allowableValues = {"comments", "all", "none"}) String notifyMode,
-      boolean draft) {}
+      boolean draft,
+      @Nullable @Schema(description = "Markdown an approved AI action wrote for a page nobody has opened yet; the editor makes it the page's first content") String seed) {}
 
   @Transactional(readOnly = true)
   public List<WikiPageNode> tree() {
@@ -172,11 +173,12 @@ public class WikiPages {
     String relation = access.require(id, me.membershipId(), WikiAccess.VIEWER, true);
     record Row(String title, UUID parentId, String workspace, byte[] state, long stateSeq, String createdBy,
         Instant createdAt, String updatedBy, Instant updatedAt, boolean archived, boolean locked, String lockedBy,
-        boolean favourite, boolean draft) {}
+        boolean favourite, boolean draft, String seed) {}
     var row = jdbc.sql("""
             select p.title, p.parent_id, p.workspace_access, p.state, p.state_seq, cu.name, p.created_at, uu.name,
                    p.updated_at, p.archived_at is not null, p.locked_at is not null, lu.name,
-                   exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = ?), p.draft
+                   exists (select 1 from wiki_favourites f where f.page_id = p.id and f.membership_id = ?), p.draft,
+                   case when p.state is null then p.content ->> 'seed' end
             from wiki_pages p
             join memberships cm on cm.id = p.created_by join users cu on cu.id = cm.user_id
             left join memberships um on um.id = p.updated_by left join users uu on uu.id = um.user_id
@@ -186,13 +188,14 @@ public class WikiPages {
         .query((rs, n) -> new Row(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBytes(4),
             rs.getLong(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class).toInstant(), rs.getString(8),
             rs.getObject(9, OffsetDateTime.class).toInstant(), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12),
-            rs.getBoolean(13), rs.getBoolean(14)))
+            rs.getBoolean(13), rs.getBoolean(14), rs.getString(15)))
         .single();
     var children = visible("p.archived_at is null and p.parent_id = :page", Map.of("page", id));
     return new WikiPage(id, row.title(), row.parentId(), path(row.parentId(), me.membershipId()), relation, row.workspace(),
         row.state() == null ? null : Base64.getEncoder().encodeToString(row.state()), row.stateSeq(),
         updatesAfter(id, row.stateSeq()), children, row.createdBy(), row.createdAt(), row.updatedBy(), row.updatedAt(),
-        row.archived(), row.locked(), row.lockedBy(), row.favourite(), extras.modeOf(id, me.membershipId()), row.draft());
+        row.archived(), row.locked(), row.lockedBy(), row.favourite(), extras.modeOf(id, me.membershipId()), row.draft(),
+        row.seed() == null || row.stateSeq() > 0 || !"editor".equals(relation) && !"owner".equals(relation) ? null : row.seed());
   }
 
   /**
