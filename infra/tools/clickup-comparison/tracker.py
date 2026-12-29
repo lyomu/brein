@@ -12,7 +12,7 @@ LEGEND=[
 HEAD=("ID","Change","Size","Status","Notes")
 # waits, in the same order as the items in detail.py; None = the default for the group
 W={
-"Batch 1":("B1",PR,["Start with CSV; the other tools follow","","Suggested first","Suggested second","","Build before browser push","Custom status and quiet hours (B1-6)"]),
+"Batch 1":("B1",PR,["Start with CSV; the other tools follow","",(BU,"Built 2026-12-29; not yet tested. Kept 30 days, then removed with its files"),"Suggested second","","Build before browser push","Custom status and quiet hours (B1-6)"]),
 "Batch 2":("B2",PR,["","","","","","Your choice: several assignees, or one owner plus helpers","Protection from spam and harmful files","","The timer (B1-2) would make workload more reliable"]),
 "Batch 3":("B3",PR,["AI permissions by role (AC-1)","A check of each provider's data terms, like d-06","","","A trust check of each listed server",(BU,"Built on 29 December 2026 (ADR 0053) against a stand-in provider only. It hasn't run against the real Google or Microsoft, whose apps are still to be registered; the buttons stay hidden until they are. Not yet tested"),(NS,"Can go in at any time; show, hide and reorder first"),"Pairs well with B3-7"]),
 "Help centre":("HC",NS,["The shared address, AI controls and navigation, which change many screens; a real support address before it goes live","Built together with HC-1","The first guides (HC-1)"]),

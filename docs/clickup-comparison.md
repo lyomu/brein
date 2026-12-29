@@ -28,11 +28,11 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 14 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 15 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
 | Agreed, not started | 8 | You asked for it or decided it. Work hasn't begun. |
-| Proposed | 27 | I recommend it. You haven't agreed to it yet. |
+| Proposed | 26 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
 ### Tracker: Shared address
@@ -56,7 +56,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 |---|---|---|---|---|
 | B1-1 | Import tasks from CSV, then Jira, Trello, Asana and Monday | M–L | Proposed | Start with CSV; the other tools follow |
 | B1-2 | Live timer and weekly timesheet with approval | M | Proposed | – |
-| B1-3 | Trash for tasks | S | Proposed | Suggested first |
+| B1-3 | Trash for tasks | S | Built | Built 2026-12-29; not yet tested. Kept 30 days, then removed with its files |
 | B1-4 | Assign and resolve comments | S | Proposed | Suggested second |
 | B1-5 | Personal reminders and a notepad | S–M | Proposed | – |
 | B1-6 | Custom status, do not disturb and quiet hours | S–M | Proposed | Build before browser push |
