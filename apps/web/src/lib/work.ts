@@ -313,7 +313,23 @@ export interface NewTask {
 export const createTask = (projectId: string, t: NewTask) => call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
 export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
 export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });
+/** Moves the task and its sub-tasks to the trash; restoreTask brings them back. */
 export const deleteTask = (id: string) => call<void>('DELETE', `/tasks/${id}`);
+export const restoreTask = (id: string) => call<void>('POST', `/trash/${id}/restore`);
+/** A task in the trash, with the sub-tasks that went with it; removed for good on removedOn. */
+export interface TrashedTask {
+  id: string;
+  key: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  deletedAt: string;
+  deletedByName: string | null;
+  subtasks: number;
+  removedOn: string;
+  canRestore: boolean;
+}
+export const listTrash = () => call<TrashedTask[]>('GET', '/trash');
 export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/${id}/comments`);
 export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
 export const editTaskComment = (commentId: string, body: string) => call<TaskComment>('PATCH', `/comments/${commentId}`, { body });

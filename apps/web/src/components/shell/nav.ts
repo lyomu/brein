@@ -108,6 +108,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
         { label: 'Portfolios', href: '/work/portfolios', icon: 'folder' },
         { label: 'Goals', href: '/work/goals', icon: 'flag' },
         { label: 'Workload', href: '/work/workload', icon: 'stacked_bar_chart' },
+        { label: 'Trash', href: '/work/trash', icon: 'delete' },
       ],
     },
   ],

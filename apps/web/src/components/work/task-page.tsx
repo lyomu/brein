@@ -45,6 +45,7 @@ import {
   canEdit,
   createTask,
   deleteTask,
+  restoreTask,
   firstOfKind,
   getProject,
   getTask,
@@ -621,10 +622,21 @@ export function TaskPage({ taskKey, embedded = false, onClose }: {
   }
 
   async function remove() {
-    if (!window.confirm(`Delete ${task!.key}${task!.subtaskCount > 0 ? ' and its sub-tasks' : ''}? This can't be undone.`)) return;
+    const t = task!;
+    if (!window.confirm(`Move ${t.key}${t.subtaskCount > 0 ? ' and its sub-tasks' : ''} to the trash?`)) return;
     try {
-      await deleteTask(task!.id);
-      router.push(`/work/projects/${task!.projectId}`);
+      await deleteTask(t.id);
+      toast.success('Moved to the trash.', {
+        description: 'You can restore it from Work › Trash.',
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            void restoreTask(t.id)
+              .then(() => router.push(taskHref(t.key)))
+              .catch((e) => toast(errorMessage(e))),
+        },
+      });
+      router.push(`/work/projects/${t.projectId}`);
     } catch (e) {
       toast(errorMessage(e));
     }
