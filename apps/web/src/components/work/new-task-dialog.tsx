@@ -47,9 +47,15 @@ import { isBlank, swapPictures } from '@/lib/work-editor';
 import { TaskEditor, type TaskEditorHandle } from './task-editor';
 import { assigneeOptions, kindOptions, parseAssignee, Picker, priorityOptions, statusOptions, useWorkPeople } from './task-pickers';
 
-/** A property inside the sentence: a word you can click, set apart by a quiet underline. */
-const word = 'min-h-0 h-7 gap-1 rounded-md px-1 font-medium text-foreground underline decoration-border decoration-dotted underline-offset-[5px] hover:bg-secondary hover:decoration-transparent';
-const unset = 'font-normal text-muted-foreground';
+/** A property inside the sentence: a small bordered control, so it is plain which words can be changed. */
+const word = 'min-h-0 h-7 gap-1 rounded-md border border-input bg-secondary pr-1 pl-2 font-medium text-foreground hover:border-muted-foreground aria-expanded:border-primary disabled:opacity-60 disabled:hover:border-input disabled:hover:bg-secondary';
+/** Nothing chosen yet: lighter in weight, still easy to read. */
+const unset = 'font-normal text-body';
+/** The one choice a task can't be created without, until it is made. */
+const needed = 'border-primary bg-primary-subtle text-primary-subtle-foreground hover:border-primary hover:bg-primary-subtle';
+
+/** The small arrow that says a word opens a list. */
+const Caret = () => <Icon name="expand_more" size={16} className="shrink-0 opacity-70" />;
 
 /** A date in a small popover, as a word of the sentence. */
 function DateWord({ label, empty, value, onChange }: { label: string; empty: string; value: string; onChange: (v: string) => void }) {
@@ -57,8 +63,9 @@ function DateWord({ label, empty, value, onChange }: { label: string; empty: str
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={`${label}: ${value ? shortDate(value) : 'none'}`} className={cn('inline-flex items-center focus-visible:ring-2 focus-visible:ring-ring', word, !value && unset)}>
+        <button type="button" aria-label={`${label}: ${value ? shortDate(value) : 'none'}`} className={cn('inline-flex items-center text-sm focus-visible:ring-2 focus-visible:ring-ring', word, !value && unset)}>
           {value ? shortDate(value) : empty}
+          <Caret />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 space-y-2 p-3">
@@ -294,70 +301,77 @@ export function NewTaskDialog({ projectId: startIn, parent, status: startStatus,
           )}
         </div>
 
-        <div role="group" aria-label="Properties" className="mx-5 mt-3 flex flex-wrap items-center gap-x-0.5 gap-y-1 border-t border-border py-3 text-sm text-muted-foreground">
+        <div role="group" aria-label="Properties" className="mx-5 mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-border py-3 text-sm text-muted-foreground">
           <span>In</span>
           {parent ? (
             <span className="px-1 font-medium text-foreground">{project?.name ?? 'Project'}</span>
           ) : (
             <Picker label={`Project: ${project?.name ?? 'none'}. Change project`} options={choices.map((p) => ({ value: p.id, label: p.name, icon: 'folder', hint: p.key }))}
-              value={projectId} onChange={takeProject} triggerClassName={cn(word, !project && unset)}>
+              value={projectId} onChange={takeProject} triggerClassName={cn(word, !project && needed)}>
               {project?.name ?? 'choose a project'}
+              <Caret />
             </Picker>
           )}
-          <span>, for</span>
+          <span>for</span>
           <Picker label={`Assignee: ${chosen?.label ?? 'none'}`} options={assignees} value={assignee} onChange={setAssignee} triggerClassName={cn(word, !assignee && unset)}>
             {assignee.startsWith('agent:') && <Icon name="smart_toy" size={14} className="text-primary" />}
             {chosen && assignee ? (chosen.you ? 'you' : chosen.label) : 'nobody yet'}
+            <Caret />
           </Picker>
-          <span>, due</span>
+          <span>due</span>
           <DateWord label="Due date" empty="no date" value={due} onChange={setDue} />
-          <span>,</span>
           <Picker label={`Priority: ${prio.label}`} options={priorityOptions} value={String(priority)} onChange={(v) => setPriority(Number(v))} triggerClassName={cn(word, priority === 0 && unset)}>
             {priority === 0 ? 'no priority' : `${prio.label.toLowerCase()} priority`}
+            <Caret />
           </Picker>
-          <span>.</span>
         </div>
 
-        <div role="group" aria-label="More properties" className="mx-5 flex flex-wrap items-center gap-x-0.5 gap-y-1 pb-3 text-sm text-muted-foreground">
+        <div role="group" aria-label="More properties" className="mx-5 flex flex-wrap items-center gap-x-2 gap-y-2 pb-3 text-sm text-muted-foreground">
           <Picker label={`Type: ${k.label}. Change type`} options={kindOptions} value={kind} onChange={(v) => setKind(v as TaskKind)} triggerClassName={word}>
             {k.label}
+            <Caret />
           </Picker>
           <span>in</span>
           <Picker label={`Status: ${statusDef?.name ?? 'the project’s first status'}`} options={statusOptions(statuses)} value={statusKey} onChange={setStatus} disabled={!projectId}
             emptyText="Choose a project first." triggerClassName={cn(word, !statusDef && unset)}>
             {statusDef ? <><span aria-hidden="true" className={cn('size-2 rounded-full bg-current', statusColor(statusDef.kind, statusDef.name))} />{statusDef.name}</> : projectId ? 'loading…' : 'the first status'}
+            <Caret />
           </Picker>
-          <span aria-hidden="true" className="px-1">·</span>
+          <span aria-hidden="true">·</span>
           <Picker label={`Labels: ${labels.join(', ') || 'none'}`} multi options={allLabels} value={labels} emptyText="No labels yet. Type one to create it."
             onChange={(l) => setLabels((all) => (all.includes(l) ? all.filter((x) => x !== l) : [...all, l]))}
             onCreate={(t) => setLabels((all) => (all.includes(t) ? all : [...all, t.slice(0, 40)]))} triggerClassName={cn(word, !labels.length && unset)}>
             {labels.length ? labels.join(', ') : 'no labels'}
+            <Caret />
           </Picker>
-          {extra.has('start') && <><span aria-hidden="true" className="px-1">·</span><span>starts</span><DateWord label="Start date" empty="no date" value={start} onChange={setStart} /></>}
+          {extra.has('start') && <><span aria-hidden="true">·</span><span>starts</span><DateWord label="Start date" empty="no date" value={start} onChange={setStart} /></>}
           {extra.has('milestone') && (
             <>
-              <span aria-hidden="true" className="px-1">·</span>
+              <span aria-hidden="true">·</span>
               <Picker label={`Milestone: ${milestones.data?.find((m) => m.id === milestone)?.name ?? 'none'}`} options={[{ value: '', label: 'No milestone' }, ...(milestones.data ?? []).map((m) => ({ value: m.id, label: m.name, icon: 'flag' }))]}
                 value={milestone} onChange={setMilestone} triggerClassName={cn(word, !milestone && unset)}>
                 {milestones.data?.find((m) => m.id === milestone)?.name ?? 'no milestone'}
+                <Caret />
               </Picker>
             </>
           )}
           {extra.has('sprint') && (
             <>
-              <span aria-hidden="true" className="px-1">·</span>
+              <span aria-hidden="true">·</span>
               <Picker label={`Sprint: ${sprints.find((s) => s.id === sprint)?.name ?? 'none'}`} options={[{ value: '', label: 'No sprint' }, ...sprints.map((s) => ({ value: s.id, label: s.name, icon: 'directions_run', hint: s.status === 'active' ? 'Active' : undefined }))]}
                 value={sprint} onChange={setSprint} triggerClassName={cn(word, !sprint && unset)}>
                 {sprints.find((s) => s.id === sprint)?.name ?? 'no sprint'}
+                <Caret />
               </Picker>
             </>
           )}
           {extra.has('repeat') && (
             <>
-              <span aria-hidden="true" className="px-1">·</span>
+              <span aria-hidden="true">·</span>
               <Picker label={`Repeats: ${REPEATS[repeat] ?? 'never'}`} options={[{ value: '', label: 'Never' }, ...Object.entries(REPEATS).map(([value, label]) => ({ value, label, icon: 'repeat' }))]}
                 value={repeat} onChange={setRepeatFreq} triggerClassName={cn(word, !repeat && unset)}>
                 {REPEATS[repeat]?.toLowerCase() ?? 'never repeats'}
+                <Caret />
               </Picker>
             </>
           )}
