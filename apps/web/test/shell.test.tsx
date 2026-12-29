@@ -6,8 +6,9 @@ import { activeHref, navItems } from '@/components/shell/nav';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
 
+let path = '/work/sprints';
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/work/sprints',
+  usePathname: () => path,
   useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -105,6 +106,27 @@ describe('rail and panel', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('fills the Overview panel with sections that fold and stay folded', async () => {
+    const { ModulePanel } = await import('@/components/shell/module-panel');
+    path = '/';
+    try {
+      const show = () => render(<TooltipProvider><main><h1>Shell</h1><ModulePanel onOpenCommand={() => {}} /></main></TooltipProvider>);
+      const first = show();
+      for (const name of ['Projects', 'Channels', 'Direct messages', 'AI chats']) {
+        expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'true');
+      }
+      expect(screen.getByRole('link', { name: 'New channel' })).toHaveAttribute('href', '/communication/channels?new=1');
+      expect(await axeViolations()).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+      expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
+      first.unmount();
+      show();
+      expect(screen.getByRole('button', { name: 'Projects' })).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      path = '/work/sprints';
+      localStorage.clear();
+    }
+  });
 });
 
 describe('task list', () => {

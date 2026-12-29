@@ -73,6 +73,15 @@ export async function uploadFile(channelId: string, file: File): Promise<ChatFil
 
 export const REACTIONS = ['✅', '👀', '🙌'];
 
+export function channelIcon(c: Channel) {
+  return c.kind === 'group' ? 'group' : c.isPrivate ? 'lock' : c.announcement ? 'campaign' : 'tag';
+}
+
+/** The other person in a direct message. */
+export function otherPerson(c: Channel, meId: string): Person | undefined {
+  return c.kind === 'dm' ? c.members.find((p) => p.id !== meId) : undefined;
+}
+
 /** Where a message lives: its conversation's page with the message picked out. */
 export function messageLink(channel: { id: string; kind: string }, messageId: string) {
   const path = channel.kind === 'channel' ? 'channels' : 'dms';

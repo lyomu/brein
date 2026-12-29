@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
  * The type scale (ADR 0039) and the rules that keep screens on it: sizes come from tokens, headings
  * from Heading, forms from Field, and dropdowns from the design system.
  */
-const SCALE = { '2xs': 11, xs: 12, sm: 13, card: 15, section: 17, title: 22 };
+const SCALE = { '3xs': 10, '2xs': 11, xs: 12, sm: 13, card: 15, section: 17, title: 22 };
 const WIKI = { h4: 14, h3: 16, h2: 20, h1: 24, 'page-title': 40 };
 const root = join(__dirname, '..', '..', '..');
 const library = join(root, 'packages/design-system/src');
@@ -40,6 +40,10 @@ describe('type scale', () => {
 
   it('uses no size outside the scale', () => {
     expect(find([library, web], /\btext-(base|lg|\d?xl)\b|\btext-\[\d+(\.\d+)?(px|rem)\]/g)).toEqual([]);
+  });
+
+  it('keeps the smallest size to the names under the rail icons', () => {
+    expect(find([web], /\btext-3xs\b/g, (f) => !f.endsWith('shell/rail.tsx'))).toEqual([]);
   });
 
   it('keeps the wiki sizes inside the wiki', () => {

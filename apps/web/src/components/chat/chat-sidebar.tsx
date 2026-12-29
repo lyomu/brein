@@ -16,10 +16,9 @@ import {
 } from '@company-brain/design-system';
 
 import { errorMessage } from '@/lib/api';
-import { searchChat, type Channel, type Hit } from '@/lib/chat';
+import { channelIcon, otherPerson, searchChat, type Channel, type Hit } from '@/lib/chat';
 import { usePresence } from '@/lib/realtime';
 
-import { channelIcon, otherPerson } from './conversation';
 
 export type ChatView = 'channels' | 'dms' | 'threads' | 'announcements' | 'saved';
 

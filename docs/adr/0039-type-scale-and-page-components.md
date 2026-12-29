@@ -16,6 +16,7 @@ All text was capped at 12px and hierarchy was meant to come from weight and colo
 | Body, table and list rows | 13px, 400 |
 | Labels and buttons | 13px, 500 |
 | Dates, hints, small details | 12px, 400, muted |
+| Names under the rail's icons, nowhere else (added 2026-12-29) | 10px |
 | Counters and tiny marks | 11px |
 
 Screens do not pick these sizes. They use the design system's `Page`, `Section`, `Heading`, `Field`, `FormRow`, `List`, `ListRow`, `StatGroup`, `DataList`, `Dropdown` and `PasswordInput`, which set size and spacing in one place.

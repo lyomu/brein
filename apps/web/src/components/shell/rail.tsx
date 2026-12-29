@@ -41,7 +41,7 @@ function RailButton({ label, icon, onClick, pressed }: { label: string; icon: st
 }
 
 /**
- * Asana-style icon rail: the 11 global areas (blueprint §7.3) with a short
+ * The icon rail, on the frame itself: the 12 global areas (blueprint §7.3) with a short
  * label under each icon, a Create button on top, and personal actions below.
  */
 export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTogglePanel: () => void }) {
@@ -52,13 +52,13 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
   const createItems = useCreateItems();
 
   return (
-    <div className="flex h-full w-24 shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
+    <div className="flex h-full w-20 shrink-0 flex-col items-center bg-shell py-3">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label="Create"
-            className="mb-4 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+            className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
           >
             <Icon name="add" size={22} />
           </button>
@@ -72,9 +72,9 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <nav aria-label="Main" className="flex w-full flex-1 flex-col items-center overflow-y-auto">
+      <nav aria-label="Main" className="flex w-full flex-1 flex-col items-center overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {navGroups.map((group, gi) => (
-          <ul key={gi} className={cn('flex w-full flex-col items-center gap-2', gi > 0 && 'mt-3 border-t border-sidebar-border pt-3')}>
+          <ul key={gi} className={cn('flex w-full flex-col items-center gap-1.5', gi > 0 && 'mt-4')}>
             {group.items.map((item) => {
               const isActive = item.href === active;
               return (
@@ -82,7 +82,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
                   <Link
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
-                    className="group flex w-full flex-col items-center gap-1 rounded-lg py-1 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex w-full flex-col items-center gap-0.5 rounded-lg py-0.5 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span
                       className={cn(
@@ -92,12 +92,12 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
                           : 'text-sidebar-foreground group-hover:bg-sidebar-hover group-hover:text-sidebar-foreground-active',
                       )}
                     >
-                      <Icon name={item.icon} size={20} filled={isActive} />
+                      <Icon name={item.icon} size={20} />
                     </span>
                     <span
                       className={cn(
-                        'w-full truncate text-center text-2xs',
-                        isActive ? 'font-semibold text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
+                        'w-full truncate text-center text-3xs font-medium',
+                        isActive ? 'text-sidebar-foreground-active' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
                       )}
                     >
                       {item.label}
@@ -110,7 +110,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
         ))}
       </nav>
 
-      <div className="mt-3 flex flex-col items-center gap-2 border-t border-sidebar-border pt-3">
+      <div className="mt-2 flex flex-col items-center gap-1">
         <RailButton
           label={panelOpen ? 'Hide side panel' : 'Show side panel'}
           icon={panelOpen ? 'left_panel_close' : 'left_panel_open'}

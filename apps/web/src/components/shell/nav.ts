@@ -25,11 +25,11 @@ export const navGroups: NavGroup[] = [
       { id: 'overview', label: 'Overview', href: '/', icon: 'space_dashboard', description: 'Your role-aware home.' },
       { id: 'work', label: 'Work', href: '/work', icon: 'task_alt', description: 'Projects, tasks, goals and sprints.', landing: '/work/my-tasks' },
       { id: 'people', label: 'People', href: '/people', icon: 'group', description: 'Directory, org chart and teams.' },
-      { id: 'knowledge', label: 'Knowledge', href: '/knowledge', icon: 'menu_book', description: 'Wiki, docs and decisions.' },
+      { id: 'knowledge', label: 'Knowledge', href: '/knowledge', icon: 'description', description: 'Wiki, docs and decisions.' },
       { id: 'calendar', label: 'Calendar', href: '/calendar', icon: 'calendar_month', description: 'Events, meetings and availability.' },
       { id: 'communication', label: 'Communication', href: '/communication', icon: 'forum', description: 'Channels, DMs and threads.' },
       { id: 'mail', label: 'Mail', href: '/mail', icon: 'mail', description: 'Your inbox and shared inboxes.' },
-      { id: 'operations', label: 'Operations', href: '/operations', icon: 'account_tree', description: 'Workflows, requests, assets and finance.' },
+      { id: 'operations', label: 'Operations', href: '/operations', icon: 'lan', description: 'Workflows, requests, assets and finance.' },
       { id: 'insights', label: 'Insights', href: '/insights', icon: 'monitoring', description: 'Dashboards, reports and risks.' },
     ],
   },
@@ -127,7 +127,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   calendar: [{ links: [
     { label: 'My calendar', href: '/calendar/me', icon: 'calendar_today' },
     { label: 'Team calendars', href: '/calendar/teams', icon: 'calendar_month' },
-    { label: 'Meetings', href: '/calendar/meetings', icon: 'groups' },
+    { label: 'Meetings', href: '/calendar/meetings', icon: 'co_present' },
     { label: 'Rooms', href: '/calendar/rooms', icon: 'meeting_room' },
   ] }],
   mail: [{ links: [
@@ -145,7 +145,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Overview', href: '/operations', icon: 'space_dashboard' },
     { label: 'Approvals', href: '/operations/approvals', icon: 'approval' },
     { label: 'Requests', href: '/operations/requests', icon: 'support_agent' },
-    { label: 'Workflows', href: '/operations/workflows', icon: 'account_tree' },
+    { label: 'Workflows', href: '/operations/workflows', icon: 'schema' },
     { label: 'People ops', href: '/operations/people', icon: 'badge' },
     { label: 'Assets', href: '/operations/assets', icon: 'inventory_2' },
     { label: 'Finance', href: '/operations/finance', icon: 'payments' },
@@ -160,7 +160,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
   ] }],
   ai: [{ links: [
     { label: 'Ask', href: '/ai', icon: 'auto_awesome' },
-    { label: 'Studio', href: '/ai/studio', icon: 'edit_note' },
+    { label: 'Studio', href: '/ai/studio', icon: 'draw' },
     { label: 'Apps', href: '/ai/apps', icon: 'widgets' },
   ] }],
   workforce: [{ links: [
