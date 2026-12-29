@@ -44,6 +44,8 @@ public class AiFeatures {
   static final List<Feature> ALL = List.of(
       new Feature("assistant", "Assistant", "Wiki pages, people, company memory, projects, tasks and meeting transcripts. Not chat or mail.",
           "The assistant is hidden. Old conversations stay readable.", List.of("assistant", "evaluation"), Permissions.AI_USE, false),
+      new Feature("actions", "AI actions", "What you ask for, and the projects and tasks you can open that it looks up.",
+          "The assistant only answers questions. Proposals already made can still be approved or rejected.", List.of("actions"), Permissions.AI_USE, false),
       new Feature("writing", "Writing help in Knowledge", "The page or the text you selected.", "The AI menu disappears from the editor.",
           List.of("wiki."), Permissions.AI_USE, false),
       new Feature("project_drafts", "Project summaries and drafts", "The project's details and tasks.", "The buttons disappear. Existing text stays.",

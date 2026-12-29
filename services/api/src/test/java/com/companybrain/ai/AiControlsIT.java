@@ -132,7 +132,7 @@ class AiControlsIT extends IntegrationTest {
 
     var view = owner.get("/api/v1/ai/features").body();
     assertThat(view.path("guestsMayUseAi").asBoolean()).isTrue();
-    assertThat(view.path("features").size()).isEqualTo(13);
+    assertThat(view.path("features").size()).isEqualTo(14);
     // A feature waiting on decision d-06 is off on the server, and switching it on doesn't turn it on.
     var mail = owner.put("/api/v1/ai/features", Map.of("features", Map.of("mail", true))).body();
     for (var f : mail.path("features")) {

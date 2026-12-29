@@ -45,8 +45,10 @@ class AssistantController {
   private final Conversations conversations;
   private final AiGateway gateway;
   private final JsonMapper json;
+  private final AssistantActions actions;
 
-  AssistantController(Assistant assistant, Conversations conversations, AiGateway gateway, JsonMapper json) {
+  AssistantController(Assistant assistant, Conversations conversations, AiGateway gateway, JsonMapper json, AssistantActions actions) {
+    this.actions = actions;
     this.assistant = assistant;
     this.conversations = conversations;
     this.gateway = gateway;
@@ -118,6 +120,28 @@ class AssistantController {
       log.error("Could not save a Company AI exchange: {}", e.toString());
       return conversationId;
     }
+  }
+
+  /**
+   * @param request what the person wants done
+   * @param history earlier turns of this conversation, oldest first
+   * @param conversationId a saved conversation of the asker's to add this to; absent starts a new one
+   */
+  public record ActRequest(String request, @Nullable List<AskTurn> history, @Nullable UUID conversationId) {}
+
+  /**
+   * Asks the AI to do something (AA-2, ADR 0054). Nothing changes here: the reply comes with an
+   * approval card when the AI proposed changes, and only approving the card makes them.
+   */
+  @PostMapping("/act")
+  AssistantActions.Outcome act(@RequestBody ActRequest body) {
+    var me = CurrentUser.require();
+    if (!me.isTenantUser()) throw ApiException.forbidden("Company AI is for workspace members.");
+    if (!gateway.availability().available()) {
+      throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "ai_not_configured",
+          "Company AI is not set up for this workspace yet. Ask an admin to connect a model.");
+    }
+    return actions.act(body.request(), turns(body.history()), body.conversationId());
   }
 
   @GetMapping("/conversations")
