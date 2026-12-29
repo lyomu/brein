@@ -151,8 +151,8 @@ class WorkspaceSettingsIT extends IntegrationTest {
     var outside = kofi.withHeader("X-Forwarded-For", "198.51.100.7").get("/api/v1/members");
     assertThat(outside.status()).isEqualTo(403);
     assertThat(outside.text("code")).isEqualTo("ip_not_allowed");
-    // That ended the session.
-    assertThat(kofi.get("/api/v1/auth/me").status()).isEqualTo(401);
+    // That closed the company in this session: it now answers as one that doesn't exist (ADR 0052).
+    assertThat(kofi.get("/api/v1/auth/me").status()).isEqualTo(404);
     var login = browser(ws.host()).withHeader("X-Forwarded-For", "198.51.100.7")
         .post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
     assertThat(login.status()).isEqualTo(403);

@@ -122,6 +122,11 @@ public abstract class IntegrationTest {
     return new Browser(port, host);
   }
 
+  /** A browser that really uses the host given, even a company's old address, which {@link #browser} maps to the shared address. */
+  protected Browser browserOnHost(String host) {
+    return new Browser(port, host).literal();
+  }
+
   /** Opens a raw connection as the API's database role (subject to row-level security). */
   protected java.sql.Connection appConnection() throws java.sql.SQLException {
     return DriverManager.getConnection(POSTGRES.getJdbcUrl(), APP_USER, APP_PASSWORD);
@@ -139,7 +144,7 @@ public abstract class IntegrationTest {
 
   public record Workspace(String slug, String host, String email, String password, Browser owner) {}
 
-  /** Signs up a new workspace on the bare domain and follows the hand-off to its subdomain. */
+  /** Signs up a new workspace on the bare domain and follows the hand-off to the shared address, with the new company open. */
   protected Workspace signUp(String prefix) {
     String slug = unique(prefix);
     String email = "owner@" + slug + ".example.com";

@@ -42,9 +42,6 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
   }
 
   /** Set on a session that signed in through single sign-on: the identity provider owns the second step. */
-  static final String VIA_SSO = "cb.viaSso";
-  private static final String MFA_OK = "cb.mfaOk";
-  private static final String LAST_SEEN = "cb.lastSeen";
 
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -68,7 +65,7 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
         if (session != null) session.invalidate();
-      } else if (user.isTenantUser() && user.tenantId().equals(TenantContext.current().orElse(null))) {
+      } else if (user.isTenantUser() && onPath && user.tenantId().equals(TenantContext.current().orElse(null))) {
         if (!workspacePolicy(user, signedIn, request, response, chain)) return;
         TenantContext.current().ifPresent(t -> activity.mark(t, user.membershipId()));
       }
@@ -87,15 +84,10 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
     return credentialsUnchangedSince(person, person.signedInAt() == null ? Instant.EPOCH : person.signedInAt());
   }
 
-  /** Ends this company only on the shared address; ends the whole session on a company's own address. */
+  /** Ends this company only: the person's other companies stay open (ADR 0052 point 4). */
   private static void end(HttpServletRequest request, SessionUser user) {
     SecurityContextHolder.clearContext();
-    if (com.companybrain.tenancy.WorkspacePath.opened(request)) {
-      CompanySessions.close(request, user.tenantId());
-      return;
-    }
-    var session = request.getSession(false);
-    if (session != null) session.invalidate();
+    CompanySessions.close(request, user.tenantId());
   }
 
   /**
@@ -111,12 +103,10 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
     if (provider == null) return true;
     var policy = provider.policy();
     var session = request.getSession(false);
-    boolean onPath = com.companybrain.tenancy.WorkspacePath.opened(request);
     Instant now = Instant.now();
     boolean expired = signedIn.plus(java.time.Duration.ofHours(policy.sessionHours())).isBefore(now)
         || (policy.sessionsRevokedAt() != null && signedIn.isBefore(policy.sessionsRevokedAt()));
-    Long last = session == null ? null : onPath ? CompanySessions.lastSeen(session, user.tenantId())
-        : session.getAttribute(LAST_SEEN) instanceof Long l ? l : null;
+    Long last = session == null ? null : CompanySessions.lastSeen(session, user.tenantId());
     if (!expired && policy.idleMinutes() != null && last != null) {
       expired = Instant.ofEpochMilli(last).plus(java.time.Duration.ofMinutes(policy.idleMinutes())).isBefore(now);
     }
@@ -132,17 +122,12 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
     if (session != null) {
       int idle = policy.idleMinutes() == null ? Integer.MAX_VALUE : policy.idleMinutes() * 60;
       int allowance = Math.min(idle, policy.sessionHours() * 3600);
-      if (onPath) {
-        // The session is shared by every company open in it: it lasts as long as the most generous one allows, and each
-        // company's own limits are checked above from its own times.
-        CompanySessions.seen(session, user.tenantId(), now.toEpochMilli());
-        if (allowance > session.getMaxInactiveInterval()) session.setMaxInactiveInterval(allowance);
-      } else {
-        session.setAttribute(LAST_SEEN, now.toEpochMilli());
-        session.setMaxInactiveInterval(allowance);
-      }
+      // The session is shared by every company open in it: it lasts as long as the most generous one allows, and each
+      // company's own limits are checked above from its own times.
+      CompanySessions.seen(session, user.tenantId(), now.toEpochMilli());
+      if (allowance > session.getMaxInactiveInterval()) session.setMaxInactiveInterval(allowance);
     }
-    if (policy.mfaEnforcedNow() && fullSession() && !mfaSatisfied(user, session, request) && !reachableWithoutMfa(request)) {
+    if (policy.mfaEnforcedNow() && fullSession() && !mfaSatisfied(user, request) && !reachableWithoutMfa(request)) {
       SecurityConfig.problem(response, 403, "mfa_required", "This workspace requires two-step verification. Turn it on to continue.");
       return false;
     }
@@ -154,16 +139,10 @@ class SessionFreshnessFilter extends OncePerRequestFilter {
     return auth != null && auth.getAuthorities().stream().anyMatch(a -> com.companybrain.shared.Authorities.TENANT_USER.equals(a.getAuthority()));
   }
 
-  private boolean mfaSatisfied(SessionUser user, jakarta.servlet.http.HttpSession session, HttpServletRequest request) {
-    if (com.companybrain.tenancy.WorkspacePath.opened(request)) {
-      var opened = CompanySessions.opened(request, user.tenantId());
-      if ((opened != null && opened.viaSso()) || CompanySessions.twoStepDone(request)) return true;
-      return users.findById(user.id()).map(Users.User::mfaEnabled).orElse(false);
-    }
-    if (session != null && (Boolean.TRUE.equals(session.getAttribute(VIA_SSO)) || Boolean.TRUE.equals(session.getAttribute(MFA_OK)))) return true;
-    boolean on = users.findById(user.id()).map(Users.User::mfaEnabled).orElse(false);
-    if (on && session != null) session.setAttribute(MFA_OK, true);
-    return on;
+  private boolean mfaSatisfied(SessionUser user, HttpServletRequest request) {
+    var opened = CompanySessions.opened(request, user.tenantId());
+    if ((opened != null && opened.viaSso()) || CompanySessions.twoStepDone(request)) return true;
+    return users.findById(user.id()).map(Users.User::mfaEnabled).orElse(false);
   }
 
   /** Sign-in, the person's own account calls (including two-step setup) and the logo in the menu. */

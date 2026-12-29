@@ -299,7 +299,8 @@ class IntegrationsIT extends IntegrationTest {
   }
 
   private int signed(String host, String id, String body, Map<String, String> headers) throws Exception {
-    var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/webhooks/integrations/" + id)).header("X-Forwarded-Host", host)
+    var b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + com.companybrain.support.Browser.pathFor(com.companybrain.support.Browser.companyOf(host), "/api/v1/webhooks/integrations/" + id, false)))
+        .header("X-Forwarded-Host", com.companybrain.support.Browser.hostFor(host))
         .header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
     headers.forEach(b::header);
     return HttpClient.newHttpClient().send(b.build(), HttpResponse.BodyHandlers.discarding()).statusCode();

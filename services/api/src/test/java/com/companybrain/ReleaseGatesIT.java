@@ -120,7 +120,8 @@ class ReleaseGatesIT extends IntegrationTest {
     for (var op : operations) {
       if (isPublic(op[1])) continue;
       var res = stranger.raw(op[0], fill(op[1]), op[0].equals("GET") || op[0].equals("DELETE") ? null : Map.of());
-      if (res.status() != 401 && res.status() != 403) open.add(op[0] + " " + op[1] + " -> " + res.status());
+      // On a company's path a stranger gets the answer for a company that doesn't exist (ADR 0052); elsewhere 401 or 403.
+      if (res.status() != 401 && res.status() != 403 && res.status() != 404) open.add(op[0] + " " + op[1] + " -> " + res.status());
     }
     assertThat(open).as("endpoints that answered someone who is not signed in").isEmpty();
   }

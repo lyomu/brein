@@ -5674,57 +5674,6 @@
         "required" : [ "format", "reset" ],
         "type" : "object"
       },
-      "DomainBody" : {
-        "properties" : {
-          "domain" : {
-            "type" : [ "string", "null" ]
-          },
-          "reason" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "type" : "object"
-      },
-      "DomainRow" : {
-        "properties" : {
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "createdBy" : {
-            "type" : "string"
-          },
-          "domain" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "lastCheckedAt" : {
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
-          "lastError" : {
-            "type" : [ "string", "null" ]
-          },
-          "recordName" : {
-            "type" : "string"
-          },
-          "recordValue" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "verifiedAt" : {
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "createdAt", "createdBy", "domain", "id", "recordName", "recordValue", "status" ],
-        "type" : "object"
-      },
       "DomainView" : {
         "properties" : {
           "domain" : {
@@ -17972,16 +17921,6 @@
         "required" : [ "pages", "projects" ],
         "type" : "object"
       },
-      "SwitchRequest" : {
-        "properties" : {
-          "slug" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "slug" ],
-        "type" : "object"
-      },
       "SyncResult" : {
         "properties" : {
           "connection" : {
@@ -22142,7 +22081,7 @@
     },
     "/api/v1/access/sso/domains" : {
       "get" : {
-        "operationId" : "domains_2",
+        "operationId" : "domains_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -22161,7 +22100,7 @@
         "tags" : [ "sso-controller" ]
       },
       "post" : {
-        "operationId" : "addDomain_2",
+        "operationId" : "addDomain_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22189,7 +22128,7 @@
     },
     "/api/v1/access/sso/domains/{domain}" : {
       "delete" : {
-        "operationId" : "removeDomain_2",
+        "operationId" : "removeDomain_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "domain",
@@ -24205,34 +24144,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Availability"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "auth-controller" ]
-      }
-    },
-    "/api/v1/auth/switch" : {
-      "post" : {
-        "operationId" : "switchWorkspace",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SwitchRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Redirect"
                 }
               }
             },
@@ -31296,7 +31207,7 @@
     },
     "/api/v1/mail/domains" : {
       "get" : {
-        "operationId" : "domains_1",
+        "operationId" : "domains",
         "responses" : {
           "200" : {
             "content" : {
@@ -31315,7 +31226,7 @@
         "tags" : [ "mail-controller" ]
       },
       "post" : {
-        "operationId" : "addDomain_1",
+        "operationId" : "addDomain",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -31343,7 +31254,7 @@
     },
     "/api/v1/mail/domains/{id}" : {
       "delete" : {
-        "operationId" : "removeDomain_1",
+        "operationId" : "removeDomain",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -39495,144 +39406,6 @@
           }
         },
         "tags" : [ "commercial-controller" ]
-      }
-    },
-    "/api/v1/platform/workspaces/{id}/domains" : {
-      "get" : {
-        "operationId" : "domains",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/DomainRow"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "extensions-controller" ]
-      },
-      "post" : {
-        "operationId" : "addDomain",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/DomainBody"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/DomainRow"
-                }
-              }
-            },
-            "description" : "Created"
-          }
-        },
-        "tags" : [ "extensions-controller" ]
-      }
-    },
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check" : {
-      "post" : {
-        "operationId" : "checkDomain",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "in" : "path",
-          "name" : "domainId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/DomainRow"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "extensions-controller" ]
-      }
-    },
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove" : {
-      "post" : {
-        "operationId" : "removeDomain",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "in" : "path",
-          "name" : "domainId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ReasonBody"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "extensions-controller" ]
       }
     },
     "/api/v1/platform/workspaces/{id}/entitlements" : {

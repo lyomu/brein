@@ -135,8 +135,8 @@ class WorkToolsIT extends IntegrationTest {
   }
 
   private int webhook(String host, String repoId, String body, Map<String, String> headers) throws Exception {
-    var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/webhooks/git/" + repoId))
-        .header("X-Forwarded-Host", host).header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
+    var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + com.companybrain.support.Browser.pathFor(com.companybrain.support.Browser.companyOf(host), "/api/v1/webhooks/git/" + repoId, false)))
+        .header("X-Forwarded-Host", com.companybrain.support.Browser.hostFor(host)).header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
     headers.forEach(req::header);
     return HttpClient.newHttpClient().send(req.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
   }

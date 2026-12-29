@@ -15,16 +15,17 @@ vi.mock('next/navigation', () => ({
 
 describe('host classification (mirrors the API)', () => {
   it.each([
-    ['localhost:3000', 'root', undefined],
-    ['acme.localhost:3000', 'tenant', 'acme'],
-    ['ACME.localhost', 'tenant', 'acme'],
-    ['admin.localhost', 'platform', undefined],
-    ['a.b.localhost', 'unknown', undefined],
-    ['evil.example', 'unknown', undefined],
-    ['localhost.evil.example', 'unknown', undefined],
-    ['', 'unknown', undefined],
-  ])('%s → %s', (host, kind, slug) => {
-    expect(classifyHost(host)).toEqual(slug ? { kind, slug } : { kind });
+    ['localhost:3000', 'root'],
+    ['acme.localhost:3000', 'unknown'],
+    ['ACME.localhost', 'unknown'],
+    ['admin.localhost', 'platform'],
+    ['app.localhost', 'app'],
+    ['a.b.localhost', 'unknown'],
+    ['evil.example', 'unknown'],
+    ['localhost.evil.example', 'unknown'],
+    ['', 'unknown'],
+  ])('%s → %s', (host, kind) => {
+    expect(classifyHost(host)).toEqual({ kind });
   });
 });
 
@@ -45,7 +46,7 @@ describe('routing by host', () => {
 
   it('lets workspace pages through on the shared address and refuses unknown hosts', () => {
     expect(run('http://app.localhost:3000/w/acme/work').headers.get('x-middleware-next')).toBe('1');
-    expect(run('http://acme.localhost:3000/work').headers.get('location')).toBe('http://app.localhost:3000/w/acme/work');
+    expect(run('http://acme.localhost:3000/work').status).toBe(404);
     expect(run('http://a.b.localhost:3000/').status).toBe(404);
   });
 });

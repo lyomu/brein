@@ -130,7 +130,7 @@ class SsoScimIT extends IntegrationTest {
     NONCE.set(q.get("nonce"));
     ws.owner().get("/api/v1/auth/sso/callback?code=the-code&state=" + q.get("state"));
     String back = ws.owner().lastLocation();
-    assertThat(back).startsWith("/admin/sso?test=");
+    assertThat(back).startsWith("/w/" + ws.slug() + "/admin/sso?test=");
     var result = ws.owner().get("/api/v1/access/sso/tests/" + back.substring(back.indexOf('=') + 1)).body();
     assertThat(result.path("ok").asBoolean()).isTrue();
     assertThat(result.path("email").asString()).isEqualTo(ws.email());
@@ -166,17 +166,19 @@ class SsoScimIT extends IntegrationTest {
     assertThat(saved.body().toString()).doesNotContain("cb-secret");
     assertThat(saved.body().path("redirectUri").asString()).endsWith("/api/v1/w/" + ws.slug() + "/auth/sso/callback");
     var anon = browser(ws.host());
-    assertThat(anon.get("/api/v1/auth/sso/status").body().path("enabled").asBoolean()).isTrue();
+    // Only a member sees the company's single sign-on status; to anyone else the company doesn't exist (ADR 0052).
+    assertThat(anon.get("/api/v1/auth/sso/status").status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/auth/sso/status").body().path("enabled").asBoolean()).isTrue();
 
     // an existing member signs in
     String ok = signInAs(anon, "kofi@" + domain, "the-code");
-    assertThat(ok).isEqualTo("/");
+    assertThat(ok).isEqualTo("/w/" + ws.slug() + "/");
     assertThat(anon.get("/api/v1/auth/me").body().path("user").path("email").asString()).isEqualTo("kofi@" + domain);
     assertThat(VERIFIER_SEEN.get()).hasSizeGreaterThan(40);
 
     // a new person from a trusted domain is created with the default role
     var fresh = browser(ws.host());
-    assertThat(signInAs(fresh, "newhire@" + domain, "the-code")).isEqualTo("/");
+    assertThat(signInAs(fresh, "newhire@" + domain, "the-code")).isEqualTo("/w/" + ws.slug() + "/");
     assertThat(fresh.get("/api/v1/auth/me").body().path("user").path("email").asString()).isEqualTo("newhire@" + domain);
     // a stranger from another domain is refused and gets no session
     var stranger = browser(ws.host());
@@ -329,7 +331,7 @@ class SsoScimIT extends IntegrationTest {
     assertThat(idp.get("/api/v1/scim/v2/Users/" + id).body().path("active").asBoolean()).isFalse();
     // the token cannot reach anything else, and cannot switch off the last owner
     idp.withHeader("Authorization", "Bearer " + token);
-    assertThat(idp.get("/api/v1/work/projects").status()).isIn(401, 403);
+    assertThat(idp.get("/api/v1/work/projects").status()).isEqualTo(404);
     idp.withHeader("Authorization", "Bearer " + token);
     assertThat(idp.delete("/api/v1/scim/v2/Users/" + membershipOf(ws.owner())).status()).isEqualTo(409);
     assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("member.provisioned").contains("scim.token_created");

@@ -73,8 +73,8 @@ class InvitationIT extends IntegrationTest {
     var me = b.get("/api/v1/auth/me");
     assertThat(me.body().path("workspaces").size()).isEqualTo(2);
 
-    var switched = b.post("/api/v1/auth/switch", Map.of("slug", first.slug()));
-    assertThat(switched.text("url")).startsWith("http://app.localhost:3000/signin?handoff=").endsWith("&next=%2Fw%2F" + first.slug());
+    // One session holds the person: the first company opens without signing in again (ADR 0052).
+    assertThat(b.post("/api/v1/auth/open", Map.of("slug", first.slug())).status()).isEqualTo(200);
   }
 
   @Test

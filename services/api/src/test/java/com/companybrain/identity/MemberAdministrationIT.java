@@ -76,9 +76,10 @@ class MemberAdministrationIT extends IntegrationTest {
     assertThat(leaver.get("/api/v1/auth/me").status()).isEqualTo(200);
 
     assertThat(ws.owner().post("/api/v1/members/" + id + "/deactivate", Map.of()).status()).isEqualTo(204);
-    assertThat(leaver.get("/api/v1/auth/me").status()).isEqualTo(401);
+    assertThat(leaver.get("/api/v1/auth/me").status()).isEqualTo(404);
+    // The password signs the person in, but the company they were removed from doesn't open (ADR 0052).
     var signIn = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", email, "password", INVITED_PASSWORD));
-    assertThat(signIn.status()).isEqualTo(401);
+    assertThat(signIn.status()).isEqualTo(404);
 
     assertThat(ws.owner().post("/api/v1/members/" + id + "/reactivate", Map.of()).status()).isEqualTo(204);
     assertThat(browser(ws.host()).post("/api/v1/auth/login", Map.of("email", email, "password", INVITED_PASSWORD)).status())

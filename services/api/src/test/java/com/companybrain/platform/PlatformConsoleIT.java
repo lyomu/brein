@@ -172,13 +172,15 @@ class PlatformConsoleIT extends IntegrationTest {
     assertThat(moved.text("slug")).isEqualTo(to);
     assertThat(moved.body().path("oldAddresses").get(0).asString()).isEqualTo(ws.slug());
 
-    var old = browser(ws.host()).get("/api/v1/auth/me");
+    // Its members are told where it went; to anyone else the old name is a company that doesn't exist (ADR 0052).
+    var old = ws.owner().get("/api/v1/auth/me");
     assertThat(old.text("code")).isEqualTo("workspace_moved");
-    assertThat(old.text("location")).contains(to + ".localhost");
+    assertThat(old.text("location")).isEqualTo("/w/" + to);
+    assertThat(browser(ws.host()).get("/api/v1/auth/me").text("code")).isNotEqualTo("workspace_moved");
     assertThat(browser(to + ".localhost:3000").post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200);
     assertThat(browser("localhost").post("/api/v1/auth/signup", Map.of("organisationName", "Squatter", "subdomain", ws.slug(), "name", "Sam",
         "email", "sam@" + ws.slug() + ".example.org", "password", "correct horse battery staple")).status()).isEqualTo(409);
-    assertThat(lastMail.get(ws.email())).contains(to + ".localhost");
+    assertThat(lastMail.get(ws.email())).contains("/w/" + to);
     assertThat(count("select count(*) from audit_log where tenant_id = '" + id + "' and action = 'platform.workspace_address_changed'")).isEqualTo(1);
 
     // Moving back to its own old address is allowed.

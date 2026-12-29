@@ -80,10 +80,12 @@ class TenantIsolationIT extends IntegrationTest {
     replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
     assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(200);
     replay.on(b.host());
-    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(401);
-    assertThat(replay.get("/api/v1/members").status()).isIn(401, 403);
-    assertThat(replay.get("/api/v1/departments").status()).isIn(401, 403);
-    assertThat(replay.post("/api/v1/departments", Map.of("name", "Planted")).status()).isIn(401, 403);
+    // Not a member of b: b answers as a company that doesn't exist (ADR 0052).
+    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(404);
+    assertThat(replay.get("/api/v1/members").status()).isEqualTo(404);
+    assertThat(replay.get("/api/v1/departments").status()).isEqualTo(404);
+    assertThat(replay.post("/api/v1/departments", Map.of("name", "Planted")).status()).isEqualTo(404);
+    assertThat(replay.post("/api/v1/auth/open", Map.of("slug", b.slug())).status()).isEqualTo(404);
     assertThat(b.owner().get("/api/v1/departments").body().toString()).doesNotContain("Planted");
   }
 
@@ -97,8 +99,9 @@ class TenantIsolationIT extends IntegrationTest {
 
   @Test
   void aMemberOfOneWorkspaceCantSignInToAnother() {
+    // The password is right, so the person signs in; opening b, where they aren't a member, finds nothing (ADR 0052).
     var res = browser(b.host()).post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
-    assertThat(res.status()).isEqualTo(401);
+    assertThat(res.status()).isEqualTo(404);
   }
 
   @Test
@@ -122,7 +125,11 @@ class TenantIsolationIT extends IntegrationTest {
 
   @Test
   void unknownAndMalformedHostsAreRefused() {
-    assertThat(browser("nobody-here.localhost").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    // A company's old address is an unknown host: no host name names a company (ADR 0052).
+    assertThat(browserOnHost(a.host()).get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browserOnHost(a.host()).post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password())).status()).isEqualTo(404);
+    assertThat(browserOnHost("nobody-here.localhost").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browser("nobody-here.localhost").get("/api/v1/members").status()).isEqualTo(404);
     assertThat(browser("evil.example").get("/api/v1/auth/csrf").status()).isEqualTo(404);
     assertThat(browser("x." + a.host()).get("/api/v1/auth/csrf").status()).isEqualTo(404);
   }

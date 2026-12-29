@@ -310,7 +310,7 @@ class AiGatewayIT extends IntegrationTest {
     assertThat(member.get("/api/v1/ai/policy").status()).isEqualTo(403);
     assertThat(member.put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("stand-in"))).status()).isEqualTo(403);
     assertThat(member.get("/api/v1/ai/status").status()).isEqualTo(200);
-    assertThat(browser(ws.host()).get("/api/v1/ai/status").status()).isIn(401, 403);
+    assertThat(browser(ws.host()).get("/api/v1/ai/status").status()).isEqualTo(404);
 
     assertThat(ws.owner().put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("Not A Provider!"))).status()).isEqualTo(400);
     ws.owner().put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("stand-in")));

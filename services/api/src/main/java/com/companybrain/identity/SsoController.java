@@ -1,13 +1,10 @@
 package com.companybrain.identity;
 
 import com.companybrain.shared.ApiException;
-import com.companybrain.shared.Authorities;
 import com.companybrain.shared.CbProperties;
 import com.companybrain.shared.Nullable;
-import com.companybrain.shared.SessionUser;
 import com.companybrain.shared.TenantContext;
 import com.companybrain.shared.Tokens;
-import com.companybrain.tenancy.RequestHost;
 import com.companybrain.tenancy.WorkspacePath;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,14 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 class SsoController {
   private final Sso sso;
   private final SsoDomains domains;
-  private final SessionAuth sessions;
   private final Users users;
   private final Scim scim;
   private final CompanySessions companies;
   private final SsoReturns returns;
   private final CbProperties props;
 
-  SsoController(Sso sso, SsoDomains domains, SessionAuth sessions, Users users, Scim scim, CompanySessions companies, SsoReturns returns,
+  SsoController(Sso sso, SsoDomains domains, Users users, Scim scim, CompanySessions companies, SsoReturns returns,
       CbProperties props) {
     this.companies = companies;
     this.returns = returns;
@@ -47,13 +43,12 @@ class SsoController {
     this.scim = scim;
     this.sso = sso;
     this.domains = domains;
-    this.sessions = sessions;
     this.users = users;
   }
 
   @GetMapping("/auth/sso/status")
   Sso.SsoStatus status(HttpServletRequest http) {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     return sso.status();
   }
 
@@ -71,7 +66,7 @@ class SsoController {
   void start(HttpServletRequest http, HttpServletResponse res) throws IOException {
     requireCompany(http);
     var started = sso.start();
-    if (onPath(http)) returns.remember(http, started.state());
+    returns.remember(http, started.state());
     res.sendRedirect(started.url());
   }
 
@@ -82,7 +77,7 @@ class SsoController {
     requireCompany(http);
     try {
       var done = sso.callback(code, state);
-      if (onPath(http) && done.signedIn() != null && !returns.recall(http, Tokens.sha256(state == null ? "" : state))) {
+      if (done.signedIn() != null && !returns.recall(http, Tokens.sha256(state == null ? "" : state))) {
         throw ApiException.unauthorized("This sign-in was started in another browser.");
       }
       finish(done, http, res);
@@ -102,7 +97,7 @@ class SsoController {
     requireCompany(http);
     try {
       var done = sso.samlAnswer(samlResponse, relayState);
-      if (onPath(http) && done.signedIn() != null) {
+      if (done.signedIn() != null) {
         String ticket = returns.hold(done.signedIn(), TenantContext.require(), Tokens.sha256(relayState == null ? "" : relayState));
         res.setStatus(HttpStatus.SEE_OTHER.value());
         res.setHeader("Location", props.workspaceApiUrl(WorkspacePath.of(http).slug()) + "/auth/sso/finish?ticket=" + ticket);
@@ -132,18 +127,10 @@ class SsoController {
       return;
     }
     var who = done.signedIn();
-    if (onPath(http)) {
-      // Opens this company only, through its own provider; it never opens another (ADR 0052 point 5).
-      companies.openViaSso(http, res, who);
-      users.touchLogin(who.userId());
-      res.sendRedirect(WorkspacePath.page(http, "/"));
-      return;
-    }
-    var principal = SessionUser.tenantUser(who.userId(), TenantContext.require(), who.membershipId(), who.name(), who.email());
-    sessions.signIn(http, res, principal, Authorities.TENANT_USER);
-    http.getSession().setAttribute(SessionFreshnessFilter.VIA_SSO, true);
+    // Opens this company only, through its own provider; it never opens another (ADR 0052 point 5).
+    companies.openViaSso(http, res, who);
     users.touchLogin(who.userId());
-    res.sendRedirect("/");
+    res.sendRedirect(WorkspacePath.page(http, "/"));
   }
 
   private static boolean onPath(HttpServletRequest http) {

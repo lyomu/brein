@@ -15,14 +15,21 @@ public class SignInHelp {
     this.resets = resets;
   }
 
-  /** Clears the lock that too many failed sign-ins, or reset requests, put on this address in this workspace. */
+  /**
+   * Clears the lock that too many failed sign-ins, or reset requests, put on this address. Sign-in on the shared address
+   * names no company (ADR 0052), so its lock is the account's; the platform module has checked the person is a member of
+   * this workspace. The older per-workspace counters are cleared too.
+   */
   public void clearLockout(UUID tenantId, String email) {
+    throttle.succeeded("app", email);
+    throttle.succeeded("reset:app", email);
     throttle.succeeded(tenantId.toString(), email);
     throttle.succeeded("reset:" + tenantId, email);
   }
 
   /** Emails the person a link to choose a new password, as if they had asked for it in that workspace. */
   public void sendPasswordReset(UUID tenantId, String email) {
+    throttle.succeeded("reset:app", email);
     throttle.succeeded("reset:" + tenantId, email);
     TenantContext.callAs(tenantId, () -> {
       resets.request(email);

@@ -33,7 +33,7 @@ public record CbProperties(
 
   /** The browser URL of the platform console, e.g. http://admin.localhost:3000. */
   public String platformUrl() {
-    return tenantUrl(platformSubdomain);
+    return hostUrl(platformSubdomain);
   }
 
   /** The browser URL of the main site, e.g. http://localhost:3000. */
@@ -43,7 +43,7 @@ public record CbProperties(
 
   /** The shared address every company uses (ADR 0052), e.g. http://app.localhost:3000. */
   public String appUrl() {
-    return tenantUrl("app"); // RequestHost.APP_SUBDOMAIN
+    return hostUrl("app"); // RequestHost.APP_SUBDOMAIN
   }
 
   /** A company's pages on the shared address, e.g. http://app.localhost:3000/w/acme. Links in emails start here. */
@@ -56,8 +56,8 @@ public record CbProperties(
     return appUrl() + "/api/v1/w/" + slug;
   }
 
-  /** The browser URL of a tenant's old subdomain, e.g. http://acme.localhost:3000. Kept until subdomains are removed (ADR 0052 step 6). */
-  public String tenantUrl(String slug) {
-    return publicUrlPattern.replace("{slug}", slug);
+  /** The browser URL of one of our own host names, e.g. http://app.localhost:3000. Never a company's: companies live in paths (ADR 0052). */
+  private String hostUrl(String label) {
+    return publicUrlPattern.replace("{slug}", label);
   }
 }

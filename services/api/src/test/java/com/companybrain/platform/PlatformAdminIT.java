@@ -70,8 +70,9 @@ class PlatformAdminIT extends IntegrationTest {
     var b = admin();
     var ws = signUp("noadmin");
     b.on(ws.host());
-    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(401);
-    assertThat(b.get("/api/v1/members").status()).isIn(401, 403);
+    // On the shared address a staff session is nobody: the company answers as one that doesn't exist (ADR 0052).
+    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(404);
+    assertThat(b.get("/api/v1/members").status()).isEqualTo(404);
     b.on("localhost");
     assertThat(b.get("/api/v1/platform/tenants").status()).isIn(401, 403);
   }

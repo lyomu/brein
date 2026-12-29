@@ -171,9 +171,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["domains_2"];
+        get: operations["domains_1"];
         put?: never;
-        post: operations["addDomain_2"];
+        post: operations["addDomain_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -190,7 +190,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["removeDomain_2"];
+        delete: operations["removeDomain_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1198,22 +1198,6 @@ export interface paths {
         get: operations["availability"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["switchWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3947,9 +3931,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["domains_1"];
+        get: operations["domains"];
         put?: never;
-        post: operations["addDomain_1"];
+        post: operations["addDomain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3966,7 +3950,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["removeDomain_1"];
+        delete: operations["removeDomain"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7550,54 +7534,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["credit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/workspaces/{id}/domains": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["domains"];
-        put?: never;
-        post: operations["addDomain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["checkDomain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["removeDomain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12958,26 +12894,6 @@ export interface components {
             /** @enum {string} */
             reset: "never" | "yearly" | "monthly";
         };
-        DomainBody: {
-            domain?: string | null;
-            reason?: string | null;
-        };
-        DomainRow: {
-            /** Format: date-time */
-            createdAt: string;
-            createdBy: string;
-            domain: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            lastCheckedAt?: string | null;
-            lastError?: string | null;
-            recordName: string;
-            recordValue: string;
-            status: string;
-            /** Format: date-time */
-            verifiedAt?: string | null;
-        };
         DomainView: {
             domain: string;
             /** Format: uuid */
@@ -17598,9 +17514,6 @@ export interface components {
             pages: components["schemas"]["RepairPage"][];
             projects: components["schemas"]["RepairProject"][];
         };
-        SwitchRequest: {
-            slug: string;
-        };
         SyncResult: {
             connection: components["schemas"]["IntegrationView"];
             summary: string;
@@ -19379,7 +19292,7 @@ export interface operations {
             };
         };
     };
-    domains_2: {
+    domains_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -19399,7 +19312,7 @@ export interface operations {
             };
         };
     };
-    addDomain_2: {
+    addDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -19423,7 +19336,7 @@ export interface operations {
             };
         };
     };
-    removeDomain_2: {
+    removeDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -21140,30 +21053,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Availability"];
-                };
-            };
-        };
-    };
-    switchWorkspace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwitchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["Redirect"];
                 };
             };
         };
@@ -26627,7 +26516,7 @@ export interface operations {
             };
         };
     };
-    domains_1: {
+    domains: {
         parameters: {
             query?: never;
             header?: never;
@@ -26647,7 +26536,7 @@ export interface operations {
             };
         };
     };
-    addDomain_1: {
+    addDomain: {
         parameters: {
             query?: never;
             header?: never;
@@ -26671,7 +26560,7 @@ export interface operations {
             };
         };
     };
-    removeDomain_1: {
+    removeDomain: {
         parameters: {
             query?: never;
             header?: never;
@@ -33176,102 +33065,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["WorkspaceCredit"];
                 };
-            };
-        };
-    };
-    domains: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"][];
-                };
-            };
-        };
-    };
-    addDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DomainBody"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"];
-                };
-            };
-        };
-    };
-    checkDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                domainId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"];
-                };
-            };
-        };
-    };
-    removeDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                domainId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

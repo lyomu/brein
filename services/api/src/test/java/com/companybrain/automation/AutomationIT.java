@@ -317,8 +317,8 @@ class AutomationIT extends IntegrationTest {
   }
 
   private int post(String host, String ruleId, String token, String body) throws Exception {
-    return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/webhooks/automation/" + ruleId + "/" + token))
-        .header("X-Forwarded-Host", host).header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+    return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + com.companybrain.support.Browser.pathFor(com.companybrain.support.Browser.companyOf(host), "/api/v1/webhooks/automation/" + ruleId + "/" + token, false)))
+        .header("X-Forwarded-Host", com.companybrain.support.Browser.hostFor(host)).header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(),
         HttpResponse.BodyHandlers.discarding()).statusCode();
   }
 

@@ -34,7 +34,8 @@ defmodule ChatWeb.SocketTest do
 
   test "only workspace pages may open sockets" do
     assert ChatWeb.Origins.workspace?(URI.parse("http://app.localhost:3000"))
-    assert ChatWeb.Origins.workspace?(URI.parse("http://acme.localhost:3000"))
+    refute ChatWeb.Origins.workspace?(URI.parse("http://acme.localhost:3000"))
+    refute ChatWeb.Origins.workspace?(URI.parse("http://app.app.localhost:3000"))
     refute ChatWeb.Origins.workspace?(URI.parse("http://localhost:3000"))
     refute ChatWeb.Origins.workspace?(URI.parse("http://admin.localhost:3000"))
     refute ChatWeb.Origins.workspace?(URI.parse("http://a.b.localhost:3000"))

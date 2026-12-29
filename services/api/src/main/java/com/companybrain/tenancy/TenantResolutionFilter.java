@@ -78,24 +78,6 @@ class TenantResolutionFilter extends OncePerRequestFilter {
       response.sendRedirect(to);
       return;
     }
-    if (host.kind() == RequestHost.Kind.TENANT) {
-      var tenant = tenants.findBySlug(host.slug()).orElse(null);
-      if (tenant == null) {
-        String moved = tenants.movedTo(host.slug()).orElse(null);
-        if (moved != null) {
-          // The web app sends people on to the new address; the old one keeps working this way for 90 days.
-          response.setStatus(404);
-          response.setContentType("application/problem+json");
-          response.getWriter().write("{\"status\":404,\"code\":\"workspace_moved\",\"detail\":\"This workspace has a new address.\",\"location\":\""
-              + props.tenantUrl(moved) + "\"}");
-          return;
-        }
-        WorkspacePath.notFound(response);
-        return;
-      }
-      if (WorkspacePath.refuse(tenant, request, response)) return;
-      TenantContext.set(tenant.id());
-    }
     try {
       chain.doFilter(request, response);
     } finally {

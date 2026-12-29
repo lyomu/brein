@@ -136,7 +136,7 @@ class InboxIT extends IntegrationTest {
   void refusesUnknownViewsAndStrangers() {
     var ws = signUp("inbox-guard");
     assertThat(ws.owner().get("/api/v1/inbox?view=everything").status()).isEqualTo(400);
-    assertThat(browser(ws.host()).get("/api/v1/inbox").status()).isIn(401, 403);
-    assertThat(browser(ws.host()).get("/api/v1/inbox/counts").status()).isIn(401, 403);
+    assertThat(browser(ws.host()).get("/api/v1/inbox").status()).isEqualTo(404);
+    assertThat(browser(ws.host()).get("/api/v1/inbox/counts").status()).isEqualTo(404);
   }
 }

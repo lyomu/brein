@@ -48,20 +48,12 @@ describe('public site routing', () => {
     expect(forged.headers.get('x-middleware-request-x-cb-area')).toBeNull();
   });
 
-  it('moves an old workspace address to the same page on the shared address', () => {
-    const moved = (path: string) => {
+  it('answers a company’s old address with not found: a host name never names a company (ADR 0052)', () => {
+    for (const path of ['/', '/work/tasks', '/invite/abc', '/reset-password?token=t', '/signin']) {
       const res = request('acme.localhost:3000', path);
-      expect(res.status).toBe(308);
-      const to = new URL(res.headers.get('location')!);
-      expect(to.host).toBe('app.localhost:3000');
-      return to.pathname + to.search;
-    };
-    expect(moved('/')).toBe('/w/acme');
-    expect(moved('/work/tasks?view=board')).toBe('/w/acme/work/tasks?view=board');
-    expect(moved('/invite/abc')).toBe('/w/acme/invite/abc');
-    expect(moved('/reset-password?token=t')).toBe('/w/acme/reset-password?token=t');
-    expect(moved('/signin?handoff=h')).toBe('/signin?handoff=h');
-    expect(moved('/product/knowledge')).toBe('/product/knowledge');
+      expect(res.status).toBe(404);
+      expect(res.headers.get('location')).toBeNull();
+    }
   });
 
   it('keeps the console host on the console', () => {

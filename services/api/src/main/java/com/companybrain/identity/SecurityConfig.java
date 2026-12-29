@@ -31,11 +31,10 @@ import org.springframework.security.web.context.SecurityContextRepository;
  *
  * <ul>
  *   <li>Sessions live in Redis (Spring Session); the cookie is HttpOnly, SameSite=Lax and has no
- *       Domain attribute, so it belongs to one subdomain only.
+ *       Domain attribute, so it belongs to one host only. A support session has its own cookie (SessionCookies).
  *   <li>CSRF uses the SPA pattern: a readable XSRF-TOKEN cookie echoed in the X-XSRF-TOKEN header.
- *   <li>A tenant session is only valid on the subdomain of the tenant it was created for, or on the
- *       shared address for that tenant's path once its membership is checked (ADR 0052); a
- *       platform-admin session only on the platform host.
+ *   <li>A company is reached only on the shared address, under its path, once the membership is
+ *       checked (ADR 0052); a platform-admin session only on the platform host.
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -127,14 +126,13 @@ class SecurityConfig {
   }
 
   /**
-   * Signed in to this tenant with the given authority: the one the subdomain resolved to, or on the shared
-   * address the one in the path, once {@link WorkspaceAccessFilter} has checked the membership.
+   * Signed in to this company with the given authority: the one in the path on the shared address, once
+   * {@link WorkspaceAccessFilter} has checked the membership (ADR 0052).
    */
   static AuthorizationManager<RequestAuthorizationContext> tenantSession(String authority) {
     return (authentication, context) -> decide(authentication.get(), authority, user ->
         user.isTenantUser()
-            && (RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
-                || com.companybrain.tenancy.WorkspacePath.opened(context.getRequest()))
+            && com.companybrain.tenancy.WorkspacePath.opened(context.getRequest())
             && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
   }
 
@@ -158,7 +156,7 @@ class SecurityConfig {
       SupportGate gate = support.getIfAvailable();
       var request = context.getRequest();
       return gate != null && user.isSupport()
-          && (RequestHost.of(request).kind() == RequestHost.Kind.TENANT || com.companybrain.tenancy.WorkspacePath.support(request))
+          && com.companybrain.tenancy.WorkspacePath.support(request)
           && Objects.equals(TenantContext.current().orElse(null), user.tenantId())
           && com.companybrain.shared.SupportContext.current()
               .filter(s -> s.id().equals(user.membershipId()))

@@ -109,7 +109,7 @@ class SupportAccessIT extends IntegrationTest {
     // A staff session is the console's alone: on the workspace's address it is nobody, search and AI included.
     var onWorkspace = platform().on(ws.host());
     for (String path : List.of("/api/v1/work/projects", "/api/v1/search?q=plan", "/api/v1/wiki/pages", "/api/v1/auth/me")) {
-      assertThat(onWorkspace.get(path).status()).as(path).isIn(401, 403);
+      assertThat(onWorkspace.get(path).status()).as(path).isEqualTo(404);
     }
     assertThat(onWorkspace.post("/api/v1/assistant/ask", Map.of("question", "What's secret?")).status()).isIn(401, 403);
 
@@ -199,7 +199,9 @@ class SupportAccessIT extends IntegrationTest {
           String url = path.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
           var res = s.browser().raw(method, url, method.equals("GET") || method.equals("DELETE") ? null : Map.of());
           boolean open = method.equals("GET") && listed.contains(path);
-          if (open ? res.status() == 403 || res.status() == 401 || res.status() >= 500 : res.status() != 403) {
+          // Account calls (signing in, opening a company) aren't the company's: there a support session is nobody, so 401.
+          boolean account = com.companybrain.support.Browser.pathFor("x", url, true).equals(url);
+          if (open ? res.status() == 403 || res.status() == 401 || res.status() >= 500 : res.status() != 403 && !(account && res.status() == 401)) {
             wrong.add(method + " " + path + " -> " + res.status());
           }
           if (!open) refused++;
@@ -236,20 +238,21 @@ class SupportAccessIT extends IntegrationTest {
 
     // Revoked by the workspace.
     assertThat(ws.owner().post("/api/v1/support-access/" + s.grant() + "/revoke", null).status()).isEqualTo(204);
+    // The request that finds the session over ends it (401); after that the company's support path is shut to it (404).
     assertThat(s.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
-    assertThat(s.browser().get("/api/v1/auth/me").status()).isEqualTo(401);
+    assertThat(s.browser().get("/api/v1/auth/me").status()).isEqualTo(404);
     verify(mailer, atLeastOnce()).send(contains(ws.slug()), contains("has ended"), contains("revoked"));
 
     // Left by staff: the link can't be used twice, and leaving ends it.
     var again = enter(ws, staff, List.of("work"));
     assertThat(again.browser().post("/api/v1/support/leave", null).status()).isEqualTo(204);
-    assertThat(again.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
+    assertThat(again.browser().get("/api/v1/work/projects").status()).isIn(401, 404);
 
     // Run out: refused straight away, then closed by the job, which tells the admins.
     var third = enter(ws, staff, List.of("work"));
     sql("update support_sessions set ends_at = now() - interval '1 minute' where id = ?", UUID.fromString(third.id()));
     sql("update support_grants set expires_at = now() - interval '1 minute' where id = ?", UUID.fromString(third.grant()));
-    assertThat(third.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
+    assertThat(third.browser().get("/api/v1/work/projects").status()).isIn(401, 404);
     clearInvocations(mailer);
     sessions.expire();
     assertThat(one("select end_reason from support_sessions where id = ?", UUID.fromString(third.id()))).isEqualTo("expired");

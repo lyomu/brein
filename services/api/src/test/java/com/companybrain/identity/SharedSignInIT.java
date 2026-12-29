@@ -116,9 +116,9 @@ class SharedSignInIT extends IntegrationTest {
   }
 
   @Test
-  void aSessionFromACompanysOwnAddressDoesNotWorkOnTheSharedOne() {
-    var replay = browser(a.host());
-    replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
+  void aCompanysOldAddressSignsNobodyIn() {
+    var replay = browserOnHost(a.host());
+    assertThat(replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password())).status()).isEqualTo(404);
     replay.on(APP);
     assertThat(replay.get(w(a.slug(), "/api/v1/departments")).status()).isEqualTo(404);
     assertThat(open(replay, a.slug()).status()).isIn(401, 403);
