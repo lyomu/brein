@@ -63,7 +63,7 @@ public class AiLimits {
    * One person's or agent's month.
    *
    * @param limitMicros null when nothing limits them
-   * @param source where the limit comes from: default, exception, none (an exception with no limit) or agent
+   * @param source where the limit comes from: default, exception, unlimited (an exception with no limit), none (nothing set) or agent
    */
   public record Allowance(@Nullable Long limitMicros, String source, long usedMicros, @Nullable Long leftMicros, long requests) {}
 
@@ -117,7 +117,7 @@ public class AiLimits {
   private Allowance personAllowance(UUID membershipId, @Nullable Long fallback) {
     var ex = exception(membershipId);
     Long limit = ex.isPresent() ? ex.get().orElse(null) : fallback;
-    String source = ex.isPresent() ? (ex.get().isPresent() ? "exception" : "none") : (fallback == null ? "none" : "default");
+    String source = ex.isPresent() ? (ex.get().isPresent() ? "exception" : "unlimited") : (fallback == null ? "none" : "default");
     long[] used = usedByPerson(membershipId);
     return new Allowance(limit, source, used[0], limit == null ? null : Math.max(0, limit - used[0]), used[1]);
   }
