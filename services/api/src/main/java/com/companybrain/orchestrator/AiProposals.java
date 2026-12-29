@@ -65,7 +65,8 @@ public class AiProposals {
 
   public record StepView(UUID id, int position, String tool, String title, List<FieldView> fields, boolean included,
       @Schema(allowableValues = {"waiting", "done", "failed", "skipped", "unknown"}) String status, @Nullable String outcome,
-      @Nullable String link, @Nullable Map<String, String> undo, boolean canUndo, List<AiTool.Recipient> recipients, @Nullable String warning) {}
+      @Nullable String link, @Nullable Map<String, String> undo, boolean canUndo, List<AiTool.Recipient> recipients, @Nullable String warning,
+      @Nullable String preview) {}
 
   /** One turn to approve. {@code name} is null for an owner's turn nobody has decided yet. */
   public record ApproverView(int position, @Nullable String name, String reason,
@@ -195,6 +196,14 @@ public class AiProposals {
       return tool.recipients(input);
     } catch (ApiException e) {
       return List.of();
+    }
+  }
+
+  private static @Nullable String previewOf(AiTool tool, Map<String, Object> input) {
+    try {
+      return tool.preview(input);
+    } catch (ApiException e) {
+      return null;
     }
   }
 
@@ -388,7 +397,7 @@ public class AiProposals {
           Object v = st.input().get(key);
           boolean isId = isId(key);
           fields.add(new FieldView(key, label(tool.get(), key), v == null ? "" : String.valueOf(v), labels.get(key), !isId,
-              key.equals("body") || key.equals("description")));
+              key.equals("body") || key.equals("description") || key.equals("fields")));
         }
       }
       var reaches = tool.map(t -> recipientsOf(t, st.input())).orElse(List.of());
@@ -396,7 +405,7 @@ public class AiProposals {
       if (st.result() != null && st.result().get("undoKind") != null) undoInfo = Map.of("kind", st.result().get("undoKind"), "id", st.result().get("undoId"));
       stepViews.add(new StepView(st.id(), st.position(), st.tool(), tool.map(AiTool::title).orElse(st.tool()), fields, st.included(), st.status(),
           st.outcome(), st.result() == null ? null : st.result().get("link"), undoInfo, undoInfo != null && st.status().equals("done") && p.askerId().equals(me),
-          reaches, tool.map(AiTool::warning).orElse(null)));
+          reaches, tool.map(AiTool::warning).orElse(null), tool.map(t -> previewOf(t, st.input())).orElse(null)));
     }
     var approverViews = turns.stream().map(t -> new ApproverView(t.position(), t.approverName(), t.reason(), t.decision(), t.decidedAt(), t.comment(),
         turn != null && t.id().equals(turn.id()) && p.status().equals("waiting") && !p.expired())).toList();

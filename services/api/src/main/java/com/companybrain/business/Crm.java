@@ -32,12 +32,14 @@ public class Crm {
   private final Access access;
   private final AuditLog audit;
   private final RecordFiles files;
+  private final ResponseTargets targets;
 
-  Crm(JdbcClient jdbc, Access access, AuditLog audit, RecordFiles files) {
+  Crm(JdbcClient jdbc, Access access, AuditLog audit, RecordFiles files, ResponseTargets targets) {
     this.jdbc = jdbc;
     this.access = access;
     this.audit = audit;
     this.files = files;
+    this.targets = targets;
   }
 
   public record Lead(UUID id, String name, String company, String email, String source,
@@ -485,6 +487,7 @@ public class Crm {
     if ("active".equals(status)) jdbc.sql("update crm_contracts set status = 'active', starts_on = ?, ends_on = ? where id = ?").params(startsOn, endsOn, id).update();
     else jdbc.sql("update crm_contracts set status = 'terminated' where id = ?").param(id).update();
     audit.record("contract." + status, "crm_contract", id, Map.of());
+    targets.onContract(id, status);
     return contracts();
   }
 

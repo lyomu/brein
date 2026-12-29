@@ -5,10 +5,12 @@ import com.companybrain.shared.ApiException;
 import com.companybrain.shared.Nullable;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,13 +35,15 @@ public class BusinessForAi {
   private final Quotes quotes;
   private final Access access;
   private final JdbcClient jdbc;
+  private final ClientDocuments documents;
 
-  BusinessForAi(Crm crm, CustomerBook book, Quotes quotes, Access access, JdbcClient jdbc) {
+  BusinessForAi(Crm crm, CustomerBook book, Quotes quotes, Access access, JdbcClient jdbc, ClientDocuments documents) {
     this.crm = crm;
     this.book = book;
     this.quotes = quotes;
     this.access = access;
     this.jdbc = jdbc;
+    this.documents = documents;
   }
 
   /** Refuses unless the signed-in person works with client records. */
@@ -185,5 +189,56 @@ public class BusinessForAi {
       q = quotes.update(q.id(), new Quotes.QuoteInput(title == null || title.isBlank() ? q.title() : title.strip(), q.validUntil(), tax, q.notes(), q.terms(), lines));
     }
     return new Made(q.id(), "Draft quote " + q.reference() + " created. It hasn't been sent.", "/operations/crm/quotes/" + q.id());
+  }
+
+  // ---- Client documents from company templates (ADR 0055) ---------------------------------------
+
+  /** The company's templates, with the fields each one asks for. */
+  @Transactional(readOnly = true)
+  public String findDocumentTemplates() {
+    var list = documents.templates(false);
+    if (list.isEmpty()) return "The company has no document templates yet. Someone who manages client records adds them under Clients, Templates. Don't write one yourself.";
+    var sb = new StringBuilder();
+    for (var t : list) {
+      sb.append(t.id()).append(": ").append(t.name());
+      if (!t.description().isBlank()) sb.append(" (").append(t.description()).append(')');
+      var own = ClientDocuments.ownFields(t);
+      sb.append(". Fields: ").append(own.isEmpty() ? "none" : String.join(", ", ClientDocuments.names(own)));
+      if (t.setsResponseTargets()) sb.append(". Sets response targets: needs firstResponse, supportHours, timeZone and startsOn");
+      else if (t.makesContract()) sb.append(". Makes a draft contract");
+      sb.append(".\n");
+    }
+    return sb.toString();
+  }
+
+  /** Response targets in words, such as "4 hours" and "Mon-Fri 08:00-17:00"; null when no first response time is given. */
+  public static @Nullable ClientDocuments.Targets targets(@Nullable String firstResponse, @Nullable String resolution, @Nullable String supportHours,
+      @Nullable String timeZone, @Nullable LocalDate startsOn, @Nullable LocalDate endsOn) {
+    if (firstResponse == null || firstResponse.isBlank()) return null;
+    if (supportHours == null || supportHours.isBlank() || timeZone == null || timeZone.isBlank() || startsOn == null) {
+      throw ApiException.badRequest("targets_incomplete", "Give the support hours, the time zone and the start date with the first response time.");
+    }
+    if (endsOn != null && endsOn.isBefore(startsOn)) throw ApiException.badRequest("bad_dates", "The end date is before the start date.");
+    Integer res = resolution == null || resolution.isBlank() ? null : SupportHours.minutes(resolution);
+    return new ClientDocuments.Targets(SupportHours.minutes(firstResponse), res, SupportHours.parse(supportHours, SupportHours.zone(timeZone)), startsOn, endsOn);
+  }
+
+  @Transactional(readOnly = true)
+  public String templateLabel(UUID templateId) {
+    return documents.template(templateId).name();
+  }
+
+  /** The filled document, as it would be saved; refuses what a person couldn't make by hand. */
+  @Transactional(readOnly = true)
+  public ClientDocuments.Draft documentPreview(UUID customerId, UUID templateId, @Nullable String title, Map<String, String> fields,
+      @Nullable ClientDocuments.Targets targets) {
+    Crm.requireOpen(crm.customer(customerId));
+    return documents.preview(customerId, templateId, title, fields, targets);
+  }
+
+  public Made createDocument(UUID customerId, UUID templateId, @Nullable String title, Map<String, String> fields, @Nullable ClientDocuments.Targets targets) {
+    var d = documents.create(customerId, templateId, title, fields, targets);
+    String more = d.contractId() == null ? "" : " with a draft contract" + (d.targets() == null ? "" : " and response targets that start when the contract is marked active");
+    return new Made(d.id(), "\"" + d.title() + "\" saved on the client" + more + ". It hasn't been sent.", "/operations/crm/" + customerId + "?document=" + d.id());
   }
 }

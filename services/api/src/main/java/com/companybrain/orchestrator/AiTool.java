@@ -121,6 +121,11 @@ public interface AiTool {
     return null;
   }
 
+  /** The full text the change will save, such as a document filled from a template, for the card; null for none. */
+  default @Nullable String preview(Map<String, Object> input) {
+    return null;
+  }
+
   /** The AI feature switch that covers proposing this change (AC-3). */
   default String feature() {
     return "actions";

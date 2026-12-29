@@ -130,4 +130,58 @@ class AiClientActionsIT extends IntegrationTest {
     assertThat(decide(owner, card).body().path("status").asString()).isEqualTo("done");
     assertThat(owner.get("/api/v1/meetings/decisions").body().toString()).contains("Move the launch to March");
   }
+
+  @Test
+  void aClientDocumentComesOnlyFromTheCompanysTemplateAndShowsWhatIsStillToBeConfirmed() {
+    var ws = signUp("act-document");
+    var owner = ws.owner();
+    Browser kofi = invite(ws, "kofi@" + ws.slug() + ".example.com", "admin", null);
+    Browser ama = invite(ws, "ama@" + ws.slug() + ".example.com", "member", null);
+    String customer = owner.post(B + "/customers", Map.of("name", "Northwind", "ownerId", membershipOf(kofi))).text("id");
+    String template = owner.post(B + "/document-templates", Map.of("name", "Service agreement", "makesContract", true, "setsResponseTargets", true,
+        "body", "{{client}} gets a reply within {{first_response}}, {{support_hours}}. Credits: {{service credits}}.")).text("id");
+
+    // Without a template there is nothing to fill: no card.
+    model.replies.add(call("create_client_document", Map.of("customerId", customer, "templateId", UUID.randomUUID().toString())));
+    assertThat(none(act(owner, "Write an SLA for Northwind"))).isTrue();
+
+    var input = new java.util.HashMap<String, Object>();
+    input.put("customerId", customer);
+    input.put("templateId", template);
+    input.put("firstResponse", "4 hours");
+    input.put("supportHours", "Mon-Fri 08:00-17:00");
+    input.put("timeZone", "Africa/Nairobi");
+    input.put("startsOn", "2027-01-04");
+    model.replies.add(call("create_client_document", input));
+    var card = act(owner, "Create an SLA for Northwind: 4 hour first response, Mon-Fri 08:00-17:00 Nairobi time, from 4 January 2027");
+    var step = card.path("steps").get(0);
+    assertThat(step.path("preview").asString()).contains("Northwind gets a reply within 4 hours", "[to be confirmed: service credits]");
+    assertThat(card.path("approvals")).hasSize(2);
+    assertThat(owner.get(B + "/customers/" + customer + "/documents").body()).isEmpty();
+
+    // The person fills a field on the card; the edited version is what runs.
+    var edited = new java.util.HashMap<String, Object>(input);
+    edited.put("fields", "service credits: 5% per missed target");
+    var put = owner.put("/api/v1/ai/proposals/" + card.path("id").asString(), Map.of("version", card.path("version").asInt(),
+        "steps", List.of(Map.of("position", 1, "included", true, "input", edited))));
+    assertThat(put.status()).as(put.body().toString()).isEqualTo(200);
+    assertThat(put.body().path("steps").get(0).path("preview").asString()).contains("5% per missed target");
+
+    // Ama can't work with client records, so she can't see it.
+    assertThat(ama.get("/api/v1/ai/proposals/" + card.path("id").asString()).status()).isEqualTo(404);
+
+    var first = decide(owner, put.body()).body();
+    assertThat(first.path("status").asString()).isEqualTo("waiting");
+    var done = decide(kofi, first).body();
+    assertThat(done.path("status").asString()).isEqualTo("done");
+    var docs = owner.get(B + "/customers/" + customer + "/documents").body();
+    assertThat(docs).hasSize(1);
+    assertThat(docs.get(0).path("body").asString()).contains("5% per missed target");
+    // The targets wait for a person to mark the contract active.
+    assertThat(docs.get(0).path("contractStatus").asString()).isEqualTo("draft");
+    assertThat(docs.get(0).path("targets").path("status").asString()).isEqualTo("draft");
+    // Approved twice still makes one.
+    decide(kofi, done);
+    assertThat(owner.get(B + "/customers/" + customer + "/documents").body()).hasSize(1);
+  }
 }

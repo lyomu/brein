@@ -35,4 +35,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0052](0052-one-shared-address.md) | One shared address for every company; no subdomains per company or custom domains | Accepted; built |
 | [0053](0053-google-and-microsoft-login.md) | Google and Microsoft login, matched by the provider's permanent ID; accounts may have no password | Accepted |
 | [0054](0054-ai-proposals-and-approvals.md) | One proposal model for the assistant and agents; the person who asked approves, then the record's owner; runs as the person who asked, once | Accepted |
-| [0055](0055-client-slas.md) | Client SLAs: a company template, response targets per client applied to client email conversations, and the AI action that drafts one | Proposed |
+| [0055](0055-client-documents.md) | Client documents from company templates, response targets per client applied to client email conversations, and the AI action that drafts them | Accepted |

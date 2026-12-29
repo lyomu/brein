@@ -2,6 +2,7 @@ package com.companybrain.mail;
 
 import com.companybrain.audit.AuditLog;
 import com.companybrain.business.CrmLookup;
+import com.companybrain.business.ResponseTargets;
 import com.companybrain.notifications.NotificationType;
 import com.companybrain.notifications.Notifications;
 import com.companybrain.shared.ApiException;
@@ -12,11 +13,15 @@ import com.companybrain.wiki.WikiLookup;
 import com.companybrain.work.Tasks;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -38,10 +43,11 @@ public class MailThreads {
   private final Tasks tasks;
   private final WikiLookup wiki;
   private final CrmLookup crm;
+  private final ResponseTargets targets;
   private final StringRedisTemplate redis;
 
   MailThreads(JdbcClient jdbc, Mailboxes mailboxes, AuditLog audit, Notifications notifications, Tasks tasks, WikiLookup wiki, CrmLookup crm,
-      StringRedisTemplate redis) {
+      StringRedisTemplate redis, ResponseTargets targets) {
     this.jdbc = jdbc;
     this.mailboxes = mailboxes;
     this.audit = audit;
@@ -50,6 +56,7 @@ public class MailThreads {
     this.wiki = wiki;
     this.crm = crm;
     this.redis = redis;
+    this.targets = targets;
   }
 
   public record Note(UUID id, UUID authorId, String authorName, String body, OffsetDateTime createdAt) {}
@@ -96,8 +103,69 @@ public class MailThreads {
   public void setStatus(UUID threadId, String status) {
     box(threadId);
     if (!List.of("open", "waiting", "closed").contains(status)) throw ApiException.badRequest("invalid_status", "A conversation is open, waiting or closed.");
-    jdbc.sql("update mail_threads set status = :s where id = :id").param("s", status).param("id", threadId).update();
+    String from = jdbc.sql("select status from mail_threads where id = :id").param("id", threadId).query(String.class).single();
+    if ("waiting".equals(from) && !"waiting".equals(status)) resumeClock(threadId);
+    jdbc.sql("update mail_threads set status = :s, waiting_since = case when :s = 'waiting' then coalesce(waiting_since, now()) else waiting_since end where id = :id")
+        .param("s", status).param("id", threadId).update();
     audit.record("mail.status", "mail_thread", threadId, Map.of("status", status));
+  }
+
+  // ---- Client reply clock (ADR 0055) ---------------------------------------------------------
+
+  /**
+   * A new client message in a shared inbox starts the reply clock, once per conversation, when a linked
+   * client has response targets that apply. Our own reply stops it. Waiting for the client pauses it.
+   */
+  void clock(UUID threadId, UUID mailboxId, Instant at, boolean out) {
+    if (out) {
+      jdbc.sql("update mail_threads set first_responded_at = coalesce(first_responded_at, :at) where id = :t and first_response_due_at is not null")
+          .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC)).param("t", threadId).update();
+      return;
+    }
+    boolean shared = jdbc.sql("select kind = 'shared' from mailboxes where id = :b").param("b", mailboxId).query(Boolean.class).optional().orElse(false);
+    if (!shared) return;
+    boolean started = jdbc.sql("select first_response_due_at is not null or first_responded_at is not null from mail_threads where id = :t")
+        .param("t", threadId).query(Boolean.class).single();
+    if (started) return;
+    var customers = jdbc.sql("select entity_id from mail_entity_links where thread_id = :t and entity_type = 'customer'").param("t", threadId).query(UUID.class).list();
+    customers.stream().map(c -> targets.firstResponseDue(c, at)).flatMap(Optional::stream).min(Comparator.comparing(ResponseTargets.Due::at))
+        .ifPresent(due -> jdbc.sql("update mail_threads set customer_id = :c, first_response_due_at = :d where id = :t")
+            .param("c", due.customerId()).param("d", OffsetDateTime.ofInstant(due.at(), ZoneOffset.UTC)).param("t", threadId).update());
+  }
+
+  /** Leaving "waiting" adds the time spent waiting to the reply time, so waiting for the client never counts against it. */
+  void resumeClock(UUID threadId) {
+    jdbc.sql("""
+        update mail_threads set first_response_due_at = case when first_responded_at is null and first_response_due_at is not null
+                 then first_response_due_at + (now() - waiting_since) else first_response_due_at end, waiting_since = null
+        where id = :t and waiting_since is not null""").param("t", threadId).update();
+  }
+
+  /**
+   * Warns once when four fifths of a client's reply time has passed with no reply: the person the
+   * conversation is assigned to, or else the shared inbox's members.
+   */
+  void warnRepliesDue() {
+    var due = jdbc.sql("""
+        select t.id, t.mailbox_id, t.assignee_id, t.subject, b.address, t.first_response_due_at
+        from mail_threads t join mailboxes b on b.id = t.mailbox_id
+        where t.first_response_due_at is not null and t.first_responded_at is null and t.response_warned_at is null and t.waiting_since is null
+          and t.status <> 'closed'
+          and now() >= t.first_response_due_at - (t.first_response_due_at - (select min(m.sent_at) from mail_messages m where m.thread_id = t.id and m.direction = 'in')) / 5
+        limit 200""").query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
+            rs.getString(5), rs.getObject(6, OffsetDateTime.class)}).list();
+    for (var r : due) {
+      UUID thread = (UUID) r[0];
+      var people = r[2] != null ? List.of((UUID) r[2])
+          : jdbc.sql("select membership_id from mailbox_members where mailbox_id = :b").param("b", r[1]).query(UUID.class).list();
+      var when = (OffsetDateTime) r[5];
+      String title = when.toInstant().isBefore(Instant.now()) ? "A client reply is overdue" : "A client reply is nearly due";
+      if (!people.isEmpty()) {
+        notifications.notify(people, NotificationType.MAIL_REPLY_DUE, title, "\"" + (r[3] == null || r[3].toString().isBlank() ? "(no subject)" : r[3]) + "\" in "
+            + r[4] + " needs a reply.", "/mail?thread=" + thread, null);
+      }
+      jdbc.sql("update mail_threads set response_warned_at = now() where id = :t").param("t", thread).update();
+    }
   }
 
   // ---- Internal notes -------------------------------------------------------------------------

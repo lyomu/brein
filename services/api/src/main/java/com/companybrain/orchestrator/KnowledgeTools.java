@@ -10,6 +10,8 @@ import com.companybrain.shared.CurrentUser;
 import com.companybrain.shared.Nullable;
 import com.companybrain.wiki.WikiForAi;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -127,6 +129,15 @@ class KnowledgeTools {
     return lookup("find_products", "Find products in the company's catalogue, by name or code. Returns each one's id. Prices come from the catalogue, never from you.",
         schema(Map.of("words", string("Part of the product's name or code. Empty lists the first fifteen."))),
         in -> business.findProducts(in.get("words") == null ? "" : String.valueOf(in.get("words"))));
+  }
+
+  @Bean
+  AiTool findDocumentTemplates(BusinessForAi business) {
+    return lookup("find_document_templates", "List the company's document templates, such as service agreements or proposals, with the fields each one asks for and their ids.",
+        schema(Map.of()), in -> {
+          business.requireCrm();
+          return business.findDocumentTemplates();
+        });
   }
 
   @Bean
@@ -273,6 +284,95 @@ class KnowledgeTools {
       @Override public Result change(Map<String, Object> in) {
         var made = business.createQuote(id(in, "opportunityId"), text(in, "title"), items(in.get("productIds")));
         return new Result(made.message(), made.link(), Map.of("kind", "quote", "id", made.id().toString()));
+      }
+    };
+  }
+
+  /** "name: value" lines; a value can't hold {{ }}, so nothing given can add fields of its own. */
+  static Map<String, String> fieldLines(@Nullable Object v) {
+    var out = new LinkedHashMap<String, String>();
+    if (v == null) return out;
+    for (String line : String.valueOf(v).split("\\R")) {
+      int i = line.indexOf(':');
+      if (i <= 0) continue;
+      String key = line.substring(0, i).strip();
+      String value = line.substring(i + 1).strip();
+      if (!key.isEmpty() && !value.isEmpty()) out.put(key, value);
+    }
+    if (out.size() > 60) throw ApiException.badRequest("too_many", "Give at most 60 fields.");
+    return out;
+  }
+
+  private static @Nullable LocalDate date(Map<String, Object> in, String key) {
+    String t = text(in, key);
+    if (t == null) return null;
+    try {
+      return LocalDate.parse(t);
+    } catch (DateTimeParseException e) {
+      throw ApiException.badRequest("bad_date", "Write " + key + " as a date such as 2027-01-31.");
+    }
+  }
+
+  private static @Nullable com.companybrain.business.ClientDocuments.Targets targets(Map<String, Object> in) {
+    return BusinessForAi.targets(text(in, "firstResponse"), text(in, "resolution"), text(in, "supportHours"), text(in, "timeZone"), date(in, "startsOn"),
+        date(in, "endsOn"));
+  }
+
+  @Bean
+  AiTool createClientDocument(BusinessForAi business) {
+    var schema = schema(props(
+        "customerId", string("The client, from find_customers."),
+        "templateId", string("The company's template, from find_document_templates. Never write a document without one."),
+        "title", string("The document's title, optional; the template's name and the client's when empty."),
+        "fields", string("The template's fields the person gave you, one per line as name: value. Leave out anything they didn't say: it is marked to be confirmed."),
+        "firstResponse", string("Only for a template that sets response targets: the first response time the person gave, such as 4 hours."),
+        "resolution", string("Optional: the resolution time the person gave, such as 3 days."),
+        "supportHours", string("The support hours the person gave, such as Mon-Fri 08:00-17:00 or 24/7."),
+        "timeZone", string("The support hours' time zone, such as Africa/Nairobi."),
+        "startsOn", string("When the targets start, as 2027-01-31."),
+        "endsOn", string("Optional: when they end, as 2027-12-31.")),
+        "customerId", "templateId");
+    return new Change("create_client_document", "Create a client document",
+        "Propose a document for a client from one of the company's templates, with a draft contract and response targets when the template has them. "
+            + "The wording is the company's; fill only the fields the person gave you. It isn't sent.", schema) {
+      @Override public List<UUID> ownersOf(Map<String, Object> in) { return business.customerOwners(id(in, "customerId")); }
+      @Override public String scopeOf(Map<String, Object> in) { return "customer:" + id(in, "customerId"); }
+      @Override public String warning() {
+        return "Anything marked \"to be confirmed\" was not given. Response targets start only when someone marks the contract active.";
+      }
+
+      private com.companybrain.business.ClientDocuments.Draft draft(Map<String, Object> in) {
+        String title = text(in, "title");
+        if (title != null && title.length() > 160) throw ApiException.badRequest("bad_title", "Keep the title under 160 characters.");
+        return business.documentPreview(id(in, "customerId"), id(in, "templateId"), title, fieldLines(in.get("fields")), targets(in));
+      }
+
+      @Override public void check(Map<String, Object> in) {
+        business.requireCrm();
+        draft(in);
+      }
+
+      @Override public Target target(Map<String, Object> in) {
+        UUID customer = id(in, "customerId");
+        business.requireCrm();
+        var labels = new LinkedHashMap<String, String>();
+        labels.put("customerId", business.customerLabel(customer));
+        labels.put("templateId", business.templateLabel(id(in, "templateId")));
+        return new Target("customer:" + customer, "customer " + business.customerLabel(customer), business.customerOwners(customer), labels);
+      }
+
+      @Override public boolean visibleTo(Map<String, Object> in, UUID membershipId) {
+        return business.canOpenCustomer(id(in, "customerId"), membershipId);
+      }
+
+      @Override public String preview(Map<String, Object> in) {
+        var d = draft(in);
+        return d.title() + "\n\n" + d.body();
+      }
+
+      @Override public Result change(Map<String, Object> in) {
+        var made = business.createDocument(id(in, "customerId"), id(in, "templateId"), text(in, "title"), fieldLines(in.get("fields")), targets(in));
+        return new Result(made.message(), made.link(), Map.of("kind", "client_document", "id", made.id().toString()));
       }
     };
   }

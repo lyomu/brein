@@ -50,6 +50,8 @@ public enum NotificationType {
   GOAL_HEALTH("goal.health", "Goal check-ins", "When a goal you own is checked in as at risk or off track.", true, false),
   MAIL_DOMAIN("mail.domain", "Mail domain problems", "When a verified mail domain stops passing its DNS checks.", true, true),
   MAIL_MAILBOX("mail.mailbox", "Mailbox needs attention", "When a connected mailbox stops syncing.", true, true),
+  MAIL_REPLY_DUE("mail.reply_due", "Client replies nearly due", "When a client's message in a shared inbox you work has not been answered and its reply time is nearly up.",
+      true, true),
   MAIL_ASSIGNED("mail.assigned", "Shared inbox assignments and mentions", "When a conversation in a shared inbox is assigned to you or you are mentioned in a note.", true, true),
   REPORT_READY("report.ready", "Scheduled reports", "When a report you scheduled has run.", true, false),
   BRIEFING("briefing.ready", "Briefings", "When a scheduled briefing is written for you or someone shares a briefing with you.", true, false),

@@ -295,6 +295,8 @@ public class MailSync {
             status = case when status = 'closed' and :inbound then 'open' else status end
           where id = :t""").param("at", OffsetDateTime.ofInstant(p.sentAt(), ZoneOffset.UTC)).param("p", participants).param("inbound", !out && !junk).param("t", threadId).update();
       if (!junk) threads.autoLink(threadId, mailboxAddress, List.of(participants));
+      // Only recent mail starts a client's reply clock: a first sync of years of history must not raise old deadlines.
+      if (!junk && (out || p.sentAt().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))) threads.clock(threadId, mailboxId, p.sentAt(), out);
       if (!out && !junk && p.sentAt().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
         outbox.publish("mail.message_received", Map.of("mailboxId", mailboxId.toString(), "threadId", threadId.toString()));
     }
