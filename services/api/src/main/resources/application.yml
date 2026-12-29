@@ -82,6 +82,14 @@ cb:
     # Encrypts MFA secrets at rest. At least 32 characters; the salt is 16 hex characters.
     key: ${SECRETS_KEY:dev-only-secrets-key-change-me-0123456789}
     salt: ${SECRETS_SALT:5c0744940b5c369b}
+  # Google and Microsoft sign-in (ADR 0053). Separate apps from the integration ones below; an empty id hides the button.
+  social:
+    google:
+      client-id: ${GOOGLE_LOGIN_CLIENT_ID:}
+      client-secret: ${GOOGLE_LOGIN_CLIENT_SECRET:}
+    microsoft:
+      client-id: ${MICROSOFT_LOGIN_CLIENT_ID:}
+      client-secret: ${MICROSOFT_LOGIN_CLIENT_SECRET:}
   integrations:
     # Real OAuth apps are the owner's to register. A provider with no client id is simply "not configured".
     providers:

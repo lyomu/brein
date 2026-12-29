@@ -95,6 +95,8 @@ class SecurityConfig {
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
                 "/api/v1/auth/logout", "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
             .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
+            // Google and Microsoft login (ADR 0053): each endpoint checks the shared address and the person itself.
+            .requestMatchers("/api/v1/auth/social/**").permitAll()
             .requestMatchers(GET, "/api/v1/public/signup", "/api/v1/public/terms").permitAll()
             .requestMatchers(POST, "/api/v1/public/abuse-reports").permitAll()
             .requestMatchers("/api/v1/public/events/*").permitAll()

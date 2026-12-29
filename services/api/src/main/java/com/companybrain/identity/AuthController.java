@@ -52,7 +52,8 @@ class AuthController {
   record SignupRequest(@NotBlank String organisationName, @NotBlank String subdomain, @NotBlank String name,
       @NotBlank String email, @NotBlank String password) {}
 
-  record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+  /** {@code link}: also link the Google or Microsoft login this browser was just told to confirm (ADR 0053). */
+  record LoginRequest(@NotBlank String email, @NotBlank String password, @Nullable Boolean link) {}
 
   record CodeRequest(@NotBlank String code) {}
 
@@ -84,7 +85,12 @@ class AuthController {
 
   record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
 
-  record SignInResult(boolean mfaRequired) {}
+  /** {@code linkProblem}: why a Google or Microsoft login the person asked to link wasn't linked, if it wasn't. */
+  record SignInResult(boolean mfaRequired, @Nullable String linkProblem) {
+    SignInResult(boolean mfaRequired) {
+      this(mfaRequired, null);
+    }
+  }
 
   record Redirect(String url) {}
 
@@ -140,6 +146,8 @@ class AuthController {
   private final Terms terms;
   private final com.companybrain.tenancy.SignupSettings signupSettings;
   private final CompanySessions companies;
+  private final Signups signups;
+  private final PendingLinks pending;
 
   private final org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings;
 
@@ -148,7 +156,10 @@ class AuthController {
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
       CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
       SearchIndex search, Sso sso, Terms terms, com.companybrain.tenancy.SignupSettings signupSettings,
-      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings, CompanySessions companies) {
+      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings, CompanySessions companies, Signups signups,
+      PendingLinks pending) {
+    this.signups = signups;
+    this.pending = pending;
     this.workspaceSettings = workspaceSettings;
     this.companies = companies;
     this.sso = sso;
@@ -196,10 +207,7 @@ class AuthController {
   @ResponseStatus(HttpStatus.CREATED)
   Redirect signup(@RequestBody SignupRequest req, HttpServletRequest http) {
     requireHost(http, RequestHost.Kind.ROOT);
-    var settings = signupSettings.current();
-    if (!settings.signupOpen()) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "signup_closed", "Sign-up is closed for now. Ask us for a workspace and we'll set one up for you.");
-    }
+    signups.requireOpen();
     String email = Invitations.normaliseEmail(req.email());
     var existing = users.findByEmail(email);
     if (existing.isPresent() && !passwords.matches(req.password(), existing.get().passwordHash())) {
@@ -207,16 +215,9 @@ class AuthController {
       throw ApiException.conflict("email_in_use", "That email already has an account. Enter its password to add a workspace.");
     }
     String hash = existing.isPresent() ? null : passwords.hash(req.password());
-    UUID[] userId = new UUID[1];
-    var created = provisioning.provision(req.organisationName(), req.subdomain(), settings.defaultPlan(), p -> {
-      userId[0] = existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash));
-      UUID membershipId = memberships.create(p.tenantId(), userId[0], "member");
-      roles.assign(p.tenantId(), Principal.membership(membershipId), "owner", Scope.TENANT);
-      org.createEmployeeProfile(p.tenantId(), membershipId, null);
-      // Creating the workspace accepts the terms shown on the sign-up form.
-      terms.acceptCurrent(p.tenantId(), membershipId);
-    });
-    String token = handoffs.issue(userId[0], created.tenantId(), false);
+    var created = signups.create(req.organisationName(), req.subdomain(),
+        () -> existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash)));
+    String token = handoffs.issue(created.userId(), created.tenantId(), false);
     return new Redirect(props.appUrl() + "/signin?handoff=" + token + "&next=%2Fw%2F" + created.slug());
   }
 
@@ -240,9 +241,19 @@ class AuthController {
       throw ApiException.unauthorized("That email and password don't match an account.");
     }
     throttle.succeeded(scope, req.email());
+    // The provider login waiting for this password, if the person asked to link it; read before the session is renewed.
+    var toLink = Boolean.TRUE.equals(req.link()) ? pending.take(http) : null;
     companies.signInPerson(http, res, user);
+    String linkProblem = null;
+    if (toLink != null) {
+      try {
+        pending.link(user, toLink);
+      } catch (ApiException e) {
+        linkProblem = e.getMessage();
+      }
+    }
     if (!user.mfaEnabled()) users.touchLogin(user.id());
-    return new SignInResult(user.mfaEnabled());
+    return new SignInResult(user.mfaEnabled(), linkProblem);
   }
 
   /** The person signed in on the shared address, and their companies; 401 if no one is. */

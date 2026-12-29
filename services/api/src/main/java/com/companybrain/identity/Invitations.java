@@ -24,6 +24,7 @@ import com.companybrain.tenancy.TenantDirectory;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,7 +46,9 @@ public class Invitations {
 
   public record Created(Invitation invitation, String link, boolean mailed) {}
 
-  public record Preview(String tenantName, String email, @Schema(allowableValues = {"member", "guest"}) String kind, String invitedBy, boolean existingAccount) {}
+  /** {@code logins}: the Google and Microsoft buttons this company allows and this install has set up (ADR 0053). */
+  public record Preview(String tenantName, String email, @Schema(allowableValues = {"member", "guest"}) String kind, String invitedBy, boolean existingAccount,
+      List<String> logins) {}
 
   public record Accepted(UUID userId, UUID membershipId, String name, String email, boolean mfaEnabled) {}
 
@@ -65,11 +68,13 @@ public class Invitations {
   private final SearchIndex search;
   private final Seats seats;
   private final org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspace;
+  private final SocialLogins socialLogins;
 
   Invitations(JdbcClient jdbc, PermissionService permissions, RoleAdministration roles, OrgStructure org,
       Memberships memberships, Users users, Passwords passwords, TenantDirectory tenants, AuditLog audit,
       Outbox outbox, Mailer mailer, CbProperties props, Notifications notifications, SearchIndex search, Seats seats,
-      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspace) {
+      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspace, SocialLogins socialLogins) {
+    this.socialLogins = socialLogins;
     this.workspace = workspace;
     this.seats = seats;
     this.notifications = notifications;
@@ -218,7 +223,14 @@ public class Invitations {
   public Preview preview(String token) {
     var row = findUsable(token).orElseThrow(() -> ApiException.notFound("This invitation is invalid or has expired."));
     var tenant = tenants.findById(TenantContext.require()).orElseThrow();
-    return new Preview(tenant.name(), row.email(), row.kind(), row.invitedBy(), users.findByEmail(row.email()).isPresent());
+    return new Preview(tenant.name(), row.email(), row.kind(), row.invitedBy(), users.findByEmail(row.email()).isPresent(), loginsHere());
+  }
+
+  /** The provider buttons this company allows, among those the install has set up. */
+  List<String> loginsHere() {
+    var settings = workspace.getIfAvailable();
+    var policy = settings == null ? WorkspaceSettings.Policy.DEFAULT : settings.policy();
+    return socialLogins.configured().stream().filter(policy::allowsLogin).toList();
   }
 
   /**
@@ -250,6 +262,50 @@ public class Invitations {
       displayName = name.strip();
       mfa = false;
     }
+    return join(row, tenantId, userId, displayName, mfa);
+  }
+
+  /**
+   * Accepts an invitation for someone Google or Microsoft vouched for (ADR 0053). It still opens only for the address it
+   * was sent to: the provider's verified email must be that address. If the address already has an account, the provider
+   * login must already be linked to it ({@code linkedUserId}); otherwise the person uses their password. With no account
+   * yet, one is made without a password and {@code linkNew} links the login to it.
+   */
+  @Transactional
+  public Accepted acceptProven(String token, SocialLogins.Identity who, @Nullable UUID linkedUserId, java.util.function.Consumer<UUID> linkNew) {
+    var row = findUsable(token).orElseThrow(() -> ApiException.notFound("This invitation is invalid or has expired."));
+    UUID tenantId = TenantContext.require();
+    if (!who.emailVerified() || !who.email().equalsIgnoreCase(row.email().strip())) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "wrong_email",
+          "This invitation is for " + row.email() + ". Use the " + SocialLogins.label(who.provider()) + " account with that address.");
+    }
+    var existing = users.findByEmail(row.email());
+    UUID userId;
+    String displayName;
+    boolean mfa;
+    if (existing.isPresent()) {
+      var u = existing.get();
+      if (!u.id().equals(linkedUserId)) {
+        throw ApiException.conflict("use_password",
+            "You already have a Company Brain account. Accept with its password, then link " + SocialLogins.label(who.provider()) + " in My account.");
+      }
+      if (memberships.findByUser(u.id()).isPresent()) throw ApiException.conflict("already_member", "You're already in this workspace.");
+      userId = u.id();
+      displayName = u.name();
+      mfa = u.mfaEnabled();
+    } else {
+      if (linkedUserId != null) {
+        throw ApiException.conflict("login_in_use", "That " + SocialLogins.label(who.provider()) + " account is linked to another Company Brain account.");
+      }
+      userId = users.create(row.email(), who.name(), null);
+      linkNew.accept(userId);
+      displayName = who.name().strip();
+      mfa = false;
+    }
+    return join(row, tenantId, userId, displayName, mfa);
+  }
+
+  private Accepted join(Row row, UUID tenantId, UUID userId, String displayName, boolean mfa) {
     if ("member".equals(row.kind())) seats.requireRoom();
     UUID membershipId = memberships.create(tenantId, userId, row.kind());
     if (row.roleKey() != null) roles.assign(tenantId, Principal.membership(membershipId), row.roleKey(), Scope.TENANT);

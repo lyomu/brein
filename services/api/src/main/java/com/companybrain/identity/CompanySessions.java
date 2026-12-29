@@ -39,8 +39,13 @@ public class CompanySessions {
   static final String SEEN_PREFIX = "cb.seen.";
   /** The person finished two-step sign-in in this session. */
   static final String TWO_STEP = "cb.twoStep";
-  /** The person proved themselves with their password, not only through one company's single sign-on. */
+  /**
+   * The person proved the account itself, with their password or a linked Google or Microsoft login (ADR 0053), not
+   * only through one company's single sign-on.
+   */
   static final String PASSWORD = "cb.passwordProven";
+  /** Which provider proved the account ("google" or "microsoft"), when it wasn't the password. */
+  static final String VIA_PROVIDER = "cb.viaProvider";
   /** The person's own sign-in, kept for this request while it runs as one company's member. */
   static final String PERSON_AUTH = CompanySessions.class.getName() + ".person";
 
@@ -97,6 +102,16 @@ public class CompanySessions {
     var fresh = http.getSession();
     fresh.setAttribute(PASSWORD, true);
     fresh.setAttribute(TWO_STEP, false);
+    fresh.removeAttribute(VIA_PROVIDER);
+  }
+
+  /**
+   * Signs a person in through a Google or Microsoft login linked to their account (ADR 0053). It proves the account as a
+   * password does, so companies open under the same rules, and each company can refuse that provider.
+   */
+  void signInWithProvider(HttpServletRequest http, HttpServletResponse res, Users.User user, String provider) {
+    signInPerson(http, res, user);
+    http.getSession().setAttribute(VIA_PROVIDER, provider);
   }
 
   /**
@@ -210,8 +225,14 @@ public class CompanySessions {
       // A sign-in through one company's single sign-on never opens another (ADR 0052 point 5).
       throw new ApiException(HttpStatus.FORBIDDEN, "password_required", "Sign in with your password to open this workspace.");
     }
+    if (http.getSession().getAttribute(VIA_PROVIDER) instanceof String provider && policy != null && !policy.policy().allowsLogin(provider)) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "provider_not_allowed",
+          "This workspace doesn't allow signing in with " + SocialLogins.label(provider) + ". Sign in with your password instead.");
+    }
     if (sso.status().enforced()) {
-      if (!permissions.tenantRoles(membership.id()).contains("owner")) {
+      // The owners' way in when the identity provider fails is their password, never Google or Microsoft (ADR 0053).
+      boolean viaProvider = http.getSession().getAttribute(VIA_PROVIDER) != null;
+      if (viaProvider || !permissions.tenantRoles(membership.id()).contains("owner")) {
         throw new ApiException(HttpStatus.FORBIDDEN, "sso_required", "This workspace uses single sign-on. Use the single sign-on button instead.");
       }
       if (!twoStepDone(http)) {
