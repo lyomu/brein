@@ -28,10 +28,6 @@ const licence = {
   id: 'l1', customer: 'Northwind', seats: 25, expiresAt: '2030-01-01T00:00:00Z', notes: 'Signed in December', recordedBy: 'Olu Owner',
   recordedAt: '2026-12-01T00:00:00Z', retiredAt: null, installs: 1, lastSeen: '2026-12-20T09:00:00Z',
 };
-const domain = {
-  id: 'd1', domain: 'intranet.demo.com', status: 'pending', recordName: '_companybrain.intranet.demo.com', recordValue: 'cb-verify=abc123',
-  createdBy: 'Olu Owner', createdAt: '2026-12-20T09:00:00Z', verifiedAt: null, lastCheckedAt: null, lastError: null,
-};
 
 beforeEach(() => {
   state.calls.length = 0;
@@ -69,11 +65,12 @@ describe('self-hosted console', () => {
   });
 
   it('hides a workspace’s Billing tab on a self-hosted install', async () => {
-    reply('GET /workspaces/w1/domains', { status: 200, body: [] });
-    as({ ...owner, selfHosted: true }, <WorkspacePage id="w1" tab="domains" />);
+    as({ ...owner, selfHosted: true }, <WorkspacePage id="w1" tab="features" />);
     const tabs = await screen.findByRole('navigation', { name: 'Workspace' });
     expect(within(tabs).queryByRole('link', { name: 'Billing' })).toBeNull();
-    expect(within(tabs).getByRole('link', { name: 'Domains' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('link', { name: 'Features' })).toBeInTheDocument();
+    // Companies have no domains of their own (ADR 0052): one shared address.
+    expect(within(tabs).queryByRole('link', { name: 'Domains' })).toBeNull();
   });
 
   it('shows the licence and checks in now, saying when it fails', async () => {
@@ -172,34 +169,5 @@ describe('licences, installs and releases', () => {
     expect(screen.queryByLabelText('Licence')).toBeNull();
     expect(screen.queryByRole('button', { name: /Retire/ })).toBeNull();
     expect(screen.queryByLabelText('Version')).toBeNull();
-  });
-});
-
-describe('custom domains', () => {
-  it('adds a domain with a reason, shows its TXT record, and checks it now', async () => {
-    reply('GET /workspaces/w1/domains', { status: 200, body: [] }, { status: 200, body: [domain] });
-    reply('POST /workspaces/w1/domains', { status: 201, body: domain });
-    reply('POST /workspaces/w1/domains/d1/check', { status: 200, body: { ...domain, status: 'verified', verifiedAt: '2026-12-20T10:00:00Z' } });
-    const { container } = as(owner, <WorkspacePage id="w1" tab="domains" />);
-    expect(await screen.findByText('No custom domains')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Domain'), 'intranet.demo.com');
-    await userEvent.click(screen.getByRole('button', { name: 'Add domain' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add intranet.demo.com to Demo Co' });
-    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Customer asked');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add domain' }));
-    await waitFor(() => expect(sent('POST', '/workspaces/w1/domains')[0]?.body).toEqual({ domain: 'intranet.demo.com', reason: 'Customer asked' }));
-    expect(await screen.findByText('cb-verify=abc123')).toBeInTheDocument();
-    expect(screen.getByText('Waiting for DNS')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Check intranet.demo.com now' }));
-    await waitFor(() => expect(sent('POST', '/workspaces/w1/domains/d1/check')).toHaveLength(1));
-    expect(await axeViolations(container)).toEqual([]);
-  }, 15_000);
-
-  it('a read-only member sees domains but can’t add, check or remove one', async () => {
-    reply('GET /workspaces/w1/domains', { status: 200, body: [domain] });
-    as(reader, <WorkspacePage id="w1" tab="domains" />);
-    expect(await screen.findByText('intranet.demo.com')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Domain')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
   });
 });

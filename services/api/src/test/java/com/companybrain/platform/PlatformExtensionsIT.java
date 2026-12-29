@@ -24,7 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * Stage 6 of the platform console on our own cloud (ADR 0043): revenue from saved days and subscription events, licences
- * recorded from the offline tool, check-ins from installs, releases, and custom domains up to proving ownership.
+ * recorded from the offline tool, check-ins from installs, releases.
  */
 @TestPropertySource(properties = {
     "cb.platform.bootstrap-email=extensions-owner@companybrain.test",
@@ -35,7 +35,6 @@ class PlatformExtensionsIT extends IntegrationTest {
   static final KeyPair VENDOR = keys();
 
   @MockitoBean Mailer mailer;
-  @MockitoBean CustomDomains.DnsTxt dns;
 
   @DynamicPropertySource
   static void vendorKey(DynamicPropertyRegistry r) {
@@ -188,46 +187,4 @@ class PlatformExtensionsIT extends IntegrationTest {
     assertThat(p.get("/api/v1/platform/auth/me").body().path("selfHosted").asBoolean()).isFalse();
   }
 
-  // ---- Custom domains ------------------------------------------------------------------------------
-
-  @Test
-  void aDomainIsVerifiedOnlyWhenItsTxtRecordCarriesTheToken() throws Exception {
-    var ws = signUp("dom");
-    var other = signUp("dom-other");
-    var p = platform();
-    String id = idOf(ws);
-    String base = "/api/v1/platform/workspaces/" + id + "/domains";
-    String domain = "intranet." + ws.slug() + ".example.com";
-
-    assertThat(p.post(base, Map.of("domain", domain)).status()).isEqualTo(400);
-    assertThat(p.post(base, Map.of("domain", "https://" + domain + "/x", "reason", WHY)).text("code")).isEqualTo("bad_domain");
-    assertThat(p.post(base, Map.of("domain", "someone.localhost", "reason", WHY)).text("code")).isEqualTo("own_domain");
-    var added = p.post(base, Map.of("domain", domain.toUpperCase() + ".", "reason", WHY));
-    assertThat(added.status()).isEqualTo(201);
-    assertThat(added.text("domain")).isEqualTo(domain);
-    assertThat(added.text("status")).isEqualTo("pending");
-    assertThat(added.text("recordName")).isEqualTo("_companybrain." + domain);
-    String token = added.text("recordValue");
-    String domainId = added.text("id");
-    assertThat(token).startsWith("cb-verify=");
-    // one workspace per domain
-    assertThat(p.post("/api/v1/platform/workspaces/" + idOf(other) + "/domains", Map.of("domain", domain, "reason", WHY)).status()).isEqualTo(409);
-
-    when(dns.lookup(anyString())).thenReturn(List.of("v=spf1 -all"));
-    var pending = p.post(base + "/" + domainId + "/check", Map.of());
-    assertThat(pending.text("status")).isEqualTo("pending");
-    assertThat(pending.text("lastError")).contains("No TXT record");
-    when(dns.lookup("_companybrain." + domain)).thenReturn(List.of("v=spf1 -all", token));
-    var verified = p.post(base + "/" + domainId + "/check", Map.of());
-    assertThat(verified.text("status")).isEqualTo("verified");
-    assertThat(verified.body().path("verifiedAt").isNull()).isFalse();
-    // another workspace's domain can't be reached through this one
-    assertThat(p.post("/api/v1/platform/workspaces/" + idOf(other) + "/domains/" + domainId + "/check", Map.of()).status()).isEqualTo(404);
-
-    assertThat(p.post(base + "/" + domainId + "/remove", Map.of()).status()).isEqualTo(400);
-    assertThat(p.post(base + "/" + domainId + "/remove", Map.of("reason", WHY)).status()).isEqualTo(204);
-    assertThat(p.get(base).body().size()).isZero();
-    assertThat(p.get("/api/v1/platform/audit?q=domain").body().toString()).contains("workspace.domain_added").contains("workspace.domain_removed");
-    assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("platform.domain_added").contains("platform.domain_removed");
-  }
 }

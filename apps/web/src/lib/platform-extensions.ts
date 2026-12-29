@@ -2,7 +2,7 @@ import type { Schema } from '@company-brain/api-client';
 
 import { makeCall } from './api-call';
 
-/* Platform console, stage 6 (ADR 0043): revenue, licences and installs, releases, this install's check-in, custom domains. */
+/* Platform console, stage 6 (ADR 0043): revenue, licences and installs, releases, this install's check-in. */
 const call = makeCall('/api/v1/platform');
 
 export type RevenueView = Schema<'RevenueView'>;
@@ -12,7 +12,6 @@ export type LicenceRecorded = Schema<'LicenceRecorded'>;
 export type InstallRow = Schema<'InstallRow'>;
 export type ReleaseRow = Schema<'ReleaseRow'>;
 export type InstallStatus = Schema<'InstallStatus'>;
-export type DomainRow = Schema<'DomainRow'>;
 
 export const extensions = {
   revenue: (months: number) => call<RevenueView>('GET', `/revenue?months=${months}`),
@@ -24,10 +23,6 @@ export const extensions = {
   publishRelease: (version: string, notes: string, reason: string) => call<ReleaseRow>('POST', '/releases', { version, notes, reason }),
   install: () => call<InstallStatus>('GET', '/install'),
   checkInNow: () => call<InstallStatus>('POST', '/install/check-in'),
-  domains: (id: string) => call<DomainRow[]>('GET', `/workspaces/${id}/domains`),
-  addDomain: (id: string, domain: string, reason: string) => call<DomainRow>('POST', `/workspaces/${id}/domains`, { domain, reason }),
-  checkDomain: (id: string, domainId: string) => call<DomainRow>('POST', `/workspaces/${id}/domains/${domainId}/check`),
-  removeDomain: (id: string, domainId: string, reason: string) => call<void>('POST', `/workspaces/${id}/domains/${domainId}/remove`, { reason }),
 };
 
 export const percent = (rate: number | null | undefined) => (rate == null ? '—' : `${(rate * 100).toFixed(1)}%`);
