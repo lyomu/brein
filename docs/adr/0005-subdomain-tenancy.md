@@ -1,6 +1,6 @@
 # 0005. Each tenant on its own subdomain; organisations inside a tenant
 
-**Status:** Accepted · 2026-12-17. Addresses, sessions and hand-off to be replaced by [ADR 0052](0052-one-shared-address.md) (2026-12-29): one shared address for every company. This describes the code until that is built.
+**Status:** Superseded by [ADR 0052](0052-one-shared-address.md) for addresses, sessions and hand-off (built 2026-12-29). Every company now lives at `app.<domain>/w/<company>`, no host name names a company, and a company's old subdomain is an unknown host (404). Organisations inside a tenant, below, still hold. The rest is kept as the record of what was decided first.
 
 ## Context
 Customers expect their own address. A customer with several legal entities needs them under one roof.

@@ -7,16 +7,16 @@ Written for the person who will install and look after it. This is the first ver
 - A machine or cluster that can run containers.
 - PostgreSQL 17 **with the pgvector extension** (the `pgvector/pgvector:pg17` image has it), and three database users: an owner that runs migrations, an app user the API connects as, and a platform user for the admin console. The app and platform users must not be superusers, because row-level security is what keeps workspaces apart.
 - Redis 7, an S3-compatible store (MinIO is fine) and a mail server (SMTP).
-- A wildcard DNS name and certificate: `*.your-domain` for workspaces and `admin.your-domain` for platform admins.
+- Three DNS names and a certificate that covers them: `app.your-domain`, where every workspace lives (at `app.your-domain/w/<workspace>`, ADR 0052), `admin.your-domain` for platform admins, and `your-domain` itself for the public site and sign-up. No wildcard is needed: workspaces don't get names of their own, and there are no custom domains.
 
 ## Option 1: Docker Compose (one server)
 
 1. Copy `infra/compose/.env.example` to `.env` and change every secret. `SECRETS_KEY`, `SECRETS_SALT`, `CHAT_TOKEN_SECRET` and `CHAT_SECRET_KEY_BASE` must each be at least 32 characters and must stay the same across upgrades (changing `SECRETS_KEY` makes stored integration secrets unreadable).
-2. Set `BASE_DOMAIN`, `PUBLIC_URL_PATTERN` (for example `https://{slug}.your-domain`), `COOKIE_SECURE=true`, a real SMTP host in the API settings, and a platform admin email and password. Keep `PLATFORM_REQUIRE_MFA=true`.
+2. Set `BASE_DOMAIN`, `PUBLIC_URL_PATTERN` (for example `https://{slug}.your-domain`; `{slug}` is only ever `app` or `admin`), `COOKIE_SECURE=true`, a real SMTP host in the API settings, and a platform admin email and password. Keep `PLATFORM_REQUIRE_MFA=true`.
 3. Set `CB_VERSION` (and `CB_REGISTRY` if you mirror the images) in `.env`.
 4. Start it:
    `docker compose -f docker-compose.yml -f docker-compose.selfhost.yml --env-file .env up -d`
-5. Put a reverse proxy with your wildcard certificate in front of port 3000 (web) and port 4000 (chat sockets, path `/socket`).
+5. Put a reverse proxy with that certificate, answering for those three names, in front of port 3000 (web) and port 4000 (chat sockets, path `/socket`).
 
 ## Option 2: Kubernetes (Helm chart in `infra/helm/company-brain`)
 

@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 7 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 9 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
-| In progress | 1 | Being built now. |
-| Agreed, not started | 14 | You asked for it or decided it. Work hasn't begun. |
+| In progress | 0 | Being built now. |
+| Agreed, not started | 13 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 27 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -39,8 +39,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| SA-1 | One shared address for every company, replacing subdomains (d-20) | L | In progress | Steps 1 to 5 of 6 (the API, sign-in, the web app, links and callbacks, live chat and support sessions) built on 29 December 2026; next, removing subdomains and the custom domains tool. Design in ADR 0052 |
-| SA-2 | Remove the custom domains tool | S | Agreed, not started | The last step of SA-1 |
+| SA-1 | One shared address for every company, replacing subdomains (d-20) | L | Built | All six steps built on 29 December 2026: the API, sign-in, the web app, links and callbacks, live chat and support sessions, and removing subdomains. Goes live after SA-3 |
+| SA-2 | Remove the custom domains tool | S | Built | Removed on 29 December 2026 with SA-1's last step; migration V85 drops its empty table |
 | SA-3 | Block injected scripts, and make risky uploads download | M | Agreed, not started | Needed before SA-1 goes live |
 
 ### Tracker: Before adding much

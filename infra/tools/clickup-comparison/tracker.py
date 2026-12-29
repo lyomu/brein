@@ -22,8 +22,8 @@ W={
 LW=["First of the later group","AI permissions by role (AC-1)","Connections tested against the real services (PR-1)","Decision d-13","A consent rule that covers guests","A switch for it (AC-3)","Embedding an existing tool is cheaper","Zoom and Meet links cover this for now","Serves fewer people than the items above"]
 TRACK=[]
 TRACK.append(("Shared address",[
- ("SA-1","One shared address for every company, replacing subdomains (d-20)","L","In progress","Steps 1 to 5 of 6 (the API, sign-in, the web app, links and callbacks, live chat and support sessions) built on 29 December 2026; next, removing subdomains and the custom domains tool. Design in ADR 0052"),
- ("SA-2","Remove the custom domains tool","S",NS,"The last step of SA-1"),
+ ("SA-1","One shared address for every company, replacing subdomains (d-20)","L","Built","All six steps built on 29 December 2026: the API, sign-in, the web app, links and callbacks, live chat and support sessions, and removing subdomains. Goes live after SA-3"),
+ ("SA-2","Remove the custom domains tool","S","Built","Removed on 29 December 2026 with SA-1's last step; migration V85 drops its empty table"),
  ("SA-3","Block injected scripts, and make risky uploads download","M",NS,"Needed before SA-1 goes live"),
 ]))
 TRACK.append(("Before adding much",[

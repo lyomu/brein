@@ -8,18 +8,22 @@ spec:
   {{- if .Values.ingress.className }}
   ingressClassName: {{ .Values.ingress.className }}
   {{- end }}
+  {{- $hosts := list .Values.baseDomain (printf "app.%s" .Values.baseDomain) (printf "admin.%s" .Values.baseDomain) }}
   {{- if .Values.ingress.tlsSecretName }}
   tls:
-    - hosts: ["*.{{ .Values.baseDomain }}"]
+    # The public site, the shared address every workspace uses and the platform console (ADR 0052): no wildcard.
+    - hosts: {{ toJson $hosts }}
       secretName: {{ .Values.ingress.tlsSecretName }}
   {{- end }}
   rules:
-    - host: "*.{{ .Values.baseDomain }}"
+    {{- range $hosts }}
+    - host: {{ . | quote }}
       http:
         paths:
           - path: /socket
             pathType: Prefix
-            backend: { service: { name: {{ .Release.Name }}-chat, port: { number: 4000 } } }
+            backend: { service: { name: {{ $.Release.Name }}-chat, port: { number: 4000 } } }
           - path: /
             pathType: Prefix
-            backend: { service: { name: {{ .Release.Name }}-web, port: { number: 3000 } } }
+            backend: { service: { name: {{ $.Release.Name }}-web, port: { number: 3000 } } }
+    {{- end }}

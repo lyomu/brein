@@ -10,7 +10,7 @@ publicUrlPattern: "https://{slug}.example.com"
 cookieSecure: true
 ingress:
   className: ""
-  tlsSecretName: ""   # a wildcard certificate for *.baseDomain
+  tlsSecretName: ""   # a certificate for baseDomain, app.baseDomain and admin.baseDomain
 
 # Everything below the line comes from your own Secret, so no secret sits in this file. Create it first:
 #   kubectl create secret generic company-brain --from-literal=SECRETS_KEY=... (see docs/self-hosting.md for the names)
