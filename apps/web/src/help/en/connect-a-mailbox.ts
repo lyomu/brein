@@ -18,8 +18,8 @@ export const connectAMailbox: Guide = {
   ],
   steps: [
     {
-      text: 'Open **Mail** from the menu. At the bottom of the folder list, choose **Mail setup**. If you manage the workspace, you can also find **Mail setup** under **Administration**.',
-      picture: { id: 'mail-setup-link', alt: 'The Mail page. At the bottom of the folder list on the left, the Mail setup link is outlined and marked 1.' },
+      text: 'Open **Administration** from the menu. In the list beside it, under **Communication**, choose **Mail setup**. Once you have a mailbox connected, **Mail setup** is also at the bottom of the folder list in **Mail**.',
+      picture: { id: 'mail-setup-link', alt: 'The Administration page. In the list on the left, under Communication, the Mail setup link is outlined and marked 1.' },
     },
     {
       text: 'Go to the **Connect a mailbox** section, near the bottom of the page. Type the full address in **Email address**.',
@@ -92,6 +92,6 @@ export const connectAMailbox: Guide = {
     },
   ],
   related: [],
-  appPaths: ['/mail', '/admin/mail'],
+  appPaths: ['/admin', '/admin/mail', '/mail'],
   lastChecked: '2026-12-29',
 };

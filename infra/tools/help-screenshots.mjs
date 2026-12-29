@@ -63,7 +63,11 @@ await page.locator('#email').fill(EMAIL);
 await page.locator('#password').fill(PASSWORD);
 await page.locator('form button[type=submit]').first().click();
 try {
-  await page.waitForURL((u) => u.pathname.startsWith('/w/'), { timeout: 20000 });
+  // Someone in more than one company chooses one first; the script always opens the demo company.
+  const chooser = page.getByText(`/w/${COMPANY}`, { exact: true });
+  await Promise.race([page.waitForURL((u) => u.pathname.startsWith('/w/'), { timeout: 20000 }), chooser.waitFor({ timeout: 20000 })]);
+  if (!new URL(page.url()).pathname.startsWith('/w/')) await chooser.click();
+  await page.waitForURL((u) => u.pathname.startsWith(`/w/${COMPANY}`), { timeout: 20000 });
 } catch {
   console.error(`Couldn't sign in to ${APP} as ${EMAIL}. Is the demo seeded and the API running?`);
   await browser.close();
@@ -74,11 +78,19 @@ const results = [];
 for (const [key, spec] of chosen) {
   await page.goto(`${APP}/w/${COMPANY}${spec.path}`);
   await page.waitForLoadState('networkidle');
+  // The development server's badge isn't part of the product.
+  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
   for (const [selector, value] of Object.entries(spec.fill ?? {})) await page.locator(selector).first().fill(value);
   if (spec.press) {
     await page.locator(spec.press).first().click();
     await page.waitForLoadState('networkidle');
   }
+  // No caret or focus ring left from typing.
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  // The app scrolls inner panels, not the page, so everything below works in window positions: bring the area and
+  // the control into view, then mark and cut without scrolling again.
+  const area = spec.area ? page.locator(spec.area).first() : null;
+  if (area) await area.scrollIntoViewIfNeeded();
   const target = page.locator(spec.highlight).first();
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -87,29 +99,39 @@ for (const [key, spec] of chosen) {
   // The outline and the step number sit over the page, so the page itself is unchanged.
   await page.evaluate(
     ({ box, step }) => {
-      const x = box.x + window.scrollX;
-      const y = box.y + window.scrollY;
-      const ring = document.createElement('div');
-      ring.dataset.helpMark = '';
-      Object.assign(ring.style, {
-        position: 'absolute', left: `${x - 4}px`, top: `${y - 4}px`, width: `${box.width + 8}px`, height: `${box.height + 8}px`,
-        border: '3px solid #e5484d', borderRadius: '8px', zIndex: '2147483646', pointerEvents: 'none',
+      const mark = (style) => {
+        const n = document.createElement('div');
+        n.dataset.helpMark = '';
+        Object.assign(n.style, { position: 'fixed', pointerEvents: 'none', zIndex: '2147483647' }, style);
+        document.body.append(n);
+        return n;
+      };
+      mark({
+        left: `${box.x - 5}px`, top: `${box.y - 5}px`, width: `${box.width + 10}px`, height: `${box.height + 10}px`,
+        border: '3px solid #e5484d', borderRadius: '8px', boxSizing: 'border-box',
       });
-      const badge = document.createElement('div');
-      badge.dataset.helpMark = '';
-      badge.textContent = String(step);
-      Object.assign(badge.style, {
-        position: 'absolute', left: `${Math.max(0, x - 18)}px`, top: `${Math.max(0, y - 18)}px`, width: '26px', height: '26px',
-        borderRadius: '50%', background: '#e5484d', color: '#fff', font: '600 14px/26px system-ui, sans-serif', textAlign: 'center',
-        zIndex: '2147483647', pointerEvents: 'none',
-      });
-      document.body.append(ring, badge);
+      mark({
+        left: `${Math.max(2, box.x - 18)}px`, top: `${Math.max(2, box.y - 18)}px`, width: '26px', height: '26px', borderRadius: '50%',
+        background: '#e5484d', color: '#fff', font: '600 14px/26px system-ui, sans-serif', textAlign: 'center',
+      }).textContent = String(step);
     },
     { box, step: spec.step },
   );
 
-  const options = { type: 'png', animations: 'disabled', caret: 'hide', mask: [page.locator(SECRET)], maskColor: '#3a3f47' };
-  const buf = spec.area ? await page.locator(spec.area).first().screenshot(options) : await page.screenshot(options);
+  // An area keeps a margin, so the marks at its edge are never cut off.
+  let clip;
+  if (area) {
+    const a = await area.boundingBox();
+    const pad = 24;
+    const x = Math.max(0, Math.min(a.x, box.x) - pad);
+    const y = Math.max(0, Math.min(a.y, box.y) - pad);
+    clip = {
+      x, y,
+      width: Math.min(VIEWPORT.width, Math.max(a.x + a.width, box.x + box.width) + pad) - x,
+      height: Math.min(VIEWPORT.height, Math.max(a.y + a.height, box.y + box.height) + pad) - y,
+    };
+  }
+  const buf = await page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide', mask: [page.locator(SECRET)], maskColor: '#3a3f47', clip });
   await page.evaluate(() => document.querySelectorAll('[data-help-mark]').forEach((n) => n.remove()));
 
   const [lang, ...name] = key.split('/');

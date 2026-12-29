@@ -1,8 +1,9 @@
 {
   "en/mail-setup-link": {
-    "path": "/mail",
+    "path": "/admin",
     "step": 1,
-    "highlight": "nav a[href$=\"/admin/mail\"]"
+    "highlight": "a[href$=\"/admin/mail\"]",
+    "area": "nav:has(a[href$=\"/admin/members\"])"
   },
   "en/connect-a-mailbox-form": {
     "path": "/admin/mail",
