@@ -43,7 +43,9 @@ class SupportAccessIT extends IntegrationTest {
   private static final List<String> PUBLIC_PREFIXES = List.of("/api/v1/webhooks/", "/api/v1/public/", "/api/v1/scim/", "/api/v1/invitations/",
       "/api/v1/platform/", "/api/v1/auth/sso/", "/api/v1/auth/password/", "/api/v1/auth/subdomains/");
   private static final Set<String> PUBLIC = Set.of("/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/signup", "/api/v1/auth/login",
-      "/api/v1/auth/handoff", "/api/v1/auth/logout", "/api/v1/export-links/open", "/api/v1/support/enter", "/api/v1/support/leave");
+      "/api/v1/auth/handoff", "/api/v1/auth/logout", "/api/v1/export-links/open", "/api/v1/support/enter", "/api/v1/support/leave",
+      // About the person on the shared address (ADR 0052), never a company: a support session is "not signed in" there.
+      "/api/v1/auth/account");
 
   @MockitoBean Mailer mailer;
   @Autowired SupportSessions sessions;
@@ -271,6 +273,50 @@ class SupportAccessIT extends IntegrationTest {
     assertThat(browser(other.host()).post("/api/v1/support/enter", Map.of("token", token)).text("code")).isEqualTo("invalid_link");
     // The wrong address used the link up.
     assertThat(browser(ws.host()).post("/api/v1/support/enter", Map.of("token", token)).text("code")).isEqualTo("invalid_link");
+  }
+
+  /**
+   * ADR 0052 point 9: on the shared address a support session lives at /s/<company>, with its own cookie. It reaches only
+   * that company, only on that path; the member pages, other companies and the company's own members' sessions never mix with it.
+   */
+  @Test
+  void onTheSharedAddressASessionHasItsOwnPathAndCookie() {
+    var ws = signUp("sa-app");
+    var other = signUp("sa-app-other");
+    var staff = platform();
+    String base = "/api/v1/platform/workspaces/" + idOf(ws) + "/support";
+    staff.post(base + "/requests", Map.of("reason", WHY));
+    String grant = ws.owner().get("/api/v1/support-access").body().path("grants").get(0).path("id").asString();
+    ws.owner().post("/api/v1/support-access/" + grant + "/approve", Map.of("areas", List.of("work"), "hours", 1));
+    String s = "/api/v1/s/" + ws.slug();
+
+    // A link opened under another company's support path is used up and opens nothing.
+    String wrong = staff.post(base + "/sessions", Map.of("grantId", grant, "reason", WHY)).text("url").replaceAll(".*token=", "");
+    var lost = browser("app.localhost:3000");
+    assertThat(lost.post("/api/v1/s/" + other.slug() + "/support/enter", Map.of("token", wrong)).text("code")).isEqualTo("invalid_link");
+
+    var link = staff.post(base + "/sessions", Map.of("grantId", grant, "reason", WHY)).text("url");
+    assertThat(link).startsWith("http://app.localhost:3000/s/" + ws.slug() + "/support/enter?token=");
+    var support = browser("app.localhost:3000");
+    assertThat(support.post(s + "/support/enter", Map.of("token", link.replaceAll(".*token=", ""))).status()).isEqualTo(200);
+    assertThat(support.cookie("CB_SUPPORT")).isNotBlank();
+    assertThat(support.cookie("CB_SESSION")).as("a support session never takes the usual cookie").isNull();
+
+    assertThat(support.get(s + "/auth/me").body().path("user").path("kind").asString()).isEqualTo("support");
+    assertThat(support.get(s + "/work/projects").status()).isEqualTo(200);
+    assertThat(support.get(s + "/admin/roles").status()).as("an area the company didn't open").isEqualTo(403);
+    // Only on its own company's support path: not the member pages, not another company, not without a company.
+    assertThat(support.get("/api/v1/w/" + ws.slug() + "/auth/me").status()).isEqualTo(404);
+    assertThat(support.get("/api/v1/s/" + other.slug() + "/auth/me").status()).isEqualTo(404);
+    assertThat(support.get("/api/v1/auth/account").status()).isEqualTo(401);
+    // The company's own owner, signed in on the shared address, can't use the support path either.
+    var owner = browser("app.localhost:3000");
+    owner.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(owner.post("/api/v1/auth/open", Map.of("slug", ws.slug())).status()).isEqualTo(200);
+    assertThat(owner.get(s + "/auth/me").status()).isEqualTo(404);
+
+    assertThat(support.post(s + "/support/leave", Map.of()).status()).isEqualTo(204);
+    assertThat(support.get(s + "/auth/me").status()).isEqualTo(404);
   }
 
   @Test

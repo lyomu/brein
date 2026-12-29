@@ -39,6 +39,15 @@ describe('public site routing', () => {
     }
   });
 
+  it('shows a support session the company’s screens under /s/, marked as support', () => {
+    const res = request('app.localhost:3000', '/s/acme/work/projects?x=1');
+    expect(new URL(rewrittenTo(res)!).pathname + new URL(rewrittenTo(res)!).search).toBe('/w/acme/work/projects?x=1');
+    expect(res.headers.get('x-middleware-request-x-cb-area')).toBe('s');
+    // Nobody else can mark a page as support.
+    const forged = proxy(new NextRequest(new URL('/w/acme/work', 'http://app.localhost:3000'), { headers: { host: 'app.localhost:3000', 'x-cb-area': 's' } }));
+    expect(forged.headers.get('x-middleware-request-x-cb-area')).toBeNull();
+  });
+
   it('moves an old workspace address to the same page on the shared address', () => {
     const moved = (path: string) => {
       const res = request('acme.localhost:3000', path);
