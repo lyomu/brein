@@ -25,7 +25,7 @@ const OUTSIDE = [
 const ACCOUNT_API = [
   '/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/account', '/api/v1/auth/open', '/api/v1/auth/csrf', '/api/v1/auth/mfa/verify',
   '/api/v1/auth/signup', '/api/v1/auth/handoff', '/api/v1/auth/password/forgot',
-  '/api/v1/auth/subdomains/', '/api/v1/auth/sso/discover', '/api/v1/public/', '/api/v1/platform/', '/api/v1/export-links/',
+  '/api/v1/auth/subdomains/', '/api/v1/auth/sso/discover', '/api/v1/auth/social/', '/api/v1/public/', '/api/v1/platform/', '/api/v1/export-links/',
 ];
 
 /** Members' pages (w) or a support session's (s). */

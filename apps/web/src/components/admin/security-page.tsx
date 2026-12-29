@@ -64,7 +64,14 @@ interface Draft {
   sessionHours: string;
   idleMinutes: string;
   ipText: string;
+  googleLogin: boolean;
+  microsoftLogin: boolean;
 }
+
+const LOGINS = [
+  { key: 'google', field: 'googleLogin', label: 'Google' },
+  { key: 'microsoft', field: 'microsoftLogin', label: 'Microsoft' },
+] as const;
 
 function draftOf(s: WorkspaceSecurity): Draft {
   return {
@@ -73,6 +80,8 @@ function draftOf(s: WorkspaceSecurity): Draft {
     sessionHours: String(s.sessionHours),
     idleMinutes: s.idleMinutes ? String(s.idleMinutes) : '',
     ipText: s.ipAllow.join('\n'),
+    googleLogin: s.googleLogin ?? true,
+    microsoftLogin: s.microsoftLogin ?? true,
   };
 }
 
@@ -107,7 +116,9 @@ export function SecurityPage() {
   const ips = d.ipText.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
   const dirty =
     d.requireMfa !== s.requireMfa || d.graceDays !== '' || d.sessionHours !== String(s.sessionHours) ||
-    d.idleMinutes !== (s.idleMinutes ? String(s.idleMinutes) : '') || ips.join('\n') !== s.ipAllow.join('\n');
+    d.idleMinutes !== (s.idleMinutes ? String(s.idleMinutes) : '') || ips.join('\n') !== s.ipAllow.join('\n') ||
+    d.googleLogin !== (s.googleLogin ?? true) || d.microsoftLogin !== (s.microsoftLogin ?? true);
+  const logins = LOGINS.filter((l) => (s.loginsConfigured ?? []).includes(l.key));
   const covered = s.members - s.withoutMfa.length;
 
   async function save() {
@@ -126,6 +137,8 @@ export function SecurityPage() {
         sessionHours: Number(d.sessionHours),
         idleMinutes: d.idleMinutes ? Number(d.idleMinutes) : undefined,
         ipAllow: ips,
+        googleLogin: d.googleLogin,
+        microsoftLogin: d.microsoftLogin,
       });
       setS(saved);
       setD(draftOf(saved));
@@ -244,6 +257,27 @@ export function SecurityPage() {
             </div>
           </Card>
         </Section>
+
+        {logins.length > 0 && (
+          <Section title="Google and Microsoft sign-in"
+            description="People can sign in with a Google or Microsoft account they have linked to their Company Brain account. Turn a button off to stop it opening this workspace.">
+            <Card className="space-y-4 p-4">
+              {logins.map((l) => (
+                <div key={l.key} className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Allow {l.label} sign-in</p>
+                    <p className="text-sm text-muted-foreground">
+                      When off, people who signed in with {l.label} have to use their password or single sign-on to open this workspace.
+                    </p>
+                  </div>
+                  <Switch aria-label={`Allow ${l.label} sign-in`} checked={d[l.field]} disabled={!canEdit}
+                    onCheckedChange={(v) => setD({ ...d, [l.field]: v })} />
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground">A workspace that requires single sign-on can&apos;t be opened with these buttons either way.</p>
+            </Card>
+          </Section>
+        )}
 
         <Section title="IP allow list" description="Only these addresses can sign in or use the workspace. Leave it empty to allow any address.">
           <Card className="space-y-3 p-4">

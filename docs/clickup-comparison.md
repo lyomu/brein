@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 10 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 11 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 12 | You asked for it or decided it. Work hasn't begun. |
+| Agreed, not started | 11 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 27 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -85,7 +85,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | B3-3 | Save or share Studio drafts as wiki pages | S | Proposed | – |
 | B3-4 | Voice dictation | M | Proposed | – |
 | B3-5 | Directory of ready-made MCP connections | S–M | Proposed | A trust check of each listed server |
-| B3-6 | Google and Microsoft login | M | Agreed, not started | The shared address (SA-1), because it changes sign-in; apps registered with Google and Microsoft |
+| B3-6 | Google and Microsoft login | M | Built | Built on 29 December 2026 (ADR 0053) against a stand-in provider only. It hasn't run against the real Google or Microsoft, whose apps are still to be registered; the buttons stay hidden until they are. Not yet tested |
 | B3-7 | Customise the navigation | M | Agreed, not started | Can go in at any time; show, hide and reorder first |
 | B3-8 | Favourites everywhere | S | Proposed | Pairs well with B3-7 |
 

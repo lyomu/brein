@@ -8,9 +8,11 @@ import { Button, Field, Input, PasswordInput } from '@company-brain/design-syste
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { companyOf } from '@/lib/company';
 import { safeNext } from '@/lib/host';
+import { providerLabel, signInAndLink, socialMessage, startUrl } from '@/lib/social';
 
 import { AuthCard, FormError } from './auth-card';
 import { CodeForm } from './code-form';
+import { SocialButtons } from './social-buttons';
 
 type Company = { slug: string; name: string };
 
@@ -22,8 +24,14 @@ export function SigninForm() {
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
   const handoff = params.get('handoff');
-  const [step, setStep] = useState<'checking' | 'password' | 'code' | 'handoff' | 'choose' | 'sso'>(handoff ? 'handoff' : 'checking');
-  const [email, setEmail] = useState('');
+  // Back from Google or Microsoft (ADR 0053): signed in, waiting for a code, or asked to confirm a link with the password.
+  const social = params.get('social');
+  const provider = params.get('provider');
+  const linking = social === 'link';
+  const [step, setStep] = useState<'checking' | 'password' | 'code' | 'handoff' | 'choose' | 'sso'>(
+    handoff ? 'handoff' : social === 'code' ? 'code' : 'checking',
+  );
+  const [email, setEmail] = useState(linking ? (params.get('email') ?? '') : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,11 +60,11 @@ export function SigninForm() {
 
   // Already signed in on this browser: skip straight to the company.
   useEffect(() => {
-    if (handoff) return;
+    if (handoff || social === 'code') return;
     void unwrap(client.GET('/api/v1/auth/account'))
       .then(() => finish())
       .catch(() => setStep('password'));
-  }, [handoff, finish]);
+  }, [handoff, social, finish]);
 
   // Arriving from sign-up: trade the one-time token for a session.
   useEffect(() => {
@@ -161,7 +169,10 @@ export function SigninForm() {
   }
 
   return (
-    <AuthCard title="Sign in">
+    <AuthCard
+      title={linking ? `Link ${providerLabel(provider ?? 'google')}` : 'Sign in'}
+      description={linking ? 'Confirm it’s your account with its password. We link them once, then either works.' : undefined}
+    >
       <form
         className="space-y-5"
         onSubmit={async (e) => {
@@ -169,7 +180,13 @@ export function SigninForm() {
           setBusy(true);
           setError(null);
           try {
-            const r = await unwrap(client.POST('/api/v1/auth/login', { body: { email, password } }));
+            const r = linking ? await signInAndLink(email, password) : await unwrap(client.POST('/api/v1/auth/login', { body: { email, password } }));
+            if (!r.mfaRequired && 'linkProblem' in r && r.linkProblem) {
+              // Signed in, but not linked: say why, and the next press carries on to the workspace.
+              setError(`${r.linkProblem} Press Sign in to carry on without linking.`);
+              setBusy(false);
+              return;
+            }
             if (r.mfaRequired) {
               setStep('code');
               setBusy(false);
@@ -203,6 +220,7 @@ export function SigninForm() {
         <FormError
           message={
             error ??
+            socialMessage(social, provider, params.get('email')) ??
             (ssoProblem === 'not-a-member'
               ? 'Your account is not a member of this workspace. Ask an admin to add you.'
               : ssoProblem
@@ -216,6 +234,7 @@ export function SigninForm() {
         <Button type="button" variant="outline" className="w-full" onClick={() => setStep('sso')}>
           Sign in with single sign-on
         </Button>
+        {!linking && <SocialButtons disabled={busy} hrefFor={(p) => startUrl(p, 'signin', { next: next === '/' ? null : next })} />}
       </form>
     </AuthCard>
   );

@@ -7,7 +7,10 @@ import { client, errorMessage, unwrap, type InvitationPreview as Preview } from 
 
 import { AuthCard, FormError } from './auth-card';
 import { CodeForm } from './code-form';
-import { pagePath } from '@/lib/company';
+import { currentCompany, pagePath } from '@/lib/company';
+import { socialMessage, startUrl, type Provider } from '@/lib/social';
+
+import { SocialButtons } from './social-buttons';
 
 export function InviteForm({ token }: { token: string }) {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -17,6 +20,12 @@ export function InviteForm({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
+
+  // Back from Google or Microsoft without joining (ADR 0053): say why.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('social')) setError(socialMessage(q.get('social'), q.get('provider')));
+  }, []);
 
   useEffect(() => {
     unwrap(client.GET('/api/v1/invitations/{token}/preview', { params: { path: { token } } }))
@@ -113,6 +122,12 @@ export function InviteForm({ token }: { token: string }) {
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Joining…' : 'Accept and join'}
         </Button>
+        {/* Only the buttons this company allows; the provider's address must be the invited one. */}
+        <SocialButtons
+          disabled={busy}
+          allowed={(preview as Preview & { logins?: Provider[] }).logins ?? []}
+          hrefFor={(p) => startUrl(p, 'invite', { company: currentCompany(), invite: token })}
+        />
       </form>
     </AuthCard>
   );
