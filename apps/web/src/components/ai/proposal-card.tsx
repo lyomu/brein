@@ -14,6 +14,8 @@ import {
   type ProposalStep,
   type StepEdit,
 } from '@/lib/proposals';
+import { client, unwrap } from '@/lib/api';
+import { deleteContact, deleteHistory, deleteQuote } from '@/lib/business';
 import { deleteEvent } from '@/lib/calendar';
 import { discardDraft } from '@/lib/mail';
 import { deleteTask, deleteTaskComment } from '@/lib/work';
@@ -23,6 +25,10 @@ const UNDONE: Record<string, string> = {
   comment: 'Removed the comment.',
   mail_draft: 'Discarded the draft.',
   event: 'Removed the event.',
+  contact: 'Removed the contact.',
+  customer_history: 'Removed it from the history.',
+  quote: 'Deleted the draft quote.',
+  page: 'Moved the page to the trash.',
 };
 
 const STATUSES: StatusDefinition[] = [
@@ -95,7 +101,13 @@ export function ProposalCard({ proposal, onChange, headingLevel = 'h3' }: {
       else if (step.undo.kind === 'comment') await deleteTaskComment(step.undo.id);
       else if (step.undo.kind === 'mail_draft') await discardDraft(step.undo.id);
       else if (step.undo.kind === 'event') await deleteEvent(step.undo.id);
-      else return;
+      else if (step.undo.kind === 'quote') await deleteQuote(step.undo.id);
+      else if (step.undo.kind === 'page') await unwrap(client.DELETE('/api/v1/wiki/pages/{id}', { params: { path: { id: step.undo.id } } }));
+      else if (step.undo.kind === 'contact' || step.undo.kind === 'customer_history') {
+        // Recorded as "<customer id>:<id>".
+        const [customer = '', item = ''] = step.undo.id.split(':');
+        await (step.undo.kind === 'contact' ? deleteContact(customer, item) : deleteHistory(customer, item));
+      } else return;
       toast.success(UNDONE[step.undo.kind] ?? 'Undone.');
     } catch (e) {
       toast.error(errorMessage(e));

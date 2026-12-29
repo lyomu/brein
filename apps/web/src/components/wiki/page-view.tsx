@@ -13,7 +13,7 @@ import { sampleWikiPages } from '@/lib/sample-data';
 import { useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 import { cachePage, isAvailableOffline, offlineScope, pendingStore, readCachedPage, setAvailableOffline } from '@/lib/wiki/offline';
-import { SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
+import { markdownToContent, SKILLS, type WikiAiSkill, type WikiAiTask } from '@/lib/wiki/ai';
 import { applySuggestion, listReactions, listSuggestions, type Reaction, type Suggestion } from '@/lib/wiki/social';
 import { atLeast, livePageApi, pageTitle } from '@/lib/wiki/api';
 import { useAppearance } from '@/lib/wiki/appearance';
@@ -144,6 +144,8 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
   const [commentsVersion, setCommentsVersion] = useState(0);
   const [appearance, setAppearance] = useAppearance();
   const editorRef = useRef<Editor | null>(null);
+  // A page an approved AI action created (AA-1) carries its text as Markdown until someone who can edit opens it.
+  const seeded = useRef(false);
   const [picker, setPicker] = useState<{ resolve: (page: PickedPage | null) => void } | null>(null);
   const [projectPicker, setProjectPicker] = useState<{ resolve: (project: PickedProject | null) => void } | null>(null);
   const tree = useData('wiki-pages', () => unwrap(client.GET('/api/v1/wiki/pages')), sampleWikiPages);
@@ -542,7 +544,15 @@ function OpenPage({ page, reload, savedCopy, scope }: { page: WikiPage; reload: 
             actions={editorActions}
             onAi={setAiTask}
             onSuggest={setSuggesting}
-            onReady={(e) => (editorRef.current = e)}
+            onReady={(e) => {
+              editorRef.current = e;
+              const seed = (page as WikiPage & { seed?: string | null }).seed;
+              if (seed && canEdit && !seeded.current && e.isEmpty) {
+                seeded.current = true;
+                e.commands.setContent(markdownToContent(seed));
+                void live.saveSnapshot();
+              }
+            }}
           />
         )}
 
