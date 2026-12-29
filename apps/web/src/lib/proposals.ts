@@ -100,5 +100,33 @@ export interface ActOutcome {
   proposal: Proposal | null;
 }
 
-export const askToAct = (request: string, history: AssistantTurn[], conversationId: string | null) =>
-  call<ActOutcome>('POST', '/assistant/act', { request, history, conversationId });
+/** context: the record open on the page; the server checks it again and never trusts it. */
+export const askToAct = (request: string, history: AssistantTurn[], conversationId: string | null, context?: PageRef | null) =>
+  call<ActOutcome>('POST', '/assistant/act', { request, history, conversationId, contextKind: context?.kind ?? null, contextId: context?.id ?? null });
+
+// ---- Ask AI from any page (AA-3)
+export type PageKind = 'project' | 'task' | 'customer' | 'contract' | 'quote' | 'page';
+export interface PageRef { kind: PageKind; id: string }
+export interface PageSuggestion { tool: string; label: string; prompt: string }
+export interface PageView { kind: PageKind | null; id: string | null; title: string | null; suggestions: PageSuggestion[] }
+
+const ROUTES: [RegExp, PageKind][] = [
+  [/^\/work\/projects\/([0-9a-f-]{36})(?:\/|$)/i, 'project'],
+  [/^\/work\/tasks\/([A-Za-z][A-Za-z0-9]*-\d+)(?:\/|$)/, 'task'],
+  [/^\/operations\/crm\/contracts\/([0-9a-f-]{36})(?:\/|$)/i, 'contract'],
+  [/^\/operations\/crm\/quotes\/([0-9a-f-]{36})(?:\/|$)/i, 'quote'],
+  [/^\/operations\/crm\/([0-9a-f-]{36})(?:\/|$)/i, 'customer'],
+  [/^\/knowledge\/wiki\/([0-9a-f-]{36})(?:\/|$)/i, 'page'],
+];
+
+/** The record a page shows, from its address without the company; null on pages that show no one record. */
+export function pageRef(path: string): PageRef | null {
+  for (const [re, kind] of ROUTES) {
+    const m = re.exec(path);
+    if (m?.[1]) return { kind, id: m[1] };
+  }
+  return null;
+}
+
+export const getPageView = (ref: PageRef | null) =>
+  call<PageView>('GET', ref ? `/assistant/page?kind=${ref.kind}&id=${encodeURIComponent(ref.id)}` : '/assistant/page');
