@@ -62,13 +62,18 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
     window.location.assign(ENDED);
   };
 
-  const shown = links.filter((l) => support.areas.includes(l.area));
+  const shown = [
+    ...links.filter((l) => support.areas.includes(l.area)),
+    ...((support.repairs ?? []).length > 0 ? [{ area: 'repairs', label: 'Repairs', href: '/support-repairs' }] : []),
+  ];
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-border bg-warning-subtle text-warning-subtle-foreground">
         <div role="region" aria-label="Support session" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
           <p className="grow">
-            <strong>Company Brain support</strong> · read-only session in {workspace} as {support.staffName} · ends{' '}
+            <strong>Company Brain support</strong>
+            {support.kind === 'break_glass' ? ' · emergency access' : ''} · {(support.repairs ?? []).length > 0 ? 'session with repairs' : 'read-only session'} in{' '}
+            {workspace} as {support.staffName} · ends{' '}
             {ends.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Every page you open is logged.
           </p>
           <Button size="sm" variant="secondary" disabled={leaving} onClick={() => void leave()}>

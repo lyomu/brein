@@ -47,6 +47,8 @@ export type SupportGrant = Schema<'StaffSupportGrant'>;
 export type SupportSession = Schema<'StaffSupportSession'>;
 export type SupportPage = Schema<'StaffSupportPage'>;
 export type SupportLink = Schema<'SupportSessionLink'>;
+export type SupportChangeRow = Schema<'StaffSupportChange'>;
+export type StatusPageState = Schema<'StatusPageState'>;
 export type PermissionAnswer = Schema<'PermissionAnswer'>;
 export type IncidentRow = Schema<'IncidentRow'>;
 export type Incident = Schema<'IncidentView'>;
@@ -218,15 +220,23 @@ export const platform = {
   support: (id: string) => call<SupportOverview>('GET', `/workspaces/${id}/support`),
   supportViews: (id: string, session: string) => call<SupportPage[]>('GET', `/workspaces/${id}/support/sessions/${session}/views`),
   askSupportAccess: (id: string, reason: string) => call<void>('POST', `/workspaces/${id}/support/requests`, { reason }),
+  supportChanges: (id: string, session: string) => call<SupportChangeRow[]>('GET', `/workspaces/${id}/support/sessions/${session}/changes`),
+  breakGlass: (id: string, areas: string[], reason: string) => call<Approval>('POST', `/workspaces/${id}/support/break-glass`, { areas, reason }),
+  statusPage: () => call<StatusPageState>('GET', '/status-page'),
+  publishStatusPage: () => call<StatusPageState>('POST', '/status-page/publish'),
   startSupport: (id: string, grantId: string, reason: string) => call<SupportLink>('POST', `/workspaces/${id}/support/sessions`, { grantId, reason }),
   checkPermission: (id: string, email: string, link: string, reason: string) =>
     call<PermissionAnswer>('POST', `/workspaces/${id}/support/permission-check`, { email, link, reason }),
   incidents: () => call<IncidentRow[]>('GET', '/incidents'),
   incident: (id: string) => call<Incident>('GET', `/incidents/${id}`),
-  declareIncident: (b: { title: string; severity: number; message: string }, reason: string) => call<Incident>('POST', '/incidents', { ...b, reason }),
+  declareIncident: (b: { title: string; severity: number; message: string; onStatusPage?: boolean }, reason: string) =>
+    call<Incident>('POST', '/incidents', { ...b, reason }),
   postIncidentUpdate: (id: string, status: IncidentRow['status'], message: string) => call<Incident>('POST', `/incidents/${id}/updates`, { status, message }),
-  changeIncident: (id: string, b: { severity?: number | null; review?: string | null; affected?: string[] | null }, reason: string) =>
-    call<Incident>('PUT', `/incidents/${id}`, { severity: null, review: null, affected: null, ...b, reason }),
+  changeIncident: (
+    id: string,
+    b: { severity?: number | null; review?: string | null; affected?: string[] | null; onStatusPage?: boolean | null },
+    reason: string,
+  ) => call<Incident>('PUT', `/incidents/${id}`, { severity: null, review: null, affected: null, onStatusPage: null, ...b, reason }),
   banners: () => call<Banner[]>('GET', '/banners'),
   createBanner: (b: BannerNew, reason: string) => call<Banner>('POST', '/banners', { ...b, reason }),
   endBanner: (id: string, reason: string) => call<void>('POST', `/banners/${id}/end`, { reason }),

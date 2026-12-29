@@ -140,7 +140,7 @@ class SecurityConfig {
           && Objects.equals(TenantContext.current().orElse(null), user.tenantId())
           && com.companybrain.shared.SupportContext.current()
               .filter(s -> s.id().equals(user.membershipId()))
-              .map(s -> gate.allows(request.getMethod(), request.getRequestURI(), s.areas())).orElse(false);
+              .map(s -> gate.allows(request.getMethod(), request.getRequestURI(), s)).orElse(false);
     });
   }
 

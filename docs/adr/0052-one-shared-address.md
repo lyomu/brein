@@ -54,4 +54,4 @@ Separate addresses meant the browser itself kept companies apart. With one addre
 - It should be done before the first customer, because it changes every saved link and every single sign-on setup.
 - Locally the app moves to `app.localhost:3000/w/demo`.
 - Sign-up still asks for a short company name, now used in links instead of a subdomain.
-- Branch `platform/stage-6b` has a task, p6-17, that includes custom domains. When it merges, keep only its status page part.
+- Task p6-17 included custom domains on branch `platform/stage-6b`. It was cut down to the status page's public address when that branch merged (2026-12-29).

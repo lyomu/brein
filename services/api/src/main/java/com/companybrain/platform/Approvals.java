@@ -27,7 +27,7 @@ class Approvals {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   record StaffApproval(UUID id,
-      @Schema(allowableValues = {"delete_workspace", "make_owner", "invite_owner", "remove_owner", "disable_owner", "lift_hold"}) String action,
+      @Schema(allowableValues = {"delete_workspace", "make_owner", "invite_owner", "remove_owner", "disable_owner", "lift_hold", "break_glass"}) String action,
       String summary, String reason, String requestedBy, boolean mine, OffsetDateTime createdAt, boolean needsSecond, OffsetDateTime readyAt, OffsetDateTime expiresAt,
       @Schema(allowableValues = {"pending", "done", "cancelled", "expired"}) String status, @Nullable String decidedBy, @Nullable OffsetDateTime decidedAt) {}
 
@@ -50,9 +50,11 @@ class Approvals {
   private final StaffAudit audit;
   private final Mailer mailer;
   private final CbProperties props;
+  private final PlatformSupport support;
 
   Approvals(PlatformDb db, StaffAccounts accounts, StaffTeam team, Deletion deletion, PlatformOps ops, FileRemovals files, StaffAudit audit, Mailer mailer,
-      CbProperties props) {
+      CbProperties props, PlatformSupport support) {
+    this.support = support;
     this.db = db;
     this.accounts = accounts;
     this.team = team;
@@ -76,6 +78,18 @@ class Approvals {
     UUID hold = db.jdbc().sql("select id from platform.legal_holds where workspace_id = ? and lifted_at is null").param(workspace).query(UUID.class).optional()
         .orElseThrow(() -> ApiException.conflict("no_hold", "This workspace has no legal hold."));
     return request("lift_hold", hold.toString(), Map.of(), "Lift the legal hold on " + t.name() + " (" + t.slug() + ")", reason, null, t.forAudit());
+  }
+
+  /**
+   * Break-glass (ADR 0050): read-only entry to a workspace without its grant, for a security incident. A different Owner must approve;
+   * with no other active Owner it can't be asked for at all. Approved, it lasts one hour, for the Owner who asked.
+   */
+  StaffApproval requestBreakGlass(UUID workspace, @Nullable List<String> areas, String reason) {
+    var t = ops.require(workspace);
+    if (!t.active()) throw ApiException.conflict("workspace_inactive", "This workspace isn't active.");
+    var chosen = PlatformSupport.breakGlassAreas(areas);
+    return request("break_glass", workspace.toString(), Map.of("areas", chosen),
+        "Break-glass, read-only access to " + t.name() + " (" + t.slug() + ") for one hour: " + String.join(" and ", chosen), reason, null, t.forAudit());
   }
 
   StaffApproval requestOwnerInvite(String rawEmail, String reason) {
@@ -107,6 +121,9 @@ class Approvals {
       expireOld();
       // The person it is about can't be the only one able to approve it.
       boolean needsSecond = active.stream().anyMatch(o -> !o.id().equals(me.id()) && !o.id().equals(about));
+      if (action.equals("break_glass") && !needsSecond) {
+        throw ApiException.conflict("second_owner_needed", "Break-glass needs a second active Owner to approve it, and there isn't one.");
+      }
       if ((action.equals("remove_owner") || action.equals("disable_owner")) && active.stream().noneMatch(o -> !o.id().equals(about))) {
         throw ApiException.conflict("last_owner", "This is the last active Owner. Make someone else an Owner first.");
       }
@@ -202,6 +219,11 @@ class Approvals {
       case "make_owner" -> team.changeRole(p.subjectId(), StaffRole.OWNER, p.reason());
       case "remove_owner" -> team.changeRole(p.subjectId(), StaffRole.of(JSON.readTree(p.payload()).path("role").asString()), p.reason());
       case "disable_owner" -> team.disable(p.subjectId(), p.reason());
+      case "break_glass" -> {
+        var areas = new java.util.ArrayList<String>();
+        JSON.readTree(p.payload()).path("areas").forEach(a -> areas.add(a.asString()));
+        support.breakGlass(p.subjectId(), p.requestedBy(), p.requestedName(), p.reason(), areas, p.id());
+      }
       default -> throw new IllegalStateException(p.action());
     }
     return null;

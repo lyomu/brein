@@ -1,6 +1,7 @@
 package com.companybrain.platform;
 
-import com.companybrain.platform.DeploymentOnly.Deployment;
+import com.companybrain.shared.DeploymentOnly;
+import com.companybrain.shared.DeploymentOnly.Deployment;
 import com.companybrain.shared.Nullable;
 import java.util.List;
 import java.util.UUID;

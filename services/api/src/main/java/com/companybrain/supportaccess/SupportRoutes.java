@@ -19,7 +19,8 @@ final class SupportRoutes {
   private static final Map<String, List<String>> READS = Map.of(
       SESSION, List.of(
           "/api/v1/auth/me",
-          "/api/v1/support/session"),
+          "/api/v1/support/session",
+          "/api/v1/support/repairs"),
       // Projects, tasks and shared wiki pages. Private projects and pages, drafts, sharing lists, followers and AI are not listed.
       SupportContext.WORK, List.of(
           "/api/v1/work/projects",
@@ -44,28 +45,61 @@ final class SupportRoutes {
           "/api/v1/integrations",
           "/api/v1/locations"));
 
-  /** The only change a support session can make: ending itself. */
+  /** Ending itself is the one change every support session can make. */
   private static final Set<String> WRITES = Set.of("/api/v1/support/leave");
 
-  private static final Map<String, List<PathPattern>> PATTERNS;
+  /** What each repair a workspace can allow opens (ADR 0050): the reads it needs and its narrow changes. */
+  private static final Map<String, List<String>> REPAIR_READS = Map.of(
+      "restore", List.of("/api/v1/support/repairs/trash"),
+      "workflow", List.of("/api/v1/support/repairs/people"),
+      "sharing", List.of("/api/v1/support/repairs/shared"),
+      "integrations", List.of());
 
-  static {
+  private static final Map<String, List<String>> REPAIR_WRITES = Map.of(
+      "restore", List.of("/api/v1/support/repairs/projects/{id}/restore", "/api/v1/support/repairs/wiki-pages/{id}/restore"),
+      "workflow", List.of("/api/v1/support/repairs/tasks/{id}/status", "/api/v1/support/repairs/reassign"),
+      "sharing", List.of("/api/v1/support/repairs/projects/{id}/workspace-access", "/api/v1/support/repairs/wiki-pages/{id}/workspace-access"),
+      "integrations", List.of("/api/v1/support/repairs/integrations/{id}/sync"));
+
+  private static final Map<String, List<PathPattern>> PATTERNS = compile(READS);
+  private static final Map<String, List<PathPattern>> REPAIR_READ_PATTERNS = compile(REPAIR_READS);
+  private static final Map<String, List<PathPattern>> REPAIR_WRITE_PATTERNS = compile(REPAIR_WRITES);
+
+  private static Map<String, List<PathPattern>> compile(Map<String, List<String>> paths) {
     var parser = PathPatternParser.defaultInstance;
     var built = new java.util.HashMap<String, List<PathPattern>>();
-    READS.forEach((area, paths) -> built.put(area, paths.stream().map(parser::parse).toList()));
-    PATTERNS = Map.copyOf(built);
+    // An {id} is always a UUID. Matching only that shape keeps a named route beside it, such as /projects/drafts,
+    // off the list unless it is listed itself.
+    paths.forEach((key, list) -> built.put(key, list.stream().map(p -> parser.parse(p.replace("{id}", "{id:[0-9a-fA-F-]+}"))).toList()));
+    return Map.copyOf(built);
+  }
+
+  private static boolean matches(Map<String, List<PathPattern>> patterns, Set<String> keys, PathContainer path) {
+    return patterns.entrySet().stream().filter(e -> keys.contains(e.getKey()))
+        .anyMatch(e -> e.getValue().stream().anyMatch(p -> p.matches(path)));
   }
 
   private SupportRoutes() {}
 
   static boolean allows(String method, String path, Set<String> areas) {
+    return allows(method, path, areas, Set.of());
+  }
+
+  /** Repairs only ever add their own listed paths, and only alongside the area they work in. */
+  static boolean allows(String method, String path, Set<String> areas, Set<String> repairs) {
     if (path == null) return false;
-    if ("POST".equals(method)) return WRITES.contains(path);
-    if (!"GET".equals(method)) return false;
     var container = PathContainer.parsePath(path);
-    return PATTERNS.entrySet().stream()
-        .filter(e -> e.getKey().equals(SESSION) || areas.contains(e.getKey()))
-        .anyMatch(e -> e.getValue().stream().anyMatch(p -> p.matches(container)));
+    Set<String> usable = repairs.stream().filter(r -> areas.contains(areaOf(r))).collect(java.util.stream.Collectors.toSet());
+    if ("POST".equals(method)) return WRITES.contains(path) || matches(REPAIR_WRITE_PATTERNS, usable, container);
+    if (!"GET".equals(method)) return false;
+    var keys = new java.util.HashSet<>(areas);
+    keys.add(SESSION);
+    return matches(PATTERNS, keys, container) || matches(REPAIR_READ_PATTERNS, usable, container);
+  }
+
+  /** The area a repair works in. */
+  static String areaOf(String repair) {
+    return "integrations".equals(repair) ? SupportContext.SETTINGS : SupportContext.WORK;
   }
 
   /** Every path on the list, for the support page and the tests. */
