@@ -17,7 +17,7 @@ import { timeAgo } from '@/components/notifications/notification-bell';
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { errorMessage } from '@/lib/api';
 import { recordFileUrl } from '@/lib/files';
-import { addTaskComment, deleteTaskComment, editTaskComment, priorityOf, type TaskComment, type TaskEvent, type WorkTask } from '@/lib/work';
+import { addTaskComment, assignTaskComment, deleteTaskComment, editTaskComment, priorityOf, resolveTaskComment, type TaskComment, type TaskEvent, type WorkTask } from '@/lib/work';
 import { isBlank, pictureUrl, type MentionPerson } from '@/lib/work-editor';
 import { TaskEditor, type TaskEditorHandle } from './task-editor';
 import type { RecordFile } from '@/lib/files';
@@ -45,7 +45,10 @@ export interface TaskActivityHandle {
   focusComment: () => void;
 }
 
-type Feed = 'all' | 'comments' | 'history';
+type Feed = 'all' | 'comments' | 'open' | 'history';
+
+/** A comment given to someone that nobody has resolved yet. */
+const isOpen = (c: TaskComment) => !!c.assigneeId && !c.resolvedAt;
 
 /** The task's activity: comments and history, together or apart, and the box to add a comment. */
 export const TaskActivity = forwardRef<TaskActivityHandle, {
@@ -62,6 +65,8 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
   const [editing, setEditing] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [empty, setEmpty] = useState(true);
+  const [giveTo, setGiveTo] = useState('');
+  const [assigning, setAssigning] = useState<string | null>(null);
   const composer = useRef<TaskEditorHandle>(null);
   const editor = useRef<TaskEditorHandle>(null);
   const commentable = task.access !== 'viewer';
@@ -70,6 +75,7 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
 
   const items: ({ at: string; c: TaskComment } | { at: string; e: TaskEvent })[] =
     feed === 'comments' ? comments.map((c) => ({ at: c.createdAt, c }))
+      : feed === 'open' ? comments.filter(isOpen).map((c) => ({ at: c.createdAt, c }))
       : feed === 'history' ? events.map((e) => ({ at: e.createdAt, e }))
         : [...comments.map((c) => ({ at: c.createdAt, c })), ...events.map((e) => ({ at: e.createdAt, e }))].sort((a, b) => a.at.localeCompare(b.at));
 
@@ -84,9 +90,10 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
     if (isBlank(body) || sending) return;
     setSending(true);
     try {
-      await addTaskComment(task.id, body.trim());
+      await addTaskComment(task.id, body.trim(), giveTo || undefined);
       composer.current?.clear();
       setEmpty(true);
+      setGiveTo('');
       await onChanged();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -117,6 +124,29 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
     }
   }
 
+  async function assign(c: TaskComment, assigneeId: string | null) {
+    setAssigning(null);
+    try {
+      await assignTaskComment(c.id, assigneeId);
+      await onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  async function resolve(c: TaskComment, resolved: boolean) {
+    try {
+      await resolveTaskComment(c.id, resolved);
+      await onChanged();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  /** The person it's given to, its author or a project owner may resolve and reopen. */
+  const canResolve = (c: TaskComment) => commentable && (c.assigneeId === meId || c.authorId === meId || task.access === 'owner');
+  const openCount = comments.filter(isOpen).length;
+
   async function attach(files: File[]) {
     const made = await upload(files);
     if (made.length === 0) return;
@@ -131,7 +161,7 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground">Activity</h2>
         <div role="group" aria-label="Show" className="flex items-center gap-3 text-xs">
-          {([{ value: 'all', label: 'All' }, { value: 'comments', label: `Comments${comments.length ? ` ${comments.length}` : ''}` }, { value: 'history', label: 'History' }] as const).map((o) => (
+          {([{ value: 'all', label: 'All' }, { value: 'comments', label: `Comments${comments.length ? ` ${comments.length}` : ''}` }, { value: 'open', label: `Open${openCount ? ` ${openCount}` : ''}` }, { value: 'history', label: 'History' }] as const).map((o) => (
             <button key={o.value} type="button" aria-pressed={feed === o.value} onClick={() => setFeed(o.value)}
               className={cn('rounded-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring', feed === o.value ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-body')}>
               {o.label}
@@ -150,7 +180,7 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
                   <span className="font-medium text-foreground">{item.c.authorName}</span>
                   <span className="text-xs text-muted-foreground" title={new Date(item.c.createdAt).toLocaleString()}>{timeAgo(item.c.createdAt)}</span>
                   {item.c.editedAt && <span className="text-xs text-muted-foreground">(edited)</span>}
-                  {(item.c.authorId === meId || task.access === 'owner') && editing !== item.c.id && (
+                  {(commentable || item.c.authorId === meId) && editing !== item.c.id && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label={`Comment actions, ${item.c.authorName} ${timeAgo(item.c.createdAt)}`}>
@@ -159,7 +189,17 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         {item.c.authorId === meId && <DropdownMenuItem onSelect={() => setEditing(item.c.id)}><Icon name="edit" size={16} /> Edit</DropdownMenuItem>}
-                        <DropdownMenuItem variant="danger" onSelect={() => void remove(item.c)}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
+                        {commentable && (
+                          <DropdownMenuItem onSelect={() => setAssigning(item.c.id)}>
+                            <Icon name="assignment_ind" size={16} /> {item.c.assigneeId ? 'Give to someone else' : 'Give to someone'}
+                          </DropdownMenuItem>
+                        )}
+                        {commentable && item.c.assigneeId && (
+                          <DropdownMenuItem onSelect={() => void assign(item.c, null)}><Icon name="person_remove" size={16} /> Clear who it's for</DropdownMenuItem>
+                        )}
+                        {(item.c.authorId === meId || task.access === 'owner') && (
+                          <DropdownMenuItem variant="danger" onSelect={() => void remove(item.c)}><Icon name="delete" size={16} /> Delete</DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
@@ -184,6 +224,40 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
                 ) : (
                   <FormattedText text={item.c.body} names={names} className="mt-1" />
                 )}
+                {assigning === item.c.id && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Give this comment to"
+                      autoFocus
+                      defaultValue=""
+                      onChange={(e) => e.target.value && void assign(item.c, e.target.value)}
+                      onKeyDown={(e) => e.key === 'Escape' && setAssigning(null)}
+                      className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <option value="" disabled>Choose a person…</option>
+                      {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                    <Button size="sm" variant="ghost" onClick={() => setAssigning(null)}>Cancel</Button>
+                  </div>
+                )}
+                {item.c.assigneeId && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <span className={cn('inline-flex items-center gap-1', item.c.resolvedAt ? 'text-muted-foreground' : 'font-medium text-foreground')}>
+                      <Icon name={item.c.resolvedAt ? 'task_alt' : 'assignment_ind'} size={14} />
+                      {item.c.resolvedAt
+                        ? `Resolved${item.c.resolvedByName ? ` by ${item.c.resolvedByName}` : ''} ${timeAgo(item.c.resolvedAt)}`
+                        : `For ${item.c.assigneeId === meId ? 'you' : item.c.assigneeName ?? 'someone'}`}
+                    </span>
+                    {item.c.assigneeCanOpen === false && !item.c.resolvedAt && (
+                      <span className="rounded-sm bg-warning-subtle px-1.5 text-warning-subtle-foreground">{item.c.assigneeName ?? 'They'} can’t open this project any more. Give it to someone else.</span>
+                    )}
+                    {canResolve(item.c) && (
+                      <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => void resolve(item.c, !item.c.resolvedAt)}>
+                        {item.c.resolvedAt ? 'Reopen' : 'Resolve'}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           ) : (
@@ -198,7 +272,7 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
             </li>
           ),
         )}
-        {items.length === 0 && <li className="pl-10 text-sm text-muted-foreground">{feed === 'history' ? 'No changes yet.' : 'No comments yet.'}</li>}
+        {items.length === 0 && <li className="pl-10 text-sm text-muted-foreground">{feed === 'history' ? 'No changes yet.' : feed === 'open' ? 'No open comments. Comments given to someone stay here until they’re resolved.' : 'No comments yet.'}</li>}
       </ol>
 
       {commentable && (
@@ -218,6 +292,15 @@ export const TaskActivity = forwardRef<TaskActivityHandle, {
             actions={
               <>
                 <span className="hidden text-2xs text-muted-foreground sm:inline">⌘Enter to send</span>
+                <select
+                  aria-label="Give this comment to (optional)"
+                  value={giveTo}
+                  onChange={(e) => setGiveTo(e.target.value)}
+                  className="h-8 max-w-40 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">For nobody</option>
+                  {people.map((p) => <option key={p.id} value={p.id}>For {p.id === meId ? 'me' : p.name}</option>)}
+                </select>
                 <Button size="sm" disabled={empty || sending} onClick={() => void send()}>{sending ? 'Sending…' : 'Comment'}</Button>
               </>
             }

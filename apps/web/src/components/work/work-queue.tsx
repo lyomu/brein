@@ -45,7 +45,7 @@ const VIEWS: Record<QueueView, { title: string; description: string; empty: stri
 
 const SEEN_KEY = 'cb.queue.seen';
 const itemKey = (item: WorkItem) => `${item.kind}-${item.id}`;
-const taskKeyOf = (item: WorkItem) => (item.kind === 'task' ? /^\/work\/tasks\/([^/?#]+)/.exec(item.link)?.[1] : undefined);
+const taskKeyOf = (item: WorkItem) => (item.kind === 'task' || item.kind === 'task_comment' ? /^\/work\/tasks\/([^/?#]+)/.exec(item.link)?.[1] : undefined);
 const discardable = (item: WorkItem) => item.kind === 'studio_draft' || item.kind === 'agent_proposal' || item.kind === 'wiki_draft' || item.kind === 'mail_reply_draft';
 
 /** Items opened on this device, so new ones stand out. Kept short: only what the list still holds. */

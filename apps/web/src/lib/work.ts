@@ -160,6 +160,13 @@ export interface TaskComment {
   body: string;
   createdAt: string;
   editedAt?: string | null;
+  /** The person the comment is given to as a small to-do (B1-4). */
+  assigneeId?: string | null;
+  assigneeName?: string | null;
+  /** False once that person leaves or can't open the project, so someone can give it to another. */
+  assigneeCanOpen?: boolean;
+  resolvedAt?: string | null;
+  resolvedByName?: string | null;
 }
 
 export interface TaskEvent {
@@ -331,7 +338,24 @@ export interface TrashedTask {
 }
 export const listTrash = () => call<TrashedTask[]>('GET', '/trash');
 export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/${id}/comments`);
-export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
+export const addTaskComment = (id: string, body: string, assigneeId?: string) =>
+  call<TaskComment>('POST', `/tasks/${id}/comments`, assigneeId ? { body, assigneeId } : { body });
+/** Gives a comment to a person; null clears it. */
+export const assignTaskComment = (commentId: string, assigneeId: string | null) => call<void>('PUT', `/comments/${commentId}/assignee`, { assigneeId });
+export const resolveTaskComment = (commentId: string, resolved: boolean) => call<void>('PUT', `/comments/${commentId}/resolved`, { resolved });
+/** An open comment given to the signed-in person. */
+export interface AssignedComment {
+  id: string;
+  taskId: string;
+  taskKey: string;
+  taskTitle: string;
+  projectName: string;
+  authorName: string;
+  body: string;
+  assignedByName: string | null;
+  assignedAt: string;
+}
+export const assignedComments = () => call<AssignedComment[]>('GET', '/comments/assigned');
 export const editTaskComment = (commentId: string, body: string) => call<TaskComment>('PATCH', `/comments/${commentId}`, { body });
 export const deleteTaskComment = (commentId: string) => call<void>('DELETE', `/comments/${commentId}`);
 
