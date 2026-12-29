@@ -101,7 +101,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| AA-1 | Ask the AI to do things, not only answer | L | In progress | Messages and calendar built on 29 December 2026: chat messages, email drafts and sends, and events. A send outside the company is its own card with a confirmation, and outside addresses must come from the person. Clients, knowledge, requests, leave and money are next. Not yet tested. Real customer data waits on decision d-06 |
+| AA-1 | Ask the AI to do things, not only answer | L | In progress | Built on 29 December 2026: chat messages, email drafts and sends, events, contacts, customer history, draft quotes, Knowledge pages and decisions. A send outside the company is its own card with a confirmation, and outside addresses must come from the person. Client SLAs wait for your answers on ADR 0055. Requests, leave and money are next. Not yet tested. Real customer data waits on decision d-06 |
 | AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
 | AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
 
