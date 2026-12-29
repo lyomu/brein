@@ -90,6 +90,37 @@ public interface AiTool {
     return true;
   }
 
+  /**
+   * Someone a change reaches, for the card.
+   *
+   * @param address the email address, for mail and guests; null for a workspace member reached in the app
+   * @param outside not a member of this workspace: sending to them is always its own approval (ADR 0054)
+   */
+  record Recipient(String name, @Nullable String address, boolean outside) {}
+
+  /** Who this change reaches, such as a message's recipients; empty when it reaches nobody. Shown whoever is looking. */
+  default List<Recipient> recipients(Map<String, Object> input) {
+    return List.of();
+  }
+
+  /**
+   * Addresses this change may use although the person didn't type them, such as the people already
+   * in the email conversation being answered. Any other outside address must come from the person's own words.
+   */
+  default java.util.Set<String> knownAddresses(Map<String, Object> input) {
+    return java.util.Set.of();
+  }
+
+  /** False when the change reaches nobody yet, such as a draft the person sends later themselves. */
+  default boolean delivers() {
+    return true;
+  }
+
+  /** A warning for the card, such as that a sent message can't be taken back; null for none. */
+  default @Nullable String warning() {
+    return null;
+  }
+
   /** The AI feature switch that covers proposing this change (AC-3). */
   default String feature() {
     return "actions";

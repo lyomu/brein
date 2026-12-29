@@ -144,6 +144,30 @@ public class Chat {
     return true;
   }
 
+  /** Refuses, changing nothing, unless the signed-in person could post in this channel now (AI proposals, AA-1). */
+  public void requireCanPost(UUID channelId) {
+    UUID me = me();
+    var a = access(channelId, me);
+    if (!canPost(a, me)) throw ApiException.forbidden(a.archived() ? "This channel is archived." : "Only admins can post in an announcement channel.");
+  }
+
+  /** Refuses unless the signed-in person could open a direct message with this person. */
+  public void requireCanMessage(UUID other) {
+    UUID me = me();
+    if (other.equals(me)) throw ApiException.badRequest("invalid_dm", "Pick someone else.");
+    if (!isMember(other)) throw ApiException.notFound("Person not found.");
+  }
+
+  /** Whether this member may open the channel, without being signed in as them. */
+  public boolean canOpen(UUID channelId, UUID membershipId) {
+    try {
+      access(channelId, membershipId);
+      return true;
+    } catch (ApiException e) {
+      return false;
+    }
+  }
+
   /** The caller may open this channel's live room (typing, who is here): members, or anyone for a public channel. */
   public UUID requireOpen(UUID channelId) {
     UUID me = me();

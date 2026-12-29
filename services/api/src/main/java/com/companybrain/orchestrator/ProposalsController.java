@@ -29,7 +29,8 @@ class ProposalsController {
   /** @param version the version the person looked at; a changed proposal is refused, so they look again */
   record EditBody(int version, @NotNull @Size(max = AiProposals.MAX_STEPS) List<AiProposals.StepEdit> steps) {}
 
-  record DecisionBody(boolean approve, @Nullable @Size(max = 500) String comment, @NotNull Integer version) {}
+  /** {@code confirmOutside}: the approver checked the recipients and full text of a message to people outside the company. */
+  record DecisionBody(boolean approve, @Nullable @Size(max = 500) String comment, @NotNull Integer version, @Nullable Boolean confirmOutside) {}
 
   /** @param list mine, reviews (waiting for you as an owner), agents, or open (everything waiting for you) */
   @GetMapping
@@ -49,7 +50,7 @@ class ProposalsController {
 
   @PostMapping("/{id}/decision")
   AiProposals.ProposalView decide(@PathVariable UUID id, @Valid @RequestBody DecisionBody body) {
-    return proposals.decide(id, body.approve(), body.comment(), body.version());
+    return proposals.decide(id, body.approve(), body.comment(), body.version(), Boolean.TRUE.equals(body.confirmOutside()));
   }
 
   @PostMapping("/{id}/withdraw")

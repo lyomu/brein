@@ -65,7 +65,7 @@ public class AiProposals {
 
   public record StepView(UUID id, int position, String tool, String title, List<FieldView> fields, boolean included,
       @Schema(allowableValues = {"waiting", "done", "failed", "skipped", "unknown"}) String status, @Nullable String outcome,
-      @Nullable String link, @Nullable Map<String, String> undo, boolean canUndo) {}
+      @Nullable String link, @Nullable Map<String, String> undo, boolean canUndo, List<AiTool.Recipient> recipients, @Nullable String warning) {}
 
   /** One turn to approve. {@code name} is null for an owner's turn nobody has decided yet. */
   public record ApproverView(int position, @Nullable String name, String reason,
@@ -77,7 +77,7 @@ public class AiProposals {
       @Schema(allowableValues = {"waiting", "running", "unknown", "done", "failed", "rejected", "expired", "withdrawn"}) String status,
       int version, List<StepView> steps, List<ApproverView> approvals, boolean canEdit, boolean canDecide, boolean canWithdraw,
       boolean canFinish, boolean waitingForMe, @Nullable String outcome, OffsetDateTime createdAt, OffsetDateTime expiresAt,
-      @Nullable OffsetDateTime finishedAt) {}
+      @Nullable OffsetDateTime finishedAt, boolean outside) {}
 
   private record Proposal(UUID id, String source, UUID askerId, String askerName, @Nullable UUID agentId, @Nullable String agentName,
       @Nullable UUID runId, @Nullable UUID conversationId, String summary, String status, int version, String fingerprint, boolean routed,
@@ -146,6 +146,7 @@ public class AiProposals {
       tools.add(tool);
       targets.add(tool.target(d.input()));
     }
+    if (drafts.size() > 1 && drafts.stream().anyMatch(d -> reachesOutside(changeTool(d.tool()), d.input()))) throw outsideAlone();
     UUID id = UUID.randomUUID();
     var steps = new ArrayList<Step>();
     for (int i = 0; i < drafts.size(); i++) steps.add(new Step(UUID.randomUUID(), i + 1, drafts.get(i).tool(), drafts.get(i).input(), true, "waiting", null, null));
@@ -182,6 +183,27 @@ public class AiProposals {
       jdbc.sql("insert into ai_proposal_approvals (id, tenant_id, proposal_id, position, scope, reason) values (?, ?, ?, ?, ?, ?)")
           .params(UUID.randomUUID(), TenantContext.require(), id, position++, t.scope(), cut("An owner of " + t.what(), 200)).update();
     }
+  }
+
+  /** Sending outside the company is always its own approval: such a change is the only one on its card. */
+  private static ApiException outsideAlone() {
+    return ApiException.badRequest("outside_alone", "A message to people outside the company goes on its own card, with nothing else.");
+  }
+
+  private static List<AiTool.Recipient> recipientsOf(AiTool tool, Map<String, Object> input) {
+    try {
+      return tool.recipients(input);
+    } catch (ApiException e) {
+      return List.of();
+    }
+  }
+
+  private static boolean reachesOutside(AiTool tool, Map<String, Object> input) {
+    return tool.delivers() && recipientsOf(tool, input).stream().anyMatch(AiTool.Recipient::outside);
+  }
+
+  private boolean reachesOutside(List<Step> steps) {
+    return steps.stream().filter(Step::included).anyMatch(st -> registry.tool(st.tool()).map(t -> reachesOutside(t, st.input())).orElse(false));
   }
 
   private AiTool changeTool(String name) {
@@ -364,15 +386,17 @@ public class AiProposals {
         var props = (Map<String, Object>) tool.get().inputSchema().getOrDefault("properties", Map.of());
         for (String key : props.keySet()) {
           Object v = st.input().get(key);
-          boolean isId = key.endsWith("Id");
+          boolean isId = isId(key);
           fields.add(new FieldView(key, label(tool.get(), key), v == null ? "" : String.valueOf(v), labels.get(key), !isId,
               key.equals("body") || key.equals("description")));
         }
       }
+      var reaches = tool.map(t -> recipientsOf(t, st.input())).orElse(List.of());
       Map<String, String> undoInfo = null;
       if (st.result() != null && st.result().get("undoKind") != null) undoInfo = Map.of("kind", st.result().get("undoKind"), "id", st.result().get("undoId"));
       stepViews.add(new StepView(st.id(), st.position(), st.tool(), tool.map(AiTool::title).orElse(st.tool()), fields, st.included(), st.status(),
-          st.outcome(), st.result() == null ? null : st.result().get("link"), undoInfo, undoInfo != null && st.status().equals("done") && p.askerId().equals(me)));
+          st.outcome(), st.result() == null ? null : st.result().get("link"), undoInfo, undoInfo != null && st.status().equals("done") && p.askerId().equals(me),
+          reaches, tool.map(AiTool::warning).orElse(null)));
     }
     var approverViews = turns.stream().map(t -> new ApproverView(t.position(), t.approverName(), t.reason(), t.decision(), t.decidedAt(), t.comment(),
         turn != null && t.id().equals(turn.id()) && p.status().equals("waiting") && !p.expired())).toList();
@@ -380,7 +404,8 @@ public class AiProposals {
     boolean finish = status.equals("unknown") && p.askerId().equals(me);
     boolean withdraw = p.status().equals("waiting") && !p.expired() && (p.askerId().equals(me) || ("agent".equals(p.source()) && manager(me)));
     return new ProposalView(p.id(), p.source(), p.askerId(), p.askerName(), p.agentId(), p.agentName(), p.runId(), p.conversationId(), p.summary(),
-        status, p.version(), stepViews, approverViews, decide, decide, withdraw, finish, decide, p.outcome(), p.createdAt(), p.expiresAt(), p.finishedAt());
+        status, p.version(), stepViews, approverViews, decide, decide, withdraw, finish, decide, p.outcome(), p.createdAt(), p.expiresAt(), p.finishedAt(),
+        reachesOutside(steps));
   }
 
   // ---- Editing ----------------------------------------------------------------------------------
@@ -407,7 +432,7 @@ public class AiProposals {
       var tool = changeTool(st.tool());
       var input = new LinkedHashMap<>(st.input());
       for (var e : edit.get().input().entrySet()) {
-        if (e.getKey().endsWith("Id")) continue; // the record stays the one that was approved for; ask again to change it
+        if (isId(e.getKey())) continue; // the record stays the one that was approved for; ask again to change it
         if (!((Map<?, ?>) tool.inputSchema().getOrDefault("properties", Map.of())).containsKey(e.getKey())) continue;
         input.put(e.getKey(), e.getValue() == null ? "" : String.valueOf(e.getValue()).strip());
       }
@@ -415,6 +440,7 @@ public class AiProposals {
       changed.add(new Step(st.id(), st.position(), st.tool(), input, edit.get().included(), st.status(), st.outcome(), st.result()));
     }
     if (changed.stream().noneMatch(Step::included)) throw ApiException.badRequest("nothing_left", "Keep at least one change, or reject the proposal.");
+    if (changed.stream().filter(Step::included).count() > 1 && reachesOutside(changed)) throw outsideAlone();
     // Still something the person who asked could do by hand.
     var refused = actingAs(p.askerId(), () -> {
       for (var st : changed) if (st.included()) changeTool(st.tool()).check(st.input());
@@ -450,6 +476,14 @@ public class AiProposals {
    * who asked. {@code version} is required for proposals made after ADR 0054; null accepts the current one.
    */
   public ProposalView decide(UUID id, boolean approve, @Nullable String comment, @Nullable Integer version) {
+    return decide(id, approve, comment, version, false);
+  }
+
+  /**
+   * As above. A proposal that sends to people outside the company is approved only with
+   * {@code confirmOutside}: the approver confirms they checked the recipients and the full text.
+   */
+  public ProposalView decide(UUID id, boolean approve, @Nullable String comment, @Nullable Integer version, boolean confirmOutside) {
     var me = CurrentUser.require();
     if (comment != null && comment.length() > 500) throw ApiException.badRequest("comment_too_long", "Keep the comment under 500 characters.");
     String note = comment == null || comment.isBlank() ? null : comment.strip();
@@ -466,6 +500,10 @@ public class AiProposals {
     var turn = current(turns);
     if (!mayDecide(p, steps, turn, me.membershipId())) throw ApiException.forbidden("It isn't your turn to decide this proposal.");
     if (version != null && version != p.version()) throw ApiException.conflict("changed", "This proposal changed since you looked. Look at it again.");
+    boolean outside = reachesOutside(steps);
+    if (approve && outside && !confirmOutside) {
+      throw ApiException.badRequest("confirm_outside", "This goes to people outside the company. Check who it goes to and the full text, then confirm.");
+    }
     final var proposal = p;
     final var t = turn;
     boolean last = turns.stream().filter(x -> x.decision() == null).count() == 1;
@@ -475,7 +513,7 @@ public class AiProposals {
               where id = ? and decision is null""")
           .params(approve ? "approved" : "rejected", me.membershipId(), proposal.version(), proposal.fingerprint(), note, t.id()).update();
       if (n == 0) throw ApiException.conflict("already_decided", "That proposal was already decided.");
-      var details = Map.<String, Object>of("version", proposal.version(), "turn", t.reason());
+      var details = Map.<String, Object>of("version", proposal.version(), "turn", t.reason(), "outside", outside);
       if (!approve) {
         int m = jdbc.sql("update ai_proposals set status = 'rejected', finished_at = now() where id = ? and status = 'waiting' and version = ?")
             .params(id, proposal.version()).update();
@@ -704,6 +742,11 @@ public class AiProposals {
   }
 
   // ---- Helpers ----------------------------------------------------------------------------------
+
+  /** Fields that name records by id, such as projectId or attendeeIds: shown by name, never edited on the card. */
+  private static boolean isId(String key) {
+    return key.endsWith("Id") || key.endsWith("Ids");
+  }
 
   static String link(UUID id) {
     return "/ai/proposals/" + id;
