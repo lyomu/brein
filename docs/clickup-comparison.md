@@ -1,8 +1,8 @@
 # ClickUp comparison: what to add, and when
 
-Company Brain already covers most of ClickUp's core. The gaps are in personal productivity, chat extras, AI controls and choice, and a few large products such as whiteboards, calls and mobile apps.
+Company Brain already covers most of ClickUp's core. The gaps are in personal productivity, chat extras, AI actions, controls and choice, and a few large products such as whiteboards, calls and mobile apps.
 
-**Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role can move ahead of Batch 2 if larger companies are the target.
+**Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role come before AI actions across the app, and can move ahead of Batch 2 if larger companies are the target.
 
 Based on 108 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
 
@@ -12,6 +12,7 @@ Based on 108 ClickUp screenshots compared with our code, database, API and plan,
 |---|---|
 | Start with Batch 1? | Yes. Begin with task trash, assigned comments, and the timer with timesheets. Then build task import. |
 | Rail or classic sidebar? (d-16) | The rail; it suits a product this broad. The new finish is on the rail only, and the classic sidebar still works. The plan says a user test decides this (p2-14). |
+| Who approves what the AI proposes? (d-11) | The person who asked, then whoever owns the client, project or budget if that's someone else. Decision d-11 already says every change waits for a person. |
 | Let people call the AI inside chat? | Only when someone mentions it, and only for that thread. Today chat is deliberately kept out of what the AI reads. |
 | Are Anthropic's data terms acceptable? (d-06) | Settle this first. It blocks using AI on real customer data. |
 | What are the mobile and desktop priorities? (d-13) | Decide before any app work starts. |
@@ -263,6 +264,86 @@ Taken from ClickUp's Customize window (Navigation, Home, Sections and Themes) an
 | Light and dark | Light, Dark and Auto, each with a small picture. | Light, dark and system. | Show the same choices as small pictures, in the same window. |
 | Accent colour | Ten colours. | None. | Five or six colours, each checked for readable contrast in light and dark. The brand blue stays the default. |
 | AI mascot style | Different looks for the Brain character. | No mascot. | Skip. |
+
+### AI actions across the app
+
+#### Ask the AI to do things, not only answer
+
+**Size:** L
+
+- **What it does:** Someone types “Create an SLA for Acme with a 4-hour response” or “Tell the design team the launch moved to Friday”. The AI finds the right client or channel, asks for anything missing, and shows a card with exactly what it will create or send. Nothing happens until a person approves it.
+- **Today:** The assistant only answers questions. Agents can propose two changes: create a task and comment on a task. Those proposals wait for approval, and an approved change is made with the approver's own permissions.
+- **What we'd build:** Give the assistant the same propose-and-approve step, and add actions area by area, starting with the most used. Each action goes through the same checks as the screen it replaces, so the AI can never do more than the person could.
+- **Why, and what to watch:** This is what turns the assistant from a search box into a helper. It fits your rule d-11 that every change waits for a person. Real customer data still waits on decision d-06.
+
+#### Approval cards that show the whole change
+
+**Size:** M
+
+- **What it does:** A card in the conversation shows every field, the client or recipient, and the full text to be sent. The person can edit, approve or reject it. A request with several steps shows them all, and each can be left out.
+- **Today:** Proposals wait in Work → Drafts and on the Workforce approvals page as a one-line summary. They expire after seven days, can't be approved twice, and go in the audit log. They can't be edited before approval.
+- **What we'd build:** The card, editing before approval, and routing to the right approver. Proposals waiting for someone else's approval appear in that person's Reviews, and approved items link to what was created.
+- **Why, and what to watch:** People approve quickly without reading, so messages and money need the full text and amounts in view. After an edit, the approved version is the one that runs.
+
+#### Ask AI from any page
+
+**Size:** M
+
+- **What it does:** A person opens AI on a client, project or request and says “draft a follow-up”. The AI already knows which record they mean, and suggests actions that suit the page.
+- **Today:** The search bar opens the assistant from anywhere. AI buttons exist in some places, such as wiki pages and projects, but each does one fixed job.
+- **What we'd build:** One AI panel available on every page, which passes along the record being viewed and offers only the actions this person may take there.
+- **Why, and what to watch:** Without it people must name every client and project in full. Text inside records must be treated as information, never as instructions, so a hostile email or document can't trigger an action.
+
+You asked for this on 29 December 2026. It isn't built, and the approvers and rules below are proposals for you to check. AI permissions by role, feature switches and spending limits should come first, because they decide who may use these actions.
+
+#### What people could ask for
+
+The screens and server functions for most of these exist already; the AI would learn to fill them in. Items marked * need something new first.
+
+| Area | Examples | Who approves |
+|---|---|---|
+| Clients | “Create an SLA for Acme” \*, “Add Jane as a contact”, “Draft a quote for 20 seats”, “Log yesterday's call” | The person asking. Quotes and contracts also go to the client's owner, if that's someone else. |
+| Messages and mail | “Tell the design team the launch moved”, “Reply to this email and offer Tuesday” | The person whose name is on the message, always |
+| Work | “Turn these notes into tasks”, “Move my overdue tasks to Friday”, “Set up a launch project” | The person asking. If it changes other people's tasks, the project's lead. |
+| Calendar | “Book 30 minutes with Kofi and Priya this week” | The person asking |
+| Knowledge | “Write an onboarding guide from this project”, “Record this decision” | The person asking, then the page owner for changes to an existing page |
+| Requests and leave | “Ask IT for a laptop”, “Request leave next Friday” | The person asking, then the approver these already have |
+| Money | “Draft an invoice for Acme”, “Raise a purchase order for chairs” | The person asking, then finance or the approver these already have |
+| Workflows | “When a deal is won, create an onboarding project” \* | Someone who manages workflows |
+
+#### Worked example: “Create an SLA for Acme”
+
+We don't have an SLA record for a client today. Response targets exist only on request forms, and a client can have contracts with files. So this needs a new part, marked below.
+
+1. **Find:** the AI looks up Acme among the clients this person may open. If two match, it asks which one.
+2. **Ask:** it asks for what's missing, such as response time, support hours and start date. It never invents terms.
+3. **Draft:** it writes the SLA from your company's own template \*, with gaps marked “to be confirmed”.
+4. **Review:** a card shows the document, the client and the targets. The person edits or approves it.
+5. **Second approval:** if the client's owner is someone else, it goes to them next.
+6. **Create:** the document is saved on the client as a contract, and the response targets apply to that client's requests \*.
+7. **Send:** sending it to the client is a separate step with its own approval.
+
+#### Rules for every action
+
+- **Nothing runs without approval,** even when the person asking is the workspace owner.
+- **The AI never exceeds the person.** If they can't create invoices, the AI can't propose one for them.
+- **Approving means doing it yourself.** The change is made with the approver's permissions and recorded in the audit log as proposed by AI and approved by them.
+- **Existing approvals still apply.** Asking the AI for a purchase order doesn't skip finance.
+- **Sending outside the company is always its own approval,** showing the recipients and the full text.
+- **Some things stay off limits:** deleting records, changing roles or security settings, making payments, and approving anything itself.
+- **Undo where possible.** Created items get an Undo link. A sent message can't be undone, and the card says so.
+
+#### Order of work for AI actions
+
+Each step is useful by itself.
+
+| Step | What it adds |
+|---|---|
+| 1. Approve in the conversation | The assistant proposes tasks and task comments, using the two actions that exist, with the new card. |
+| 2. Messages and calendar | Chat messages, email drafts and replies, and events. |
+| 3. Clients and knowledge | Contacts, activities, quotes, wiki pages and decisions, plus templates and client SLAs. |
+| 4. Requests, leave and money | Requests, leave, expenses, purchase orders and invoices, through their current approvals. |
+| 5. Ask AI on every page | The panel, with suggested actions for each kind of record. |
 
 ### AI controls for administrators
 
