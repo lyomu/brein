@@ -30,8 +30,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 |---|---|---|
 | Built | 18 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
-| In progress | 0 | Being built now. |
-| Agreed, not started | 6 | You asked for it or decided it. Work hasn't begun. |
+| In progress | 1 | Being built now. |
+| Agreed, not started | 5 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -101,7 +101,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| AA-1 | Ask the AI to do things, not only answer | L | Agreed, not started | AC-1, AC-2 and AC-3; decision d-06 before real customer data |
+| AA-1 | Ask the AI to do things, not only answer | L | In progress | Messages and calendar built on 29 December 2026: chat messages, email drafts and sends, and events. A send outside the company is its own card with a confirmation, and outside addresses must come from the person. Clients, knowledge, requests, leave and money are next. Not yet tested. Real customer data waits on decision d-06 |
 | AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
 | AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
 
