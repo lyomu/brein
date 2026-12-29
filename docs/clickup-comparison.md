@@ -28,8 +28,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 6 | In the app, on the branch site/landing. Not pushed or released. |
-| Ready, not in the app | 1 | Built and tested, but kept on its own branch until you want it. |
+| Built | 7 | In the app, on the branch site/landing. Not pushed or released. |
+| Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
 | Agreed, not started | 15 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 27 | I recommend it. You haven't agreed to it yet. |
@@ -127,7 +127,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | UI-4 | Calmer selected items | S | Built | – |
 | UI-5 | Overview panel with projects, channels, messages and AI chats | M | Built | – |
 | UI-6 | Administration at the foot of the rail, and one notification bell | S | Built | – |
-| UI-7 | Clearer choices in the new task form | S | Ready, not in the app | Your go-ahead to merge the branch site/new-task-chips |
+| UI-7 | Clearer choices in the new task form | S | Built | – |
 
 ### Tracker: Later
 
@@ -895,11 +895,11 @@ On the rail layout only:
 
 ## Interface changes
 
-Built on 29 December 2026. The menu changes are in the app, on the branch site/landing. The new task form is finished and tested, but kept on the branch site/new-task-chips, so it is not in the app yet.
+Built on 29 December 2026. All of these are in the app, on the branch site/landing. Not pushed or released.
 
 | Where | Before | After | Why |
 |---|---|---|---|
-| New task form: the choices (not in the app yet) | Project, person, date, priority, type, status and labels were grey words with a faint dotted line under them. | Each one is a bordered chip with a fill, brighter text and a small arrow. | People couldn't tell which words they were meant to choose. |
+| New task form: the choices | Project, person, date, priority, type, status and labels were grey words with a faint dotted line under them. | Each one is a bordered chip with a fill, brighter text and a small arrow. | People couldn't tell which words they were meant to choose. |
 | New task form: the project | “choose a project” looked like every other empty choice. | It is blue until a project is chosen, then looks like the other chips. | A task can't be created without a project, so it is the choice to make first. |
 | New task form: the status | Before a project was chosen, status looked like something you could click. | It is faded until a project is chosen. | Statuses belong to a project, so there is nothing to choose before then. |
 | New task form: the wording | Commas and a full stop sat between the choices. | The small words “In”, “for” and “due” stay, and the punctuation is gone. | The chips already separate the choices. |

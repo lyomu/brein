@@ -43,7 +43,7 @@ TRACK.append(("Interface",[
  ("UI-4","Calmer selected items","S",BU,""),
  ("UI-5","Overview panel with projects, channels, messages and AI chats","M",BU,""),
  ("UI-6","Administration at the foot of the rail, and one notification bell","S",BU,""),
- ("UI-7","Clearer choices in the new task form","S",RE,"Your go-ahead to merge the branch site/new-task-chips"),
+ ("UI-7","Clearer choices in the new task form","S",BU,"–"),
 ]))
 TRACK.append(("Later",[(f"LT-{i}",r[0],"",LA,x) for i,(r,x) in enumerate(zip(L,LW),1)]))
 TRACK=[(g,[tuple(c or "–" for c in r) for r in rows]) for g,rows in TRACK]

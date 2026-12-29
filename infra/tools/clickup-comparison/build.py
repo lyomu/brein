@@ -19,10 +19,10 @@ import os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from detail import B,L,A
 DEC20='Every company uses one address, such as app.companybrain.app/w/acme, with no subdomain per company and no custom domains. The path names the company, and the server checks membership on every request. Not built yet. It should be done before the first customer, because it changes sign-in and every saved link.'
-UIP="Built on 29 December 2026. The menu changes are in the app, on the branch site/landing. The new task form is finished and tested, but kept on the branch site/new-task-chips, so it is not in the app yet."
+UIP="Built on 29 December 2026. All of these are in the app, on the branch site/landing. Not pushed or released."
 UIH=("Where","Before","After","Why")
 UI=[
-("New task form: the choices (not in the app yet)","Project, person, date, priority, type, status and labels were grey words with a faint dotted line under them.","Each one is a bordered chip with a fill, brighter text and a small arrow.","People couldn't tell which words they were meant to choose."),
+("New task form: the choices","Project, person, date, priority, type, status and labels were grey words with a faint dotted line under them.","Each one is a bordered chip with a fill, brighter text and a small arrow.","People couldn't tell which words they were meant to choose."),
 ("New task form: the project","“choose a project” looked like every other empty choice.","It is blue until a project is chosen, then looks like the other chips.","A task can't be created without a project, so it is the choice to make first."),
 ("New task form: the status","Before a project was chosen, status looked like something you could click.","It is faded until a project is chosen.","Statuses belong to a project, so there is nothing to choose before then."),
 ("New task form: the wording","Commas and a full stop sat between the choices.","The small words “In”, “for” and “due” stay, and the punctuation is gone.","The chips already separate the choices."),
