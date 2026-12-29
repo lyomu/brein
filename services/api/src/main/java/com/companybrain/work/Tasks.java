@@ -45,12 +45,14 @@ public class Tasks {
   private final TaskFollowers followers;
   private final org.springframework.beans.factory.ObjectProvider<TaskAgents> agents;
   private final com.companybrain.files.RecordFiles files;
+  private final TaskTrash trash;
 
   Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
       Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras,
       com.companybrain.automation.Automation automation, TaskFollowers followers,
       org.springframework.beans.factory.ObjectProvider<TaskAgents> agents,
-      @org.springframework.context.annotation.Lazy com.companybrain.files.RecordFiles files) {
+      @org.springframework.context.annotation.Lazy com.companybrain.files.RecordFiles files, TaskTrash trash) {
+    this.trash = trash;
     this.followers = followers;
     this.agents = agents;
     this.files = files;
@@ -577,15 +579,8 @@ public class Tasks {
   public void delete(UUID taskId) {
     var me = CurrentUser.require();
     UUID projectId = projectOf(taskId);
-    access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
-    var doomed = jdbc.sql("""
-            with recursive down(id) as (select id from tasks where id = ?
-              union all select t.id from tasks t join down on t.parent_id = down.id)
-            select id from down""").param(taskId).query(UUID.class).list();
-    doomed.forEach(id -> files.deleteAllFor("task", id));
-    jdbc.sql("delete from tasks where id = ?").param(taskId).update();
-    doomed.forEach(search::refreshTask);
-    outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
+    // To the trash, with its subtasks; restored whole, or removed for good after TaskTrash.KEEP_DAYS (B1-3).
+    trash.trash(taskId, projectId);
   }
 
   // ---- Comments ---------------------------------------------------------------------------

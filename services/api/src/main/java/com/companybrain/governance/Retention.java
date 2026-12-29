@@ -22,8 +22,11 @@ public class Retention {
   private final Chat chat;
   private final JdbcClient jdbc;
   private final AuditLog audit;
+  private final com.companybrain.work.TaskTrash taskTrash;
 
-  Retention(DataPolicies policies, PermissionService permissions, Transcripts transcripts, Chat chat, JdbcClient jdbc, AuditLog audit) {
+  Retention(DataPolicies policies, PermissionService permissions, Transcripts transcripts, Chat chat, JdbcClient jdbc, AuditLog audit,
+      com.companybrain.work.TaskTrash taskTrash) {
+    this.taskTrash = taskTrash;
     this.policies = policies;
     this.permissions = permissions;
     this.transcripts = transcripts;
@@ -37,6 +40,8 @@ public class Retention {
     var p = policies.current();
     var out = new LinkedHashMap<String, Integer>();
     out.put("transcripts", transcripts.purgeOlderThan(p.transcriptDays()));
+    // Tasks in the trash go for good after a fixed time for now (B1-3); a workspace setting can follow.
+    out.put("trashedTasks", taskTrash.purgeOlderThan(com.companybrain.work.TaskTrash.KEEP_DAYS));
     if (p.chatDays() != null) out.put("chatMessages", chat.purgeOlderThan(p.chatDays()));
     if (p.notificationDays() != null) {
       out.put("notifications", jdbc.sql("delete from notifications where created_at < now() - make_interval(days => ?)").param(p.notificationDays()).update());

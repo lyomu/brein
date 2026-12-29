@@ -75,6 +75,7 @@ public class Exports {
   }
 
   private Path write() {
+    includeTrashedTasks();
     try {
       Path file = Files.createTempFile("workspace-export-", ".zip");
       try (OutputStream raw = Files.newOutputStream(file); ZipOutputStream zip = new ZipOutputStream(raw)) {
@@ -109,6 +110,14 @@ public class Exports {
     zip.closeEntry();
   }
 
+  /**
+   * Tasks in the trash are still held, so exports include them, with deleted_at set, and their comments and time stay
+   * consistent with them (B1-3). Only for this transaction.
+   */
+  private void includeTrashedTasks() {
+    jdbc.sql("select set_config('cb.task_trash', 'on', true)").query(String.class).single();
+  }
+
   private static String readme() {
     return """
         Company Brain workspace export
@@ -116,7 +125,8 @@ public class Exports {
 
         Included: people (name, email, status), organisation structure, roles, projects and tasks, goals, meetings, decisions,
         service requests, assets and budgets, automation rules, agents, shared wiki pages (workspace-visible only), workspace
-        memories, shared calendars, public chat channels (not their messages), and the audit log.
+        memories, shared calendars, public chat channels (not their messages), and the audit log. Tasks in the trash are
+        included until they are removed for good, with deleted_at set.
 
         Left out on purpose: private and direct messages, chat message text, private wiki pages, personal calendars, personal
         AI conversations and drafts, private memories, performance reviews and one-to-ones, notifications, and every secret
@@ -127,6 +137,7 @@ public class Exports {
   /** The signed-in person's own data, as one JSON document. */
   public Map<String, Object> mine() {
     UUID me = CurrentUser.require().membershipId();
+    includeTrashedTasks();
     var out = new LinkedHashMap<String, Object>();
     out.put("exportedFor", CurrentUser.require().name());
     out.put("profile", list("select (to_jsonb(p))::text from employee_profiles p where membership_id = ?", me));

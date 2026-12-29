@@ -34,9 +34,11 @@ class WorkController {
   private final TaskViews views;
   private final ProjectActivity activity;
   private final ProjectAgent agent;
+  private final TaskTrash trash;
 
   WorkController(Projects projects, Tasks tasks, Plan plan, Workflows workflows, ProjectDocuments documents, TaskFollowers followers, TaskViews views,
-      ProjectActivity activity, ProjectAgent agent) {
+      ProjectActivity activity, ProjectAgent agent, TaskTrash trash) {
+    this.trash = trash;
     this.activity = activity;
     this.agent = agent;
     this.followers = followers;
@@ -307,6 +309,19 @@ class WorkController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteTask(@PathVariable UUID id) {
     tasks.delete(id);
+  }
+
+  /** Deleted tasks from projects you can open, with who deleted them, when, and when they go for good (B1-3). */
+  @GetMapping("/trash")
+  List<TaskTrash.TrashedTask> trash() {
+    return trash.list();
+  }
+
+  /** Brings a deleted task back with the subtasks deleted along with it. */
+  @PostMapping("/trash/{id}/restore")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void restoreTask(@PathVariable UUID id) {
+    trash.restore(id);
   }
 
   @GetMapping("/tasks/{id}/comments")
