@@ -36,14 +36,19 @@ public class BusinessForAi {
   private final Access access;
   private final JdbcClient jdbc;
   private final ClientDocuments documents;
+  private final Procurement procurement;
+  private final Invoices invoices;
 
-  BusinessForAi(Crm crm, CustomerBook book, Quotes quotes, Access access, JdbcClient jdbc, ClientDocuments documents) {
+  BusinessForAi(Crm crm, CustomerBook book, Quotes quotes, Access access, JdbcClient jdbc, ClientDocuments documents, Procurement procurement,
+      Invoices invoices) {
     this.crm = crm;
     this.book = book;
     this.quotes = quotes;
     this.access = access;
     this.jdbc = jdbc;
     this.documents = documents;
+    this.procurement = procurement;
+    this.invoices = invoices;
   }
 
   /** Refuses unless the signed-in person works with client records. */
@@ -240,5 +245,111 @@ public class BusinessForAi {
     var d = documents.create(customerId, templateId, title, fields, targets);
     String more = d.contractId() == null ? "" : " with a draft contract" + (d.targets() == null ? "" : " and response targets that start when the contract is marked active");
     return new Made(d.id(), "\"" + d.title() + "\" saved on the client" + more + ". It hasn't been sent.", "/operations/crm/" + customerId + "?document=" + d.id());
+  }
+
+  // ---- Purchase orders (AA-1 part 4) --------------------------------------------------------------
+
+  /** Active vendors and cost centres to choose from; blocked vendors and closed centres are left out. */
+  @Transactional(readOnly = true)
+  public String findSuppliers() {
+    var sb = new StringBuilder("Vendors:\n");
+    var vendors = procurement.vendors().stream().filter(v -> "active".equals(v.status())).toList();
+    if (vendors.isEmpty()) sb.append("  none yet. Someone in finance adds them first.\n");
+    for (var v : vendors) sb.append("  ").append(v.id()).append(": ").append(v.name()).append(v.defaultCurrency() == null || v.defaultCurrency().isBlank() ? "" : ", usually " + v.defaultCurrency()).append("\n");
+    sb.append("Cost centres:\n");
+    var centres = procurement.costCentres().stream().filter(Procurement.CostCentre::active).toList();
+    if (centres.isEmpty()) sb.append("  none yet.\n");
+    for (var c : centres) sb.append("  ").append(c.id()).append(": ").append(c.code()).append(' ').append(c.name()).append(", owned by ").append(c.ownerName()).append("\n");
+    return sb.toString();
+  }
+
+  @Transactional(readOnly = true)
+  public String vendorLabel(UUID vendorId) {
+    var v = procurement.vendors().stream().filter(x -> x.id().equals(vendorId)).findFirst().orElseThrow(() -> ApiException.badRequest("bad_vendor", "Choose a vendor from the list."));
+    if (!"active".equals(v.status())) throw ApiException.conflict("vendor_blocked", "That vendor is blocked.");
+    return v.name();
+  }
+
+  @Transactional(readOnly = true)
+  public String costCentreLabel(UUID costCentreId) {
+    return procurement.costCentres().stream().filter(c -> c.id().equals(costCentreId) && c.active()).findFirst().map(c -> c.code() + " " + c.name())
+        .orElseThrow(() -> ApiException.badRequest("bad_cost_centre", "Choose an active cost centre."));
+  }
+
+  /** Sends the order through its approvals: the cost centre's owner, then finance above the workspace's limits. Tax and conversion are the service's. */
+  public Made requestOrder(UUID vendorId, UUID costCentreId, String description, long amountCents, @Nullable String currency, @Nullable LocalDate expectedOn,
+      @Nullable String notes) {
+    var po = procurement.requestOrder(new Procurement.OrderInput(vendorId, costCentreId, description, currency, null, amountCents, null, expectedOn, null, null, notes));
+    return new Made(po.id(), "Purchase order " + po.reference() + " sent for approval, " + po.currency() + " " + String.format("%d.%02d", po.amountCents() / 100, po.amountCents() % 100)
+        + " before tax.", "/operations/procurement/orders/" + po.id());
+  }
+
+  public void cancelOrder(UUID id) {
+    procurement.cancel(id, "Undone from the AI card.");
+  }
+
+  // ---- Customer invoices (AA-1 part 4) ------------------------------------------------------------
+
+  /** Accepted quotes and contracts that can be invoiced for a customer. */
+  @Transactional(readOnly = true)
+  public String invoiceable(UUID customerId) {
+    requireCrm();
+    crm.customer(customerId);
+    var sb = new StringBuilder();
+    for (var q : quotes.quotes(null, customerId)) {
+      if ("accepted".equals(q.status())) sb.append("quote ").append(q.id()).append(": ").append(q.reference()).append(' ').append(q.title()).append("\n");
+    }
+    for (var k : crm.contracts()) {
+      if (k.customerId().equals(customerId) && !"terminated".equals(k.status())) {
+        sb.append("contract ").append(k.id()).append(": ").append(k.title()).append(" (").append(k.status()).append(")\n");
+      }
+    }
+    return sb.isEmpty() ? "Nothing to invoice: no accepted quote or contract." : sb.toString();
+  }
+
+  /** The customer a quote or contract belongs to, refusing one that can't be invoiced. */
+  @Transactional(readOnly = true)
+  public UUID invoiceCustomer(@Nullable UUID quoteId, @Nullable UUID contractId) {
+    requireCrm();
+    if ((quoteId == null) == (contractId == null)) throw ApiException.badRequest("bad_invoice", "Choose one accepted quote or one contract to invoice.");
+    if (quoteId != null) {
+      var q = quotes.quote(quoteId);
+      if (!"accepted".equals(q.status())) throw ApiException.conflict("not_accepted", "Only an accepted quote can be invoiced.");
+      Crm.requireOpen(crm.customer(q.customerId()));
+      return q.customerId();
+    }
+    var k = crm.contract(contractId);
+    if ("terminated".equals(k.status())) throw ApiException.conflict("terminated", "A terminated contract can't be invoiced.");
+    Crm.requireOpen(crm.customer(k.customerId()));
+    return k.customerId();
+  }
+
+  /** The customer of a quote or contract whatever its state, for who sees the card and who owns it. */
+  @Transactional(readOnly = true)
+  public UUID invoiceSourceCustomer(@Nullable UUID quoteId, @Nullable UUID contractId) {
+    var found = quoteId != null
+        ? jdbc.sql("select o.customer_id from crm_quotes q join crm_opportunities o on o.id = q.opportunity_id where q.id = ?").param(quoteId).query(UUID.class).optional()
+        : jdbc.sql("select customer_id from crm_contracts where id = ?").param(contractId).query(UUID.class).optional();
+    return found.orElseThrow(() -> ApiException.notFound("That quote or contract doesn't exist."));
+  }
+
+  @Transactional(readOnly = true)
+  public String invoiceSourceLabel(@Nullable UUID quoteId, @Nullable UUID contractId) {
+    if (quoteId != null) {
+      var q = quotes.quote(quoteId);
+      return "Quote " + q.reference() + ", " + q.title();
+    }
+    return "Contract " + crm.contract(contractId).title();
+  }
+
+  /** A draft invoice whose lines, tax and total are copied from the quote or contract by the invoices service. It isn't issued or sent. */
+  public Made draftInvoice(@Nullable UUID quoteId, @Nullable UUID contractId) {
+    var inv = invoices.create(new Invoices.NewCrmInvoice(null, quoteId, contractId));
+    return new Made(inv.id(), "Draft invoice " + inv.reference() + " made, " + inv.currency() + " " + String.format("%d.%02d", inv.totalCents() / 100, inv.totalCents() % 100)
+        + ". It hasn't been issued or sent.", "/operations/crm/invoices/" + inv.id());
+  }
+
+  public void deleteDraftInvoice(UUID id) {
+    invoices.delete(id);
   }
 }

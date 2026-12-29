@@ -397,7 +397,7 @@ public class AiProposals {
           Object v = st.input().get(key);
           boolean isId = isId(key);
           fields.add(new FieldView(key, label(tool.get(), key), v == null ? "" : String.valueOf(v), labels.get(key), !isId,
-              key.equals("body") || key.equals("description") || key.equals("fields")));
+              key.equals("body") || key.equals("description") || key.equals("fields") || key.equals("answers")));
         }
       }
       var reaches = tool.map(t -> recipientsOf(t, st.input())).orElse(List.of());

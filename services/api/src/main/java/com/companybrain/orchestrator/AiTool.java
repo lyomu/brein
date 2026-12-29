@@ -121,6 +121,14 @@ public interface AiTool {
     return null;
   }
 
+  /**
+   * Amounts the change uses that only the person can know, such as what they spent: each must be in
+   * their own words, never worked out or taken from a record by the AI. Empty for none.
+   */
+  default List<java.math.BigDecimal> statedAmounts(Map<String, Object> input) {
+    return List.of();
+  }
+
   /** The full text the change will save, such as a document filled from a template, for the card; null for none. */
   default @Nullable String preview(Map<String, Object> input) {
     return null;
