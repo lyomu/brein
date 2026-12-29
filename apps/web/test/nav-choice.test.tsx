@@ -31,7 +31,7 @@ describe('arranging the menu', () => {
 
 describe('Customise navigation', () => {
   it('reorders from the keyboard, hides an area and saves, with no accessibility problems', async () => {
-    const onSave = vi.fn(async () => undefined);
+    const onSave = vi.fn(async (_c: { order: string[]; hidden: string[] }) => undefined);
     render(<CustomiseNavDialog onClose={() => undefined} onSave={onSave} onReset={async () => undefined} />);
     const dialog = screen.getByRole('dialog', { name: 'Customise navigation' });
     expect(within(dialog).getByRole('button', { name: 'Move Overview up' })).toBeDisabled();
@@ -43,7 +43,7 @@ describe('Customise navigation', () => {
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Mail' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
-    const saved = onSave.mock.calls[0]![0] as unknown as { order: string[]; hidden: string[] };
+    const saved = onSave.mock.calls[0]![0];
     expect(saved.order.slice(0, 3)).toEqual(['overview', 'people', 'work']);
     expect(saved.hidden).toEqual(['mail']);
     expect(await axeViolations(document.body)).toEqual([]);
