@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 19 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 20 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 5 | You asked for it or decided it. Work hasn't begun. |
+| Agreed, not started | 4 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -103,7 +103,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 |---|---|---|---|---|
 | AA-1 | Ask the AI to do things, not only answer | L | Built | Built on 29 December 2026 in four parts: chat messages, email drafts and sends, events; contacts, customer history, draft quotes, Knowledge pages and decisions; client documents from each company's own templates, with draft contracts, response targets and a reply-due clock on client mail (ADR 0055, migration V92); service requests, leave, expense claims, purchase orders and draft customer invoices. A send outside the company is its own card with a confirmation, outside addresses and amounts must come from the person, and the existing approvals still decide requests, leave and money. Not yet tested. Real customer data waits on decision d-06 |
 | AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
-| AA-3 | Ask AI from any page | M | Agreed, not started | Not done. Left undone on 29 December 2026, after AI actions across the app (AA-1) were built. Start only with the owner's go-ahead |
+| AA-3 | Ask AI from any page | M | Built | Built on 29 December 2026: an Ask AI panel in the top bar that knows which record is open (projects, tasks, customers, contracts, quotes and Knowledge pages) and offers only what this person could do there. The server checks the record again, and a record they can't open reads as not found. Hidden without the AI ability or with actions switched off. Not yet tested |
 
 ### Tracker: AI controls
 
