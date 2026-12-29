@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 17 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 18 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 7 | You asked for it or decided it. Work hasn't begun. |
+| Agreed, not started | 6 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -102,7 +102,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
 | AA-1 | Ask the AI to do things, not only answer | L | Agreed, not started | AC-1, AC-2 and AC-3; decision d-06 before real customer data |
-| AA-2 | Approval cards that show the whole change | M | Agreed, not started | Built first, as step 1 of AA-1. Design proposed in ADR 0054 on 29 December 2026, waiting for your approval |
+| AA-2 | Approval cards that show the whole change | M | Built | Built on 29 December 2026 (ADR 0054, migration V91) with the two existing actions: a card in the assistant and on its own page, the asker then the owner, edit, run once, Undo. Waiting proposals were moved over. Not yet tested |
 | AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
 
 ### Tracker: AI controls
