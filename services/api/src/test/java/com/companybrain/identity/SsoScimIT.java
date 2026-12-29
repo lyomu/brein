@@ -164,7 +164,7 @@ class SsoScimIT extends IntegrationTest {
     assertThat(saved.status()).isEqualTo(200);
     assertThat(saved.body().path("hasSecret").asBoolean()).isTrue();
     assertThat(saved.body().toString()).doesNotContain("cb-secret");
-    assertThat(saved.body().path("redirectUri").asString()).endsWith("/api/v1/auth/sso/callback");
+    assertThat(saved.body().path("redirectUri").asString()).endsWith("/api/v1/w/" + ws.slug() + "/auth/sso/callback");
     var anon = browser(ws.host());
     assertThat(anon.get("/api/v1/auth/sso/status").body().path("enabled").asBoolean()).isTrue();
 
@@ -197,6 +197,57 @@ class SsoScimIT extends IntegrationTest {
     } finally {
       SIGNER.set(KEYS);
     }
+  }
+
+  /**
+   * ADR 0052 points 5 and 6: on the shared address each company's single sign-on runs under its own path, signs in only
+   * the browser that started it, and opens that company alone; every other company still asks for the password.
+   */
+  @Test
+  void singleSignOnOnTheSharedAddressOpensOnlyItsOwnCompany() {
+    var ws = signUp("sso-app");
+    var other = signUp("sso-app-other");
+    String domain = ws.slug() + ".example.com";
+    String email = "kofi@" + domain;
+    invite(ws, email, "member", null);
+    invite(other, email, "member", null);
+    var body = new HashMap<String, Object>();
+    body.put("issuer", idp()); body.put("clientId", "cb-client"); body.put("clientSecret", "cb-secret"); body.put("allowedDomains", List.of(domain));
+    body.put("provisionNewPeople", false); body.put("defaultRole", "member"); body.put("enabled", true); body.put("enforced", false);
+    assertThat(connectTested(ws, body).status()).isEqualTo(200);
+    String base = "/api/v1/w/" + ws.slug() + "/auth/sso";
+
+    // Started in one browser, answered in another: nobody is signed in.
+    var starter = browser("app.localhost:3000");
+    starter.get(base + "/start");
+    var q = query(starter.lastLocation());
+    assertThat(q.get("redirect_uri")).isEqualTo("http://app.localhost:3000" + base + "/callback");
+    EMAIL.set(email);
+    NONCE.set(q.get("nonce"));
+    var elsewhere = browser("app.localhost:3000");
+    elsewhere.get(base + "/callback?code=the-code&state=" + q.get("state"));
+    assertThat(elsewhere.lastLocation()).isEqualTo("/signin?sso=failed");
+    assertThat(elsewhere.get("/api/v1/auth/account").status()).isEqualTo(401);
+
+    // Started and answered in the same browser: this company opens, through its provider.
+    var kofi = browser("app.localhost:3000");
+    kofi.get(base + "/start");
+    q = query(kofi.lastLocation());
+    NONCE.set(q.get("nonce"));
+    kofi.get(base + "/callback?code=the-code&state=" + q.get("state"));
+    assertThat(kofi.lastLocation()).isEqualTo("/w/" + ws.slug() + "/");
+    assertThat(kofi.get("/api/v1/w/" + ws.slug() + "/auth/me").body().path("user").path("email").asString()).isEqualTo(email);
+    // The other company is the person's too, but this provider's administrators don't control it.
+    var open = kofi.post("/api/v1/auth/open", Map.of("slug", other.slug()));
+    assertThat(open.status()).isEqualTo(403);
+    assertThat(open.body().path("code").asString()).isEqualTo("password_required");
+    assertThat(kofi.get("/api/v1/w/" + other.slug() + "/auth/me").status()).isEqualTo(404);
+  }
+
+  private static Map<String, String> query(String location) {
+    var q = new HashMap<String, String>();
+    for (String kv : URI.create(location).getRawQuery().split("&")) { var p = kv.split("=", 2); q.put(p[0], URLDecoder.decode(p[1], StandardCharsets.UTF_8)); }
+    return q;
   }
 
   @Test

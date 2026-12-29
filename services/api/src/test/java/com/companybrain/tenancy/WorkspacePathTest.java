@@ -34,5 +34,26 @@ class WorkspacePathTest {
     assertThat(WorkspacePath.isMachine("/api/v1/invitations/some-id/resend")).isFalse();
     assertThat(WorkspacePath.isMachine("/api/v1/departments")).isFalse();
     assertThat(WorkspacePath.isMachine("/api/v1/auth/me")).isFalse();
+    // Links with their own proof (ADR 0052 step 4): a reset token, an event invitation, single sign-on's signed answer.
+    assertThat(WorkspacePath.isMachine("/api/v1/auth/password/reset")).isTrue();
+    assertThat(WorkspacePath.isMachine("/api/v1/public/events/t")).isTrue();
+    for (String sso : new String[] {"start", "callback", "finish", "saml/acs", "saml/metadata"}) {
+      assertThat(WorkspacePath.isMachine("/api/v1/auth/sso/" + sso)).as(sso).isTrue();
+    }
+    assertThat(WorkspacePath.isMachine("/api/v1/auth/password/change")).isFalse();
+    assertThat(WorkspacePath.isMachine("/api/v1/auth/sso/status")).isFalse();
+    assertThat(WorkspacePath.isMachine("/api/v1/access/sso")).isFalse();
+    assertThat(WorkspacePath.isMachine("/api/v1/auth/sso/start/x")).isFalse();
+  }
+
+  @Test
+  void anIntegrationReturnGoesToTheCompanyItsStateNames() {
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/callback/slack", "acme.Ab_-1", "code=c&state=acme.Ab_-1"))
+        .isEqualTo("/api/v1/w/acme/integrations/callback/slack?code=c&state=acme.Ab_-1");
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/callback/slack", "Ab_-1", "state=Ab_-1")).isNull();
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/callback/slack", "ACME.x", "state=ACME.x")).isNull();
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/callback/slack", "acme.x/../y", "state=acme.x")).isNull();
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/callback/slack", null, null)).isNull();
+    assertThat(WorkspacePath.integrationReturn("/api/v1/integrations/slack/connect", "acme.x", "state=acme.x")).isNull();
   }
 }

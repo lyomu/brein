@@ -156,7 +156,8 @@ class IntegrationsIT extends IntegrationTest {
     var before = provider(ws.owner(), "google");
     assertThat(before.path("setup").asString()).isEqualTo("installation");
     assertThat(before.path("canSetUp").asBoolean()).isTrue();
-    assertThat(before.path("redirectUri").asString()).endsWith("/api/v1/integrations/callback/google").contains(ws.slug());
+    // One callback for every company (ADR 0052): the company travels in the state.
+    assertThat(before.path("redirectUri").asString()).isEqualTo("http://app.localhost:3000/api/v1/integrations/callback/google");
     assertThat(before.path("scopes").asString()).isNotBlank();
     // members neither set it up nor see the setup details
     assertThat(kofi.put("/api/v1/integrations/google/app", Map.of("clientId", "x", "clientSecret", "y")).status()).isEqualTo(403);
@@ -318,7 +319,7 @@ class IntegrationsIT extends IntegrationTest {
     // nothing is accepted before a secret is saved
     assertThat(signed(ws.host(), gh, "{}", Map.of())).isEqualTo(404);
     var setup = me.post("/api/v1/integrations/" + gh + "/webhook", Map.of("secret", "hook-secret-1")).body();
-    assertThat(setup.path("url").asString()).endsWith("/api/v1/webhooks/integrations/" + gh);
+    assertThat(setup.path("url").asString()).isEqualTo("http://app.localhost:3000/api/v1/w/" + ws.slug() + "/webhooks/integrations/" + gh);
     String body = "{\"zen\":\"keep it logically awesome\"}";
     assertThat(signed(ws.host(), gh, body, Map.of("X-Hub-Signature-256", "sha256=" + hmac("hook-secret-1", body), "X-GitHub-Event", "ping"))).isEqualTo(200);
     assertThat(signed(ws.host(), gh, body, Map.of("X-Hub-Signature-256", "sha256=" + hmac("wrong-secret", body)))).isEqualTo(401);

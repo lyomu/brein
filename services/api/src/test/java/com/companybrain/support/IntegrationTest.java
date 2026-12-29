@@ -147,7 +147,7 @@ public abstract class IntegrationTest {
     var res = browser("localhost").post("/api/v1/auth/signup", java.util.Map.of(
         "organisationName", "Org " + slug, "subdomain", slug, "name", "Amara Okafor", "email", email, "password", password));
     if (res.status() != 201) throw new AssertionError("sign-up failed: " + res);
-    String token = res.text("url").replaceAll(".*handoff=", "");
+    String token = res.text("url").replaceAll(".*handoff=([^&]+).*", "$1");
     String host = slug + ".localhost:3000";
     var owner = browser(host);
     var done = owner.post("/api/v1/auth/handoff", java.util.Map.of("token", token));

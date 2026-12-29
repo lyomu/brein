@@ -32,7 +32,7 @@ describe('public site routing', () => {
 
   it('serves workspaces and sign-in on the shared address (ADR 0052)', () => {
     expect(new URL(request('app.localhost:3000', '/').headers.get('location')!).pathname).toBe('/signin');
-    for (const page of ['/w/acme', '/w/acme/work/tasks', '/signin', '/invite/abc', '/reset-password']) {
+    for (const page of ['/w/acme', '/w/acme/work/tasks', '/signin', '/w/acme/invite/abc', '/w/acme/reset-password', '/forgot-password']) {
       const res = request('app.localhost:3000', page);
       expect(res.status).toBe(200);
       expect(res.headers.get('location')).toBeNull();
@@ -49,7 +49,9 @@ describe('public site routing', () => {
     };
     expect(moved('/')).toBe('/w/acme');
     expect(moved('/work/tasks?view=board')).toBe('/w/acme/work/tasks?view=board');
-    expect(moved('/invite/abc')).toBe('/invite/abc');
+    expect(moved('/invite/abc')).toBe('/w/acme/invite/abc');
+    expect(moved('/reset-password?token=t')).toBe('/w/acme/reset-password?token=t');
+    expect(moved('/signin?handoff=h')).toBe('/signin?handoff=h');
     expect(moved('/product/knowledge')).toBe('/product/knowledge');
   });
 
