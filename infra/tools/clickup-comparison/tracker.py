@@ -1,0 +1,62 @@
+from detail import B, L
+BU,RE,NS,PR,LA="Built","Ready, not in the app","Agreed, not started","Proposed","Later"
+TRINTRO="One line for every change in this document. Last updated 29 December 2026. When work starts or finishes, change the status here first."
+LEGEND=[
+ (BU,"In the app, on the branch site/landing. Not pushed or released."),
+ (RE,"Built and tested, but kept on its own branch until you want it."),
+ ("In progress","Being built now."),
+ (NS,"You asked for it or decided it. Work hasn't begun."),
+ (PR,"I recommend it. You haven't agreed to it yet."),
+ (LA,"Large, or blocked by something else."),
+]
+HEAD=("ID","Change","Size","Status","Notes")
+# waits, in the same order as the items in detail.py; None = the default for the group
+W={
+"Batch 1":("B1",PR,["Start with CSV; the other tools follow","","Suggested first","Suggested second","","Build before browser push","Custom status and quiet hours (B1-6)"]),
+"Batch 2":("B2",PR,["","","","","","Your choice: several assignees, or one owner plus helpers","Protection from spam and harmful files","","The timer (B1-2) would make workload more reliable"]),
+"Batch 3":("B3",PR,["AI permissions by role (AC-1)","A check of each provider's data terms, like d-06","","","A trust check of each listed server",(NS,"The shared address (SA-1), because it changes sign-in; apps registered with Google and Microsoft"),(NS,"Can go in at any time; show, hide and reorder first"),"Pairs well with B3-7"]),
+"Help centre":("HC",NS,["The shared address, AI controls and navigation, which change many screens; a real support address before it goes live","Built together with HC-1","The first guides (HC-1)"]),
+"AI actions":("AA",NS,["AC-1, AC-2 and AC-3; decision d-06 before real customer data","Built first, as step 1 of AA-1","The other AI actions (AA-1)"]),
+"AI controls":("AC",NS,["Build before the other AI controls that depend on roles","AI permissions by role (AC-1)","AI permissions by role (AC-1)",(PR,"A second AI provider (B3-2) and AC-1"),(PR,""),(PR,"AI permissions by role (AC-1)"),"Very small; can go in at any time"]),
+}
+LW=["First of the later group","AI permissions by role (AC-1)","Connections tested against the real services (PR-1)","Decision d-13","A consent rule that covers guests","A switch for it (AC-3)","Embedding an existing tool is cheaper","Zoom and Meet links cover this for now","Serves fewer people than the items above"]
+TRACK=[]
+TRACK.append(("Shared address",[
+ ("SA-1","One shared address for every company, replacing subdomains (d-20)","L",NS,"Suggested first, before the first customer. Design in ADR 0052"),
+ ("SA-2","Remove the custom domains tool","S",NS,"The last step of SA-1"),
+ ("SA-3","Block injected scripts, and make risky uploads download","M",NS,"Needed before SA-1 goes live"),
+]))
+TRACK.append(("Before adding much",[
+ ("PR-1","Google, Microsoft and Slack connections working against the real services","L",PR,"Accounts and app registrations with each provider"),
+ ("PR-2","Finish and check the plan items still “In review”","L",PR,"Your review of each item"),
+]))
+seen=set()
+for n,_,rows in B:
+    k=[x for x in W if n.startswith(x)]; assert len(k)==1,n
+    p,st,w=W[k[0]]; assert len(w)==len(rows),(n,len(w),len(rows)); seen.add(k[0])
+    TRACK.append((n.replace(" for administrators",""),[(f"{p}-{i}",r[0],r[1],*(x if isinstance(x,tuple) else (st,x))) for i,(r,x) in enumerate(zip(rows,w),1)]))
+assert seen==set(W); assert len(LW)==len(L)
+TRACK.append(("Interface",[
+ ("UI-1","Rail names smaller, in the same colours","S",BU,""),
+ ("UI-2","New icons, including a document icon for Knowledge","S",BU,""),
+ ("UI-3","Separate surfaces for the menu, panel and page","S",BU,""),
+ ("UI-4","Calmer selected items","S",BU,""),
+ ("UI-5","Overview panel with projects, channels, messages and AI chats","M",BU,""),
+ ("UI-6","Administration at the foot of the rail, and one notification bell","S",BU,""),
+ ("UI-7","Clearer choices in the new task form","S",RE,"Your go-ahead to merge the branch site/new-task-chips"),
+]))
+TRACK.append(("Later",[(f"LT-{i}",r[0],"",LA,x) for i,(r,x) in enumerate(zip(L,LW),1)]))
+TRACK=[(g,[tuple(c or "–" for c in r) for r in rows]) for g,rows in TRACK]
+DECT=[
+ ("d-20","Company addresses","Decided: one shared address"),
+ ("d-12","AI spending limits","Decided: per person and per agent; personal limits stop AI"),
+ ("d-11","Who approves AI actions","Decided: the person who asked, then the record's owner"),
+ ("d-06","Anthropic's data terms","Open. Blocks AI on real customer data"),
+ ("d-13","Mobile and desktop priorities","Open. Blocks LT-4"),
+ ("d-16","Rail or classic sidebar","Open. The new menu finish is on the rail only"),
+ ("No number","Start with Batch 1","Open. Affects B1-1 to B1-7"),
+ ("No number","AI inside chat, only when mentioned","Open. Not in the list above until you agree"),
+]
+ALL=[r for _,rs in TRACK for r in rs]
+COUNT=[(s,str(sum(r[3]==s for r in ALL)),d) for s,d in LEGEND]
+TOTAL=len(ALL)
