@@ -34,3 +34,4 @@ One file per decision that would be expensive to reverse. To change one, write a
 | [0051](0051-public-site.md) | The public site on the bare domain: landing page, product pages, pricing, self-serve sign-up | Proposed |
 | [0052](0052-one-shared-address.md) | One shared address for every company; no subdomains per company or custom domains | Accepted; built |
 | [0053](0053-google-and-microsoft-login.md) | Google and Microsoft login, matched by the provider's permanent ID; accounts may have no password | Accepted |
+| [0054](0054-ai-proposals-and-approvals.md) | One proposal model for the assistant and agents; the person who asked approves, then the record's owner; runs as the person who asked, once | Proposed |

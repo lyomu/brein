@@ -102,7 +102,7 @@ One line for every change in this document. Last updated 29 December 2026. When 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
 | AA-1 | Ask the AI to do things, not only answer | L | Agreed, not started | AC-1, AC-2 and AC-3; decision d-06 before real customer data |
-| AA-2 | Approval cards that show the whole change | M | Agreed, not started | Built first, as step 1 of AA-1 |
+| AA-2 | Approval cards that show the whole change | M | Agreed, not started | Built first, as step 1 of AA-1. Design proposed in ADR 0054 on 29 December 2026, waiting for your approval |
 | AA-3 | Ask AI from any page | M | Agreed, not started | The other AI actions (AA-1) |
 
 ### Tracker: AI controls
