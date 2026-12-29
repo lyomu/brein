@@ -43,17 +43,19 @@ class PeopleController {
   private final Invitations invitations;
   private final PermissionService permissions;
   private final AuditLog audit;
-  private final SessionAuth sessions;
   private final MemberAdministration admin;
+  private final CompanySessions companies;
+  private final Users users;
 
   PeopleController(Memberships memberships, Invitations invitations, PermissionService permissions, AuditLog audit,
-      SessionAuth sessions, MemberAdministration admin) {
+      MemberAdministration admin, CompanySessions companies, Users users) {
     this.admin = admin;
+    this.companies = companies;
+    this.users = users;
     this.memberships = memberships;
     this.invitations = invitations;
     this.permissions = permissions;
     this.audit = audit;
-    this.sessions = sessions;
   }
 
   @GetMapping("/api/v1/members")
@@ -107,7 +109,7 @@ class PeopleController {
 
   @GetMapping("/api/v1/invitations/{token}/preview")
   Invitations.Preview preview(@PathVariable String token, HttpServletRequest http) {
-    AuthController.requireHost(http, com.companybrain.tenancy.RequestHost.Kind.TENANT);
+    AuthController.requireCompany(http);
     return invitations.preview(token);
   }
 
@@ -115,16 +117,12 @@ class PeopleController {
   @PostMapping("/api/v1/invitations/{token}/accept")
   AcceptResult accept(@PathVariable String token, @RequestBody AcceptRequest req, HttpServletRequest http,
       HttpServletResponse res) {
-    AuthController.requireHost(http, com.companybrain.tenancy.RequestHost.Kind.TENANT);
+    AuthController.requireCompany(http);
     var a = invitations.accept(token, req.name(), req.password());
-    var principal = com.companybrain.shared.SessionUser.tenantUser(a.userId(),
-        com.companybrain.shared.TenantContext.require(), a.membershipId(), a.name(), a.email());
-    if (a.mfaEnabled()) {
-      sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.MFA_PENDING);
-      return new AcceptResult(true);
-    }
-    sessions.signIn(http, res, principal, com.companybrain.shared.Authorities.TENANT_USER);
-    return new AcceptResult(false);
+    // The person signs in, having proved their password; the company's page then opens it (ADR 0052).
+    var user = users.findById(a.userId()).orElseThrow();
+    companies.signInPerson(http, res, user);
+    return new AcceptResult(user.mfaEnabled());
   }
 
   @GetMapping("/api/v1/audit")

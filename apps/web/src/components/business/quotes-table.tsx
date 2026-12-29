@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { DataList, type DataColumn } from '@company-brain/design-system';
 
 import { StatusBadge, words } from '@/components/records/parts';

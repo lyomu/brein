@@ -13,6 +13,7 @@ import {
 import { useMe } from '@/lib/session';
 import { switchWorkspace } from '@/lib/workspaces';
 
+import { AskAiButton } from '@/components/ai/ask-ai-panel';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
@@ -71,6 +72,7 @@ export function ClassicTopBar({ onOpenCommand }: { onOpenCommand: () => void }) 
         <div className="max-sm:hidden">
           <ThemeToggle />
         </div>
+        <AskAiButton />
         <MobileCreate />
         <NotificationBell />
         <div className="ml-1">

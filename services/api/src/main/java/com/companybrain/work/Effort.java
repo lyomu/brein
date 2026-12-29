@@ -192,7 +192,7 @@ public class Effort {
             rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class), rs.getString(7), rs.getObject(8, Integer.class), rs.getString(9))).list();
     var ids = new HashSet<UUID>();
     tasks.forEach(t -> ids.add(t.id()));
-    var edges = jdbc.sql("select d.blocker_id, d.blocked_id from task_dependencies d join tasks b on b.id = d.blocked_id where b.project_id = ?")
+    var edges = jdbc.sql("select d.blocker_id, d.blocked_id from task_dependencies d join tasks b on b.id = d.blocked_id join tasks a on a.id = d.blocker_id where b.project_id = ?")
         .param(projectId).query((rs, n) -> new TimelineEdge(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list().stream()
         .filter(e -> ids.contains(e.blockerId())).toList();
     var open = new HashMap<UUID, Integer>();
@@ -295,7 +295,9 @@ public class Effort {
         }
         int capacity = week.capacity(start);
         for (var l : loads) {
-          int logged = jdbc.sql("select coalesce(sum(minutes), 0) from time_entries where membership_id = ? and worked_on >= ? and worked_on < ?")
+          int logged = jdbc.sql("""
+              select coalesce(sum(e.minutes), 0) from time_entries e join tasks t on t.id = e.task_id
+              where e.membership_id = ? and e.worked_on >= ? and e.worked_on < ?""")
               .params(l.id(), start, end).query(Integer.class).single();
           // Approved leave shows on the calendar as busy, so it is inside the busy time; it is reported on its own.
           int taken = busy.getOrDefault(l.id(), 0);

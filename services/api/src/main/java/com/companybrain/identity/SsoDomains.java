@@ -132,7 +132,7 @@ public class SsoDomains {
     int at = e.lastIndexOf('@');
     if (at < 1 || at == e.length() - 1) return new Discovery(null);
     String slug = jdbc.sql("select cb_sso_workspace(?)").param(e.substring(at + 1)).query(String.class).optional().orElse(null);
-    return new Discovery(slug == null ? null : props.tenantUrl(slug) + "/api/v1/auth/sso/start");
+    return new Discovery(slug == null ? null : props.workspaceApiUrl(slug) + "/auth/sso/start");
   }
 
   private static List<String> lookup(String name) {

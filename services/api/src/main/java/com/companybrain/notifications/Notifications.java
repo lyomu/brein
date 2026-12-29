@@ -78,7 +78,7 @@ public class Notifications {
     // Read directly rather than through the tenancy module, which itself depends on modules that notify.
     String[] tenant = jdbc.sql("select slug, name from tenants where id = ?").param(tenantId)
         .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).single();
-    String base = props.tenantUrl(tenant[0]);
+    String base = props.workspaceUrl(tenant[0]);
     Runnable send = () -> mail.forEach(m -> mailer.send(m[0], m[1] + " · " + tenant[1],
         (m[2] == null ? "" : m[2] + "\n\n") + "Open Company Brain: " + base + (link == null ? "" : link)
             + "\n\nChange which emails you get: " + base + "/account/preferences"));

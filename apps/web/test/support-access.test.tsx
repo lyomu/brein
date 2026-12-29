@@ -84,7 +84,7 @@ describe('Administration → Support access', () => {
     expect(await axeViolations(dialog)).toEqual([]);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(sent('POST', '/support-access/g1/approve')).toHaveLength(1));
-    expect(sent('POST', '/support-access/g1/approve')[0]!.body).toEqual({ areas: ['work', 'settings'], hours: 4 });
+    expect(sent('POST', '/support-access/g1/approve')[0]!.body).toEqual({ areas: ['work', 'settings'], hours: 4, repairs: [] });
 
     await userEvent.click(screen.getByRole('button', { name: 'Pages opened' }));
     expect(await screen.findByRole('link', { name: 'Projects list' })).toHaveAttribute('href', '/work/projects');
@@ -115,7 +115,7 @@ describe('Administration → Support access', () => {
     await userEvent.type(within(dialog).getByLabelText('What should support look at?'), 'Imports keep failing');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Offer access' }));
     await waitFor(() => expect(sent('POST', '/support-access/offers')).toHaveLength(1));
-    expect(sent('POST', '/support-access/offers')[0]!.body).toEqual({ areas: ['work'], hours: 24, reason: 'Imports keep failing' });
+    expect(sent('POST', '/support-access/offers')[0]!.body).toEqual({ areas: ['work'], hours: 24, reason: 'Imports keep failing', repairs: [] });
   });
 
   it('says why when the person can’t manage support access', async () => {
@@ -129,7 +129,7 @@ describe('Administration → Support access', () => {
 describe('the support session', () => {
   it('keeps a read-only banner on screen, links only the areas opened, and leaves', async () => {
     const view = render(
-      <SupportShell support={{ staffName: 'Sam Support', areas: ['work'], endsAt: '2099-01-01T00:00:00Z' }} workspace="Demo Co">
+      <SupportShell support={{ staffName: 'Sam Support', areas: ['work'], endsAt: '2099-01-01T00:00:00Z', kind: 'grant', repairs: [] }} workspace="Demo Co">
         <p>Projects page</p>
       </SupportShell>,
     );

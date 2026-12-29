@@ -86,7 +86,7 @@ class LimitWarnings {
     };
     String subject = level >= 100 ? t[1] + " has used all its " + what : t[1] + " has used 80% of its " + what;
     String body = (level >= 100 ? t[1] + " has reached its " + what + ". " + then : t[1] + " is close to its " + what + ". At 100%: " + then)
-        + "\n\nSee the plan and change it in Billing:\n" + props.tenantUrl(t[0]) + "/admin/billing\n";
+        + "\n\nSee the plan and change it in Billing:\n" + props.workspaceUrl(t[0]) + "/admin/billing\n";
     List<String[]> owners = db.jdbc().sql("select name, email from cb_tenant_owners(?)").param(id)
         .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list();
     for (var o : owners) mailer.send(o[1], subject, "Hello " + o[0] + ",\n\n" + body);

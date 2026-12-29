@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/lib/nav';
+import { useRouter } from '@/lib/nav';
 import { useState } from 'react';
 import { Badge, Button, CheckField, Checkbox, cn, DataList, Dropdown, EmptyState, Field, FormStack, Icon, Input, Page, Section, Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Switch, Textarea, toast } from '@company-brain/design-system';
 

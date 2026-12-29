@@ -1,15 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link, { usePathname } from '@/lib/nav';
 import { cn, Icon, Popover, PopoverContent, PopoverTrigger } from '@company-brain/design-system';
 
 import {
   activeHref,
   activePanelHref,
   moduleNav,
-  navGroups,
   panelLinks,
   sectionLanding,
   type NavItem,
@@ -17,6 +15,7 @@ import {
   type PanelSection,
 } from './nav';
 import { useQueueCounts } from './use-queue-counts';
+import { useArrangedNav, useNavChoice } from './nav-choice';
 
 const OPEN_KEY = 'cb.nav.open';
 
@@ -163,6 +162,9 @@ export function SidebarNav({ collapsed = false, onNavigate }: { collapsed?: bool
   const current = activeHref(pathname);
   const counts = useQueueCounts(true, pathname);
   const [open, setOpen] = useState<string[]>([]);
+  const { groups, more, ready } = useArrangedNav();
+  const { openCustomise } = useNavChoice();
+  const moreOpen = open.includes('more') || more.some((i) => i.href === current);
 
   useEffect(() => setOpen(readOpen()), []);
 
@@ -179,8 +181,8 @@ export function SidebarNav({ collapsed = false, onNavigate }: { collapsed?: bool
   };
 
   return (
-    <nav aria-label="Main" className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-2.5')}>
-      {navGroups.map((group, gi) => (
+    <nav aria-label="Main" className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-2.5', !ready && 'invisible')}>
+      {groups.map((group, gi) => (
         <div key={gi} className={cn(gi > 0 && 'mt-3 border-t border-sidebar-border pt-3')}>
           {group.label && !collapsed && <p className="mb-1.5 px-3 text-xs font-medium text-sidebar-muted">{group.label}</p>}
           <ul className="space-y-0.5">
@@ -226,6 +228,58 @@ export function SidebarNav({ collapsed = false, onNavigate }: { collapsed?: bool
           </ul>
         </div>
       ))}
+      {/* Areas the person moved out of the way; shown only when there are some. */}
+      <div className="mt-3 border-t border-sidebar-border pt-3">
+        <ul className="space-y-0.5">
+          {more.length > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => toggle('more', moreOpen)}
+                aria-expanded={moreOpen}
+                aria-label={collapsed ? `More areas, ${more.length}` : undefined}
+                className={cn(rowClass(false), 'w-full', collapsed ? 'justify-center' : 'gap-3 pl-3')}
+              >
+                <Icon name="more_horiz" size={20} />
+                {!collapsed && <span className="flex-1 truncate text-left">More</span>}
+                {!collapsed && <Icon name="chevron_right" size={18} className={cn('mr-1 text-sidebar-muted transition-transform', moreOpen && 'rotate-90')} />}
+              </button>
+              {moreOpen && (
+                <ul className={cn('mt-0.5 space-y-0.5', !collapsed && 'pl-4')}>
+                  {more.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={sectionLanding(item)}
+                        onClick={onNavigate}
+                        aria-current={item.href === current ? 'page' : undefined}
+                        aria-label={collapsed ? item.label : undefined}
+                        className={cn(rowClass(item.href === current), item.href === current && 'bg-sidebar-accent', collapsed ? 'justify-center' : 'gap-3 pl-3')}
+                      >
+                        <Icon name={item.icon} size={20} />
+                        {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )}
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                openCustomise();
+              }}
+              aria-label={collapsed ? 'Customise navigation' : undefined}
+              className={cn(rowClass(false), 'w-full text-sidebar-muted', collapsed ? 'justify-center' : 'gap-3 pl-3')}
+            >
+              <Icon name="tune" size={20} />
+              {!collapsed && <span className="flex-1 truncate text-left">Customise navigation</span>}
+            </button>
+          </li>
+        </ul>
+      </div>
     </nav>
   );
 }

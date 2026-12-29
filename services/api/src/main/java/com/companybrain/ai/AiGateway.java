@@ -55,10 +55,14 @@ public class AiGateway {
   private final AiBudget budget;
   private final com.companybrain.tenancy.Entitlements entitlements;
   private final com.companybrain.tenancy.Pauses pauses;
+  private final AiFeatures features;
+  private final AiLimits limits;
 
   AiGateway(AiProperties props, AiProviders providers, AiPolicy policy, AiUsage usage, AiBudget budget, com.companybrain.tenancy.Entitlements entitlements,
-      com.companybrain.tenancy.Pauses pauses) {
+      com.companybrain.tenancy.Pauses pauses, AiFeatures features, AiLimits limits) {
     this.pauses = pauses;
+    this.features = features;
+    this.limits = limits;
     this.budget = budget;
     this.entitlements = entitlements;
     this.props = props;
@@ -115,6 +119,12 @@ public class AiGateway {
         record(caller, request, route.isEmpty() ? new Target("none", "") : route.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "paused");
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_paused", "AI is paused for this workspace for now. Everything else works as usual. Try again later.");
       }
+      // The person's AI ability or the guest switch, then the feature's switch (AC-1, AC-3).
+      var refused = features.refusal(caller.membershipId(), request.feature());
+      if (refused.isPresent()) {
+        record(caller, request, route.isEmpty() ? new Target("none", "") : route.getFirst(), AiResponse.Usage.NONE, 0, "blocked", refused.get().code());
+        throw refused.get();
+      }
       Set<String> allowed = policy.allowedProviders().orElse(null);
       var targets = new ArrayList<Target>();
       boolean configured = false;
@@ -150,6 +160,20 @@ public class AiGateway {
         record(caller, request, targets.getFirst(), AiResponse.Usage.NONE, 0, "blocked", "budget_reached");
         throw new ApiException(HttpStatus.FORBIDDEN, "ai_budget_reached", "This workspace has used its AI budget for the month. An admin can raise it.");
       }
+      // The person's and the agent's own monthly limits (AC-2): the strictest limit wins.
+      var overLimit = limits.refusal(caller.membershipId(), request.agentId());
+      if (overLimit.isPresent()) {
+        record(caller, request, targets.getFirst(), AiResponse.Usage.NONE, 0, "blocked", overLimit.get().code());
+        throw overLimit.get();
+      }
+      try (var hold = limits.limited(caller.membershipId(), request.agentId())
+          ? limits.hold(caller.tenantId(), caller.membershipId(), request.agentId()) : (AiLimits.Hold) () -> { }) {
+        return attempt(caller, request, sized, targets, onText);
+      }
+    });
+  }
+
+  private AiResponse attempt(Caller caller, AiRequest request, AiRequest sized, List<Target> targets, @Nullable Consumer<String> onText) {
       AiProviderException last = null;
       boolean[] sentText = {false};
       for (Target t : targets) {
@@ -170,6 +194,11 @@ public class AiGateway {
           } catch (RuntimeException e) {
             log.error("AI budget check failed: {}", e.toString());
           }
+          try {
+            limits.afterCall(caller.membershipId(), request.agentId());
+          } catch (RuntimeException e) {
+            log.error("AI limit warning failed: {}", e.toString());
+          }
           return response;
         } catch (AiProviderException e) {
           last = e;
@@ -183,7 +212,6 @@ public class AiGateway {
       throw last.retryable()
           ? new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_unavailable", "The AI service is busy or unreachable. Try again in a moment.")
           : new ApiException(HttpStatus.BAD_GATEWAY, "ai_failed", "The AI service could not complete this request.");
-    });
   }
 
   private void record(Caller caller, AiRequest request, Target target, AiResponse.Usage tokens, long latencyMs, String status,

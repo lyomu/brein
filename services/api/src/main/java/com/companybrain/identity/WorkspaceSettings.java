@@ -63,15 +63,21 @@ public class WorkspaceSettings {
   /** The owner's view of the security policy, with who still has no second step and the caller's own address. */
   public record WorkspaceSecurity(boolean requireMfa, @Nullable OffsetDateTime mfaGraceUntil, int sessionHours, @Nullable Integer idleMinutes,
       List<String> ipAllow, @Nullable OffsetDateTime sessionsRevokedAt, String yourIp, int members, List<MemberWithoutMfa> withoutMfa,
-      boolean canEdit) {}
+      boolean canEdit, boolean googleLogin, boolean microsoftLogin, List<String> loginsConfigured) {}
 
+  /** {@code googleLogin} and {@code microsoftLogin} left out keep their current value (ADR 0053). */
   public record WorkspaceSecurityUpdate(boolean requireMfa, @Nullable OffsetDateTime mfaGraceUntil, int sessionHours,
-      @Nullable Integer idleMinutes, List<String> ipAllow) {}
+      @Nullable Integer idleMinutes, List<String> ipAllow, @Nullable Boolean googleLogin, @Nullable Boolean microsoftLogin) {}
 
   /** What the request filter needs, cached per workspace. */
   record Policy(boolean requireMfa, @Nullable Instant mfaGraceUntil, int sessionHours, @Nullable Integer idleMinutes,
-      List<IpRules.Range> ipAllow, @Nullable Instant sessionsRevokedAt) {
-    static final Policy DEFAULT = new Policy(false, null, 12, null, List.of(), null);
+      List<IpRules.Range> ipAllow, @Nullable Instant sessionsRevokedAt, boolean googleLogin, boolean microsoftLogin) {
+    static final Policy DEFAULT = new Policy(false, null, 12, null, List.of(), null, true, true);
+
+    /** Whether this company lets people in with Google or Microsoft (ADR 0053). */
+    boolean allowsLogin(String provider) {
+      return "google".equals(provider) ? googleLogin : "microsoft".equals(provider) && microsoftLogin;
+    }
 
     boolean mfaEnforcedNow() {
       return requireMfa && (mfaGraceUntil == null || !Instant.now().isBefore(mfaGraceUntil));
@@ -83,9 +89,9 @@ public class WorkspaceSettings {
   private record Row(String timeZone, String weekStart, List<Integer> workingDays, LocalTime dayStart, LocalTime dayEnd, String defaultRole,
       @Nullable UUID defaultLocationId, String defaultLanguage, boolean hasLogo, int logoVersion, boolean requireMfa,
       @Nullable OffsetDateTime mfaGraceUntil, int sessionHours, @Nullable Integer idleMinutes, List<String> ipAllow,
-      @Nullable OffsetDateTime sessionsRevokedAt) {
+      @Nullable OffsetDateTime sessionsRevokedAt, boolean googleLogin, boolean microsoftLogin) {
     static final Row DEFAULT = new Row("UTC", "mon", List.of(1, 2, 3, 4, 5), LocalTime.of(9, 0), LocalTime.of(17, 0), "member", null,
-        "en-GB", false, 0, false, null, 12, null, List.of(), null);
+        "en-GB", false, 0, false, null, 12, null, List.of(), null, true, true);
   }
 
   private final JdbcClient jdbc;
@@ -93,12 +99,14 @@ public class WorkspaceSettings {
   private final AuditLog audit;
   private final TenantDirectory tenants;
   private final StringRedisTemplate redis;
+  private final SocialLogins socialLogins;
   /** The workspace applies to a query only inside a transaction, and the request filter runs outside one. */
   private final org.springframework.transaction.support.TransactionTemplate readTx;
   private final Cache<UUID, Policy> policies = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(30)).maximumSize(10_000).build();
 
   WorkspaceSettings(JdbcClient jdbc, PermissionService permissions, AuditLog audit, TenantDirectory tenants, StringRedisTemplate redis,
-      org.springframework.transaction.PlatformTransactionManager txManager) {
+      org.springframework.transaction.PlatformTransactionManager txManager, SocialLogins socialLogins) {
+    this.socialLogins = socialLogins;
     this.readTx = new org.springframework.transaction.support.TransactionTemplate(txManager);
     this.readTx.setReadOnly(true);
     this.jdbc = jdbc;
@@ -140,12 +148,13 @@ public class WorkspaceSettings {
   private Row row() {
     return jdbc.sql("""
             select time_zone, week_start, working_days, day_start, day_end, default_role, default_location_id, default_language,
-                   logo is not null, logo_version, require_mfa, mfa_grace_until, session_hours, idle_minutes, ip_allow, sessions_revoked_at
+                   logo is not null, logo_version, require_mfa, mfa_grace_until, session_hours, idle_minutes, ip_allow, sessions_revoked_at,
+                   google_login, microsoft_login
             from tenant_settings""")
         .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), ints(rs.getArray(3)), rs.getObject(4, LocalTime.class),
             rs.getObject(5, LocalTime.class), rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8), rs.getBoolean(9), rs.getInt(10),
             rs.getBoolean(11), rs.getObject(12, OffsetDateTime.class), rs.getInt(13), (Integer) rs.getObject(14), strings(rs.getArray(15)),
-            rs.getObject(16, OffsetDateTime.class)))
+            rs.getObject(16, OffsetDateTime.class), rs.getBoolean(17), rs.getBoolean(18)))
         .optional().orElse(Row.DEFAULT);
   }
 
@@ -163,7 +172,7 @@ public class WorkspaceSettings {
           ranges = List.of();
         }
         return new Policy(r.requireMfa(), r.mfaGraceUntil() == null ? null : r.mfaGraceUntil().toInstant(), r.sessionHours(), r.idleMinutes(),
-            ranges, r.sessionsRevokedAt() == null ? null : r.sessionsRevokedAt().toInstant());
+            ranges, r.sessionsRevokedAt() == null ? null : r.sessionsRevokedAt().toInstant(), r.googleLogin(), r.microsoftLogin());
       } catch (RuntimeException e) {
         log.warn("Could not read the workspace security policy; applying none for now: {}", e.toString());
         return Policy.DEFAULT;
@@ -219,7 +228,7 @@ public class WorkspaceSettings {
         .list().stream().map(m -> new MemberWithoutMfa(m.membershipId(), m.name(), m.email(), permissions.tenantRoles(m.membershipId()))).toList();
     int members = jdbc.sql("select count(*) from memberships where status = 'active' and kind = 'member'").query(Integer.class).single();
     return new WorkspaceSecurity(r.requireMfa(), r.mfaGraceUntil(), r.sessionHours(), r.idleMinutes(), r.ipAllow(), r.sessionsRevokedAt(),
-        yourIp, members, without, isOwner(me));
+        yourIp, members, without, isOwner(me), r.googleLogin(), r.microsoftLogin(), socialLogins.configured());
   }
 
   // ---- Write ----
@@ -302,14 +311,19 @@ public class WorkspaceSettings {
     }
     UUID tenant = TenantContext.require();
     Row before = row();
+    boolean google = b.googleLogin() == null ? before.googleLogin() : b.googleLogin();
+    boolean microsoft = b.microsoftLogin() == null ? before.microsoftLogin() : b.microsoftLogin();
     jdbc.sql("""
-            insert into tenant_settings (tenant_id, require_mfa, mfa_grace_until, session_hours, idle_minutes, ip_allow, updated_by)
-            values (:t, :mfa, :grace, :hours, :idle, cast(:ips as text[]), :me)
+            insert into tenant_settings (tenant_id, require_mfa, mfa_grace_until, session_hours, idle_minutes, ip_allow, google_login,
+              microsoft_login, updated_by)
+            values (:t, :mfa, :grace, :hours, :idle, cast(:ips as text[]), :google, :microsoft, :me)
             on conflict (tenant_id) do update set require_mfa = excluded.require_mfa, mfa_grace_until = excluded.mfa_grace_until,
               session_hours = excluded.session_hours, idle_minutes = excluded.idle_minutes, ip_allow = excluded.ip_allow,
+              google_login = excluded.google_login, microsoft_login = excluded.microsoft_login,
               updated_by = excluded.updated_by, updated_at = now()""")
         .param("t", tenant).param("mfa", b.requireMfa()).param("grace", grace).param("hours", b.sessionHours())
-        .param("idle", b.idleMinutes()).param("ips", arrayText(texts)).param("me", me).update();
+        .param("idle", b.idleMinutes()).param("ips", arrayText(texts)).param("google", google).param("microsoft", microsoft)
+        .param("me", me).update();
     var changes = new LinkedHashMap<String, Object>();
     diff(changes, "requireMfa", before.requireMfa(), b.requireMfa());
     diff(changes, "mfaGraceUntil", before.mfaGraceUntil() == null ? null : before.mfaGraceUntil().toInstant().toString(),
@@ -317,6 +331,8 @@ public class WorkspaceSettings {
     diff(changes, "sessionHours", before.sessionHours(), b.sessionHours());
     diff(changes, "idleMinutes", before.idleMinutes(), b.idleMinutes());
     diff(changes, "ipAllow", before.ipAllow(), texts);
+    diff(changes, "googleLogin", before.googleLogin(), google);
+    diff(changes, "microsoftLogin", before.microsoftLogin(), microsoft);
     if (!changes.isEmpty()) audit.record("workspace.security_changed", "tenant", tenant, changes);
     changed(tenant);
     return security(yourIp);

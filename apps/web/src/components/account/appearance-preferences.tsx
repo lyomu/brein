@@ -1,7 +1,8 @@
 'use client';
 
-import { Card, CardDescription, CardHeader, Heading, Segmented, useTheme } from '@company-brain/design-system';
+import { Button, Card, CardDescription, CardHeader, Heading, Segmented, useTheme } from '@company-brain/design-system';
 
+import { useNavChoice } from '@/components/shell/nav-choice';
 import { navLayouts, useNavLayout } from '@/components/shell/nav-layout';
 
 const themes = [
@@ -14,11 +15,12 @@ const themes = [
 export function AppearancePreferences() {
   const { layout, setLayout } = useNavLayout();
   const { theme = 'system', setTheme } = useTheme();
+  const { openCustomise } = useNavChoice();
   return (
     <Card>
       <CardHeader>
         <Heading size="section">Appearance</Heading>
-        <CardDescription>Saved on this device. The account menu changes the same settings.</CardDescription>
+        <CardDescription>Navigation design and theme are saved on this device. The areas you show are saved to your account.</CardDescription>
       </CardHeader>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -29,6 +31,13 @@ export function AppearancePreferences() {
             </p>
           </div>
           <Segmented label="Navigation" value={layout} options={navLayouts} onChange={setLayout} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-foreground">Areas in the menu</p>
+            <p className="text-sm text-muted-foreground">Show, hide and reorder the areas. This company only, on every device.</p>
+          </div>
+          <Button variant="secondary" onClick={openCustomise}>Customise…</Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Badge, Button, Field, Input, List, ListRow, Section } from '@company-brain/design-system';
+import { Badge, Button, CheckField, Checkbox, Field, Input, List, ListRow, Section, toast } from '@company-brain/design-system';
 
-import { supportPageName } from '@/lib/support-access';
+import { changeSummary, repairNames, supportPageName } from '@/lib/support-access';
 import { dateTime, platform, type PermissionAnswer, type SupportGrant, type SupportLink, type SupportSession, type WorkspaceDetail } from '@/lib/platform';
 
 import { ActionDialog, type StaffAction } from './action-dialog';
@@ -36,6 +36,8 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
   const { data, error, reload } = useLoad(() => platform.support(ws.id), [ws.id]);
   const [action, setAction] = useState<StaffAction | null>(null);
   const [checking, setChecking] = useState(false);
+  const [glass, setGlass] = useState<string[]>([]);
+  const glassAreas = useRef<string[]>([]);
   const [link, setLink] = useState<SupportLink | null>(null);
   const [answer, setAnswer] = useState<(PermissionAnswer & { email: string; link: string }) | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
@@ -70,6 +72,24 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
       },
     });
 
+  // Break-glass (ADR 0050): for a security incident, without the workspace's grant. Another Owner approves it in Approvals.
+  const breakGlass = () => {
+    setGlass(['work']);
+    glassAreas.current = ['work'];
+    setChecking(false);
+    setAction({
+      title: `Emergency access to ${ws.name}`,
+      description:
+        'For a security incident only. Read-only, for one hour, for you. Another Owner must approve it in Approvals. The workspace sees it in its audit log at once and its admins are emailed when it ends.',
+      confirmLabel: 'Ask for approval',
+      run: async (reason) => {
+        await platform.breakGlass(ws.id, glassAreas.current, reason);
+        toast.success('Sent to Approvals. Another Owner needs to approve it.');
+        await reload();
+      },
+    });
+  };
+
   const check = () => {
     setEmail('');
     setTarget('');
@@ -99,6 +119,11 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
         actions={
           manage && (
             <span className="flex gap-2">
+              {may('BREAK_GLASS') && (
+                <Button size="sm" variant="secondary" onClick={breakGlass}>
+                  Emergency access
+                </Button>
+              )}
               {usable.length > 0 && (
                 <Button size="sm" variant="secondary" onClick={check}>
                   Check a permission
@@ -137,10 +162,17 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
             {data.grants.map((g) => (
               <ListRow
                 key={g.id}
-                title={g.offered ? 'Offered by the workspace' : `Asked by ${g.requestedBy ?? 'support'}`}
+                title={
+                  g.kind === 'break_glass'
+                    ? `Emergency access for ${g.requestedBy ?? 'an Owner'}`
+                    : g.offered
+                      ? 'Offered by the workspace'
+                      : `Asked by ${g.requestedBy ?? 'support'}`
+                }
                 detail={[
                   g.reason,
                   g.areas.length > 0 ? g.areas.map((a) => areaNames[a] ?? a).join('; ') : null,
+                  (g.repairs ?? []).length > 0 ? `repairs: ${(g.repairs ?? []).map((r) => repairNames[r] ?? r).join('; ')}` : null,
                   g.expiresAt && g.status === 'active' ? `until ${dateTime(g.expiresAt)}` : null,
                   g.decidedBy ? `answered by ${g.decidedBy}` : null,
                 ]
@@ -204,6 +236,24 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
             </Field>
           </>
         )}
+        {!checking && glass.length > 0 && (
+          <fieldset className="space-y-3">
+            <legend className="mb-2 text-sm font-medium">What to open</legend>
+            {(['work', 'settings'] as const).map((a) => (
+              <CheckField key={a} id={`glass-${a}`} label={areaNames[a]}>
+                <Checkbox
+                  id={`glass-${a}`}
+                  checked={glass.includes(a)}
+                  onCheckedChange={(v) => {
+                    const next = v === true ? [...new Set([...glass, a])] : glass.filter((x) => x !== a);
+                    setGlass(next.length > 0 ? next : glass);
+                    if (next.length > 0) glassAreas.current = next;
+                  }}
+                />
+              </CheckField>
+            ))}
+          </fieldset>
+        )}
       </ActionDialog>
     </>
   );
@@ -212,8 +262,8 @@ export function WorkspaceSupport({ ws }: { ws: WorkspaceDetail }) {
 function SessionRow({ ws, session: s, open, onToggle }: { ws: WorkspaceDetail; session: SupportSession; open: boolean; onToggle: () => void }) {
   return (
       <ListRow
-        title={`${s.staffName} · ${s.areas.map((a) => areaNames[a] ?? a).join('; ')}`}
-        detail={`Started ${dateTime(s.startedAt)}${s.endedAt ? ` · ended ${dateTime(s.endedAt)}` : ` · until ${dateTime(s.endsAt)}`} · ${s.views} ${s.views === 1 ? 'read' : 'reads'}`}
+        title={`${s.kind === 'break_glass' ? 'Emergency access · ' : ''}${s.staffName} · ${s.areas.map((a) => areaNames[a] ?? a).join('; ')}`}
+        detail={`Started ${dateTime(s.startedAt)}${s.endedAt ? ` · ended ${dateTime(s.endedAt)}` : ` · until ${dateTime(s.endsAt)}`} · ${s.views} ${s.views === 1 ? 'read' : 'reads'}${s.changes > 0 ? ` · ${s.changes} ${s.changes === 1 ? 'repair' : 'repairs'}` : ''}`}
         meta={
           s.endedAt ? (
             <Badge variant="neutral">{endReasons[s.endReason ?? ''] ?? 'Ended'}</Badge>
@@ -226,15 +276,34 @@ function SessionRow({ ws, session: s, open, onToggle }: { ws: WorkspaceDetail; s
           )
         }
         actions={
-          s.views > 0 && (
+          (s.views > 0 || s.changes > 0) && (
             <Button size="sm" variant="ghost" aria-expanded={open} onClick={onToggle}>
-              {open ? 'Hide pages' : 'Pages opened'}
+              {open ? 'Hide pages' : s.changes > 0 ? 'Pages and repairs' : 'Pages opened'}
             </Button>
           )
         }
       >
         {open && <SessionPages ws={ws} session={s.id} />}
+        {open && s.changes > 0 && <SessionChanges ws={ws} session={s.id} />}
       </ListRow>
+  );
+}
+
+function SessionChanges({ ws, session }: { ws: WorkspaceDetail; session: string }) {
+  const { data, error, reload } = useLoad(() => platform.supportChanges(ws.id, session), [ws.id, session]);
+  if (!data) return <LoadState error={error} retry={reload} />;
+  return (
+    <ul aria-label="Repairs made" className="order-last basis-full space-y-1 py-2 pl-4 text-sm">
+      {data.map((c) => (
+        <li key={c.id} className="flex justify-between gap-4">
+          <span className="min-w-0">
+            <span className="block truncate">{c.label}</span>
+            <span className="block truncate text-muted-foreground">{changeSummary(c)}</span>
+          </span>
+          <span className="shrink-0 text-muted-foreground">{dateTime(c.madeAt)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

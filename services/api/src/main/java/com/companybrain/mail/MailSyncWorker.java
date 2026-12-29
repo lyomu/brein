@@ -18,12 +18,14 @@ class MailSyncWorker {
   private final MailAttachments attachments;
   private final TenantDirectory tenants;
   private final MailUploads uploads;
+  private final MailThreads threads;
 
   private final com.companybrain.tenancy.Pauses pauses;
 
   MailSyncWorker(MailSync sync, MailOutbox outbox, MailAttachments attachments, TenantDirectory tenants, MailUploads uploads,
-      com.companybrain.tenancy.Pauses pauses) {
+      com.companybrain.tenancy.Pauses pauses, MailThreads threads) {
     this.pauses = pauses;
+    this.threads = threads;
     this.uploads = uploads;
     this.attachments = attachments;
     this.sync = sync;
@@ -41,6 +43,7 @@ class MailSyncWorker {
           sync.purgeDisconnected();
           uploads.purgeUnsent();
           attachments.scanPending();
+          threads.warnRepliesDue();
           return null;
         });
       } catch (RuntimeException e) {

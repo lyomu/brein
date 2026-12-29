@@ -1,6 +1,7 @@
 import { Extension, type Editor } from '@tiptap/core';
 
 import type { EditorActions } from '../slash-menu';
+import { apiUrl } from '@/lib/company';
 
 /** What block views need from the page around them. The page editor keeps it current. */
 export type WikiPageStorage = {
@@ -29,7 +30,7 @@ export const pageOf = (editor: Editor): WikiPageStorage =>
 /** Reads JSON from the API as the signed-in person; null when refused or offline. */
 export async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { credentials: 'same-origin' });
+    const r = await fetch(apiUrl(url), { credentials: 'same-origin' });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;

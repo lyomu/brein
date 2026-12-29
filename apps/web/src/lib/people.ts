@@ -1,6 +1,7 @@
 /* People: shapes from services/api organisation (ADR 0045), the directory's choices as they sit in the address bar, and labels.
    Plain code, so server pages can read the address with it. */
 import type { Schema } from '@company-brain/api-client';
+import { apiUrl } from './company';
 
 export type PersonCard = Schema<'PersonCard'>;
 export type PersonProfile = Schema<'PersonProfile'>;
@@ -36,7 +37,7 @@ export const employmentTypeLabel = (v: string | null | undefined) => EMPLOYMENT_
 export const employmentStatusLabel = (v: string | null | undefined) => EMPLOYMENT_STATUSES.find((t) => t.value === v)?.label ?? '—';
 export const skillLevelLabel = (level: number) => SKILL_LEVELS[Math.min(Math.max(level, 1), 4) - 1];
 
-export const photoUrl = (fileId: string | null | undefined) => (fileId ? `/api/v1/files/${fileId}/picture` : undefined);
+export const photoUrl = (fileId: string | null | undefined) => (fileId ? apiUrl(`/api/v1/files/${fileId}/picture`) : undefined);
 
 /** "4:12 pm" in someone's time zone, or null when the zone is unknown. */
 export function localTime(zone: string | null | undefined, now = new Date()): string | null {

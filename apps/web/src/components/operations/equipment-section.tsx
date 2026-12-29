@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Badge, Button, Icon, List, ListRow, Section } from '@company-brain/design-system';
 
 import { plural, useAct, words } from '@/components/records/parts';

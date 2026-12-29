@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/nav';
 import { useState } from 'react';
 
 import { ModulePanel } from './module-panel';
@@ -8,7 +8,7 @@ import { Rail } from './rail';
 
 /**
  * Desktop navigation (md and up): the icon rail plus the contextual panel,
- * both on the page's own background so the shell reads as one surface.
+ * The rail sits on the frame; the panel and the page are surfaces raised off it.
  * On small screens the nav opens in a sheet from the top bar.
  */
 export function Sidebar({

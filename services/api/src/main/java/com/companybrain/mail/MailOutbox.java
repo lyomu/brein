@@ -170,6 +170,9 @@ public class MailOutbox {
           .param("bcc", allowedBcc.toArray(new String[0])).param("s", subject).param("body", body).param("html", html).param("irt", inReplyTo)
           .param("fw", c.forwardOf()).param("k", key).param("undo", undoSeconds).param("me", me).update();
       uploads.attachToOutbound(files, id);
+      // A client's reply clock stops when our reply is queued (ADR 0055).
+      if (threadId != null) jdbc.sql("update mail_threads set first_responded_at = coalesce(first_responded_at, now()) where id = :t and first_response_due_at is not null")
+          .param("t", threadId).update();
       if (threadId != null) jdbc.sql("delete from mail_reply_drafts where thread_id = :t and author_id = :me").param("t", threadId).param("me", me).update();
       if (c.draftId() != null) jdbc.sql("delete from mail_reply_drafts where id = :d and author_id = :me").param("d", c.draftId()).param("me", me).update();
       audit.record("mail.queued", "mailbox", mailboxId, Map.of("outboundId", id.toString(), "recipients", allowed.size() + allowedCc.size() + allowedBcc.size(),

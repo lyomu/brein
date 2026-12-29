@@ -2,21 +2,18 @@
 
 import { toast } from '@company-brain/design-system';
 
-import { client, errorMessage, unwrap } from './api';
 import { PREVIEW } from './host';
 
-/** Moves to another of your workspaces: a different subdomain, signed in with a one-time hand-off. */
+/**
+ * Moves to another of your workspaces: its own page on the shared address (ADR 0052). The page opens that workspace
+ * under its own rules, and the one this tab showed stays open in other tabs.
+ */
 export async function switchWorkspace(slug: string, name: string) {
   if (PREVIEW) {
     toast(`Switched to ${name}`, { description: 'Preview mode: in the real app this opens its own address.' });
     return;
   }
-  try {
-    const { url } = await unwrap(client.POST('/api/v1/auth/switch', { body: { slug } }));
-    window.location.assign(url);
-  } catch (e) {
-    toast.error(errorMessage(e));
-  }
+  window.location.assign(`/w/${slug}`);
 }
 
 /** Sign-up lives on the bare domain; going there creates another workspace. */

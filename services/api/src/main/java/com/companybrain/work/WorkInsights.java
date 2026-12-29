@@ -263,7 +263,8 @@ public class WorkInsights {
       Instant begin = startsOn == null ? (Instant) row[4] : start(startsOn.plusDays(1));
       int committed = count("""
           select count(*) from (select distinct on (task_id) task_id, added from sprint_changes
-                                where sprint_id = :s and created_at < :at order by task_id, created_at desc) x where added""", Map.of("s", id, "at", java.time.OffsetDateTime.ofInstant(begin, ZoneOffset.UTC)));
+                                where sprint_id = :s and created_at < :at order by task_id, created_at desc) x
+          where added and exists (select 1 from tasks t where t.id = x.task_id)""", Map.of("s", id, "at", java.time.OffsetDateTime.ofInstant(begin, ZoneOffset.UTC)));
       int completed = count("select count(*) from tasks where sprint_id = :s and status_kind = 'completed'", Map.of("s", id));
       out.add(new SprintVelocity(id, (String) row[1], (LocalDate) row[3], committed, completed));
     }
@@ -308,18 +309,20 @@ public class WorkInsights {
     if (ChronoUnit.DAYS.between(from, to) > 120) to = from.plusDays(120);
 
     record C(UUID task, Instant at, boolean added) {}
-    var changes = jdbc.sql("select task_id, created_at, added from sprint_changes where sprint_id = ? order by created_at, added")
+    var recorded = jdbc.sql("select task_id, created_at, added from sprint_changes where sprint_id = ? order by created_at, added")
         .param(sprintId).query((rs, n) -> new C(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant(), rs.getBoolean(3))).list();
     record T(@Nullable Instant completed, boolean canceled, int minutes) {}
     var tasks = new HashMap<UUID, T>();
     var ids = new HashSet<UUID>();
-    changes.forEach(c -> ids.add(c.task()));
+    recorded.forEach(c -> ids.add(c.task()));
     if (!ids.isEmpty()) {
       jdbc.sql("select id, completed_at, status_kind = 'canceled', coalesce(estimate_minutes, 0) from tasks where id in (:ids)").param("ids", ids)
           .query((rs, n) -> tasks.put(rs.getObject(1, UUID.class), new T(rs.getTimestamp(2) == null ? null : rs.getTimestamp(2).toInstant(), rs.getBoolean(3), rs.getInt(4))))
           .list();
     }
     boolean hasEstimates = tasks.values().stream().anyMatch(t -> t.minutes() > 0);
+    // A task in the trash is out of the sprint's history too; it comes back if restored.
+    var changes = recorded.stream().filter(c -> tasks.containsKey(c.task())).toList();
 
     var in = new HashSet<UUID>();
     int ci = 0;

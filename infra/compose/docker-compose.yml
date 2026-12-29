@@ -114,6 +114,11 @@ services:
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       PLATFORM_REQUIRE_MFA: ${PLATFORM_REQUIRE_MFA:-true}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Google and Microsoft sign-in (ADR 0053); empty hides the button.
+      GOOGLE_LOGIN_CLIENT_ID: ${GOOGLE_LOGIN_CLIENT_ID:-}
+      GOOGLE_LOGIN_CLIENT_SECRET: ${GOOGLE_LOGIN_CLIENT_SECRET:-}
+      MICROSOFT_LOGIN_CLIENT_ID: ${MICROSOFT_LOGIN_CLIENT_ID:-}
+      MICROSOFT_LOGIN_CLIENT_SECRET: ${MICROSOFT_LOGIN_CLIENT_SECRET:-}
       # OAuth apps for integrations (ADR 0025, 0034). Register your own app with each provider; an empty id means 'not configured'.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

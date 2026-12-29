@@ -52,6 +52,9 @@ const textPairs: [string, string][] = [
   ['primary', 'card'], // outline / link buttons, active tab
   ['sidebar-foreground', 'sidebar'],
   ['sidebar-muted', 'sidebar'], // group headings, rail labels
+  ['sidebar-muted', 'shell'], // rail names
+  ['sidebar-foreground', 'panel'],
+  ['sidebar-muted', 'panel'],
   ['sidebar-foreground-active', 'sidebar-accent'], // selected nav item
   ['sidebar-foreground', 'sidebar-hover'],
   // wiki text colours on the page and on their own highlight, and body text on every highlight

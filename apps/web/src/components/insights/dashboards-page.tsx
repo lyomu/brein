@@ -11,6 +11,7 @@ import { useData } from '@/lib/use-data';
 import { listProjects } from '@/lib/work';
 import { useDashboard } from './dashboard-parts';
 import { GoalsTab, PeopleMoneyTab, RequestsTab, SprintsTab, WorkTab } from './dashboard-tabs';
+import { scopedKey } from '@/lib/company';
 
 const TABS = [
   { key: 'work', label: 'Work' },
@@ -65,7 +66,7 @@ function useFilters(): [Tab, DashboardFilters, (tab: Tab, f: DashboardFilters) =
   useEffect(() => {
     if (fromUrl) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<DashboardFilters> | null;
+      const saved = JSON.parse(localStorage.getItem(scopedKey(STORE)) ?? 'null') as Partial<DashboardFilters> | null;
       if (saved) setFilters({ ...NO_FILTERS, ...Object.fromEntries(KEYS.filter((k) => typeof saved[k] === 'string').map((k) => [k, saved[k]])) });
     } catch {
       /* nothing saved */
@@ -78,7 +79,7 @@ function useFilters(): [Tab, DashboardFilters, (tab: Tab, f: DashboardFilters) =
     for (const k of KEYS) if (f[k] && f[k] !== NO_FILTERS[k]) q.set(k, f[k]);
     window.history.replaceState(null, '', `?${q.toString()}`);
     try {
-      localStorage.setItem(STORE, JSON.stringify(f));
+      localStorage.setItem(scopedKey(STORE), JSON.stringify(f));
     } catch {
       /* storage full or blocked */
     }

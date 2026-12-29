@@ -5,7 +5,20 @@
  */
 import { createApiClient, type Schema } from '@company-brain/api-client';
 
+import { apiUrl, companyOf, pagePath, withoutCompany } from './company';
+
 export const client = createApiClient(typeof window === 'undefined' ? 'http://localhost' : window.location.origin);
+
+// On a company's pages its calls go to /api/v1/w/<company>/... (ADR 0052); calls about the person stay as they are.
+client.use({
+  onRequest({ request }) {
+    const url = new URL(request.url);
+    const to = apiUrl(url.pathname);
+    if (to === url.pathname) return request;
+    url.pathname = to;
+    return new Request(url, request);
+  },
+});
 
 export class ApiError extends Error {
   constructor(
@@ -20,10 +33,16 @@ export class ApiError extends Error {
 /** Returns a call's data, or throws an ApiError carrying the API's problem `code` and `detail`. */
 /**
  * A workspace that moved to a new address answers its old one with workspace_moved for 90 days (ADR 0041). Send the
- * person to the same page there. Only an address on the page's own base domain is followed.
+ * person to the same page there. On the shared address the new address is a path (/w/<new>, ADR 0052); otherwise
+ * only an address on the page's own base domain is followed.
  */
 export function followMove(problem: { code?: string; location?: string }) {
   if (problem.code !== 'workspace_moved' || !problem.location || typeof window === 'undefined') return;
+  const moved = companyOf(problem.location);
+  if (problem.location.startsWith('/w/') && moved) {
+    window.location.replace(`/w/${moved}${withoutCompany(window.location.pathname) === '/' ? '' : withoutCompany(window.location.pathname)}${window.location.search}`);
+    return;
+  }
   const to = new URL(problem.location);
   const base = window.location.hostname.split('.').slice(1).join('.');
   if (!base || !to.hostname.endsWith(`.${base}`)) return;
@@ -41,8 +60,8 @@ export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; respo
   const problem = (result.error ?? {}) as { code?: string; detail?: string; message?: string; location?: string };
   followMove(problem);
   // The workspace now requires two-step verification and this person hasn't turned it on (ADR 0033 update).
-  if (problem.code === 'mfa_required' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/account/security')) {
-    window.location.assign('/account/security?required=1');
+  if (problem.code === 'mfa_required' && typeof window !== 'undefined' && !withoutCompany(window.location.pathname).startsWith('/account/security')) {
+    window.location.assign(pagePath('/account/security?required=1'));
   }
   throw new ApiError(
     result.response.status,

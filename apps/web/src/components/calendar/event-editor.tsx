@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/lib/nav';
+import { useRouter } from '@/lib/nav';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Button,

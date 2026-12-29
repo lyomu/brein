@@ -35,7 +35,7 @@ class TenantIsolationIT extends IntegrationTest {
       "mail_domains", "mailboxes", "mailbox_members", "mail_folders", "mail_threads", "mail_messages", "mail_attachments", "mail_outbound", "mail_reply_drafts", "mail_uploads", "mail_suppressions", "mail_thread_notes", "mail_entity_links",
       "portfolios", "portfolio_projects", "portfolio_goals", "project_templates", "project_risks", "project_status_reports", "project_members", "project_goals", "project_comments", "skills", "person_skills", "employment_history",
       "integrations", "integration_states", "integration_apps", "tenant_setup", "document_formats", "document_counters", "sso_tests", "sso_domains", "integration_log", "external_events", "transcript_consents", "meeting_transcripts", "terms_acceptances",
-      "support_sessions", "support_views",
+      "support_sessions", "support_views", "support_repairs", "ai_feature_settings", "ai_limits", "ai_limit_warnings", "member_preferences", "ai_proposals", "ai_proposal_steps", "ai_proposal_approvals", "document_templates", "client_documents", "crm_response_targets",
       // Operations rebuild (V64-V66). fx_rates is global reference data with no tenant_id, so it is not listed.
       "request_events", "one_on_one_points", "one_on_one_private_notes", "finance_settings", "fx_rate_overrides", "approval_tiers", "approval_steps",
       // Wiki blocks (V72)
@@ -80,10 +80,12 @@ class TenantIsolationIT extends IntegrationTest {
     replay.post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
     assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(200);
     replay.on(b.host());
-    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(401);
-    assertThat(replay.get("/api/v1/members").status()).isIn(401, 403);
-    assertThat(replay.get("/api/v1/departments").status()).isIn(401, 403);
-    assertThat(replay.post("/api/v1/departments", Map.of("name", "Planted")).status()).isIn(401, 403);
+    // Not a member of b: b answers as a company that doesn't exist (ADR 0052).
+    assertThat(replay.get("/api/v1/auth/me").status()).isEqualTo(404);
+    assertThat(replay.get("/api/v1/members").status()).isEqualTo(404);
+    assertThat(replay.get("/api/v1/departments").status()).isEqualTo(404);
+    assertThat(replay.post("/api/v1/departments", Map.of("name", "Planted")).status()).isEqualTo(404);
+    assertThat(replay.post("/api/v1/auth/open", Map.of("slug", b.slug())).status()).isEqualTo(404);
     assertThat(b.owner().get("/api/v1/departments").body().toString()).doesNotContain("Planted");
   }
 
@@ -97,8 +99,9 @@ class TenantIsolationIT extends IntegrationTest {
 
   @Test
   void aMemberOfOneWorkspaceCantSignInToAnother() {
+    // The password is right, so the person signs in; opening b, where they aren't a member, finds nothing (ADR 0052).
     var res = browser(b.host()).post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password()));
-    assertThat(res.status()).isEqualTo(401);
+    assertThat(res.status()).isEqualTo(404);
   }
 
   @Test
@@ -122,7 +125,11 @@ class TenantIsolationIT extends IntegrationTest {
 
   @Test
   void unknownAndMalformedHostsAreRefused() {
-    assertThat(browser("nobody-here.localhost").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    // A company's old address is an unknown host: no host name names a company (ADR 0052).
+    assertThat(browserOnHost(a.host()).get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browserOnHost(a.host()).post("/api/v1/auth/login", Map.of("email", a.email(), "password", a.password())).status()).isEqualTo(404);
+    assertThat(browserOnHost("nobody-here.localhost").get("/api/v1/auth/csrf").status()).isEqualTo(404);
+    assertThat(browser("nobody-here.localhost").get("/api/v1/members").status()).isEqualTo(404);
     assertThat(browser("evil.example").get("/api/v1/auth/csrf").status()).isEqualTo(404);
     assertThat(browser("x." + a.host()).get("/api/v1/auth/csrf").status()).isEqualTo(404);
   }

@@ -6,6 +6,7 @@
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { PREVIEW } from './host';
+import { apiUrl } from '@/lib/company';
 
 export type CalendarKind = 'personal' | 'team' | 'department' | 'organisation';
 export type Rsvp = 'pending' | 'accepted' | 'tentative' | 'declined';
@@ -122,7 +123,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   const token = method === 'GET' ? undefined : await csrfToken();
   let r: Response;
   try {
-    r = await fetch(url, {
+    r = await fetch(apiUrl(url), {
       method,
       credentials: 'same-origin',
       headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useState } from 'react';
 import {
   Badge,
@@ -29,9 +29,13 @@ import { FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
 import {
   supportAccess,
+  changeSummary,
+  repairNames,
   supportAreas,
   supportPageName,
+  supportRepairs,
   type SupportArea,
+  type SupportRepair,
   type SupportGrantView,
   type SupportSessionView,
 } from '@/lib/support-access';
@@ -76,7 +80,7 @@ export function SupportAccessPage() {
   return (
     <Page
       title="Support access"
-      description="Let Company Brain support look at your workspace to help with a problem. They can only read, only what you choose, for at most 72 hours, and you can end it at any time."
+      description="Let Company Brain support look at your workspace to help with a problem. They can only read, only what you choose, for at most 72 hours, and you can end it at any time. You can also let them make a few repairs."
       actions={
         data && (
           <Button variant="secondary" onClick={() => setAnswer({ kind: 'offer' })}>
@@ -90,7 +94,8 @@ export function SupportAccessPage() {
         <>
           <p className="text-sm text-muted-foreground">
             Support never sees chat, mail, meeting transcripts, AI conversations, people’s HR records, leave, reviews or finance, nor anything
-            private or in draft. They don’t appear as a person in your workspace and can’t change anything.
+            private or in draft. They don’t appear as a person in your workspace and can’t change anything, apart from the repairs you allow,
+            each kept here with what it was before and after.
           </p>
 
           <Section title="Requests">
@@ -127,8 +132,16 @@ export function SupportAccessPage() {
                 {active.map((g) => (
                   <ListRow
                     key={g.id}
-                    title={areaList(g.areas)}
-                    detail={`${g.offered ? 'Offered' : `Asked by ${g.requestedBy ?? 'support'}`}${g.decidedBy ? `, approved by ${g.decidedBy}` : ''} · until ${when(g.expiresAt)}`}
+                    title={g.kind === 'break_glass' ? `Emergency access: ${areaList(g.areas)}` : areaList(g.areas)}
+                    detail={[
+                      g.kind === 'break_glass'
+                        ? `For ${g.requestedBy ?? 'Company Brain'}, approved by two Company Brain owners for a security incident: ${g.reason}`
+                        : `${g.offered ? 'Offered' : `Asked by ${g.requestedBy ?? 'support'}`}${g.decidedBy ? `, approved by ${g.decidedBy}` : ''}`,
+                      (g.repairs ?? []).length > 0 ? `can ${(g.repairs ?? []).map((r) => (repairNames[r] ?? r).toLowerCase()).join('; ')}` : null,
+                      `until ${when(g.expiresAt)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                     meta={<Badge variant="success">Active</Badge>}
                     actions={
                       <Button size="sm" variant="danger" onClick={() => setAnswer({ kind: 'revoke', grant: g })}>
@@ -159,7 +172,7 @@ export function SupportAccessPage() {
                 {past.map((g) => (
                   <ListRow
                     key={g.id}
-                    title={g.offered ? 'Offered by the workspace' : `Asked by ${g.requestedBy ?? 'support'}`}
+                    title={g.kind === 'break_glass' ? 'Emergency access by Company Brain' : g.offered ? 'Offered by the workspace' : `Asked by ${g.requestedBy ?? 'support'}`}
                     detail={[g.reason, g.areas.length > 0 ? areaList(g.areas) : null, when(g.createdAt)].filter(Boolean).join(' · ')}
                     meta={<Badge variant="neutral">{g.status === 'declined' ? 'Declined' : g.status === 'revoked' ? 'Revoked' : 'Expired'}</Badge>}
                   />
@@ -194,20 +207,26 @@ export function SupportAccessPage() {
 /** Approve a request, or offer access without being asked: the areas, how long, and for an offer what to look at. */
 function GiveForm({ grant, maxHours, onDone, onCancel }: { grant: SupportGrantView | null; maxHours: number; onDone: () => void; onCancel: () => void }) {
   const [areas, setAreas] = useState<SupportArea[]>(['work']);
+  const [fixes, setFixes] = useState<SupportRepair[]>([]);
   const [hours, setHours] = useState(24);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const toggle = (a: SupportArea, on: boolean) => setAreas((now) => (on ? [...new Set([...now, a])] : now.filter((x) => x !== a)));
+  const toggle = (a: SupportArea, on: boolean) => {
+    setAreas((now) => (on ? [...new Set([...now, a])] : now.filter((x) => x !== a)));
+    // A repair needs its area: closing the area drops its repairs.
+    if (!on) setFixes((now) => now.filter((r) => supportRepairs.find((x) => x.value === r)?.area !== a));
+  };
+  const toggleFix = (r: SupportRepair, on: boolean) => setFixes((now) => (on ? [...new Set([...now, r])] : now.filter((x) => x !== r)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      if (grant) await supportAccess.approve(grant.id, areas, hours);
-      else await supportAccess.offer(areas, hours, reason.trim());
+      if (grant) await supportAccess.approve(grant.id, areas, hours, fixes);
+      else await supportAccess.offer(areas, hours, reason.trim(), fixes);
       toast(grant ? 'Approved. Support can come in until the time you chose.' : 'Offered. Support can come in until the time you chose.');
       onDone();
     } catch (err) {
@@ -242,6 +261,20 @@ function GiveForm({ grant, maxHours, onDone, onCancel }: { grant: SupportGrantVi
             onChange={(v) => setHours(Number(v))}
           />
         </Field>
+        <fieldset className="space-y-3">
+          <legend className="mb-1 text-sm font-medium">Repairs support can make</legend>
+          <p className="text-sm text-muted-foreground">Optional. Each one is kept with what it was before and after.</p>
+          {supportRepairs.map((r) => (
+            <CheckField key={r.value} id={`support-repair-${r.value}`} label={r.label} hint={areas.includes(r.area) ? r.detail : `Needs ${r.area === 'work' ? 'projects, tasks and wiki pages' : 'settings'} to be open.`}>
+              <Checkbox
+                id={`support-repair-${r.value}`}
+                disabled={!areas.includes(r.area)}
+                checked={fixes.includes(r.value)}
+                onCheckedChange={(v) => toggleFix(r.value, v === true)}
+              />
+            </CheckField>
+          ))}
+        </fieldset>
         {!grant && (
           <Field id="support-reason" label="What should support look at?">
             <Textarea id="support-reason" required minLength={5} maxLength={500} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -298,8 +331,8 @@ function SessionRow({ session: s }: { session: SupportSessionView }) {
   const [open, setOpen] = useState(false);
   return (
       <ListRow
-        title={`${s.staffName}, Company Brain support`}
-        detail={`${areaList(s.areas)} · ${when(s.enteredAt ?? s.startedAt)}${s.endedAt ? ` to ${when(s.endedAt)}` : ` · until ${when(s.endsAt)}`} · ${s.views} ${s.views === 1 ? 'page' : 'pages'} opened`}
+        title={`${s.staffName}, Company Brain support${s.kind === 'break_glass' ? ' (emergency access)' : ''}`}
+        detail={`${areaList(s.areas)} · ${when(s.enteredAt ?? s.startedAt)}${s.endedAt ? ` to ${when(s.endedAt)}` : ` · until ${when(s.endsAt)}`} · ${s.views} ${s.views === 1 ? 'page' : 'pages'} opened${s.changes > 0 ? ` · ${s.changes} ${s.changes === 1 ? 'repair' : 'repairs'}` : ''}`}
         meta={
           s.endedAt ? (
             <Badge variant="neutral">{ended[s.endReason ?? ''] ?? 'Ended'}</Badge>
@@ -312,15 +345,34 @@ function SessionRow({ session: s }: { session: SupportSessionView }) {
           )
         }
         actions={
-          s.views > 0 && (
+          (s.views > 0 || s.changes > 0) && (
             <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? 'Hide pages' : 'Pages opened'}
+              {open ? 'Hide pages' : s.changes > 0 ? 'Pages and repairs' : 'Pages opened'}
             </Button>
           )
         }
       >
         {open && <PagesOpened session={s.id} />}
+        {open && s.changes > 0 && <RepairsMade session={s.id} />}
       </ListRow>
+  );
+}
+
+function RepairsMade({ session }: { session: string }) {
+  const changes = useData(`support-changes-${session}`, () => supportAccess.changes(session), []);
+  if (!changes.data) return <p className="order-last basis-full py-2 pl-4 text-sm text-muted-foreground">{changes.error ?? 'Loading…'}</p>;
+  return (
+    <ul aria-label="Repairs made" className="order-last basis-full space-y-1 py-2 pl-4 text-sm">
+      {changes.data.map((c) => (
+        <li key={c.id} className="flex justify-between gap-4">
+          <span className="min-w-0">
+            <span className="block">{c.label}</span>
+            <span className="block text-muted-foreground">{changeSummary(c)}</span>
+          </span>
+          <span className="shrink-0 text-muted-foreground">{when(c.madeAt)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { generateHTML, type JSONContent } from '@tiptap/core';
 import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { Button, Checkbox, Icon, Input, Label, Popover, PopoverContent, PopoverTrigger, Textarea, cn, toast } from '@company-brain/design-system';
@@ -12,6 +12,7 @@ import { wikiExtensions } from '@/lib/wiki/extensions';
 import { dateLabel, remindAtFor, type ButtonAttrs, type DateChipAttrs, type SyncedRefAttrs } from '@/lib/wiki/nodes';
 
 import { getJson, pageOf } from './context';
+import { scopedKey } from '@/lib/company';
 
 /** Re-renders the view whenever the page changes (for blocks drawn from the rest of the page). */
 function useDocVersion(editor: ReactNodeViewProps['editor']) {
@@ -101,7 +102,7 @@ export function SyncedBlockView(props: ReactNodeViewProps) {
           onClick={() => {
             const ctx = pageOf(props.editor);
             if (!id) return toast.error('Type something in the block first.');
-            localStorage.setItem(SYNCED_CLIP_KEY, JSON.stringify({ pageId: ctx.pageId, sourceBlockId: id, pageTitle: ctx.pageTitle }));
+            localStorage.setItem(scopedKey(SYNCED_CLIP_KEY), JSON.stringify({ pageId: ctx.pageId, sourceBlockId: id, pageTitle: ctx.pageTitle }));
             toast.success('Copied. On another page, choose “Paste synced copy” from the insert menu.');
           }}
         >

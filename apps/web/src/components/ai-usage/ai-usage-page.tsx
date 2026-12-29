@@ -7,6 +7,7 @@ import { BarChart, ChartCard, ChartTable, type ChartRow } from '@/components/cha
 import { errorMessage } from '@/lib/api';
 import { dollars, getBudget, getUsage, setBudget, type Slice } from '@/lib/memory';
 import { useData } from '@/lib/use-data';
+import { LimitsSection } from './ai-limits';
 
 const FEATURES: Record<string, string> = {
   assistant: 'Assistant',
@@ -105,6 +106,7 @@ export function AiUsagePage() {
           </section>
         </Card>
       )}
+      <LimitsSection />
       {u && (
         <>
           <section aria-label="Totals" className="grid gap-3 sm:grid-cols-4">

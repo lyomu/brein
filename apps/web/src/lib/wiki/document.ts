@@ -5,6 +5,7 @@ import { pageTitle } from './api';
 import { chartData } from './chart';
 import { WIKI_LIGHT } from './export';
 import { dataViewHref, dataViewTitle, mediaUrl } from './nodes';
+import { apiUrl } from '@/lib/company';
 
 /**
  * A page as a plain document, for the PDF and Word writers (ADR 0046). It knows nothing about either
@@ -287,7 +288,7 @@ export function footerText(title: string, page: number, pages: number) {
 
 /** Reads a picture with the reader's session and redraws it as PNG, the one format both writers take. */
 export async function loadImageAsPng(url: string): Promise<LoadedImage | null> {
-  const res = await fetch(url, { credentials: 'same-origin' });
+  const res = await fetch(apiUrl(url), { credentials: 'same-origin' });
   if (!res.ok) return null;
   const bitmap = await createImageBitmap(await res.blob());
   // keep files small: nothing wider than a page needs

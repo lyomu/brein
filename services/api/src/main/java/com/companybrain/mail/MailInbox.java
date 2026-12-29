@@ -25,7 +25,7 @@ public class MailInbox {
 
   public record ThreadRow(UUID id, UUID mailboxId, String subject, List<String> participants, OffsetDateTime lastMessageAt, int messageCount,
       @Schema(allowableValues = {"open", "waiting", "closed"}) String status, @Nullable UUID assigneeId, boolean unread, String snippet, String fromName,
-      boolean starred, boolean hasAttachments) {}
+      boolean starred, boolean hasAttachments, @Nullable OffsetDateTime replyDueAt) {}
 
   public record AttachmentView(UUID id, String fileName, String contentType, long sizeBytes,
       @Schema(allowableValues = {"pending", "clean", "infected", "skipped"}) String scanStatus,
@@ -60,12 +60,14 @@ public class MailInbox {
              coalesce((select l.snippet from mail_messages l where l.thread_id = t.id order by l.sent_at desc limit 1), ''),
              coalesce((select coalesce(nullif(l.from_name, ''), l.from_addr) from mail_messages l where l.thread_id = t.id order by l.sent_at desc limit 1), ''),
              exists (select 1 from mail_messages u where u.thread_id = t.id and 'flagged' = any(u.flags)),
-             exists (select 1 from mail_messages u join mail_attachments a on a.message_id = u.id where u.thread_id = t.id and a.content_id is null)
+             exists (select 1 from mail_messages u join mail_attachments a on a.message_id = u.id where u.thread_id = t.id and a.content_id is null),
+             case when t.first_responded_at is null and t.waiting_since is null and t.status <> 'closed' then t.first_response_due_at end
       from mail_threads t""";
 
   private static ThreadRow thread(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
     return new ThreadRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), list(rs, 4), rs.getObject(5, OffsetDateTime.class),
-        rs.getInt(6), rs.getString(7), rs.getObject(8, UUID.class), rs.getBoolean(9), rs.getString(10), rs.getString(11), rs.getBoolean(12), rs.getBoolean(13));
+        rs.getInt(6), rs.getString(7), rs.getObject(8, UUID.class), rs.getBoolean(9), rs.getString(10), rs.getString(11), rs.getBoolean(12), rs.getBoolean(13),
+        rs.getObject(14, OffsetDateTime.class));
   }
 
   /**

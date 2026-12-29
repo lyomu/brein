@@ -189,8 +189,8 @@ public class EventGuests {
         .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list();
     String[] tenant = jdbc.sql("select slug, name from tenants where id = ?").param(tenantId)
         .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).single();
-    String base = props.tenantUrl(tenant[0]);
-    String domain = java.net.URI.create(base).getHost();
+    String base = props.workspaceUrl(tenant[0]);
+    String domain = java.net.URI.create(props.appUrl()).getHost();
     String when = when(e);
     var messages = new ArrayList<Runnable>();
     for (String[] p : people) {

@@ -52,13 +52,28 @@ class AuthController {
   record SignupRequest(@NotBlank String organisationName, @NotBlank String subdomain, @NotBlank String name,
       @NotBlank String email, @NotBlank String password) {}
 
-  record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+  /** {@code link}: also link the Google or Microsoft login this browser was just told to confirm (ADR 0053). */
+  record LoginRequest(@NotBlank String email, @NotBlank String password, @Nullable Boolean link) {}
 
   record CodeRequest(@NotBlank String code) {}
 
+  /** Proof for an account-wide change: the password, or a current authenticator code (ADR 0052 point 5). */
+  record ProofRequest(@Nullable String password, @Nullable String code) {}
+
+  record OpenRequest(@NotBlank String slug) {}
+
+  record Opened(String slug, String name) {}
+
+  /** A company this person belongs to, and whether it is open in this session. */
+  record AccountWorkspace(String slug, String name, @Schema(allowableValues = {"member", "guest"}) String kind, boolean open) {}
+
+  record AccountUser(UUID id, String name, String email, boolean mfaEnabled) {}
+
+  /** The person signed in on the shared address, and their companies (ADR 0052). */
+  record Account(AccountUser user, List<AccountWorkspace> workspaces) {}
+
   record TokenRequest(@NotBlank String token) {}
 
-  record SwitchRequest(@NotBlank String slug) {}
 
   /** Either or both: a new display name, and a time zone (an IANA name such as Europe/Berlin; empty means the browser's). */
   record RenameRequest(@Nullable @jakarta.validation.constraints.Size(max = 120) String name,
@@ -70,7 +85,12 @@ class AuthController {
 
   record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
 
-  record SignInResult(boolean mfaRequired) {}
+  /** {@code linkProblem}: why a Google or Microsoft login the person asked to link wasn't linked, if it wasn't. */
+  record SignInResult(boolean mfaRequired, @Nullable String linkProblem) {
+    SignInResult(boolean mfaRequired) {
+      this(mfaRequired, null);
+    }
+  }
 
   record Redirect(String url) {}
 
@@ -94,7 +114,8 @@ class AuthController {
   record MeMfaNotice(@Nullable java.time.OffsetDateTime deadline, boolean blocked) {}
 
   /** Set when this is a Company Brain support session (ADR 0041 decision 30): read-only, these areas, until this time. */
-  record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt) {}
+  record MeSupport(String staffName, List<String> areas, java.time.OffsetDateTime endsAt, List<String> repairs,
+      @Schema(allowableValues = {"grant", "break_glass"}) String kind) {}
 
   record TermsAcceptance(String version) {}
 
@@ -124,6 +145,9 @@ class AuthController {
   private final Sso sso;
   private final Terms terms;
   private final com.companybrain.tenancy.SignupSettings signupSettings;
+  private final CompanySessions companies;
+  private final Signups signups;
+  private final PendingLinks pending;
 
   private final org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings;
 
@@ -132,8 +156,12 @@ class AuthController {
       TenantDirectory tenants, RoleAdministration roles, PermissionService permissions, OrgStructure org,
       CbProperties props, RecoveryCodes recoveryCodes, SecurityEvents events, PasswordResets resets,
       SearchIndex search, Sso sso, Terms terms, com.companybrain.tenancy.SignupSettings signupSettings,
-      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings) {
+      org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> workspaceSettings, CompanySessions companies, Signups signups,
+      PendingLinks pending) {
+    this.signups = signups;
+    this.pending = pending;
     this.workspaceSettings = workspaceSettings;
+    this.companies = companies;
     this.sso = sso;
     this.terms = terms;
     this.signupSettings = signupSettings;
@@ -179,10 +207,7 @@ class AuthController {
   @ResponseStatus(HttpStatus.CREATED)
   Redirect signup(@RequestBody SignupRequest req, HttpServletRequest http) {
     requireHost(http, RequestHost.Kind.ROOT);
-    var settings = signupSettings.current();
-    if (!settings.signupOpen()) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "signup_closed", "Sign-up is closed for now. Ask us for a workspace and we'll set one up for you.");
-    }
+    signups.requireOpen();
     String email = Invitations.normaliseEmail(req.email());
     var existing = users.findByEmail(email);
     if (existing.isPresent() && !passwords.matches(req.password(), existing.get().passwordHash())) {
@@ -190,40 +215,67 @@ class AuthController {
       throw ApiException.conflict("email_in_use", "That email already has an account. Enter its password to add a workspace.");
     }
     String hash = existing.isPresent() ? null : passwords.hash(req.password());
-    UUID[] userId = new UUID[1];
-    var created = provisioning.provision(req.organisationName(), req.subdomain(), settings.defaultPlan(), p -> {
-      userId[0] = existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash));
-      UUID membershipId = memberships.create(p.tenantId(), userId[0], "member");
-      roles.assign(p.tenantId(), Principal.membership(membershipId), "owner", Scope.TENANT);
-      org.createEmployeeProfile(p.tenantId(), membershipId, null);
-      // Creating the workspace accepts the terms shown on the sign-up form.
-      terms.acceptCurrent(p.tenantId(), membershipId);
-    });
-    String token = handoffs.issue(userId[0], created.tenantId(), false);
-    return new Redirect(props.tenantUrl(created.slug()) + "/signin?handoff=" + token);
+    var created = signups.create(req.organisationName(), req.subdomain(),
+        () -> existing.map(Users.User::id).orElseGet(() -> users.create(email, req.name(), hash)));
+    String token = handoffs.issue(created.userId(), created.tenantId(), false);
+    return new Redirect(props.appUrl() + "/signin?handoff=" + token + "&next=%2Fw%2F" + created.slug());
   }
 
   @PostMapping("/login")
   SignInResult login(@RequestBody LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
-    requireHost(http, RequestHost.Kind.TENANT);
-    String scope = TenantContext.require().toString();
-    var policy = workspaceSettings.getIfAvailable();
-    if (policy != null && !IpRules.allowed(policy.policy().ipAllow(), IpRules.clientIp(http, props))) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "ip_not_allowed", "This workspace only allows sign-in from its office network.");
-    }
+    requireHost(http, RequestHost.Kind.APP);
+    if (com.companybrain.tenancy.WorkspacePath.of(http) != null) throw ApiException.notFound("Not found.");
+    return signInPerson(req, http, res);
+  }
+
+  /**
+   * Password sign-in on the shared address (ADR 0052 point 6): it names no company and opens none. Failed attempts count per
+   * email. Each company is then opened with {@code /auth/open}, under its own rules.
+   */
+  private SignInResult signInPerson(LoginRequest req, HttpServletRequest http, HttpServletResponse res) {
+    String scope = "app";
     throttle.check(scope, req.email());
     var user = users.findByEmail(req.email()).orElse(null);
-    boolean ok = passwords.matches(req.password(), user == null ? null : user.passwordHash());
-    var membership = ok ? memberships.findActiveByUser(user.id()).orElse(null) : null;
-    if (membership == null) {
+    if (!passwords.matches(req.password(), user == null ? null : user.passwordHash())) {
       throttle.failed(scope, req.email());
-      throw ApiException.unauthorized("That email and password don't match an account in this workspace.");
-    }
-    if (sso.status().enforced() && !permissions.tenantRoles(membership.id()).contains("owner")) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "sso_required", "This workspace uses single sign-on. Use the single sign-on button instead.");
+      throw ApiException.unauthorized("That email and password don't match an account.");
     }
     throttle.succeeded(scope, req.email());
-    return establish(user, membership.id(), false, http, res);
+    // The provider login waiting for this password, if the person asked to link it; read before the session is renewed.
+    var toLink = Boolean.TRUE.equals(req.link()) ? pending.take(http) : null;
+    companies.signInPerson(http, res, user);
+    String linkProblem = null;
+    if (toLink != null) {
+      try {
+        pending.link(user, toLink);
+      } catch (ApiException e) {
+        linkProblem = e.getMessage();
+      }
+    }
+    if (!user.mfaEnabled()) users.touchLogin(user.id());
+    return new SignInResult(user.mfaEnabled(), linkProblem);
+  }
+
+  /** The person signed in on the shared address, and their companies; 401 if no one is. */
+  @GetMapping("/account")
+  Account account(HttpServletRequest http) {
+    var person = RequestHost.of(http).kind() == RequestHost.Kind.APP && com.companybrain.tenancy.WorkspacePath.of(http) == null
+        ? CompanySessions.person() : null;
+    if (person == null) throw ApiException.unauthorized("Not signed in.");
+    var user = users.findById(person.id()).orElseThrow(() -> ApiException.unauthorized("Not signed in."));
+    var workspaces = users.tenantsOf(person.id()).stream()
+        .map(t -> new AccountWorkspace(t.slug(), t.name(), t.kind(), CompanySessions.opened(http, t.tenantId()) != null))
+        .toList();
+    return new Account(new AccountUser(user.id(), user.name(), user.email(), user.mfaEnabled()), workspaces);
+  }
+
+  /** Opens one of this person's companies in this session, under that company's own rules (ADR 0052 points 4 and 5). */
+  @PostMapping("/open")
+  Opened open(@RequestBody OpenRequest req, HttpServletRequest http) {
+    var person = CompanySessions.person();
+    if (person == null) throw ApiException.unauthorized("Sign in to continue.");
+    var tenant = companies.open(http, person, req.slug());
+    return new Opened(tenant.slug(), tenant.name());
   }
 
   @PostMapping("/mfa/verify")
@@ -245,15 +297,20 @@ class AuthController {
     if (recovery) {
       events.record("user.mfa_recovery_code_used", user.id(), user.name(), Map.of("remaining", recoveryCodes.remaining(user.id())));
     }
-    sessions.signIn(http, res, pending, Authorities.TENANT_USER);
+    companies.completeTwoStep(http, res, pending);
     users.touchLogin(user.id());
     return new SignInResult(false);
   }
 
   /** Starts authenticator-app enrolment: returns a new secret, kept pending until a code confirms it. */
   @PostMapping("/mfa/setup")
-  MfaSetup setupMfa() {
+  MfaSetup setupMfa(@RequestBody(required = false) @Nullable ProofRequest proof) {
     var me = CurrentUser.require();
+    var user = users.findById(me.id()).orElseThrow();
+    // Replacing an authenticator that is already on takes a current code: a password alone, or one company's single
+    // sign-on, isn't enough to move someone's second step (ADR 0052 point 5).
+    if (user.mfaEnabled()) requireCode(user, proof);
+    else requirePassword(user, proof);
     String secret = totp.newSecret();
     users.setPendingMfaSecret(me.id(), secrets.seal(secret));
     return new MfaSetup(secret, totp.otpauthUri(me.email(), secret, "Company Brain"));
@@ -276,9 +333,11 @@ class AuthController {
 
   /** Replaces the recovery codes (the old ones stop working) and returns the new set, once. */
   @PostMapping("/mfa/recovery-codes")
-  RecoveryCodeList regenerateRecoveryCodes() {
+  RecoveryCodeList regenerateRecoveryCodes(@RequestBody(required = false) @Nullable ProofRequest proof) {
     var me = CurrentUser.require();
     var user = users.findById(me.id()).orElseThrow();
+    if (proof != null && proof.code() != null && !proof.code().isBlank() && user.mfaEnabled()) requireCode(user, proof);
+    else requirePassword(user, proof);
     if (!user.mfaEnabled()) throw ApiException.badRequest("mfa_off", "Turn on two-step verification first.");
     events.record("user.mfa_recovery_codes_regenerated", user.id(), user.name(), Map.of());
     return new RecoveryCodeList(recoveryCodes.regenerate(user.id()));
@@ -313,15 +372,16 @@ class AuthController {
   @PostMapping("/password/forgot")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void forgotPassword(@RequestBody ForgotPasswordRequest req, HttpServletRequest http) {
-    requireHost(http, RequestHost.Kind.TENANT);
-    resets.request(Invitations.normaliseEmail(req.email()));
+    // Sign-in on the shared address names no company, so neither does asking for a new password (ADR 0052).
+    requireHost(http, RequestHost.Kind.APP);
+    resets.requestForAccount(Invitations.normaliseEmail(req.email()));
   }
 
   /** Sets a new password from an emailed link. Every existing session ends; sign in afterwards. */
   @PostMapping("/password/reset")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void resetPassword(@RequestBody ResetPasswordRequest req, HttpServletRequest http) {
-    requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     resets.reset(req.token(), req.password());
   }
 
@@ -336,7 +396,9 @@ class AuthController {
     }
     users.changePassword(user.id(), passwords.hash(req.newPassword()));
     // Stamp this session after the change so it survives; older ones are ended by SessionFreshnessFilter.
-    sessions.signIn(http, res, me.resignedAt(users.credentialsChangedAt(user.id()).orElseThrow()), Authorities.TENANT_USER);
+    var at = users.credentialsChangedAt(user.id()).orElseThrow();
+    if (com.companybrain.tenancy.WorkspacePath.opened(http)) companies.resignPerson(http, res, at);
+    else sessions.signIn(http, res, me.resignedAt(at), Authorities.TENANT_USER);
     events.record("user.password_changed", user.id(), user.name(), Map.of());
   }
 
@@ -349,25 +411,17 @@ class AuthController {
   /** Completes a hand-off from sign-up or a workspace switch. */
   @PostMapping("/handoff")
   SignInResult handoff(@RequestBody TokenRequest req, HttpServletRequest http, HttpServletResponse res) {
-    requireHost(http, RequestHost.Kind.TENANT);
-    var h = handoffs.consume(req.token())
-        .filter(x -> x.tenantId().equals(TenantContext.require()))
-        .orElseThrow(() -> ApiException.unauthorized("This sign-in link has expired. Sign in with your password."));
-    var user = users.findById(h.userId()).orElseThrow(() -> ApiException.unauthorized("Sign in with your password."));
-    var membership = memberships.findActiveByUser(user.id())
-        .orElseThrow(() -> ApiException.unauthorized("You're not a member of this workspace."));
-    return establish(user, membership.id(), h.secondFactorDone(), http, res);
-  }
-
-  /** Moves a signed-in person to another of their workspaces (a new subdomain, so a new session). */
-  @PostMapping("/switch")
-  Redirect switchWorkspace(@RequestBody SwitchRequest req) {
-    var me = CurrentUser.require();
-    var target = users.tenantsOf(me.id()).stream().filter(t -> t.slug().equals(req.slug())).findFirst()
-        .orElseThrow(() -> ApiException.notFound("You're not a member of that workspace."));
-    var user = users.findById(me.id()).orElseThrow();
-    String token = handoffs.issue(me.id(), target.tenantId(), user.mfaEnabled());
-    return new Redirect(props.tenantUrl(target.slug()) + "/signin?handoff=" + token);
+    if (RequestHost.of(http).kind() == RequestHost.Kind.APP && com.companybrain.tenancy.WorkspacePath.of(http) == null) {
+      // From sign-up, which proved the password: the person is signed in on the shared address, and the page opens the company.
+      var h = handoffs.consume(req.token())
+          .orElseThrow(() -> ApiException.unauthorized("This sign-in link has expired. Sign in with your password."));
+      var user = users.findById(h.userId()).orElseThrow(() -> ApiException.unauthorized("Sign in with your password."));
+      companies.signInPerson(http, res, user);
+      if (user.mfaEnabled() && h.secondFactorDone()) companies.completeTwoStep(http, res, SessionUser.person(user.id(), user.name(), user.email()));
+      users.touchLogin(user.id());
+      return new SignInResult(user.mfaEnabled() && !h.secondFactorDone());
+    }
+    throw ApiException.notFound("Not found.");
   }
 
   /** The signed-in person in this workspace, or 401. */
@@ -385,7 +439,7 @@ class AuthController {
     var tenant = tenants.findById(me.tenantId()).orElseThrow();
     var principal = Principal.membership(me.membershipId());
     var workspaces = users.tenantsOf(me.id()).stream()
-        .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.tenantUrl(t.slug()), t.tenantId().equals(tenant.id())))
+        .map(t -> new Workspace(t.slug(), t.name(), t.kind(), props.workspaceUrl(t.slug()), t.tenantId().equals(tenant.id())))
         .toList();
     return new Me(
         new UserView(user.id(), membership.id(), user.name(), user.email(), membership.kind(), user.mfaEnabled(),
@@ -400,8 +454,10 @@ class AuthController {
     var provider = workspaceSettings.getIfAvailable();
     if (mfaOn || provider == null) return null;
     var policy = provider.policy();
-    var session = http.getSession(false);
-    if (!policy.requireMfa() || (session != null && Boolean.TRUE.equals(session.getAttribute(SessionFreshnessFilter.VIA_SSO)))) return null;
+    var me = CurrentUser.require();
+    var opened = CompanySessions.opened(http, me.tenantId());
+    // Signing in through the company's own provider counts as its second step.
+    if (!policy.requireMfa() || (opened != null && opened.viaSso())) return null;
     var deadline = policy.mfaGraceUntil() == null ? null : java.time.OffsetDateTime.ofInstant(policy.mfaGraceUntil(), java.time.ZoneOffset.UTC);
     return new MeMfaNotice(deadline, policy.mfaEnforcedNow());
   }
@@ -413,7 +469,8 @@ class AuthController {
     return new Me(new UserView(session.id(), session.id(), name, "", "support", false, 0, null),
         new TenantView(tenant.id(), tenant.slug(), tenant.name(), tenant.plan()), List.of(),
         permissions.tenantPermissions(Principal.membership(session.id())), List.of(), null,
-        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt()), null);
+        new MeSupport(session.staffName(), session.areas().stream().sorted().toList(), session.endsAt(), session.repairs().stream().sorted().toList(),
+            session.kind()), null);
   }
 
   /** An owner accepts the terms version they were shown. Allowed in read-only mode, so an owner is never stuck behind it. */
@@ -424,23 +481,34 @@ class AuthController {
     terms.accept(me.membershipId(), body == null ? null : body.version());
   }
 
-  private SignInResult establish(Users.User user, UUID membershipId, boolean secondFactorDone, HttpServletRequest http,
-      HttpServletResponse res) {
-    var principal = SessionUser.tenantUser(user.id(), TenantContext.require(), membershipId, user.name(), user.email());
-    if (user.mfaEnabled() && !secondFactorDone) {
-      sessions.signIn(http, res, principal, Authorities.MFA_PENDING);
-      return new SignInResult(true);
+  private void requirePassword(Users.User user, @Nullable ProofRequest proof) {
+    if (proof == null || proof.password() == null || proof.password().isEmpty()) {
+      throw ApiException.badRequest("proof_required", "Enter your password to change two-step verification.");
     }
-    sessions.signIn(http, res, principal, Authorities.TENANT_USER);
-    users.touchLogin(user.id());
-    return new SignInResult(false);
+    if (!passwords.matches(proof.password(), user.passwordHash())) {
+      throw ApiException.badRequest("wrong_password", "Your password isn't right.");
+    }
+  }
+
+  private void requireCode(Users.User user, @Nullable ProofRequest proof) {
+    if (proof == null || proof.code() == null || proof.code().isBlank()) {
+      throw ApiException.badRequest("proof_required", "Enter a code from your authenticator app to change two-step verification.");
+    }
+    if (!totp.verify(secrets.open(user.mfaSecretEnc()), proof.code())) {
+      throw ApiException.badRequest("invalid_code", "That code isn't right. Use the 6-digit code from your authenticator app.");
+    }
+  }
+
+  /** A request for one company: under its path on the shared address (ADR 0052). */
+  static void requireCompany(HttpServletRequest http) {
+    if (com.companybrain.tenancy.WorkspacePath.of(http) == null) throw ApiException.notFound("Not found.");
   }
 
   static void requireHost(HttpServletRequest http, RequestHost.Kind kind) {
     if (RequestHost.of(http).kind() != kind) {
       throw ApiException.badRequest("wrong_host", switch (kind) {
         case ROOT -> "Create workspaces from the main site.";
-        case TENANT -> "Sign in from your workspace's address.";
+        case APP -> "Sign in at the app's address.";
         case PLATFORM -> "Use the platform admin address.";
         default -> "Wrong address.";
       });

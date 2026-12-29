@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/lib/nav';
 import { EmptyState, Icon, Input, Segmented } from '@company-brain/design-system';
 
 import { PageContainer, PageHeader } from '@/components/shell/page-header';

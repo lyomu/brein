@@ -2,6 +2,7 @@
 import type { Schema } from '@company-brain/api-client';
 
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from '@/lib/company';
 
 const biz = makeCall('/api/v1/business');
 const list = <T>(path: string) => preview<T[]>([], async () => asList<T>(await biz('GET', path)));
@@ -58,9 +59,9 @@ export const setInvoiceStatus = (id: string, status: string, note?: string) => b
 export const invoice = (id: string) => preview<Invoice | null>(null, () => biz<Invoice>('GET', `/invoices/${id}`));
 export const payInvoice = (id: string, b: { paidOn: string | null; paymentMethod: string; paymentReference: string }) => biz<Invoice>('PATCH', `/invoices/${id}`, { status: 'paid', ...b });
 export const spending = (year: number) => preview<Spending | null>(null, () => biz<Spending>('GET', `/spending?year=${year}`));
-export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => `/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`;
-/** Invoices received and expenses paid between two days, as one CSV for accounting tools. */
-export const ledgerUrl = (from: string, to: string) => `/api/v1/business/exports/ledger?from=${from}&to=${to}`;
+export const exportUrl = (what: 'orders' | 'invoices' | 'spending', year?: number) => apiUrl(`/api/v1/business/exports/${what}${year ? `?year=${year}` : ''}`);
+/** Invoices received and expenses paid between two days), as one CSV for accounting tools. */
+export const ledgerUrl = (from: string, to: string) => apiUrl(`/api/v1/business/exports/ledger?from=${from}&to=${to}`);
 
 // ---- Customers
 export const crmOwners = () => list<Schema<'Owner'>>('/crm/owners');
@@ -129,7 +130,7 @@ export function lineMoney(quantity: number, unitPriceCents: number, discountBp: 
   return { gross, discount, total: gross - discount };
 }
 
-/** A quote's totals from its lines and tax rate, matching the API. */
+/** A quote's totals from its lines and tax rate), matching the API. */
 export function quoteTotals(lines: { quantity: number; unitPriceCents: number; discountBp: number }[], taxRateBp: number) {
   let subtotal = 0;
   let discount = 0;
@@ -159,7 +160,7 @@ export const crmInvoiceHref = (id: string) => `/operations/crm/invoices/${id}`;
 // ---- Import and export
 export type CrmImportKind = 'leads' | 'customers' | 'contacts';
 export const importCrm = (kind: CrmImportKind, csv: string, save: boolean) => biz<ImportResult>('POST', `/crm/import/${kind}`, { csv, save });
-export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => `/api/v1/business/crm/exports/${what}`;
+export const crmExportUrl = (what: 'leads' | 'customers' | 'contacts' | 'opportunities' | 'contracts' | 'products' | 'quotes') => apiUrl(`/api/v1/business/crm/exports/${what}`);
 
 // ---- document numbering (ADR 0047) ----------------------------------------------------------------------------
 
@@ -168,7 +169,7 @@ export const documentFormats = () => preview<DocumentFormat[]>([], () => biz<Doc
 export const saveDocumentFormat = (docType: DocumentFormat['docType'], b: { format: string; reset: DocumentFormat['reset']; nextValue?: number | null }) =>
   biz<DocumentFormat>('PUT', `/document-numbering/${docType}`, b);
 
-/** What a format gives for a value and date, as the server renders it: {YYYY} {YY} {MM} {SEQ} {SEQ:n}. */
+/** What a format gives for a value and date), as the server renders it: {YYYY} {YY} {MM} {SEQ} {SEQ:n}. */
 export function renderNumber(format: string, value: number, on: Date = new Date()): string {
   const yyyy = String(on.getFullYear());
   return format
@@ -178,3 +179,67 @@ export function renderNumber(format: string, value: number, on: Date = new Date(
     .replace(/\{SEQ(?::(\d))?\}/g, (_m, pad: string | undefined) => String(value).padStart(pad ? Number(pad) : 0, '0'));
 }
 
+
+// ---- Client documents from company templates (ADR 0055). Hand-written until the API client is regenerated.
+export interface DocumentTemplate {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  makesContract: boolean;
+  setsResponseTargets: boolean;
+  version: number;
+  /** Every {{field}} in the text, as keys such as service_credits. */
+  fields: string[];
+  archived: boolean;
+  updatedByName: string;
+  updatedAt: string;
+}
+export interface ResponseTargetSet {
+  id: string;
+  contractId: string;
+  documentId: string | null;
+  firstResponseMinutes: number;
+  resolutionMinutes: number | null;
+  firstResponse: string;
+  resolution: string | null;
+  supportHours: string;
+  startsOn: string;
+  endsOn: string | null;
+  status: 'draft' | 'active' | 'ended';
+}
+export interface ClientDocument {
+  id: string;
+  customerId: string;
+  templateId: string | null;
+  templateName: string | null;
+  title: string;
+  body: string;
+  contractId: string | null;
+  contractStatus: string | null;
+  createdByName: string;
+  createdAt: string;
+  canDelete: boolean;
+  targets: ResponseTargetSet | null;
+}
+export interface DocumentDraft { title: string; body: string; missing: string[] }
+export interface TargetsInput { firstResponse: string; resolution?: string | null; supportHours: string; timeZone: string; startsOn: string; endsOn?: string | null }
+export interface DocumentInput { templateId: string; title?: string | null; fields: Record<string, string>; targets?: TargetsInput | null }
+export interface TemplateInput { name: string; description?: string | null; body: string; makesContract: boolean; setsResponseTargets: boolean; version?: number | null }
+
+/** Fields that fill themselves in, and those a template that sets response targets fills from them. */
+export const STANDARD_FIELDS = ['client', 'company', 'contact', 'today'];
+export const TARGET_FIELDS = ['first_response', 'resolution', 'support_hours', 'starts_on', 'ends_on'];
+/** The fields a person fills for this template. */
+export const ownFields = (t: DocumentTemplate) => t.fields.filter((f) => !STANDARD_FIELDS.includes(f) && !(t.setsResponseTargets && TARGET_FIELDS.includes(f)));
+export const fieldLabel = (f: string) => f.charAt(0).toUpperCase() + f.slice(1).replace(/_/g, ' ');
+
+export const documentTemplates = (archived = false) => list<DocumentTemplate>(`/crm/document-templates${archived ? '?archived=true' : ''}`);
+export const addDocumentTemplate = (b: TemplateInput) => biz<DocumentTemplate>('POST', '/crm/document-templates', b);
+export const updateDocumentTemplate = (id: string, b: TemplateInput) => biz<DocumentTemplate>('PUT', `/crm/document-templates/${id}`, b);
+export const archiveDocumentTemplate = (id: string, archived: boolean) => biz<DocumentTemplate>('POST', `/crm/document-templates/${id}/archive`, { archived });
+export const clientDocuments = (customerId: string) => list<ClientDocument>(`/crm/customers/${customerId}/documents`);
+export const previewClientDocument = (customerId: string, b: DocumentInput) => biz<DocumentDraft>('POST', `/crm/customers/${customerId}/documents`, { ...b, save: false });
+export const addClientDocument = (customerId: string, b: DocumentInput) => biz<ClientDocument>('POST', `/crm/customers/${customerId}/documents`, b);
+export const deleteClientDocument = (id: string) => biz('DELETE', `/crm/documents/${id}`);
+export const responseTargets = (customerId: string) => list<ResponseTargetSet>(`/crm/customers/${customerId}/response-targets`);

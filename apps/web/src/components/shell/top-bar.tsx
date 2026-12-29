@@ -2,6 +2,7 @@
 
 import { Button, Icon } from '@company-brain/design-system';
 
+import { AskAiButton } from '@/components/ai/ask-ai-panel';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 
 import { AccountMenu } from './account-menu';
@@ -34,6 +35,7 @@ export function TopBar({ onOpenCommand }: { onOpenCommand: () => void }) {
       </button>
 
       <div className="flex items-center gap-1">
+        <AskAiButton />
         <MobileCreate />
         <NotificationBell />
         <div className="md:hidden">

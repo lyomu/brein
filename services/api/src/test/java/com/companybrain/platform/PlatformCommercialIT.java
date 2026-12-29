@@ -251,6 +251,9 @@ class PlatformCommercialIT extends IntegrationTest {
             String method = m.name();
             if (method.equals("GET") || method.equals("HEAD") || method.equals("OPTIONS")) continue;
             String concrete = path.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
+            // Read-only mode is a company's: calls outside any company (signing in and out, public forms) aren't its to refuse,
+            // and signing out would close the company for the rest of the sweep (ADR 0052).
+            if (com.companybrain.support.Browser.pathFor("x", concrete, false).equals(concrete)) continue;
             var res = ws.owner().raw(method, concrete, method.equals("DELETE") ? null : Map.of());
             boolean readOnly = res.status() == 403 && res.text().contains("workspace_read_only");
             boolean shouldPass = !ReadOnlyMode.refuses(method, concrete);

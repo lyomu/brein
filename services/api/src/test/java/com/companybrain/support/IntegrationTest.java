@@ -93,9 +93,38 @@ public abstract class IntegrationTest {
     if (keys != null && !keys.isEmpty()) redis.delete(keys);
   }
 
+  /** Every operation in the published API contract, as {method, path template}. */
+  protected java.util.List<String[]> contractOperations() {
+    try {
+      var res = java.net.http.HttpClient.newHttpClient().send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/v3/api-docs")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      var paths = tools.jackson.databind.json.JsonMapper.builder().build().readTree(res.body()).path("paths");
+      var operations = new java.util.ArrayList<String[]>();
+      for (var e : paths.properties()) {
+        for (var m : e.getValue().properties()) {
+          String method = m.getKey().toUpperCase();
+          if (java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE").contains(method)) operations.add(new String[] {method, e.getKey()});
+        }
+      }
+      if (operations.size() <= 300) throw new AssertionError("only " + operations.size() + " operations in the contract");
+      return operations;
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** A new browser with its own cookies, talking to the API as if through the given host. */
   protected Browser browser(String host) {
     return new Browser(port, host);
+  }
+
+  /** A browser that really uses the host given, even a company's old address, which {@link #browser} maps to the shared address. */
+  protected Browser browserOnHost(String host) {
+    return new Browser(port, host).literal();
   }
 
   /** Opens a raw connection as the API's database role (subject to row-level security). */
@@ -115,7 +144,7 @@ public abstract class IntegrationTest {
 
   public record Workspace(String slug, String host, String email, String password, Browser owner) {}
 
-  /** Signs up a new workspace on the bare domain and follows the hand-off to its subdomain. */
+  /** Signs up a new workspace on the bare domain and follows the hand-off to the shared address, with the new company open. */
   protected Workspace signUp(String prefix) {
     String slug = unique(prefix);
     String email = "owner@" + slug + ".example.com";
@@ -123,7 +152,7 @@ public abstract class IntegrationTest {
     var res = browser("localhost").post("/api/v1/auth/signup", java.util.Map.of(
         "organisationName", "Org " + slug, "subdomain", slug, "name", "Amara Okafor", "email", email, "password", password));
     if (res.status() != 201) throw new AssertionError("sign-up failed: " + res);
-    String token = res.text("url").replaceAll(".*handoff=", "");
+    String token = res.text("url").replaceAll(".*handoff=([^&]+).*", "$1");
     String host = slug + ".localhost:3000";
     var owner = browser(host);
     var done = owner.post("/api/v1/auth/handoff", java.util.Map.of("token", token));

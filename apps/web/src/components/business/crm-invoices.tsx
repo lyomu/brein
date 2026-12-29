@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link, { useRouter } from '@/lib/nav';
 import { useState } from 'react';
 import { Badge, Button, DataList, Field, FormRow, Icon, Input, Page, Section, Textarea, toast, type DataColumn } from '@company-brain/design-system';
 

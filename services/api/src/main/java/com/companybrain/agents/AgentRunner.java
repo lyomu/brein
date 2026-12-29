@@ -82,6 +82,8 @@ public class AgentRunner {
     flags.require(FeatureFlags.AGENTS);
     var me = CurrentUser.require();
     var agent = agents.get(agentId);
+    // Running needs "Run agents" (AC-1); the gateway checks it again on every model call, for scheduled runs too.
+    if (!agents.mayRun()) throw ApiException.forbidden("Your role doesn't include running agents.");
     if (!"active".equals(agent.status())) throw ApiException.conflict("agent_paused", "That agent is paused.");
     String text = input == null ? "" : input.strip();
     if (text.isEmpty()) throw ApiException.badRequest("empty_input", "Say what you want it to do.");

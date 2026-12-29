@@ -3,41 +3,15 @@
 import { ChatHistory } from '@/components/ai/chat-history';
 import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
 import { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/nav';
 import { cn, Icon, Tooltip, TooltipContent, TooltipTrigger } from '@company-brain/design-system';
 
 import { useCreate } from './create';
+import { OverviewPanel } from './overview-panel';
+import { PanelItem } from './panel-item';
 import { activePanelHref, activeSection, moduleNav, panelLinks, type PanelLink } from './nav';
 import { useQueueCounts } from './use-queue-counts';
 import { WorkspaceMenu } from './workspace-menu';
-
-function PanelItem({ link, active, indent = false, count }: { link: PanelLink; active: boolean; indent?: boolean; count?: number }) {
-  return (
-    <li>
-      <Link
-        href={link.href}
-        aria-current={active ? 'page' : undefined}
-        className={cn(
-          'flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-          indent && 'pl-8',
-          active
-            ? 'bg-sidebar-accent font-medium text-sidebar-foreground-active'
-            : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground-active',
-        )}
-      >
-        <Icon name={link.icon} size={18} filled={active} />
-        <span className="flex-1 truncate">{link.label}</span>
-        {count !== undefined && count > 0 && (
-          <>
-            <span aria-hidden="true" className="text-xs text-sidebar-muted">{count}</span>
-            <span className="sr-only">, {count} waiting</span>
-          </>
-        )}
-      </Link>
-    </li>
-  );
-}
 
 function TeamGroup({ group, active }: { group: { label: string; icon: string; links: PanelLink[] }; active?: string }) {
   const [open, setOpen] = useState(true);
@@ -49,14 +23,14 @@ function TeamGroup({ group, active }: { group: { label: string; icon: string; li
         aria-expanded={open}
         className="flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground-active focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Icon name={group.icon} size={18} />
+        <Icon name={group.icon} size={18} className="text-sidebar-muted" />
         <span className="flex-1 truncate text-left">{group.label}</span>
         <Icon name={open ? 'expand_more' : 'chevron_right'} size={18} className="text-sidebar-muted" />
       </button>
       {open && (
-        <ul className="mt-1 space-y-1">
+        <ul className="mt-0.5 space-y-0.5">
           {group.links.map((l) => (
-            <PanelItem key={l.href} link={l} active={active === l.href} indent />
+            <PanelItem key={l.href} href={l.href} icon={l.icon} label={l.label} active={active === l.href} indent />
           ))}
         </ul>
       )}
@@ -65,7 +39,7 @@ function TeamGroup({ group, active }: { group: { label: string; icon: string; li
 }
 
 /**
- * Linear-style contextual panel beside the rail: the workspace menu on top,
+ * The contextual panel beside the rail, raised off the frame: the workspace menu on top,
  * then the current area's own navigation (blueprint §7.2).
  */
 export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
@@ -77,7 +51,7 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
   const counts = useQueueCounts(panelLinks(sections).some((l) => l.badge), pathname);
 
   return (
-    <div className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+    <div className="my-2 mr-2 flex w-64 shrink-0 flex-col overflow-hidden rounded-lg border border-sidebar-border bg-panel">
       <div className="flex h-14 items-center gap-1 px-3">
         <WorkspaceMenu />
         <Tooltip>
@@ -113,14 +87,15 @@ export function ModulePanel({ onOpenCommand }: { onOpenCommand: () => void }) {
         {sections.map((s, i) => (
           <div key={i} className={cn(i > 0 && 'mt-6')}>
             {s.label && <p className="mb-2 px-2.5 text-xs font-medium text-sidebar-muted">{s.label}</p>}
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {s.links?.map((l) => (
-                <PanelItem key={l.href} link={l} active={active === l.href} count={l.badge && counts ? counts[l.badge] : undefined} />
+                <PanelItem key={l.href} href={l.href} icon={l.icon} label={l.label} active={active === l.href} count={l.badge && counts ? counts[l.badge] : undefined} />
               ))}
               {s.groups?.map((g) => <TeamGroup key={g.label} group={g} active={active} />)}
             </ul>
           </div>
         ))}
+        {section?.id === 'overview' && <OverviewPanel />}
         {section?.id === 'knowledge' && <WikiSidebar />}
         {section?.id === 'ai' && <ChatHistory className="mt-6" />}
       </nav>

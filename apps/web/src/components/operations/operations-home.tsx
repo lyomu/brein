@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Avatar, AvatarFallback, Button, EmptyState, Icon, List, ListRow, Page, Section, StatGroup } from '@company-brain/design-system';
 
 import { plural, StatusBadge, words } from '@/components/records/parts';

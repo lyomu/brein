@@ -21,8 +21,10 @@ class AiController {
   private final AiPolicy policy;
   private final AiProviders providers;
   private final PermissionService permissions;
+  private final AiFeatures features;
 
-  AiController(AiGateway gateway, AiPolicy policy, AiProviders providers, PermissionService permissions) {
+  AiController(AiGateway gateway, AiPolicy policy, AiProviders providers, PermissionService permissions, AiFeatures features) {
+    this.features = features;
     this.gateway = gateway;
     this.policy = policy;
     this.providers = providers;
@@ -45,6 +47,23 @@ class AiController {
   AiStatus status() {
     CurrentUser.require();
     return new AiStatus(gateway.availability().available());
+  }
+
+  /** What the signed-in person may use: their AI abilities and the features switched on for them (AC-1, AC-3). */
+  @GetMapping("/me")
+  AiFeatures.MyAi me() {
+    return features.mine();
+  }
+
+  /** The feature switches and the guest switch, for people who manage AI (AC-3). */
+  @GetMapping("/features")
+  AiFeatures.AiFeaturesView features() {
+    return features.view();
+  }
+
+  @PutMapping("/features")
+  AiFeatures.AiFeaturesView updateFeatures(@RequestBody AiFeatures.AiFeaturesUpdate update) {
+    return features.update(update);
   }
 
   @GetMapping("/policy")

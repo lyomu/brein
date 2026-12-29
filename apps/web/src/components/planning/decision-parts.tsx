@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Button, Heading } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';

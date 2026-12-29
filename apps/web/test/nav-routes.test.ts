@@ -9,7 +9,7 @@ import { moduleNav, navItems, panelLinks, sectionLanding } from '@/components/sh
  * stops that drift happening again.
  */
 
-const appDir = resolve(__dirname, '../src/app/(app)');
+const appDir = resolve(__dirname, '../src/app/w/[company]/(app)');
 
 /** Links allowed to have no page file of their own, with the reason. Keep it short. */
 const exceptions: Record<string, string> = {};
@@ -27,7 +27,7 @@ describe('menu links', () => {
 
   it('every main menu item has a page, or redirects to a section screen that has one', () => {
     const redirect = readFileSync(resolve(appDir, '[section]/page.tsx'), 'utf8');
-    expect(redirect).toContain('redirect(sectionLanding(item))');
+    expect(redirect).toContain('redirect(`/w/${company}${sectionLanding(item)}`)');
     for (const item of navItems) {
       if (hasPage(item.href) || exceptions[item.href]) continue;
       const landing = sectionLanding(item);

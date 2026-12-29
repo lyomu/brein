@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/lib/nav';
+import { usePathname } from '@/lib/nav';
 import { Badge, Card, CardDescription, CardHeader, CardTitle, cn, EmptyState, Icon, MetricCard, type MetricCardProps } from '@company-brain/design-system';
 
 import { FormattedText } from '@/components/formatted-text';

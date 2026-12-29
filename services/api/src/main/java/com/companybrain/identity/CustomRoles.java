@@ -126,6 +126,36 @@ public class CustomRoles {
     return list().stream().filter(r -> r.key().equals(key)).findFirst().orElseThrow();
   }
 
+  /**
+   * Changes only the AI abilities of a built-in role (AC-1). Everything else about Admin, Manager and Member stays fixed,
+   * and Owner always keeps every ability, so nobody can lock the workspace out. You can only give what you hold.
+   */
+  public RoleView updateAiAbilities(String key, List<String> wanted) {
+    requireManage();
+    var row = jdbc.sql("select id, is_system from roles where key = ?").param(key)
+        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getBoolean(2)}).optional()
+        .orElseThrow(() -> ApiException.notFound("Role not found."));
+    if (!(boolean) row[1]) throw ApiException.badRequest("custom_role", "Change a custom role's abilities by editing the role.");
+    if ("owner".equals(key)) throw ApiException.badRequest("owner_fixed", "The Owner role always keeps every ability.");
+    UUID id = (UUID) row[0];
+    var set = new TreeSet<String>(wanted == null ? List.of() : wanted);
+    for (String p : set) if (!Permissions.AI.contains(p)) throw ApiException.badRequest("not_ai", "Only the AI abilities of a built-in role can change: " + p);
+    var before = new TreeSet<>(jdbc.sql("select permission from role_permissions where role_id = ?").param(id).query(String.class).list());
+    before.retainAll(Permissions.AI);
+    var added = new TreeSet<>(set);
+    added.removeAll(before);
+    if (!mine().containsAll(added)) throw ApiException.forbidden("You can't give a permission you don't have yourself.");
+    var removed = new TreeSet<>(before);
+    removed.removeAll(set);
+    for (String p : removed) jdbc.sql("delete from role_permissions where role_id = ? and permission = ?").params(id, p).update();
+    for (String p : added) jdbc.sql("insert into role_permissions (tenant_id, role_id, permission) values (?, ?, ?) on conflict do nothing")
+        .params(TenantContext.require(), id, p).update();
+    if (!added.isEmpty() || !removed.isEmpty()) {
+      audit.record("role.ai_abilities_changed", "role", id, Map.of("key", key, "added", String.join(",", added), "removed", String.join(",", removed)));
+    }
+    return list().stream().filter(r -> r.key().equals(key)).findFirst().orElseThrow();
+  }
+
   public void delete(String key) {
     delete(key, null);
   }

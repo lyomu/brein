@@ -11,8 +11,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A minimal browser stand-in: keeps its own cookies, sends the CSRF header the way the web app
- * does, and addresses a host via X-Forwarded-Host (as the web app's proxy does). Reusing one
- * Browser on another host is how the tests replay a session where it doesn't belong.
+ * does, and addresses a host via X-Forwarded-Host (as the web app's proxy does).
+ *
+ * <p>Companies live at app.&lt;domain&gt;/w/&lt;company&gt; (ADR 0052). A browser made for "acme.localhost:3000" is a
+ * browser on the shared address with acme open: it talks to app.localhost:3000, sends company calls to
+ * /api/v1/w/acme/..., leaves account calls (sign-in, opening a company, ...) where they are, and after a sign-in
+ * opens acme the way the web app does. Moving it to another company's name ({@link #on}) is how the tests replay a
+ * session in a company it doesn't belong to. After {@code /support/enter} it is a support session, on /api/v1/s/acme.
  */
 public class Browser {
   private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -34,15 +39,54 @@ public class Browser {
   }
 
   private String[] extraHeader;
+  private boolean support;
+  private boolean literal;
+
+  /** The shared address every company uses. */
+  public static final String APP = "app.localhost:3000";
+
+  private static final java.util.regex.Pattern COMPANY_HOST = java.util.regex.Pattern.compile("^([a-z0-9][a-z0-9-]*)\\.localhost(:\\d+)?$");
+
+  private static final java.util.List<String> ACCOUNT = java.util.List.of(
+      "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/account", "/api/v1/auth/open", "/api/v1/auth/csrf",
+      "/api/v1/auth/mfa/verify", "/api/v1/auth/signup", "/api/v1/auth/handoff", "/api/v1/auth/password/forgot",
+      "/api/v1/auth/subdomains/", "/api/v1/auth/sso/discover", "/api/v1/public/", "/api/v1/platform/", "/api/v1/export-links/");
 
   Browser(int port, String host) {
     this.port = port;
     this.host = host;
   }
 
+  /** Sends every request to the host as given: no mapping to the shared address. */
+  Browser literal() {
+    this.literal = true;
+    return this;
+  }
+
   public Browser on(String newHost) {
     this.host = newHost;
     return this;
+  }
+
+  /** The company a host name stands for in these tests ("acme.localhost:3000" -> acme), or null. */
+  public static String companyOf(String host) {
+    var m = COMPANY_HOST.matcher(host == null ? "" : host);
+    if (!m.matches() || m.group(1).equals("app") || m.group(1).equals("admin")) return null;
+    return m.group(1);
+  }
+
+  /** Where a call the tests address to a company's name really goes on the shared address. */
+  public static String pathFor(String company, String path, boolean support) {
+    if (company == null || !path.startsWith("/api/v1/")) return path;
+    String bare = path.split("\\?", 2)[0];
+    if (!path.startsWith("/api/v1/public/events/")
+        && ACCOUNT.stream().anyMatch(p -> bare.equals(p) || bare.startsWith(p.endsWith("/") ? p : p + "/"))) return path;
+    return "/api/v1/" + (support ? "s/" : "w/") + company + path.substring("/api/v1".length());
+  }
+
+  /** The host header a call really carries: the shared address for a company's name. */
+  public static String hostFor(String host) {
+    return companyOf(host) == null ? host : APP;
   }
 
   public String cookie(String name) {
@@ -112,7 +156,9 @@ public class Browser {
   /** A GET whose answer is binary (a file download). */
   public BytesResponse getForBytes(String path) {
     try {
-      var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("X-Forwarded-Host", host).GET();
+      String company = literal ? null : companyOf(host);
+      var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + pathFor(company, path, support)))
+          .header("X-Forwarded-Host", company == null ? host : APP).GET();
       if (!cookies.isEmpty()) {
         builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
       }
@@ -134,12 +180,30 @@ public class Browser {
   }
 
   private HttpResponse<String> exchange(String method, String path, Object body) {
+    String company = literal ? null : companyOf(host);
+    if (company != null && path.startsWith("/api/v1/support/enter")) support = true;
+    String[] extra = extraHeader;
+    var res = call(method, pathFor(company, path, support), body);
+    if (company == null || res.statusCode() != 200 || !method.equals("POST")) return res;
+    // Signing in names no company; the web app then opens the one the person came for. So does this browser.
+    boolean signedIn = switch (path) {
+      case "/api/v1/auth/login", "/api/v1/auth/mfa/verify", "/api/v1/auth/handoff" -> true;
+      default -> path.matches("^/api/v1/invitations/[^/]+/accept$");
+    };
+    if (!signedIn || res.body().contains("\"mfaRequired\":true")) return res;
+    // The same browser opens the company, so a one-off header (such as the client's address) goes with it too.
+    extraHeader = extra;
+    var opened = call("POST", "/api/v1/auth/open", java.util.Map.of("slug", company));
+    return opened.statusCode() == 200 ? res : opened;
+  }
+
+  private HttpResponse<String> call(String method, String path, Object body) {
     try {
       String[] extra = extraHeader;
       extraHeader = null;
-      if (!method.equals("GET") && !cookies.containsKey("XSRF-TOKEN")) send("GET", "/api/v1/auth/csrf", null);
+      if (!method.equals("GET") && !cookies.containsKey("XSRF-TOKEN")) call("GET", "/api/v1/auth/csrf", null);
       var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-          .header("X-Forwarded-Host", host)
+          .header("X-Forwarded-Host", literal ? host : hostFor(host))
           .header("Accept", "application/json");
       if (!cookies.isEmpty()) {
         builder.header("Cookie", String.join("; ", cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));

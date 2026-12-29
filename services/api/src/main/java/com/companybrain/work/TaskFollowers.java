@@ -82,9 +82,16 @@ public class TaskFollowers {
    * makes them follow. Returns who was told.
    */
   Set<UUID> mentioned(UUID taskId, UUID projectId, String key, String title, @Nullable String before, String after, String where) {
+    return mentioned(taskId, projectId, key, title, before, after, where, Set.of());
+  }
+
+  /** As above, leaving out {@code skip}: people told about this text another way. */
+  Set<UUID> mentioned(UUID taskId, UUID projectId, String key, String title, @Nullable String before, String after, String where,
+      Set<UUID> skip) {
     var me = CurrentUser.require();
     var fresh = new LinkedHashSet<>(mentions(after));
     fresh.removeAll(mentions(before));
+    fresh.removeAll(skip);
     fresh.remove(me.membershipId());
     fresh.removeIf(id -> !activeMember(id) || access.of(projectId, id).isEmpty());
     if (fresh.isEmpty()) return Set.of();

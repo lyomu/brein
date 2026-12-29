@@ -94,6 +94,8 @@ class AiGatewayIT extends IntegrationTest {
   @Autowired AiBudget budget;
   @Autowired com.companybrain.tenancy.Entitlements entitlements;
   @Autowired com.companybrain.tenancy.Pauses pauses;
+  @Autowired AiFeatures features;
+  @Autowired AiLimits limits;
 
   @BeforeEach
   void resetProviders() {
@@ -233,7 +235,7 @@ class AiGatewayIT extends IntegrationTest {
         throw new AiProviderException(0, "cut off", true);
       }
     };
-    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget, entitlements, pauses);
+    var gatewayWithFailing = new AiGateway(props, providersOf(failing), policy, usage, budget, entitlements, pauses, features, limits);
 
     var pieces = new ArrayList<String>();
     assertThatThrownBy(() -> gatewayWithFailing.stream(caller, question("chat", "assistant"), pieces::add))
@@ -310,7 +312,7 @@ class AiGatewayIT extends IntegrationTest {
     assertThat(member.get("/api/v1/ai/policy").status()).isEqualTo(403);
     assertThat(member.put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("stand-in"))).status()).isEqualTo(403);
     assertThat(member.get("/api/v1/ai/status").status()).isEqualTo(200);
-    assertThat(browser(ws.host()).get("/api/v1/ai/status").status()).isIn(401, 403);
+    assertThat(browser(ws.host()).get("/api/v1/ai/status").status()).isEqualTo(404);
 
     assertThat(ws.owner().put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("Not A Provider!"))).status()).isEqualTo(400);
     ws.owner().put("/api/v1/ai/policy", Map.of("allowedProviders", List.of("stand-in")));

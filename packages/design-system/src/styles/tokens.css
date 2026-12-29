@@ -86,9 +86,12 @@
   --input: #d1d5db;
   --ring: #2563eb;
 
-  /* sidebar: the same surface as the page, so the shell reads as one panel
+  /* sidebar (classic layout and phones): the same surface as the page
      (content-engine used a navy sidebar; replaced at the product owner's request) */
   --sidebar: #faf9f7;
+  /* rail layout: the frame, and the panel raised off it; the page keeps --background */
+  --shell: #faf9f7;
+  --panel: #ffffff;
   --sidebar-foreground: #374151;
   --sidebar-foreground-active: #000000;
   --sidebar-muted: #6b7280;
@@ -167,6 +170,8 @@
   --ring: #4a8cf7;
 
   --sidebar: #171717;
+  --shell: #0f0f0f;
+  --panel: #1c1c1c;
   --sidebar-foreground: #d4d4d4;
   --sidebar-foreground-active: #fafafa;
   --sidebar-muted: #a3a3a3;
@@ -204,6 +209,8 @@
      and colour. Screens use the Heading, Field and Page components instead of picking sizes by hand.
      Resetting the scale removes Tailwind's own sizes, so nothing off the scale can be used. */
   --text-*: initial;
+  --text-3xs: 10px; /* names under the rail's icons only */
+  --text-3xs--line-height: 12px;
   --text-2xs: 11px;
   --text-2xs--line-height: 14px;
   --text-xs: 12px;
@@ -271,6 +278,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-shell: var(--shell);
+  --color-panel: var(--panel);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-foreground-active: var(--sidebar-foreground-active);

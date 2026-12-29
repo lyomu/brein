@@ -35,8 +35,11 @@ class Conversations {
   /** A conversation in the list. */
   public record AssistantConversationSummary(UUID id, String title, OffsetDateTime updatedAt) {}
 
-  /** One turn of a saved conversation. {@code sources} are those the answer cites. */
-  public record AssistantMessage(String role, String text, List<Assistant.AnswerSource> sources, boolean grounded) {}
+  /**
+   * One turn of a saved conversation. {@code sources} are those the answer cites. {@code proposalId}
+   * is the approval card an action request made (ADR 0054), so it shows again after a refresh.
+   */
+  public record AssistantMessage(String role, String text, List<Assistant.AnswerSource> sources, boolean grounded, @Nullable UUID proposalId) {}
 
   public record AssistantConversation(UUID id, String title, List<AssistantMessage> messages) {}
 
@@ -66,16 +69,40 @@ class Conversations {
           .params(id, membershipId).update();
       if (touched == 0) throw ApiException.notFound("That conversation doesn't exist.");
     }
-    insert(tenant, id, "user", question, List.of(), false);
-    insert(tenant, id, "assistant", answer, cited, grounded);
+    insert(tenant, id, "user", question, List.of(), false, null);
+    insert(tenant, id, "assistant", answer, cited, grounded, null);
     return id;
   }
 
-  private void insert(UUID tenant, UUID conversationId, String role, String body, List<Assistant.AnswerSource> sources, boolean grounded) {
+  /** The conversation an action request belongs to: one of this person's, or a new one named after the request. */
+  @Transactional
+  UUID ensure(UUID membershipId, @Nullable UUID conversationId, String request) {
+    if (conversationId != null) {
+      int touched = jdbc.sql("update ai_conversations set updated_at = now() where id = ? and membership_id = ?")
+          .params(conversationId, membershipId).update();
+      if (touched == 0) throw ApiException.notFound("That conversation doesn't exist.");
+      return conversationId;
+    }
+    UUID id = UUID.randomUUID();
+    jdbc.sql("insert into ai_conversations (id, tenant_id, membership_id, title) values (?, ?, ?, ?)")
+        .params(id, TenantContext.require(), membershipId, title(request)).update();
+    return id;
+  }
+
+  /** Saves an action request and the reply, with the approval card it made, if any. */
+  @Transactional
+  void saveAction(UUID conversationId, String request, String reply, @Nullable UUID proposalId) {
+    UUID tenant = TenantContext.require();
+    insert(tenant, conversationId, "user", request, List.of(), false, null);
+    insert(tenant, conversationId, "assistant", reply, List.of(), false, proposalId);
+  }
+
+  private void insert(UUID tenant, UUID conversationId, String role, String body, List<Assistant.AnswerSource> sources, boolean grounded,
+      @Nullable UUID proposalId) {
     jdbc.sql("""
-            insert into ai_messages (id, tenant_id, conversation_id, role, body, sources, grounded)
-            values (?, ?, ?, ?, ?, cast(? as jsonb), ?)""")
-        .params(UUID.randomUUID(), tenant, conversationId, role, body, json.writeValueAsString(sources), grounded).update();
+            insert into ai_messages (id, tenant_id, conversation_id, role, body, sources, grounded, proposal_id)
+            values (?, ?, ?, ?, ?, cast(? as jsonb), ?, ?)""")
+        .params(UUID.randomUUID(), tenant, conversationId, role, body, json.writeValueAsString(sources), grounded, proposalId).update();
   }
 
   @Transactional(readOnly = true)
@@ -94,9 +121,10 @@ class Conversations {
     var title = jdbc.sql("select title from ai_conversations where id = ? and membership_id = ?")
         .params(conversationId, membershipId).query(String.class).optional();
     if (title.isEmpty()) return Optional.empty();
-    var messages = jdbc.sql("select role, body, sources::text, grounded from ai_messages where conversation_id = ? order by seq")
+    var messages = jdbc.sql("select role, body, sources::text, grounded, proposal_id from ai_messages where conversation_id = ? order by seq")
         .param(conversationId)
-        .query((rs, n) -> new AssistantMessage(rs.getString(1), rs.getString(2), json.readValue(rs.getString(3), SOURCES), rs.getBoolean(4)))
+        .query((rs, n) -> new AssistantMessage(rs.getString(1), rs.getString(2), json.readValue(rs.getString(3), SOURCES), rs.getBoolean(4),
+            rs.getObject(5, UUID.class)))
         .list();
     return Optional.of(new AssistantConversation(conversationId, title.get(), messages));
   }

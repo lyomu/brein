@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Dropdown, EmptyState, Field, Icon, Page, toast } from '@company-brain/design-system';
 

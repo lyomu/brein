@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/lib/nav';
 import { Icon } from '@company-brain/design-system';
 
 import { client, unwrap } from '@/lib/api';

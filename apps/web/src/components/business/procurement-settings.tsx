@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button, Combobox, DataList, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, Field, FormRow, Icon, Input, Section, toast } from '@company-brain/design-system';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 
 import { currencyOptions } from '@/components/admin/currency-section';
 import { FormError } from '@/components/auth/auth-card';

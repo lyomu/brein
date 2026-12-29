@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Icon, TabNav, TabNavItem } from '@company-brain/design-system';
 
 export type PeopleTab = 'leave' | 'reviews' | 'one-on-ones' | 'onboarding';

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useState } from 'react';
 import {
   Badge,
@@ -36,7 +36,6 @@ import { useStaff } from './console-shell';
 import { LoadState } from './load-state';
 import { MessageDialog } from './message-dialog';
 import { useLoad } from './use-load';
-import { DomainsTab } from './extensions-pages';
 import { BillingTab, FeaturesTab, PlanTab } from './workspace-commercial';
 import { TrialSection, WorkspaceOperations } from './workspace-operations';
 import { WorkspaceSupport } from './workspace-support';
@@ -48,13 +47,14 @@ export const workspaceTabs = [
   { path: 'billing', label: 'Billing' },
   { path: 'usage', label: 'Usage' },
   { path: 'health', label: 'Health' },
-  { path: 'domains', label: 'Domains' },
   { path: 'support', label: 'Support access' },
   { path: 'timeline', label: 'Timeline' },
   { path: 'notes', label: 'Notes' },
   { path: 'danger', label: 'Danger zone' },
 ] as const;
 type Tab = (typeof workspaceTabs)[number]['path'];
+/** Tabs only our cloud has (ADR 0043): a self-hosted install has no billing with us, and no Company Brain support inside it. */
+const cloudOnlyTabs = new Set(['billing', 'support']);
 
 type StatusShape = Pick<WorkspaceDetail, 'status' | 'deleteAfter' | 'holdId'>;
 
@@ -115,7 +115,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       }
       toolbar={
         <TabNav label="Workspace">
-          {workspaceTabs.filter((t) => !(me.selfHosted && t.path === 'billing')).map((t) => (
+          {workspaceTabs.filter((t) => !(me.selfHosted && cloudOnlyTabs.has(t.path))).map((t) => (
             <TabNavItem key={t.path} current={current === t.path}>
               <Link href={t.path ? `${base}/${t.path}` : base}>{t.label}</Link>
             </TabNavItem>
@@ -132,8 +132,7 @@ export function WorkspacePage({ id, tab }: { id: string; tab: string }) {
       {current === 'usage' && <Usage id={id} />}
       {current === 'health' && <Health ws={ws} />}
       {current === 'health' && <WorkspaceOperations ws={ws} ask={setAction} then={then} />}
-      {current === 'domains' && <DomainsTab id={ws.id} name={ws.name} ask={setAction} />}
-      {current === 'support' && <WorkspaceSupport ws={ws} />}
+      {current === 'support' && !me.selfHosted && <WorkspaceSupport ws={ws} />}
       {current === 'timeline' && <Timeline id={id} />}
       {current === 'notes' && <Notes id={id} />}
       {current === 'danger' && <Danger ws={ws} ask={setAction} then={then} />}

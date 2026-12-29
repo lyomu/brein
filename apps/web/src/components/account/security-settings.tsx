@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, CardDescription, CardHeader, Heading, toast } from '@company-brain/design-system';
+import { Badge, Button, Card, CardDescription, CardHeader, Field, Heading, PasswordInput, toast } from '@company-brain/design-system';
 
+import { FormError } from '@/components/auth/auth-card';
+import { CodeForm } from '@/components/auth/code-form';
 import { MfaEnrol } from '@/components/auth/mfa-enrol';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { useMe, useSession } from '@/lib/session';
@@ -13,18 +15,24 @@ import { RecoveryCodesPanel } from './recovery-codes';
 export function SecuritySettings() {
   const me = useMe();
   const { refresh } = useSession();
-  const [enrolling, setEnrolling] = useState(false);
+  // Two-step settings cover the whole account, so changing them needs proof: the password to turn it on, a current
+  // code to make new recovery codes (ADR 0052).
+  const [started, setStarted] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
   const on = me.user.mfaEnabled;
   const remaining = me.user.recoveryCodesRemaining;
 
-  async function regenerate() {
+  async function regenerate(code: string) {
+    let r;
     try {
-      const r = await unwrap(client.POST('/api/v1/auth/mfa/recovery-codes'));
-      setCodes(r.recoveryCodes);
+      r = await unwrap(client.POST('/api/v1/auth/mfa/recovery-codes', { body: { code } }));
     } catch (e) {
-      toast.error(errorMessage(e));
+      throw new Error(errorMessage(e));
     }
+    setRegenerating(false);
+    setCodes(r.recoveryCodes);
   }
 
   return (
@@ -66,14 +74,24 @@ export function SecuritySettings() {
                   {remaining} of 10 left{remaining <= 3 ? '. Make new ones soon.' : '.'}
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => void regenerate()}>
-                Make new codes
-              </Button>
+              {!regenerating && (
+                <Button variant="secondary" onClick={() => setRegenerating(true)}>
+                  Make new codes
+                </Button>
+              )}
             </div>
+            {regenerating && (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  Enter a code from your authenticator app. Your old recovery codes stop working.
+                </p>
+                <CodeForm onSubmit={regenerate} submitLabel="Make new codes" />
+              </div>
+            )}
           </div>
-        ) : enrolling ? (
+        ) : started ? (
           <MfaEnrol
-            start={() => unwrap(client.POST('/api/v1/auth/mfa/setup'))}
+            start={() => Promise.resolve(started)}
             confirm={async (code) => {
               let result;
               try {
@@ -82,14 +100,59 @@ export function SecuritySettings() {
                 throw new Error(errorMessage(e));
               }
               toast.success('Two-step verification is on.');
-              setEnrolling(false);
+              setStarted(null);
               setCodes(result.recoveryCodes);
             }}
           />
+        ) : asking ? (
+          <ConfirmPassword
+            onStarted={(setup) => {
+              setAsking(false);
+              setStarted(setup);
+            }}
+          />
         ) : (
-          <Button onClick={() => setEnrolling(true)}>Set up authenticator app</Button>
+          <Button onClick={() => setAsking(true)}>Set up authenticator app</Button>
         )}
       </div>
     </Card>
+  );
+}
+
+/** Asks for the password, then starts two-step setup with it; a wrong password is shown here to try again. */
+function ConfirmPassword({ onStarted }: { onStarted: (setup: { secret: string; otpauthUri: string }) => void }) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          onStarted(await unwrap(client.POST('/api/v1/auth/mfa/setup', { body: { password: value } })));
+        } catch (err) {
+          setError(errorMessage(err));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field id="mfa-password" label="Your password">
+        <PasswordInput
+          id="mfa-password"
+          required
+          autoComplete="current-password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </Field>
+      <FormError message={error} />
+      <Button type="submit" disabled={busy}>
+        {busy ? 'Checking…' : 'Continue'}
+      </Button>
+    </form>
   );
 }

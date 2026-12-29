@@ -1,10 +1,17 @@
 /** Mirrors the API's RequestHost: what a host name points at. */
-export type HostKind = 'root' | 'platform' | 'tenant' | 'unknown';
+export type HostKind = 'root' | 'platform' | 'app' | 'unknown';
 
 export const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'localhost';
 export const PLATFORM_SUBDOMAIN = 'admin';
+/** The shared address every company uses: app.<domain>/w/<company> (ADR 0052). */
+export const APP_SUBDOMAIN = 'app';
+/** Set by the proxy on a support session's pages (/s/<company>), which show the same screens as /w/<company>. */
+export const AREA_HEADER = 'x-cb-area';
+/** The /help address asked for on the app or console host, passed from the proxy to app/to-help. */
+export const HELP_PATH_HEADER = 'x-cb-help-path';
 
-export function classifyHost(rawHost: string | null | undefined): { kind: HostKind; slug?: string } {
+/** A host name never names a company (ADR 0052): companies live in paths on the shared address. */
+export function classifyHost(rawHost: string | null | undefined): { kind: HostKind } {
   if (!rawHost) return { kind: 'unknown' };
   const host = rawHost.split(':')[0]!.toLowerCase().replace(/\.$/, '');
   const base = BASE_DOMAIN.toLowerCase();
@@ -13,7 +20,8 @@ export function classifyHost(rawHost: string | null | undefined): { kind: HostKi
   const label = host.slice(0, -(base.length + 1));
   if (!label || label.includes('.')) return { kind: 'unknown' };
   if (label === PLATFORM_SUBDOMAIN) return { kind: 'platform' };
-  return { kind: 'tenant', slug: label };
+  if (label === APP_SUBDOMAIN) return { kind: 'app' };
+  return { kind: 'unknown' };
 }
 
 /**

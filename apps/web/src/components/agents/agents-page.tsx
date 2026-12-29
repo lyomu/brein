@@ -19,6 +19,8 @@ const RUN_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = {
 export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 'approvals' }) {
   const me = useMe();
   const manager = can(me, 'agents.manage');
+  // "Create agents" (AC-1): make agents for yourself, and change or delete your own.
+  const creator = can(me, 'agents.create');
   const agents = useData('agents', () => listAgents(), []);
   const proposals = useData('agent-proposals', () => listProposals(), []);
   const catalogue = useData('ai-skills', () => getCatalogue(), undefined);
@@ -33,7 +35,7 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
 
   return (
     <Page title="Agents"
-      actions={manager && <Button size="sm" onClick={() => setEditing('new')}>New agent</Button>}
+      actions={(manager || creator) && <Button size="sm" onClick={() => setEditing('new')}>New agent</Button>}
       toolbar={<><div role="tablist" aria-label="Agents sections" className="flex gap-1 border-b border-border px-4 py-1">
         <Button role="tab" aria-selected={tab === 'agents'} size="sm" variant={tab === 'agents' ? 'secondary' : 'ghost'} onClick={() => setTab('agents')}>Agents</Button>
         <Button role="tab" aria-selected={tab === 'approvals'} size="sm" variant={tab === 'approvals' ? 'secondary' : 'ghost'} onClick={() => setTab('approvals')}>
@@ -48,6 +50,7 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
             agent={editing === 'new' ? null : editing}
             others={list.filter((a) => editing === 'new' || a.id !== editing.id)}
             tools={tools}
+            canShare={manager}
             onDone={(saved) => { setEditing(null); if (saved) setSelected(saved); void agents.reload(); }}
           />
         ) : (
@@ -67,7 +70,7 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
                 ))}
               </ul>
             </nav>
-            {chosen && <AgentDetail key={chosen.id} agent={chosen} manager={manager} isOwner={chosen.ownerId === me.user.membershipId} onEdit={() => setEditing(chosen)}
+            {chosen && <AgentDetail key={chosen.id} agent={chosen} manager={manager} mayChange={manager || (creator && chosen.ownerId === me.user.membershipId)} isOwner={chosen.ownerId === me.user.membershipId} onEdit={() => setEditing(chosen)}
               onChanged={() => { void agents.reload(); void proposals.reload(); }} />}
           </div>
         )}
@@ -75,7 +78,7 @@ export function AgentsPage({ initialTab = 'agents' }: { initialTab?: 'agents' | 
   );
 }
 
-function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Agent; manager: boolean; isOwner: boolean; onEdit: () => void; onChanged: () => void }) {
+function AgentDetail({ agent, manager, mayChange, isOwner, onEdit, onChanged }: { agent: Agent; manager: boolean; mayChange: boolean; isOwner: boolean; onEdit: () => void; onChanged: () => void }) {
   const runs = useData(`agent-runs:${agent.id}`, () => agentRuns(agent.id), []);
   const [stats, setStats] = useState<AgentStats | null>(null);
   const [input, setInput] = useState('');
@@ -115,7 +118,7 @@ function AgentDetail({ agent, manager, isOwner, onEdit, onChanged }: { agent: Ag
             <Heading size="section">{agent.name}</Heading>
             <p className="text-xs text-muted-foreground">{agent.purpose || 'No purpose written.'}</p>
           </div>
-          {manager && (
+          {mayChange && (
             <div className="flex gap-1">
               <Button size="sm" variant="outline" onClick={onEdit}>Edit</Button>
               <Button size="sm" variant="outline" onClick={() => void togglePause()}>{agent.status === 'active' ? 'Pause' : 'Resume'}</Button>
@@ -217,7 +220,7 @@ function Approvals({ items, onChanged }: { items: Proposal[]; onChanged: () => v
   );
 }
 
-function AgentForm({ agent, others, tools, onDone }: { agent: Agent | null; others: Agent[]; tools: { name: string; description: string; kind: string }[]; onDone: (savedId: string | null) => void }) {
+function AgentForm({ agent, others, tools, canShare, onDone }: { agent: Agent | null; others: Agent[]; tools: { name: string; description: string; kind: string }[]; canShare: boolean; onDone: (savedId: string | null) => void }) {
   const [name, setName] = useState(agent?.name ?? '');
   const [role, setRole] = useState(agent?.role ?? '');
   const [purpose, setPurpose] = useState(agent?.purpose ?? '');
@@ -256,7 +259,7 @@ function AgentForm({ agent, others, tools, onDone }: { agent: Agent | null; othe
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="ag-level" label="What it may do">
           <Dropdown id="ag-level" value={level} onChange={(v) => setLevel(Number(v))} options={[{ value: 1, label: LEVEL[1] ?? 'Level 1' }, { value: 2, label: LEVEL[2] ?? 'Level 2' }]} /></Field>
-        <label className="flex items-end gap-2 pb-1 text-sm text-foreground"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />Anyone in the workspace may run it</label>
+        {canShare && <label className="flex items-end gap-2 pb-1 text-sm text-foreground"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />Anyone in the workspace may run it</label>}
       </div>
       <fieldset className="space-y-1"><legend className="text-sm font-semibold text-foreground">Tools</legend>
         {tools.map((t) => (

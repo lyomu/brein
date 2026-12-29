@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Button, Card, CardDescription, CardHeader, CardTitle, EmptyState, StatGroup } from '@company-brain/design-system';
 
 import { timeAgo } from '@/components/notifications/notification-bell';

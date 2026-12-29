@@ -7,6 +7,7 @@ import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { shortDate } from './dates';
 import { PREVIEW } from './host';
+import { apiUrl } from '@/lib/company';
 
 /** A status's key, such as `todo` or `design_review`; each workflow defines its own. */
 export type StatusKey = string;
@@ -159,6 +160,13 @@ export interface TaskComment {
   body: string;
   createdAt: string;
   editedAt?: string | null;
+  /** The person the comment is given to as a small to-do (B1-4). */
+  assigneeId?: string | null;
+  assigneeName?: string | null;
+  /** False once that person leaves or can't open the project, so someone can give it to another. */
+  assigneeCanOpen?: boolean;
+  resolvedAt?: string | null;
+  resolvedByName?: string | null;
 }
 
 export interface TaskEvent {
@@ -174,7 +182,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const token = method === 'GET' ? undefined : await csrfToken();
   let res: Response;
   try {
-    res = await fetch(`/api/v1/work${path}`, {
+    res = await fetch(apiUrl(`/api/v1/work${path}`), {
       method,
       credentials: 'same-origin',
       headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(token ? { 'x-xsrf-token': token } : {}) },
@@ -312,9 +320,42 @@ export interface NewTask {
 export const createTask = (projectId: string, t: NewTask) => call<WorkTask>('POST', `/projects/${projectId}/tasks`, t);
 export const updateTask = (id: string, patch: Record<string, unknown>) => call<WorkTask>('PATCH', `/tasks/${id}`, patch);
 export const moveTask = (id: string, status: StatusKey, position: number) => call<WorkTask>('POST', `/tasks/${id}/move`, { status, position });
+/** Moves the task and its sub-tasks to the trash; restoreTask brings them back. */
 export const deleteTask = (id: string) => call<void>('DELETE', `/tasks/${id}`);
+export const restoreTask = (id: string) => call<void>('POST', `/trash/${id}/restore`);
+/** A task in the trash, with the sub-tasks that went with it; removed for good on removedOn. */
+export interface TrashedTask {
+  id: string;
+  key: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  deletedAt: string;
+  deletedByName: string | null;
+  subtasks: number;
+  removedOn: string;
+  canRestore: boolean;
+}
+export const listTrash = () => call<TrashedTask[]>('GET', '/trash');
 export const taskComments = (id: string) => call<TaskComment[]>('GET', `/tasks/${id}/comments`);
-export const addTaskComment = (id: string, body: string) => call<TaskComment>('POST', `/tasks/${id}/comments`, { body });
+export const addTaskComment = (id: string, body: string, assigneeId?: string) =>
+  call<TaskComment>('POST', `/tasks/${id}/comments`, assigneeId ? { body, assigneeId } : { body });
+/** Gives a comment to a person; null clears it. */
+export const assignTaskComment = (commentId: string, assigneeId: string | null) => call<void>('PUT', `/comments/${commentId}/assignee`, { assigneeId });
+export const resolveTaskComment = (commentId: string, resolved: boolean) => call<void>('PUT', `/comments/${commentId}/resolved`, { resolved });
+/** An open comment given to the signed-in person. */
+export interface AssignedComment {
+  id: string;
+  taskId: string;
+  taskKey: string;
+  taskTitle: string;
+  projectName: string;
+  authorName: string;
+  body: string;
+  assignedByName: string | null;
+  assignedAt: string;
+}
+export const assignedComments = () => call<AssignedComment[]>('GET', '/comments/assigned');
 export const editTaskComment = (commentId: string, body: string) => call<TaskComment>('PATCH', `/comments/${commentId}`, { body });
 export const deleteTaskComment = (commentId: string) => call<void>('DELETE', `/comments/${commentId}`);
 

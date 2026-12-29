@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Button, Icon, Heading } from '@company-brain/design-system';
 
 import { Gallery } from '@/components/gallery/gallery';

@@ -19,7 +19,7 @@ import {
 
 import { FormError } from '@/components/auth/auth-card';
 import { errorMessage } from '@/lib/api';
-import { PERMISSIONS, deleteRole, saveRole, type PermissionGroup, type RoleView } from '@/lib/access';
+import { EVERYONE_AI, PERMISSIONS, deleteRole, saveRole, saveRoleAi, type PermissionGroup, type RoleView } from '@/lib/access';
 
 const GROUPS: PermissionGroup[] = ['People', 'Organisation', 'Security', 'AI', 'Finance', 'Customers'];
 
@@ -40,6 +40,8 @@ export function RoleDialog({ mode, mine, onClose, onSaved, onDuplicate }: {
 }) {
   const source = mode.kind === 'new' ? mode.from : mode.role;
   const readOnly = mode.kind === 'view';
+  // A built-in role's AI abilities can change, except Owner's, which always keeps everything (AC-1).
+  const aiOnly = readOnly && !!source && source.key !== 'owner' && mine.includes('roles.manage');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -51,11 +53,26 @@ export function RoleDialog({ mode, mine, onClose, onSaved, onDuplicate }: {
     setDescription(source?.description ?? '');
     const perms = source?.key === 'owner' ? PERMISSIONS.map((p) => p.key) : source?.permissions ?? [];
     // A copy keeps only what the person copying may give.
-    setPicked(mode.kind === 'new' ? perms.filter((p) => mine.includes(p)) : perms);
+    const start = mode.kind === 'new' && !mode.from ? EVERYONE_AI : perms;
+    setPicked(mode.kind === 'new' ? start.filter((p) => mine.includes(p)) : perms);
     setError(null);
   }, [mode, source, mine]);
 
   const toggle = (key: string, on: boolean) => setPicked((p) => (on ? [...new Set([...p, key])] : p.filter((x) => x !== key)));
+
+  const saveAi = async () => {
+    if (!source) return;
+    setSaving(true);
+    try {
+      const ai = PERMISSIONS.filter((p) => p.group === 'AI').map((p) => p.key);
+      await saveRoleAi(source.key, picked.filter((p) => ai.includes(p)));
+      onSaved('AI abilities saved.');
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -81,7 +98,9 @@ export function RoleDialog({ mode, mine, onClose, onSaved, onDuplicate }: {
             {readOnly && <Badge variant="neutral">Built in</Badge>}
           </DialogTitle>
           <DialogDescription>
-            {readOnly
+            {aiOnly
+              ? 'Only the AI abilities of a built-in role can change, and they apply to everyone who holds it at once. Copy the role to change anything else.'
+              : readOnly
               ? 'Built-in roles can’t be changed. Copy this one to make a role of your own.'
               : people > 0
                 ? `${people} ${people === 1 ? 'person holds' : 'people hold'} this role; changes apply to them at once.`
@@ -103,10 +122,11 @@ export function RoleDialog({ mode, mine, onClose, onSaved, onDuplicate }: {
                 <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g}</legend>
                 {perms.map((p) => {
                   const on = picked.includes(p.key);
-                  const cannot = !readOnly && !mine.includes(p.key);
+                  const editable = !readOnly || (aiOnly && g === 'AI');
+                  const cannot = editable && !mine.includes(p.key);
                   return (
                     <label key={p.key} htmlFor={`perm-${p.key}`} className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 hover:bg-muted/60 has-[:disabled]:cursor-default has-[:disabled]:hover:bg-transparent">
-                      <Checkbox id={`perm-${p.key}`} className="mt-0.5" checked={on} disabled={readOnly || (cannot && !on)}
+                      <Checkbox id={`perm-${p.key}`} className="mt-0.5" checked={on} disabled={!editable || (cannot && !on)}
                         onCheckedChange={(v) => toggle(p.key, v === true)} />
                       <span className="min-w-0">
                         <span className="block text-sm text-foreground">{p.label}</span>
@@ -124,7 +144,8 @@ export function RoleDialog({ mode, mine, onClose, onSaved, onDuplicate }: {
           {readOnly ? (
             <>
               <Button variant="ghost" onClick={onClose}>Close</Button>
-              {source && <Button onClick={() => onDuplicate(source)}>Copy to customise</Button>}
+              {source && <Button variant={aiOnly ? 'outline' : undefined} onClick={() => onDuplicate(source)}>Copy to customise</Button>}
+              {aiOnly && <Button loading={saving} onClick={() => void saveAi()}>Save AI abilities</Button>}
             </>
           ) : (
             <>

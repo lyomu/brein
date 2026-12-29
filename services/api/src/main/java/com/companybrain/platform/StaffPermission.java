@@ -15,5 +15,7 @@ enum StaffPermission {
   /** Staff notes on a workspace, and messages to workspace admins. */
   CONTACT,
   /** Staff accounts, roles and approvals. */
-  STAFF_MANAGE
+  STAFF_MANAGE,
+  /** Ask for break-glass access to a workspace during a security incident; another Owner approves (ADR 0050). */
+  BREAK_GLASS
 }

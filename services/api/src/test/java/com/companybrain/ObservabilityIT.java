@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 /** Request ids for tracing, and service metrics that only platform operators may read (p6-14). */
 class ObservabilityIT extends IntegrationTest {
   private HttpResponse<String> get(String path, String requestId, String host) throws Exception {
-    var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("X-Forwarded-Host", host);
+    var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + com.companybrain.support.Browser.pathFor(com.companybrain.support.Browser.companyOf(host), path, false)))
+        .header("X-Forwarded-Host", com.companybrain.support.Browser.hostFor(host));
     if (requestId != null) b.header("X-Request-Id", requestId);
     return HttpClient.newHttpClient().send(b.build(), HttpResponse.BodyHandlers.ofString());
   }

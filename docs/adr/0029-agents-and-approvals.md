@@ -32,3 +32,7 @@ Status: proposed, for the owner to review. Covers p4-06, p4-07 and p4-08, and th
 - Orchestrator change: a skill's tool of the "changes data" kind is still refused for people running skills, and is still refused when registering a skill. Only an agent's policy turns it into a proposal.
 - Approving runs the change synchronously in the approver's request; if it is refused, the proposal shows "failed" with the reason.
 - Not built: agent-specific memory, saved prompts per trigger, a "Workforce > Activity" feed across all agents, the workflow builder screen offering "run agent" as a choice (the API supports it), per-agent and per-person cost limits (you chose workspace-level only), agent roles of their own, level 3, notifications when a proposal is decided.
+
+## Update, 2026-12-29: who approves AI actions across the app
+
+The owner wants people to ask the assistant for actions in every area, each with approval. Decided: the person who asked approves first, then the owner of the record it touches (client, project, page or budget) if that is someone else. Approvals an area already has, such as finance for purchase orders, still apply. Not built yet: today one person decides a proposal, as described above. The proposed design is in [the ClickUp comparison](../clickup-comparison.md).

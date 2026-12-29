@@ -8,7 +8,7 @@ Dec 16, 2026 · @Gideon Lyomu
 | --- | --- |
 | **Category** | AI-native company operating system |
 | **Positioning** | The AI-native operating system for modern organisations |
-| **Deployment** | Cloud SaaS (multi-tenant, each organisation on its own subdomain) or, on the Enterprise edition, self-hosted on the customer's servers |
+| **Deployment** | Cloud SaaS (multi-tenant, all organisations on one shared address) or, on the Enterprise edition, self-hosted on the customer's servers |
 | **Target market** | Small and medium-sized businesses and enterprises |
 | **AI strategy** | A core platform capability, embedded throughout the product |
 
@@ -762,7 +762,7 @@ The data model is relational and explicit. A logical knowledge graph can be buil
 
 Frontend filtering is never a security boundary.
 
-**Organisation subdomains.** Each organisation gets its own subdomain, such as `acme.companybrain.com`. The platform resolves the tenant from the host name on every request and socket connection, uses wildcard TLS, and scopes cookies to the subdomain. Custom domains (`work.acme.com`) can follow.
+**Shared address.** Every organisation uses one address, with its name in the path, such as `app.companybrain.com/w/acme`. The server checks that the person is a member of that organisation on every request and socket connection. There are no subdomains per organisation and no custom domains (ADR 0052; until p6-19 is built, the code still uses a subdomain for each organisation).
 
 **Self-hosted installation.** Enterprise customers can run Company Brain on their own servers. It is sold only on the Enterprise edition, but the platform is designed for it from day one: no cloud-specific services, and everything configured rather than hardcoded. Self-hosted and SaaS use one codebase; a self-hosted install is the same application running in single-organisation mode. That requires:
 
@@ -826,7 +826,7 @@ Proposed targets, to be validated during engineering design:
 
 A platform admin console, separate from each organisation's own admin settings, lets the Company Brain team run the service. It covers:
 
-- Organisations: create, suspend, delete; subdomains and custom domains.
+- Organisations: create, suspend, delete; names used in links.
 - Plans, editions, seat counts, billing status and licence keys for self-hosted installs.
 - Feature flags per organisation.
 - Usage and AI cost per organisation, model and agent.
@@ -1103,7 +1103,7 @@ The recommended direction is a company operating system where humans and AI work
 - Product name: Company Brain.
 - Target market: SMBs and enterprises; launch focus on global startups and SMBs of 5–250 people (Starter and Growth segments).
 - AI: core to the platform and embedded throughout.
-- Deployment: cloud SaaS with multi-tenancy, each organisation on its own subdomain; self-hosted installation on customer servers is an Enterprise option, and the platform is designed for it from day one. A platform admin console manages all organisations.
+- Deployment: cloud SaaS with multi-tenancy, all organisations on one shared address; self-hosted installation on customer servers is an Enterprise option, and the platform is designed for it from day one. A platform admin console manages all organisations.
 - Product ambition: bring together company operations, knowledge, people, projects and collaboration.
 - Release approach: the full product, every feature, in one release; no MVP.
 - Builder: mostly Gideon, working with AI.

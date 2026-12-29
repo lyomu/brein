@@ -2,6 +2,7 @@
 import { client, unwrap } from './api';
 import { asList, makeCall, preview } from './api-call';
 import type { Schema } from '@company-brain/api-client';
+import { apiUrl } from '@/lib/company';
 
 const call = makeCall('/api/v1');
 
@@ -42,7 +43,7 @@ export function auditFilters(): Promise<AuditFilters> {
 /** The address of the CSV of the rows the filters select (the browser downloads it with the session cookie). */
 export function auditExportUrl(q: AuditQuery) {
   const p = params(q).toString();
-  return `/api/v1/audit/export.csv${p ? `?${p}` : ''}`;
+  return apiUrl(`/api/v1/audit/export.csv${p ? `?${p}` : ''}`);
 }
 
 const AREA_LABELS: Record<string, string> = {

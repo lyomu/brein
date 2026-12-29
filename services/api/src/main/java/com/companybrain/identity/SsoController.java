@@ -1,10 +1,11 @@
 package com.companybrain.identity;
 
 import com.companybrain.shared.ApiException;
-import com.companybrain.shared.Authorities;
+import com.companybrain.shared.CbProperties;
 import com.companybrain.shared.Nullable;
-import com.companybrain.shared.SessionUser;
-import com.companybrain.tenancy.RequestHost;
+import com.companybrain.shared.TenantContext;
+import com.companybrain.shared.Tokens;
+import com.companybrain.tenancy.WorkspacePath;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -28,21 +29,26 @@ import org.springframework.web.bind.annotation.RestController;
 class SsoController {
   private final Sso sso;
   private final SsoDomains domains;
-  private final SessionAuth sessions;
   private final Users users;
   private final Scim scim;
+  private final CompanySessions companies;
+  private final SsoReturns returns;
+  private final CbProperties props;
 
-  SsoController(Sso sso, SsoDomains domains, SessionAuth sessions, Users users, Scim scim) {
+  SsoController(Sso sso, SsoDomains domains, Users users, Scim scim, CompanySessions companies, SsoReturns returns,
+      CbProperties props) {
+    this.companies = companies;
+    this.returns = returns;
+    this.props = props;
     this.scim = scim;
     this.sso = sso;
     this.domains = domains;
-    this.sessions = sessions;
     this.users = users;
   }
 
   @GetMapping("/auth/sso/status")
   Sso.SsoStatus status(HttpServletRequest http) {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     return sso.status();
   }
 
@@ -52,53 +58,93 @@ class SsoController {
     return domains.discover(email);
   }
 
+  /**
+   * Sends the browser to the company's identity provider. On the shared address the state goes into this browser's session
+   * too, so the answer only signs in the browser that asked (ADR 0052 point 6).
+   */
   @GetMapping("/auth/sso/start")
   void start(HttpServletRequest http, HttpServletResponse res) throws IOException {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
-    res.sendRedirect(sso.start());
+    requireCompany(http);
+    var started = sso.start();
+    returns.remember(http, started.state());
+    res.sendRedirect(started.url());
   }
 
   /** OIDC: the provider sends the browser back here. Any failure goes to the sign-in page with a short reason, never details. */
   @GetMapping("/auth/sso/callback")
   void callback(@RequestParam(required = false) @Nullable String code, @RequestParam(required = false) @Nullable String state,
       HttpServletRequest http, HttpServletResponse res) throws IOException {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     try {
-      finish(sso.callback(code, state), http, res);
+      var done = sso.callback(code, state);
+      if (done.signedIn() != null && !returns.recall(http, Tokens.sha256(state == null ? "" : state))) {
+        throw ApiException.unauthorized("This sign-in was started in another browser.");
+      }
+      finish(done, http, res);
     } catch (ApiException e) {
       res.sendRedirect("/signin?sso=" + (e.status() == HttpStatus.FORBIDDEN ? "not-a-member" : "failed"));
     }
   }
 
-  /** SAML: the provider posts its signed answer here (HTTP-POST binding). */
+  /**
+   * SAML: the provider posts its signed answer here (HTTP-POST binding). That post comes from the provider's site, so the
+   * browser doesn't send our session with it; on the shared address the answer is kept for a minute and the browser is sent
+   * on to {@link #finished}, which it reaches with its session.
+   */
   @PostMapping(value = "/auth/sso/saml/acs", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
   void samlAnswer(@RequestParam(name = "SAMLResponse", required = false) @Nullable String samlResponse,
       @RequestParam(name = "RelayState", required = false) @Nullable String relayState, HttpServletRequest http, HttpServletResponse res) throws IOException {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     try {
-      finish(sso.samlAnswer(samlResponse, relayState), http, res);
+      var done = sso.samlAnswer(samlResponse, relayState);
+      if (done.signedIn() != null) {
+        String ticket = returns.hold(done.signedIn(), TenantContext.require(), Tokens.sha256(relayState == null ? "" : relayState));
+        res.setStatus(HttpStatus.SEE_OTHER.value());
+        res.setHeader("Location", props.workspaceApiUrl(WorkspacePath.of(http).slug()) + "/auth/sso/finish?ticket=" + ticket);
+        return;
+      }
+      finish(done, http, res);
     } catch (ApiException e) {
       res.sendRedirect("/signin?sso=" + (e.status() == HttpStatus.FORBIDDEN ? "not-a-member" : "failed"));
     }
+  }
+
+  /** SAML on the shared address, second half: the browser that started the sign-in, with its session, collects the answer. */
+  @GetMapping("/auth/sso/finish")
+  void finished(@RequestParam(required = false) @Nullable String ticket, HttpServletRequest http, HttpServletResponse res) throws IOException {
+    if (!onPath(http)) throw ApiException.notFound("Not found.");
+    var held = returns.take(ticket);
+    if (held == null || !held.tenantId().equals(TenantContext.require()) || !returns.recall(http, held.stateHash())) {
+      res.sendRedirect("/signin?sso=failed");
+      return;
+    }
+    finish(new Sso.Finished(held.signedIn(), null), http, res);
   }
 
   private void finish(Sso.Finished done, HttpServletRequest http, HttpServletResponse res) throws IOException {
     if (done.testId() != null) {
-      res.sendRedirect("/admin/sso?test=" + done.testId());
+      res.sendRedirect(WorkspacePath.page(http, "/admin/sso?test=" + done.testId()));
       return;
     }
     var who = done.signedIn();
-    var principal = SessionUser.tenantUser(who.userId(), com.companybrain.shared.TenantContext.require(), who.membershipId(), who.name(), who.email());
-    sessions.signIn(http, res, principal, Authorities.TENANT_USER);
-    http.getSession().setAttribute(SessionFreshnessFilter.VIA_SSO, true);
+    // Opens this company only, through its own provider; it never opens another (ADR 0052 point 5).
+    companies.openViaSso(http, res, who);
     users.touchLogin(who.userId());
-    res.sendRedirect("/");
+    res.sendRedirect(WorkspacePath.page(http, "/"));
+  }
+
+  private static boolean onPath(HttpServletRequest http) {
+    return WorkspacePath.of(http) != null;
+  }
+
+  private static void requireCompany(HttpServletRequest http) {
+    AuthController.requireCompany(http);
   }
 
   /** Our SAML service-provider metadata; its address is also our entity id. */
   @GetMapping(value = "/auth/sso/saml/metadata", produces = "application/samlmetadata+xml")
   String samlMetadata(HttpServletRequest http) {
-    AuthController.requireHost(http, RequestHost.Kind.TENANT);
+    requireCompany(http);
     return sso.spMetadata();
   }
 

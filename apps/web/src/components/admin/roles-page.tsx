@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import {
   Badge,
   Button,
@@ -83,7 +83,7 @@ export function RolesPage() {
                           {manager && !r.system ? (
                             <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'edit', role: r })} aria-label={`Edit ${r.name}`} title="Edit"><Icon name="edit" size={16} /></Button>
                           ) : (
-                            <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'view', role: r })} aria-label={`See ${r.name}`} title="See what it allows"><Icon name="visibility" size={16} /></Button>
+                            <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'view', role: r })} aria-label={`See ${r.name}`} title={manager && r.key !== 'owner' ? 'See what it allows, or change its AI abilities' : 'See what it allows'}><Icon name="visibility" size={16} /></Button>
                           )}
                           {manager && (
                             <Button size="icon-sm" variant="ghost" onClick={() => setDialog({ kind: 'new', from: r })} aria-label={`Copy ${r.name}`} title="Copy to a new role"><Icon name="content_copy" size={16} /></Button>

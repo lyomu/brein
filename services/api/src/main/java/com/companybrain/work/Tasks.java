@@ -45,12 +45,17 @@ public class Tasks {
   private final TaskFollowers followers;
   private final org.springframework.beans.factory.ObjectProvider<TaskAgents> agents;
   private final com.companybrain.files.RecordFiles files;
+  private final TaskTrash trash;
+  private final CommentAssignments assignments;
 
   Tasks(JdbcClient jdbc, ProjectAccess access, Outbox outbox, SearchIndex search, Notifications notifications, Idempotency idempotency,
       Workflows workflows, @org.springframework.context.annotation.Lazy TaskExtras extras,
       com.companybrain.automation.Automation automation, TaskFollowers followers,
       org.springframework.beans.factory.ObjectProvider<TaskAgents> agents,
-      @org.springframework.context.annotation.Lazy com.companybrain.files.RecordFiles files) {
+      @org.springframework.context.annotation.Lazy com.companybrain.files.RecordFiles files, TaskTrash trash,
+      CommentAssignments assignments) {
+    this.trash = trash;
+    this.assignments = assignments;
     this.followers = followers;
     this.agents = agents;
     this.files = files;
@@ -103,7 +108,13 @@ public class Tasks {
       int commentCount,
       int fileCount) {}
 
-  public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt, @Nullable Instant editedAt) {}
+  /**
+   * A comment on a task. A comment can be given to one person (B1-4): assigneeCanOpen is false once
+   * they leave or lose access to the project, so someone can give it to another person.
+   */
+  public record WorkComment(UUID id, UUID authorId, String authorName, String body, Instant createdAt, @Nullable Instant editedAt,
+      @Nullable UUID assigneeId, @Nullable String assigneeName, boolean assigneeCanOpen, @Nullable Instant resolvedAt,
+      @Nullable String resolvedByName) {}
 
   /** What a new task can also start with. */
   public record NewTaskExtras(@Nullable @Schema(allowableValues = {"membership", "agent"}) String assigneeType,
@@ -367,8 +378,8 @@ public class Tasks {
     var me = CurrentUser.require();
     access.require(projectOf(taskId), me.membershipId(), ProjectAccess.VIEWER, true);
     return jdbc.sql("""
-            select e.id, u.name, e.field, e.old_value, e.new_value, e.created_at
-            from task_events e join memberships m on m.id = e.actor_id join users u on u.id = m.user_id
+            select e.id, coalesce(u.name, 'Company Brain support'), e.field, e.old_value, e.new_value, e.created_at
+            from task_events e left join memberships m on m.id = e.actor_id left join users u on u.id = m.user_id
             where e.task_id = ? order by e.created_at, e.id""")
         .param(taskId).query((rs, n) -> new WorkTaskEvent(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
             rs.getString(4), rs.getString(5), rs.getObject(6, OffsetDateTime.class).toInstant())).list();
@@ -577,15 +588,8 @@ public class Tasks {
   public void delete(UUID taskId) {
     var me = CurrentUser.require();
     UUID projectId = projectOf(taskId);
-    access.require(projectId, me.membershipId(), ProjectAccess.EDITOR, false);
-    var doomed = jdbc.sql("""
-            with recursive down(id) as (select id from tasks where id = ?
-              union all select t.id from tasks t join down on t.parent_id = down.id)
-            select id from down""").param(taskId).query(UUID.class).list();
-    doomed.forEach(id -> files.deleteAllFor("task", id));
-    jdbc.sql("delete from tasks where id = ?").param(taskId).update();
-    doomed.forEach(search::refreshTask);
-    outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
+    // To the trash, with its subtasks; restored whole, or removed for good after TaskTrash.KEEP_DAYS (B1-3).
+    trash.trash(taskId, projectId);
   }
 
   // ---- Comments ---------------------------------------------------------------------------
@@ -593,29 +597,59 @@ public class Tasks {
   @Transactional(readOnly = true)
   public List<WorkComment> comments(UUID taskId) {
     var me = CurrentUser.require();
-    access.require(projectOf(taskId), me.membershipId(), ProjectAccess.VIEWER, true);
+    UUID projectId = projectOf(taskId);
+    access.require(projectId, me.membershipId(), ProjectAccess.VIEWER, true);
+    var canOpen = new java.util.HashMap<UUID, Boolean>();
     return jdbc.sql("""
-            select c.id, c.author_id, u.name, c.body, c.created_at, c.edited_at
+            select c.id, c.author_id, u.name, c.body, c.created_at, c.edited_at, c.assignee_id, au.name, c.resolved_at, ru.name
             from task_comments c join memberships m on m.id = c.author_id join users u on u.id = m.user_id
+            left join memberships am on am.id = c.assignee_id left join users au on au.id = am.user_id
+            left join memberships rm on rm.id = c.resolved_by left join users ru on ru.id = rm.user_id
             where c.task_id = ? order by c.created_at, c.id""")
-        .param(taskId).query((rs, n) -> new WorkComment(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-            rs.getString(4), rs.getObject(5, OffsetDateTime.class).toInstant(),
-            rs.getObject(6, OffsetDateTime.class) == null ? null : rs.getObject(6, OffsetDateTime.class).toInstant())).list();
+        .param(taskId).query((rs, n) -> {
+          UUID assignee = rs.getObject(7, UUID.class);
+          return new WorkComment(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+              rs.getString(4), rs.getObject(5, OffsetDateTime.class).toInstant(), instant(rs.getObject(6, OffsetDateTime.class)),
+              assignee, rs.getString(8), assignee != null && canOpen.computeIfAbsent(assignee, a -> assignments.canOpen(projectId, a)),
+              instant(rs.getObject(9, OffsetDateTime.class)), rs.getString(10));
+        }).list();
+  }
+
+  private static @Nullable Instant instant(@Nullable OffsetDateTime t) {
+    return t == null ? null : t.toInstant();
   }
 
   public WorkComment comment(UUID taskId, String body) {
+    return comment(taskId, body, null);
+  }
+
+  /**
+   * Adds a comment, optionally given to one person (B1-4). That person hears about it once, as a
+   * comment given to them, not also as a mention or a new comment.
+   */
+  public WorkComment comment(UUID taskId, String body, @Nullable UUID assigneeId) {
     var me = CurrentUser.require();
     UUID projectId = projectOf(taskId);
     access.require(projectId, me.membershipId(), ProjectAccess.COMMENTER, false);
     String text = commentText(body);
+    if (assigneeId != null) assignments.requireAssignable(projectId, assigneeId);
     UUID id = UUID.randomUUID();
-    jdbc.sql("insert into task_comments (id, tenant_id, task_id, author_id, body) values (?, ?, ?, ?, ?)")
-        .params(id, TenantContext.require(), taskId, me.membershipId(), text).update();
+    jdbc.sql("""
+            insert into task_comments (id, tenant_id, task_id, author_id, body, assignee_id, assigned_by, assigned_at)
+            values (?, ?, ?, ?, ?, ?, ?, case when ? then now() end)""")
+        .params(id, TenantContext.require(), taskId, me.membershipId(), text, assigneeId, assigneeId == null ? null : me.membershipId(),
+            assigneeId != null).update();
     var task = load(taskId, me.membershipId());
     followers.add(taskId, me.membershipId());
-    var told = followers.mentioned(taskId, projectId, task.key(), task.title(), null, text, "in a comment on");
+    var skip = assigneeId == null ? java.util.Set.<UUID>of() : java.util.Set.of(assigneeId);
+    var told = new java.util.HashSet<>(followers.mentioned(taskId, projectId, task.key(), task.title(), null, text, "in a comment on", skip));
+    told.addAll(skip);
     followers.tell(taskId, projectId, NotificationType.TASK_COMMENT, me.name() + " commented on " + task.key() + " " + task.title(),
         followers.snippet(text), task.key(), told);
+    if (assigneeId != null) {
+      followers.add(taskId, assigneeId);
+      assignments.tellAssigned(id, assigneeId);
+    }
     outbox.publish("work.task_changed", Map.of("projectId", projectId, "taskId", taskId));
     return comments(taskId).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
   }

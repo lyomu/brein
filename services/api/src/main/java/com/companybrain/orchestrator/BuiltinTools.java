@@ -3,6 +3,7 @@ package com.companybrain.orchestrator;
 import com.companybrain.context.ContextEngine;
 import com.companybrain.memory.Memory;
 import com.companybrain.shared.CurrentUser;
+import com.companybrain.shared.Nullable;
 import com.companybrain.work.Tasks;
 import java.util.List;
 import java.util.Map;
@@ -81,25 +82,114 @@ class BuiltinTools {
     });
   }
 
-  /** A change tool. Never runs from a model's call: an agent can only propose it, and a person's approval runs it as that person. */
   @Bean
-  AiTool createTask(Tasks tasks) {
-    return tool(AiTool.Kind.CHANGE, "create_task", "Propose a new task in a project. A person must approve it before it exists.",
-        schema(Map.of("projectId", string("The project id."), "title", string("The task title."), "description", string("What needs doing, optional.")), "projectId", "title"), in -> {
-          UUID project = UUID.fromString(String.valueOf(in.get("projectId")));
-          var t = tasks.create(project, String.valueOf(in.get("title")), null, in.get("description") == null ? null : String.valueOf(in.get("description")), null, null, null, null, null, null);
-          return "Created " + t.key() + " " + t.title();
+  AiTool findProjects(com.companybrain.work.WorkForAi work) {
+    return tool("find_projects", "Find projects the signed-in person can open, by words in the name or key. Returns each project's id, key and name.",
+        schema(Map.of("words", string("Words from the project's name or key. Empty lists the first ten."))), in -> {
+          var found = work.findProjects(in.get("words") == null ? "" : String.valueOf(in.get("words")));
+          if (found.isEmpty()) return "No project you can open matches.";
+          return found.stream().map(p -> p.name() + " (" + p.key() + ") id " + p.id()).collect(Collectors.joining("\n"));
         });
   }
 
   @Bean
-  AiTool commentOnTask(Tasks tasks) {
-    return tool(AiTool.Kind.CHANGE, "comment_on_task", "Propose a comment on a task. A person must approve it before it is posted.",
-        schema(Map.of("taskId", string("The task id."), "body", string("The comment.")), "taskId", "body"), in -> {
-          UUID id = UUID.fromString(String.valueOf(in.get("taskId")));
-          tasks.comment(id, String.valueOf(in.get("body")));
-          return "Comment posted";
+  AiTool findTasks(Tasks tasks) {
+    return tool("find_tasks", "Find tasks the signed-in person can open, by words in the title or key. Returns each task's id, key and title.",
+        schema(Map.of("words", string("Words from the task's title or key.")), "words"), in -> {
+          var found = tasks.relevant(com.companybrain.context.ContextEngine.words(String.valueOf(in.get("words"))), 10);
+          if (found.isEmpty()) return "No task you can open matches.";
+          return found.stream().map(t -> t.key() + " " + t.title() + " in " + t.projectName() + " id " + t.id()).collect(Collectors.joining("\n"));
         });
+  }
+
+  private static UUID id(Map<String, Object> in, String key) {
+    try {
+      return UUID.fromString(String.valueOf(in.get(key)));
+    } catch (IllegalArgumentException e) {
+      throw com.companybrain.shared.ApiException.badRequest("bad_id", "That is not a valid " + key + ".");
+    }
+  }
+
+  @Nullable
+  private static String text(Map<String, Object> in, String key) {
+    Object v = in.get(key);
+    return v == null || String.valueOf(v).isBlank() ? null : String.valueOf(v);
+  }
+
+  /**
+   * A change tool. Never runs from a model's call: it becomes a step of a proposal, and runs only after
+   * approval, as the person who asked (ADR 0054). The project's owners approve too when that's someone else.
+   */
+  @Bean
+  AiTool createTask(Tasks tasks, com.companybrain.work.WorkForAi work) {
+    var schema = schema(Map.of("projectId", string("The project id."), "title", string("The task title."), "description", string("What needs doing, optional.")),
+        "projectId", "title");
+    return new AiTool() {
+      @Override public String name() { return "create_task"; }
+      @Override public String description() { return "Propose a new task in a project. A person must approve it before it exists."; }
+      @Override public Kind kind() { return Kind.CHANGE; }
+      @Override public Map<String, Object> inputSchema() { return schema; }
+      @Override public String run(Map<String, Object> in) { return change(in).message(); }
+      @Override public String title() { return "Create a task"; }
+      @Override public List<UUID> ownersOf(Map<String, Object> in) { return work.projectOwners(id(in, "projectId")); }
+      @Override public String scopeOf(Map<String, Object> in) { return "project:" + id(in, "projectId"); }
+
+      @Override public Target target(Map<String, Object> in) {
+        UUID project = id(in, "projectId");
+        String label = work.projectLabel(project).orElseThrow(() -> com.companybrain.shared.ApiException.notFound("That project doesn't exist."));
+        return new Target("project:" + project, "project " + label, work.projectOwners(project), Map.of("projectId", label));
+      }
+
+      @Override public void check(Map<String, Object> in) {
+        work.requireCanCreateTask(id(in, "projectId"));
+      }
+
+      @Override public boolean visibleTo(Map<String, Object> in, UUID membershipId) {
+        return work.canOpen(id(in, "projectId"), membershipId);
+      }
+
+      @Override public Result change(Map<String, Object> in) {
+        var t = tasks.create(id(in, "projectId"), String.valueOf(in.get("title")), null, text(in, "description"), null, null, null, null, null, null);
+        return new Result("Created " + t.key() + " " + t.title(), "/work/tasks/" + t.key(), Map.of("kind", "task", "id", t.id().toString()));
+      }
+    };
+  }
+
+  @Bean
+  AiTool commentOnTask(Tasks tasks, com.companybrain.work.WorkForAi work) {
+    var schema = schema(Map.of("taskId", string("The task id."), "body", string("The comment.")), "taskId", "body");
+    return new AiTool() {
+      @Override public String name() { return "comment_on_task"; }
+      @Override public String description() { return "Propose a comment on a task. A person must approve it before it is posted."; }
+      @Override public Kind kind() { return Kind.CHANGE; }
+      @Override public Map<String, Object> inputSchema() { return schema; }
+      @Override public String run(Map<String, Object> in) { return change(in).message(); }
+      @Override public String title() { return "Comment on a task"; }
+      @Override public List<UUID> ownersOf(Map<String, Object> in) { return work.projectOwners(work.projectOf(id(in, "taskId"))); }
+      @Override public String scopeOf(Map<String, Object> in) { return "project:" + work.projectOf(id(in, "taskId")); }
+
+      @Override public Target target(Map<String, Object> in) {
+        UUID task = id(in, "taskId");
+        String label = work.taskLabel(task).orElseThrow(() -> com.companybrain.shared.ApiException.notFound("That task doesn't exist."));
+        UUID project = work.projectOf(task);
+        return new Target("project:" + project, "project " + work.projectLabel(project).orElse(""), work.projectOwners(project), Map.of("taskId", label));
+      }
+
+      @Override public void check(Map<String, Object> in) {
+        work.requireCanComment(id(in, "taskId"));
+      }
+
+      @Override public boolean visibleTo(Map<String, Object> in, UUID membershipId) {
+        return work.canOpen(work.projectOf(id(in, "taskId")), membershipId);
+      }
+
+      @Override public Result change(Map<String, Object> in) {
+        UUID task = id(in, "taskId");
+        var c = tasks.comment(task, String.valueOf(in.get("body")));
+        var key = tasks.find(task).map(Tasks.WorkTask::key).orElse("");
+        return new Result("Comment posted", key.isEmpty() ? null : "/work/tasks/" + key, Map.of("kind", "comment", "id", c.id().toString()));
+      }
+    };
   }
 
   private static String clip(String text, int max) {

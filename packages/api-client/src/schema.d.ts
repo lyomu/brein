@@ -171,9 +171,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["domains_2"];
+        get: operations["domains_1"];
         put?: never;
-        post: operations["addDomain_2"];
+        post: operations["addDomain_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -190,7 +190,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["removeDomain_2"];
+        delete: operations["removeDomain_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -555,7 +555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_3"];
+        get: operations["mine_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -980,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["open_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password/change": {
         parameters: {
             query?: never;
@@ -1076,6 +1108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sso/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finished"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sso/saml/acs": {
         parameters: {
             query?: never;
@@ -1150,22 +1198,6 @@ export interface paths {
         get: operations["availability"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["switchWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1309,7 +1341,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["publish_1"];
+        post: operations["publish_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2747,7 +2779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["shared"];
+        get: operations["shared_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3051,7 +3083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_2"];
+        get: operations["mine_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3339,7 +3371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["people"];
+        get: operations["people_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3803,7 +3835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview"];
+        get: operations["preview_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3899,9 +3931,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["domains_1"];
+        get: operations["domains"];
         put?: never;
-        post: operations["addDomain_1"];
+        post: operations["addDomain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3918,7 +3950,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["removeDomain_1"];
+        delete: operations["removeDomain"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5755,7 +5787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_1"];
+        get: operations["mine_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7204,6 +7236,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/status-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/status-page/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/status-page/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants": {
         parameters: {
             query?: never;
@@ -7460,54 +7540,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/workspaces/{id}/domains": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["domains"];
-        put?: never;
-        post: operations["addDomain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["checkDomain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/workspaces/{id}/domains/{domainId}/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["removeDomain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/platform/workspaces/{id}/entitlements": {
         parameters: {
             query?: never;
@@ -7732,6 +7764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/workspaces/{id}/support/break-glass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["breakGlass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/workspaces/{id}/support/permission-check": {
         parameters: {
             query?: never;
@@ -7774,6 +7822,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workspaces/{id}/support/sessions/{sessionId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8132,6 +8196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support-access/sessions/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/support-access/sessions/{id}/views": {
         parameters: {
             query?: never;
@@ -8222,6 +8302,182 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/integrations/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["syncIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/projects/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreProject_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/projects/{id}/workspace-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projectAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reassign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shared"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/tasks/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["taskStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trash_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/wiki-pages/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restorePage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/repairs/wiki-pages/{id}/workspace-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pageAccess"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10559,6 +10815,24 @@ export interface components {
         AcceptResult: {
             mfaRequired: boolean;
         };
+        Account: {
+            user: components["schemas"]["AccountUser"];
+            workspaces: components["schemas"]["AccountWorkspace"][];
+        };
+        AccountUser: {
+            email: string;
+            /** Format: uuid */
+            id: string;
+            mfaEnabled: boolean;
+            name: string;
+        };
+        AccountWorkspace: {
+            /** @enum {string} */
+            kind: "member" | "guest";
+            name: string;
+            open: boolean;
+            slug: string;
+        };
         Action: {
             /** Format: uuid */
             assigneeId?: string | null;
@@ -10646,7 +10920,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            permissions: ("VIEW" | "WORKSPACE_MANAGE" | "BILLING_MANAGE" | "FLAGS_MANAGE" | "WORKSPACE_DELETE" | "CONTACT" | "STAFF_MANAGE")[];
+            permissions: ("VIEW" | "WORKSPACE_MANAGE" | "BILLING_MANAGE" | "FLAGS_MANAGE" | "WORKSPACE_DELETE" | "CONTACT" | "STAFF_MANAGE" | "BREAK_GLASS")[];
             /** Format: int32 */
             recoveryCodesLeft: number;
             /** @enum {string} */
@@ -11409,6 +11683,10 @@ export interface components {
             roomId: string;
             /** Format: date-time */
             startsAt: string;
+        };
+        BreakGlassRequest: {
+            areas?: string[] | null;
+            reason?: string | null;
         };
         BriefingFact: {
             link?: string | null;
@@ -12616,26 +12894,6 @@ export interface components {
             /** @enum {string} */
             reset: "never" | "yearly" | "monthly";
         };
-        DomainBody: {
-            domain?: string | null;
-            reason?: string | null;
-        };
-        DomainRow: {
-            /** Format: date-time */
-            createdAt: string;
-            createdBy: string;
-            domain: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            lastCheckedAt?: string | null;
-            lastError?: string | null;
-            recordName: string;
-            recordValue: string;
-            status: string;
-            /** Format: date-time */
-            verifiedAt?: string | null;
-        };
         DomainView: {
             domain: string;
             /** Format: uuid */
@@ -13443,6 +13701,7 @@ export interface components {
         };
         IncidentChange: {
             affected?: string[] | null;
+            onStatusPage?: boolean | null;
             reason: string;
             review?: string | null;
             /** Format: int32 */
@@ -13459,6 +13718,7 @@ export interface components {
         };
         IncidentOpen: {
             message: string;
+            onStatusPage?: boolean | null;
             reason: string;
             /** Format: int32 */
             severity: number;
@@ -13472,6 +13732,7 @@ export interface components {
             createdBy: string;
             /** Format: uuid */
             id: string;
+            onStatusPage: boolean;
             /** Format: date-time */
             resolvedAt?: string | null;
             /** Format: int32 */
@@ -14375,6 +14636,9 @@ export interface components {
             areas: string[];
             /** Format: date-time */
             endsAt: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
+            repairs: string[];
             staffName: string;
         };
         MeetingDecision: {
@@ -14697,6 +14961,13 @@ export interface components {
             email: string;
             password: string;
             token: string;
+        };
+        OpenRequest: {
+            slug: string;
+        };
+        Opened: {
+            name: string;
+            slug: string;
         };
         OperationsBudgetUpdate: {
             /** Format: int64 */
@@ -15596,6 +15867,10 @@ export interface components {
             /** Format: date */
             targetDate?: string | null;
         };
+        ProofRequest: {
+            code?: string | null;
+            password?: string | null;
+        };
         ProposedMilestone: {
             description: string;
             /** Format: date */
@@ -15917,6 +16192,39 @@ export interface components {
         RenameRequest: {
             name?: string | null;
             timeZone?: string | null;
+        };
+        RepairPage: {
+            /** Format: date-time */
+            deletedAt: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        RepairPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        RepairProject: {
+            /** Format: date-time */
+            archivedAt: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+        };
+        RepairSharedPage: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            workspaceAccess: string;
+        };
+        RepairSharedProject: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            workspaceAccess: string;
         };
         Repeat: {
             /** @enum {string} */
@@ -16722,7 +17030,7 @@ export interface components {
         };
         StaffApproval: {
             /** @enum {string} */
-            action: "delete_workspace" | "make_owner" | "invite_owner" | "remove_owner" | "disable_owner" | "lift_hold";
+            action: "delete_workspace" | "make_owner" | "invite_owner" | "remove_owner" | "disable_owner" | "lift_hold" | "break_glass";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -16827,6 +17135,25 @@ export interface components {
             /** @enum {string} */
             role: "owner" | "support" | "billing" | "read_only";
         };
+        StaffSupportChange: {
+            action: string;
+            after: {
+                [key: string]: unknown;
+            };
+            before: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: date-time */
+            madeAt: string;
+            /** @enum {string} */
+            repair: "restore" | "workflow" | "sharing" | "integrations";
+            /** Format: uuid */
+            targetId?: string | null;
+            targetType: string;
+        };
         StaffSupportGrant: {
             areas: string[];
             /** Format: date-time */
@@ -16840,8 +17167,11 @@ export interface components {
             hours?: number | null;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
             offered: boolean;
             reason: string;
+            repairs: string[];
             requestedBy?: string | null;
             /** Format: date-time */
             revokedAt?: string | null;
@@ -16864,6 +17194,8 @@ export interface components {
         };
         StaffSupportSession: {
             areas: string[];
+            /** Format: int64 */
+            changes: number;
             /** @enum {string|null} */
             endReason?: "left" | "revoked" | "expired" | null;
             /** Format: date-time */
@@ -16876,6 +17208,9 @@ export interface components {
             grantId: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
+            repairs: string[];
             staffName: string;
             /** Format: date-time */
             startedAt: string;
@@ -16928,6 +17263,18 @@ export interface components {
         StatusMove: {
             key: string;
             moveTo: string;
+        };
+        StatusPageState: {
+            detail: string;
+            /** Format: int32 */
+            incidents: number;
+            ok: boolean;
+            /** @enum {string} */
+            overall: "operational" | "degraded" | "partial_outage" | "major_outage";
+            publicUrl?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
+            storage: boolean;
         };
         StatusReport: {
             /** Format: uuid */
@@ -17023,6 +17370,9 @@ export interface components {
             maxHours: number;
             sessions: components["schemas"]["SupportSessionView"][];
         };
+        SupportAccessLevel: {
+            level?: string | null;
+        };
         SupportAccessRequest: {
             reason?: string | null;
         };
@@ -17030,6 +17380,26 @@ export interface components {
             areas?: string[] | null;
             /** Format: int32 */
             hours?: number | null;
+            repairs?: string[] | null;
+        };
+        SupportChange: {
+            action: string;
+            after: {
+                [key: string]: unknown;
+            };
+            before: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: date-time */
+            madeAt: string;
+            /** @enum {string} */
+            repair: "restore" | "workflow" | "sharing" | "integrations";
+            /** Format: uuid */
+            targetId?: string | null;
+            targetType: string;
         };
         SupportEnter: {
             token?: string | null;
@@ -17047,8 +17417,11 @@ export interface components {
             hours?: number | null;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
             offered: boolean;
             reason: string;
+            repairs: string[];
             requestedBy?: string | null;
             /** Format: date-time */
             revokedAt?: string | null;
@@ -17060,6 +17433,7 @@ export interface components {
             /** Format: int32 */
             hours?: number | null;
             reason?: string | null;
+            repairs?: string[] | null;
         };
         SupportPageView: {
             /** Format: date-time */
@@ -17068,12 +17442,27 @@ export interface components {
             /** Format: int64 */
             times: number;
         };
+        SupportReassign: {
+            /** Format: uuid */
+            fromId?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            /** Format: uuid */
+            toId?: string | null;
+        };
+        SupportRepairsView: {
+            changes: components["schemas"]["SupportChange"][];
+            repairs: string[];
+        };
         SupportSessionInfo: {
             areas: string[];
             /** Format: date-time */
             endsAt: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
+            repairs: string[];
             staffName: string;
         };
         SupportSessionLink: {
@@ -17091,6 +17480,8 @@ export interface components {
         };
         SupportSessionView: {
             areas: string[];
+            /** Format: int64 */
+            changes: number;
             /** @enum {string|null} */
             endReason?: "left" | "revoked" | "expired" | null;
             /** Format: date-time */
@@ -17103,14 +17494,25 @@ export interface components {
             grantId: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "grant" | "break_glass";
+            repairs: string[];
             staffName: string;
             /** Format: date-time */
             startedAt: string;
             /** Format: int64 */
             views: number;
         };
-        SwitchRequest: {
-            slug: string;
+        SupportShared: {
+            pages: components["schemas"]["RepairSharedPage"][];
+            projects: components["schemas"]["RepairSharedProject"][];
+        };
+        SupportTaskStatus: {
+            status?: string | null;
+        };
+        SupportTrash: {
+            pages: components["schemas"]["RepairPage"][];
+            projects: components["schemas"]["RepairProject"][];
         };
         SyncResult: {
             connection: components["schemas"]["IntegrationView"];
@@ -18890,7 +19292,7 @@ export interface operations {
             };
         };
     };
-    domains_2: {
+    domains_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18910,7 +19312,7 @@ export interface operations {
             };
         };
     };
-    addDomain_2: {
+    addDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18934,7 +19336,7 @@ export interface operations {
             };
         };
     };
-    removeDomain_2: {
+    removeDomain_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -19576,7 +19978,7 @@ export interface operations {
             };
         };
     };
-    mine_3: {
+    mine_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -20125,6 +20527,26 @@ export interface operations {
             };
         };
     };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
     csrf: {
         parameters: {
             query: {
@@ -20288,7 +20710,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProofRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -20308,7 +20734,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProofRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -20341,6 +20771,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SignInResult"];
+                };
+            };
+        };
+    };
+    open_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opened"];
                 };
             };
         };
@@ -20478,6 +20932,26 @@ export interface operations {
             };
         };
     };
+    finished: {
+        parameters: {
+            query?: {
+                ticket?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     samlAnswer: {
         parameters: {
             query?: never;
@@ -20579,30 +21053,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Availability"];
-                };
-            };
-        };
-    };
-    switchWorkspace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwitchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["Redirect"];
                 };
             };
         };
@@ -20877,7 +21327,7 @@ export interface operations {
             };
         };
     };
-    publish_1: {
+    publish_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -24015,7 +24465,7 @@ export interface operations {
             };
         };
     };
-    shared: {
+    shared_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -24613,7 +25063,7 @@ export interface operations {
             };
         };
     };
-    mine_2: {
+    mine_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -25103,7 +25553,7 @@ export interface operations {
             };
         };
     };
-    people: {
+    people_1: {
         parameters: {
             query?: {
                 from?: string | null;
@@ -25886,7 +26336,7 @@ export interface operations {
             };
         };
     };
-    preview: {
+    preview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -26066,7 +26516,7 @@ export interface operations {
             };
         };
     };
-    domains_1: {
+    domains: {
         parameters: {
             query?: never;
             header?: never;
@@ -26086,7 +26536,7 @@ export interface operations {
             };
         };
     };
-    addDomain_1: {
+    addDomain: {
         parameters: {
             query?: never;
             header?: never;
@@ -26110,7 +26560,7 @@ export interface operations {
             };
         };
     };
-    removeDomain_1: {
+    removeDomain: {
         parameters: {
             query?: never;
             header?: never;
@@ -29681,7 +30131,7 @@ export interface operations {
             };
         };
     };
-    mine_1: {
+    mine_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -32122,6 +32572,66 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusPageState"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    publish_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusPageState"];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: never;
@@ -32558,102 +33068,6 @@ export interface operations {
             };
         };
     };
-    domains: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"][];
-                };
-            };
-        };
-    };
-    addDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DomainBody"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"];
-                };
-            };
-        };
-    };
-    checkDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                domainId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DomainRow"];
-                };
-            };
-        };
-    };
-    removeDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                domainId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     entitlements: {
         parameters: {
             query?: never;
@@ -32999,6 +33413,32 @@ export interface operations {
             };
         };
     };
+    breakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffApproval"];
+                };
+            };
+        };
+    };
     permissionCheck: {
         parameters: {
             query?: never;
@@ -33071,6 +33511,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportSessionLink"];
+                };
+            };
+        };
+    };
+    changes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffSupportChange"][];
                 };
             };
         };
@@ -33734,6 +34197,28 @@ export interface operations {
             };
         };
     };
+    changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"][];
+                };
+            };
+        };
+    };
     views: {
         parameters: {
             query?: never;
@@ -33859,6 +34344,254 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportRepairsView"];
+                };
+            };
+        };
+    };
+    syncIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairPerson"][];
+                };
+            };
+        };
+    };
+    restoreProject_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    projectAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportAccessLevel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    reassign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportReassign"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    shared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportShared"];
+                };
+            };
+        };
+    };
+    taskStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportTaskStatus"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    trash_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTrash"];
+                };
+            };
+        };
+    };
+    restorePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
+            };
+        };
+    };
+    pageAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportAccessLevel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportChange"];
+                };
             };
         };
     };

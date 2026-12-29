@@ -128,13 +128,13 @@ class WorkspaceChanges {
     });
     directory.evict(t.slug());
     directory.evict(slug);
-    String url = props.tenantUrl(slug);
+    String url = props.workspaceUrl(slug);
     for (var owner : db.jdbc().sql("select name, email from cb_tenant_owners(?)").param(id).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).list()) {
       mailer.send(owner[1], t.name() + " has a new address on Company Brain",
           "Hello " + owner[0] + ",\n\n" + t.name() + " is now at " + url + ".\n\n"
-              + "The old address, " + props.tenantUrl(t.slug()) + ", sends people to the new one for " + OLD_ADDRESS_DAYS + " days. "
-              + "Update your bookmarks and any links you have shared. Everyone signs in again at the new address.\n\n"
-              + "If you sign in with single sign-on, change the redirect address in your identity provider to " + url + "/api/v1/auth/sso/callback.");
+              + "The old address, " + props.workspaceUrl(t.slug()) + ", sends people to the new one for " + OLD_ADDRESS_DAYS + " days. "
+              + "Update your bookmarks and any links you have shared.\n\n"
+              + "If you sign in with single sign-on, change the redirect address in your identity provider to " + props.workspaceApiUrl(slug) + "/auth/sso/callback.");
     }
   }
 

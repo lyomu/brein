@@ -3,7 +3,7 @@
 import 'katex/dist/katex.min.css';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/nav';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
@@ -25,6 +25,7 @@ import { InlineSuggestList, type InlineBridge, type InlineOption } from './inlin
 import { MathDialog } from './math-dialog';
 import { SlashCommand, SlashMenu, type EditorActions, type SlashItem } from './slash-menu';
 import { TableBar } from './table-bar';
+import { apiUrl } from '@/lib/company';
 
 type Math = { kind: 'inline' | 'block'; latex: string; pos: number };
 type InlineState = SuggestionProps<InlineOption, InlineOption> | null;
@@ -234,7 +235,7 @@ export function PageEditor({
       if (added.length === 0) return;
       const q = new URLSearchParams();
       added.forEach((id) => q.append('membership', id));
-      void fetch(`/api/v1/wiki/pages/${encodeURIComponent(page.id)}/access-check?${q}`, { credentials: 'same-origin' })
+      void fetch(apiUrl(`/api/v1/wiki/pages/${encodeURIComponent(page.id)}/access-check?${q}`), { credentials: 'same-origin' })
         .then((r) => (r.ok ? (r.json() as Promise<{ membershipId: string; canOpen: boolean }[]>) : []))
         .then((rows) => {
           const blocked = rows.filter((r) => !r.canOpen);

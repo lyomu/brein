@@ -5,7 +5,7 @@ Status: proposed, for the owner to review. Covers p4-02 (context engine). Tested
 ## Decisions you gave (recorded here so they are not lost)
 
 - **Agents (d-11):** read and draft only. Anything that changes data needs a human to approve it first. This shapes p4-06 to p4-08.
-- **AI budget (d-12):** one workspace budget, warn only. The hard stop stays off unless a manager turns it on. No per-agent limits for now.
+- **AI budget (d-12):** one workspace budget, warn only. The hard stop stays off unless a manager turns it on. No per-agent limits for now. **Changed by the owner on 2026-12-29:** monthly money limits per person and per agent are allowed, on top of the workspace budget. Reaching one stops AI for that person or agent. Managers see their own team's AI spending, read-only. One setting decides whether guests may use AI, and it starts on. Not built yet; the proposed design is in [the ClickUp comparison](../clickup-comparison.md).
 - **What may feed the AI:** company memory, meeting transcripts, and tasks and projects (as well as the wiki and people the assistant already used). **Chat messages are not a source.**
 - **Chat files:** move to MinIO later (adds an S3 client dependency). Not done yet.
 - **Memory:** only managers write workspace-wide entries; no default expiry.

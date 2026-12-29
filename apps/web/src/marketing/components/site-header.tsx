@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { useState } from 'react';
 
 import {
@@ -42,7 +42,7 @@ export function SiteHeader() {
                 Sign in
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="end" className="dark site-theme w-80 max-w-[calc(100vw-2rem)] text-foreground">
               <WorkspaceSignIn id="header-sign-in" />
             </PopoverContent>
           </Popover>
@@ -55,7 +55,7 @@ export function SiteHeader() {
                 <Icon name="menu" label="Open the menu" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right">
+            <SheetContent side="right" className="dark site-theme text-foreground">
               <SheetHeader>
                 <SheetTitle>Menu</SheetTitle>
               </SheetHeader>

@@ -48,13 +48,15 @@ class AuthFlowIT extends IntegrationTest {
     var b = browser(ws.host());
     assertThat(b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", "wrong password here")).status())
         .isEqualTo(401);
-    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(401);
+    // Signed out, the company answers as one that doesn't exist (ADR 0052).
+    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(404);
     var ok = b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
     assertThat(ok.status()).isEqualTo(200);
     assertThat(ok.body().path("mfaRequired").asBoolean()).isFalse();
     assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(200);
     assertThat(b.post("/api/v1/auth/logout", Map.of()).status()).isEqualTo(204);
-    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(401);
+    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(404);
+    assertThat(b.get("/api/v1/auth/account").status()).isEqualTo(401);
   }
 
   @Test
@@ -71,7 +73,7 @@ class AuthFlowIT extends IntegrationTest {
     var ws = signUp("csrf");
     var http = java.net.http.HttpClient.newHttpClient();
     var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/v1/auth/login"))
-        .header("X-Forwarded-Host", ws.host()).header("Content-Type", "application/json")
+        .header("X-Forwarded-Host", com.companybrain.support.Browser.APP).header("Content-Type", "application/json")
         .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
             "{\"email\":\"" + ws.email() + "\",\"password\":\"" + ws.password() + "\"}"))
         .build();
@@ -81,7 +83,7 @@ class AuthFlowIT extends IntegrationTest {
   @Test
   void mfaEnrolmentThenSignInNeedsACode() {
     var ws = signUp("mfa");
-    var setup = ws.owner().post("/api/v1/auth/mfa/setup", Map.of());
+    var setup = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password()));
     assertThat(setup.status()).isEqualTo(200);
     String secret = setup.text("secret");
     assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", "000000")).status()).isEqualTo(400);
@@ -92,9 +94,10 @@ class AuthFlowIT extends IntegrationTest {
     var b = browser(ws.host());
     var step1 = b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
     assertThat(step1.body().path("mfaRequired").asBoolean()).isTrue();
-    // Half-signed-in sessions can't read anything.
-    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(401);
-    assertThat(b.get("/api/v1/members").status()).isIn(401, 403);
+    // Half-signed-in sessions can't read anything: no company opens before the second step.
+    assertThat(b.get("/api/v1/auth/me").status()).isEqualTo(404);
+    assertThat(b.get("/api/v1/members").status()).isEqualTo(404);
+    assertThat(b.post("/api/v1/auth/open", Map.of("slug", ws.slug())).status()).isIn(401, 403);
     assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", "000000")).status()).isEqualTo(400);
     assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
     assertThat(b.get("/api/v1/auth/me").body().path("user").path("mfaEnabled").asBoolean()).isTrue();
@@ -113,7 +116,7 @@ class AuthFlowIT extends IntegrationTest {
 
   /** Turns on MFA for the workspace owner and returns [secret, recovery codes...]. */
   private java.util.List<String> enableMfa(Workspace ws) {
-    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of()).text("secret");
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password())).text("secret");
     var codes = ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).body().path("recoveryCodes");
     var out = new java.util.ArrayList<String>();
     out.add(secret);
@@ -132,6 +135,8 @@ class AuthFlowIT extends IntegrationTest {
     b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
     assertThat(b.post("/api/v1/auth/mfa/verify", Map.of("code", code.toUpperCase())).status()).isEqualTo(200);
     assertThat(b.get("/api/v1/auth/me").body().path("user").path("recoveryCodesRemaining").asInt()).isEqualTo(9);
+    // Used at sign-in on the shared address, before any company is open: still in the company's audit log.
+    assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("user.mfa_recovery_code_used");
 
     var again = browser(ws.host());
     again.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
@@ -143,7 +148,7 @@ class AuthFlowIT extends IntegrationTest {
   void regeneratingRecoveryCodesRetiresTheOldOnes() {
     var ws = signUp("regen");
     var old = enableMfa(ws).get(1);
-    var fresh = ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of());
+    var fresh = ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of("password", ws.password()));
     assertThat(fresh.body().path("recoveryCodes").size()).isEqualTo(10);
     var b = browser(ws.host());
     b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
@@ -155,6 +160,6 @@ class AuthFlowIT extends IntegrationTest {
   @Test
   void recoveryCodesNeedMfaTurnedOn() {
     var ws = signUp("nocodes");
-    assertThat(ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of()).status()).isEqualTo(400);
+    assertThat(ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of("password", ws.password())).text("code")).isEqualTo("mfa_off");
   }
 }

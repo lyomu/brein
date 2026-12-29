@@ -5,7 +5,7 @@ import { Button, Card, Field, Heading, Icon, Input, Page, toast } from '@company
 
 import { PersonSelect } from '@/components/people/people-picker';
 import { errorMessage } from '@/lib/api';
-import { MY_EXPORT_URL, WORKSPACE_EXPORT_URL, eraseMember, getPeople, getPolicy, runRetention, savePolicy } from '@/lib/governance';
+import { myExportUrl, workspaceExportUrl, eraseMember, getPeople, getPolicy, runRetention, savePolicy } from '@/lib/governance';
 import { useData } from '@/lib/use-data';
 
 const toNum = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -72,8 +72,8 @@ export function DataPage() {
           <Heading size="section">Exports</Heading>
           <p className="text-muted-foreground">The workspace export (owners only) holds shared company records. It leaves out private messages and pages, personal AI history, HR reviews and every secret. Your own export has everything you wrote or were sent.</p>
           <div className="flex gap-1">
-            <a className="inline-flex h-8 items-center rounded border border-border px-3 text-sm font-medium text-foreground" href={WORKSPACE_EXPORT_URL} download>Download the workspace export</a>
-            <a className="inline-flex h-8 items-center rounded border border-border px-3 text-sm font-medium text-foreground" href={MY_EXPORT_URL} download="my-data.json">Download my data</a>
+            <a className="inline-flex h-8 items-center rounded border border-border px-3 text-sm font-medium text-foreground" href={workspaceExportUrl()} download>Download the workspace export</a>
+            <a className="inline-flex h-8 items-center rounded border border-border px-3 text-sm font-medium text-foreground" href={myExportUrl()} download="my-data.json">Download my data</a>
           </div>
         </section></Card>
         <Card><section aria-label="Erase a member" className="space-y-4">

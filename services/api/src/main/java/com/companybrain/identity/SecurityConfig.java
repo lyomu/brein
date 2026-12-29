@@ -31,10 +31,10 @@ import org.springframework.security.web.context.SecurityContextRepository;
  *
  * <ul>
  *   <li>Sessions live in Redis (Spring Session); the cookie is HttpOnly, SameSite=Lax and has no
- *       Domain attribute, so it belongs to one subdomain only.
+ *       Domain attribute, so it belongs to one host only. A support session has its own cookie (SessionCookies).
  *   <li>CSRF uses the SPA pattern: a readable XSRF-TOKEN cookie echoed in the X-XSRF-TOKEN header.
- *   <li>A tenant session is only valid on the subdomain of the tenant it was created for, and a
- *       platform-admin session only on the platform host.
+ *   <li>A company is reached only on the shared address, under its path, once the membership is
+ *       checked (ADR 0052); a platform-admin session only on the platform host.
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -60,7 +60,7 @@ class SecurityConfig {
   SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts, Memberships memberships,
       org.springframework.beans.factory.ObjectProvider<StaffSessions> staff, DailyActivity activity,
       org.springframework.beans.factory.ObjectProvider<SupportGate> support, org.springframework.beans.factory.ObjectProvider<WorkspaceSettings> settings,
-      Users users, com.companybrain.shared.CbProperties props,
+      Users users, com.companybrain.shared.CbProperties props, com.companybrain.tenancy.TenantDirectory tenants,
       @org.springframework.beans.factory.annotation.Value("${cb.metrics-token:}") String metricsToken) throws Exception {
     http
         .csrf(csrf -> {
@@ -68,8 +68,12 @@ class SecurityConfig {
           csrf.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/scim/**", "/api/v1/auth/sso/saml/acs");
         })
         .securityContext(c -> c.securityContextRepository(contexts))
-        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support, settings, users, props),
+        // The shared address: the company in the path counts only for its active members (ADR 0052). It needs the
+        // session loaded, and runs before the session rules so they see the tenant it sets.
+        .addFilterAfter(new WorkspaceAccessFilter(memberships, tenants),
             org.springframework.security.web.context.SecurityContextHolderFilter.class)
+        .addFilterAfter(new SessionFreshnessFilter(memberships, staff, activity, support, settings, users, props),
+            WorkspaceAccessFilter.class)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
@@ -87,20 +91,24 @@ class SecurityConfig {
             // Service metrics are for platform operators only
             .requestMatchers("/actuator/metrics/**", "/actuator/metrics").access(platformSession(Authorities.PLATFORM_ADMIN))
             // Tenant sign-in and invitations
-            .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/subdomains/*").permitAll()
+            .requestMatchers(GET, "/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/account", "/api/v1/auth/subdomains/*").permitAll()
             .requestMatchers(POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/handoff",
                 "/api/v1/auth/logout", "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
             .requestMatchers(POST, "/api/v1/webhooks/**").permitAll()
+            // Google and Microsoft login (ADR 0053): each endpoint checks the shared address and the person itself.
+            .requestMatchers("/api/v1/auth/social/**").permitAll()
             .requestMatchers(GET, "/api/v1/public/signup", "/api/v1/public/terms").permitAll()
             .requestMatchers(POST, "/api/v1/public/abuse-reports").permitAll()
             .requestMatchers("/api/v1/public/events/*").permitAll()
             .requestMatchers(GET, "/api/v1/auth/sso/status", "/api/v1/auth/sso/start", "/api/v1/auth/sso/callback", "/api/v1/auth/sso/discover",
-                "/api/v1/auth/sso/saml/metadata").permitAll()
+                "/api/v1/auth/sso/saml/metadata", "/api/v1/auth/sso/finish").permitAll()
             // The SAML provider posts its signed answer from its own site; the answer itself is the credential.
             .requestMatchers(POST, "/api/v1/auth/sso/saml/acs").permitAll()
             .requestMatchers("/api/v1/scim/**").permitAll()
             .requestMatchers("/api/v1/invitations/*/preview", "/api/v1/invitations/*/accept").permitAll()
-            .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(tenantSession(Authorities.MFA_PENDING))
+            .requestMatchers(POST, "/api/v1/auth/mfa/verify").access(anyOf(tenantSession(Authorities.MFA_PENDING), personSession(Authorities.MFA_PENDING)))
+            // The shared address: a signed-in person opens a company (ADR 0052)
+            .requestMatchers(POST, "/api/v1/auth/open").access(personSession(Authorities.PERSON))
             // Platform admin
             .requestMatchers(GET, "/api/v1/platform/auth/me").permitAll()
             .requestMatchers(POST, "/api/v1/platform/auth/login", "/api/v1/platform/auth/logout",
@@ -119,12 +127,26 @@ class SecurityConfig {
     return http.build();
   }
 
-  /** Signed in to this tenant (the one the subdomain resolved to) with the given authority. */
+  /**
+   * Signed in to this company with the given authority: the one in the path on the shared address, once
+   * {@link WorkspaceAccessFilter} has checked the membership (ADR 0052).
+   */
   static AuthorizationManager<RequestAuthorizationContext> tenantSession(String authority) {
     return (authentication, context) -> decide(authentication.get(), authority, user ->
         user.isTenantUser()
-            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.TENANT
+            && com.companybrain.tenancy.WorkspacePath.opened(context.getRequest())
             && Objects.equals(TenantContext.current().orElse(null), user.tenantId()));
+  }
+
+  /**
+   * A person signed in on the shared address, asking about their account rather than a company: app.<domain>, with no
+   * company in the path (ADR 0052).
+   */
+  static AuthorizationManager<RequestAuthorizationContext> personSession(String authority) {
+    return (authentication, context) -> decide(authentication.get(), authority, user ->
+        user.isPerson()
+            && RequestHost.of(context.getRequest()).kind() == RequestHost.Kind.APP
+            && com.companybrain.tenancy.WorkspacePath.of(context.getRequest()) == null);
   }
 
   /**
@@ -136,11 +158,11 @@ class SecurityConfig {
       SupportGate gate = support.getIfAvailable();
       var request = context.getRequest();
       return gate != null && user.isSupport()
-          && RequestHost.of(request).kind() == RequestHost.Kind.TENANT
+          && com.companybrain.tenancy.WorkspacePath.support(request)
           && Objects.equals(TenantContext.current().orElse(null), user.tenantId())
           && com.companybrain.shared.SupportContext.current()
               .filter(s -> s.id().equals(user.membershipId()))
-              .map(s -> gate.allows(request.getMethod(), request.getRequestURI(), s.areas())).orElse(false);
+              .map(s -> gate.allows(request.getMethod(), request.getRequestURI(), s)).orElse(false);
     });
   }
 

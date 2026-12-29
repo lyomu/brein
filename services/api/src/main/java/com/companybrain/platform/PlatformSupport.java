@@ -27,11 +27,16 @@ class PlatformSupport {
   record StaffSupportGrant(UUID id, @Schema(allowableValues = {"requested", "active", "declined", "revoked", "expired"}) String status,
       List<String> areas, @Nullable Integer hours, String reason, @Nullable UUID staffId, @Nullable String requestedBy, boolean offered,
       @Nullable String decidedBy, OffsetDateTime createdAt, @Nullable OffsetDateTime decidedAt, @Nullable OffsetDateTime expiresAt,
-      @Nullable OffsetDateTime revokedAt, boolean usable) {}
+      @Nullable OffsetDateTime revokedAt, boolean usable, @Schema(allowableValues = {"grant", "break_glass"}) String kind, List<String> repairs) {}
 
   record StaffSupportSession(UUID id, UUID grantId, String staffName, List<String> areas, OffsetDateTime startedAt, @Nullable OffsetDateTime enteredAt,
       OffsetDateTime endsAt, @Nullable OffsetDateTime endedAt, @Nullable @Schema(allowableValues = {"left", "revoked", "expired"}) String endReason,
-      long views) {}
+      long views, @Schema(allowableValues = {"grant", "break_glass"}) String kind, List<String> repairs, long changes) {}
+
+  record StaffSupportChange(UUID id, @Schema(allowableValues = {"restore", "workflow", "sharing", "integrations"}) String repair, String action,
+      String targetType, @Nullable UUID targetId, String label, Map<String, Object> before, Map<String, Object> after, OffsetDateTime madeAt) {}
+
+  record BreakGlassRequest(@Nullable List<String> areas, @Nullable String reason) {}
 
   record StaffSupportOverview(List<StaffSupportGrant> grants, List<StaffSupportSession> sessions) {}
 
@@ -70,21 +75,24 @@ class PlatformSupport {
     ops.require(workspace);
     UUID me = CurrentUser.require().id();
     var grants = db.jdbc().sql("""
-            select id, status, areas, hours, reason, staff_id, requested_by, offered, decided_by, created_at, decided_at, expires_at, revoked_at
+            select id, status, areas, hours, reason, staff_id, requested_by, offered, decided_by, created_at, decided_at, expires_at, revoked_at,
+                   kind, repairs
             from cb_support_grants(?)""").param(workspace)
         .query((rs, n) -> {
           String status = rs.getString(2);
           UUID staff = rs.getObject(6, UUID.class);
           return new StaffSupportGrant(rs.getObject(1, UUID.class), status, areas(rs.getArray(3)), (Integer) rs.getObject(4), rs.getString(5), staff,
               rs.getString(7), rs.getBoolean(8), rs.getString(9), rs.getObject(10, OffsetDateTime.class), rs.getObject(11, OffsetDateTime.class),
-              rs.getObject(12, OffsetDateTime.class), rs.getObject(13, OffsetDateTime.class), "active".equals(status) && (staff == null || staff.equals(me)));
+              rs.getObject(12, OffsetDateTime.class), rs.getObject(13, OffsetDateTime.class), "active".equals(status) && (staff == null || staff.equals(me)),
+              rs.getString(14), areas(rs.getArray(15)));
         }).list();
     var sessions = db.jdbc().sql("""
-            select id, grant_id, staff_name, areas, started_at, entered_at, ends_at, ended_at, end_reason, views from cb_support_sessions(?)""")
+            select id, grant_id, staff_name, areas, started_at, entered_at, ends_at, ended_at, end_reason, views, kind, repairs, changes
+            from cb_support_sessions(?)""")
         .param(workspace)
         .query((rs, n) -> new StaffSupportSession(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), areas(rs.getArray(4)),
             rs.getObject(5, OffsetDateTime.class), rs.getObject(6, OffsetDateTime.class), rs.getObject(7, OffsetDateTime.class),
-            rs.getObject(8, OffsetDateTime.class), rs.getString(9), rs.getLong(10)))
+            rs.getObject(8, OffsetDateTime.class), rs.getString(9), rs.getLong(10), rs.getString(11), areas(rs.getArray(12)), rs.getLong(13)))
         .list();
     return new StaffSupportOverview(grants, sessions);
   }
@@ -93,6 +101,45 @@ class PlatformSupport {
     ops.require(workspace);
     return db.jdbc().sql("select path, first_at, times from cb_support_views(?, ?)").params(workspace, session)
         .query((rs, n) -> new StaffSupportPage(rs.getString(1), rs.getObject(2, OffsetDateTime.class), rs.getLong(3))).list();
+  }
+
+  /** What a session changed, with the values before and after. */
+  List<StaffSupportChange> changes(UUID workspace, UUID session) {
+    ops.require(workspace);
+    return db.jdbc().sql("select id, repair, action, target_type, target_id, label, before::text, after::text, made_at from cb_support_changes(?, ?)")
+        .params(workspace, session)
+        .query((rs, n) -> new StaffSupportChange(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class),
+            rs.getString(6), json(rs.getString(7)), json(rs.getString(8)), rs.getObject(9, OffsetDateTime.class))).list();
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> json(String s) {
+    return tools.jackson.databind.json.JsonMapper.builder().build().readValue(s, Map.class);
+  }
+
+  /**
+   * Makes the one-hour, read-only access a break-glass approval stands for (ADR 0050), for the Owner who asked. Called by Approvals in
+   * its transaction, once a different Owner has approved. The workspace's own audit log has it at once; its admins are emailed when it ends.
+   */
+  void breakGlass(UUID workspace, UUID staff, String staffName, String reason, List<String> areas, UUID approval) {
+    var target = ops.require(workspace);
+    UUID id = UUID.randomUUID();
+    try {
+      db.jdbc().sql("select cb_support_break_glass(?, ?, ?, ?, ?, cast(? as text[]), ?)")
+          .params(workspace, id, staff, staffName, reason, "{" + String.join(",", areas) + "}", approval).query((rs, n) -> 1).list();
+    } catch (DataAccessException e) {
+      if (raised(e, "workspace_inactive")) throw ApiException.conflict("workspace_inactive", "This workspace isn't active.");
+      throw e;
+    }
+    audit.record("support.break_glass", target.forAudit(), id.toString(), reason, null, Map.of("grant", id.toString(), "areas", areas, "for", staffName));
+  }
+
+  /** Checks a break-glass request before it goes to Approvals. Read-only areas only; no repairs. */
+  static List<String> breakGlassAreas(@Nullable List<String> areas) {
+    var chosen = areas == null ? List.<String>of() : areas.stream().distinct().sorted().toList();
+    if (chosen.isEmpty()) throw ApiException.badRequest("no_areas", "Choose what to open.");
+    if (!List.of("settings", "work").containsAll(chosen)) throw ApiException.badRequest("bad_areas", "Break-glass opens work and settings, nothing else.");
+    return chosen;
   }
 
   /** Asks the workspace for access. Its owners and admins are emailed and answer in Administration > Support access. */
@@ -117,7 +164,7 @@ class PlatformSupport {
       mailer.send(email, "Company Brain support is asking to look at your workspace",
           me.name() + " from Company Brain support is asking for read-only access to " + target.name() + ":\n\n" + reason + "\n\n"
               + "Nothing changes unless an owner or admin approves. You choose what support can open and for how long, up to 72 hours, "
-              + "and you can revoke it at any time. Answer in Administration > Support access:\n" + props.tenantUrl(target.slug()) + "/admin/support"
+              + "and you can revoke it at any time. Answer in Administration > Support access:\n" + props.workspaceUrl(target.slug()) + "/admin/support"
               + "\n\nCompany Brain");
     }
   }
@@ -144,7 +191,7 @@ class PlatformSupport {
           Map.of("grant", body.grantId().toString(), "areas", s.areas(), "endsAt", s.endsAt().toString()));
       return s;
     });
-    String url = props.tenantUrl(target.slug()) + "/support/enter?token=" + tokens.issue(session, workspace);
+    String url = props.appUrl() + "/s/" + target.slug() + "/support/enter?token=" + tokens.issue(session, workspace);
     return new SupportSessionLink(session, url, started.endsAt(), started.areas());
   }
 

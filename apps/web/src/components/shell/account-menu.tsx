@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import {
   Avatar,
   AvatarFallback,
@@ -64,6 +64,11 @@ export function AccountMenu({ side = 'right' }: { side?: 'right' | 'bottom' }) {
         <DropdownMenuItem asChild>
           <Link href="/account/security">
             <Icon name="lock" size={18} /> Security
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/ai-usage">
+            <Icon name="auto_awesome" size={18} /> Your AI usage
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSub>

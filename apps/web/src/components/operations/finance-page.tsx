@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/lib/nav';
+import { useRouter } from '@/lib/nav';
 import { useState } from 'react';
 import { Badge, Button, cn, DataList, EmptyState, Heading, Icon, Page, Segmented, StatGroup, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@company-brain/design-system';
 
@@ -9,7 +9,7 @@ import { ActionMenu, rows, StatusBadge, useAct, useDepartments, usePeople } from
 import { RecordForm } from '@/components/records/record-form';
 import { shortDate } from '@/lib/dates';
 import { fromCents, moneyIn, toCents } from '@/lib/money';
-import { budgets, decideExpense, expenses, EXPENSES_CSV, financeSettings, saveBudget, type Budget, type Expense } from '@/lib/operations';
+import { budgets, decideExpense, expenses, expensesCsvUrl, financeSettings, saveBudget, type Budget, type Expense } from '@/lib/operations';
 import { can, useMe } from '@/lib/session';
 import { useData } from '@/lib/use-data';
 
@@ -61,7 +61,7 @@ export function FinancePage({ tab: initial }: { tab?: string } = {}) {
       description="Claim what you spent for work, and see what is left in each budget."
       actions={
         <>
-          {tab === 'expenses' && manager && <Button asChild size="sm" variant="outline"><a href={EXPENSES_CSV} download><Icon name="download" size={16} /> Export</a></Button>}
+          {tab === 'expenses' && manager && <Button asChild size="sm" variant="outline"><a href={expensesCsvUrl()} download><Icon name="download" size={16} /> Export</a></Button>}
           {tab === 'expenses' && <Button size="sm" onClick={() => setOpen({ what: 'expense' })}><Icon name="add" size={16} /> New expense</Button>}
           {tab === 'budgets' && manager && <Button size="sm" onClick={() => setOpen({ what: 'budget' })}><Icon name="add" size={16} /> New budget</Button>}
         </>

@@ -7,6 +7,7 @@ import type { Schema } from '@company-brain/api-client';
 import { client, errorMessage, unwrap } from '@/lib/api';
 import { preview } from '@/lib/api-call';
 import { useData } from '@/lib/use-data';
+import { pagePath } from '@/lib/company';
 
 type Policy = Schema<'AiPolicyView'>;
 
@@ -115,8 +116,8 @@ export function AiProvidersPage() {
         </Section>
 
         <p className="text-sm text-muted-foreground">
-          Spending limits are under <a href="/admin/ai-usage" className="underline underline-offset-2">AI usage</a>; which tools agents may call is
-          under <a href="/admin/ai-skills" className="underline underline-offset-2">AI skills</a>.
+          Spending limits are under <a href={pagePath('/admin/ai-usage')} className="underline underline-offset-2">AI usage</a>; which tools agents may call is
+          under <a href={pagePath('/admin/ai-skills')} className="underline underline-offset-2">AI skills</a>.
         </p>
       </div>
     </Page>

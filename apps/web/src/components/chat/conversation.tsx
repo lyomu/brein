@@ -22,7 +22,7 @@ import {
 import { PersonAvatar } from '@/components/people/person-avatar';
 import { errorMessage } from '@/lib/api';
 import {
-  fileUrl, getChannel, getMessage, getThread, joinChannel, leaveChannel, listMessages, listPins, listShared, markRead, updateChannel,
+  channelIcon, fileUrl, getChannel, getMessage, getThread, joinChannel, leaveChannel, listMessages, listPins, listShared, markRead, otherPerson, updateChannel,
   type Channel, type ChatFile, type Message, type Person, type Shared,
 } from '@/lib/chat';
 import { usePresence, useRealtimeEvent } from '@/lib/realtime';
@@ -40,15 +40,6 @@ function merge(list: Message[], incoming: Message[]) {
   const byId = new Map(list.map((m) => [m.id, m]));
   for (const m of incoming) byId.set(m.id, m);
   return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-}
-
-export function channelIcon(c: Channel) {
-  return c.kind === 'group' ? 'group' : c.isPrivate ? 'lock' : c.announcement ? 'campaign' : 'tag';
-}
-
-/** The other person in a direct message. */
-export function otherPerson(c: Channel, meId: string): Person | undefined {
-  return c.kind === 'dm' ? c.members.find((p) => p.id !== meId) : undefined;
 }
 
 function PresenceLine({ id }: { id: string }) {

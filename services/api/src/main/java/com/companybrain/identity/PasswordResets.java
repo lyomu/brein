@@ -32,9 +32,12 @@ public class PasswordResets {
   private final LoginThrottle throttle;
   private final SecurityEvents events;
   private final CbProperties props;
+  private final org.springframework.transaction.support.TransactionTemplate tx;
 
   PasswordResets(JdbcClient jdbc, Users users, Memberships memberships, Passwords passwords, Mailer mailer,
-      TenantDirectory tenants, LoginThrottle throttle, SecurityEvents events, CbProperties props) {
+      TenantDirectory tenants, LoginThrottle throttle, SecurityEvents events, CbProperties props,
+      org.springframework.transaction.PlatformTransactionManager txManager) {
+    this.tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
     this.jdbc = jdbc;
     this.users = users;
     this.memberships = memberships;
@@ -60,13 +63,33 @@ public class PasswordResets {
         .params(UUID.randomUUID(), user.id(), tenantId, Tokens.sha256(token), OffsetDateTime.now().plus(VALID_FOR))
         .update();
     var tenant = tenants.findById(tenantId).orElseThrow();
-    String link = props.tenantUrl(tenant.slug()) + "/reset-password?token=" + token;
+    String link = props.workspaceUrl(tenant.slug()) + "/reset-password?token=" + token;
     mailer.send(user.email(), "Reset your Company Brain password",
         "Someone asked to reset the password for " + user.email() + " on " + tenant.name() + ".\n\n"
             + "Choose a new password: " + link + "\n\n"
             + "The link works once and expires in an hour. If you didn't ask for this, ignore this email; "
             + "your password hasn't changed.");
     events.record("user.password_reset_requested", user.id(), user.name(), Map.of());
+  }
+
+  /**
+   * On the shared address, where sign-in names no company (ADR 0052): emails a reset link if the address has an account
+   * in any company. The link is kept under one of the person's companies, as every reset is, so row-level security is
+   * unchanged; the new password works everywhere. Same answer either way, and the same limit on requests.
+   */
+  public void requestForAccount(String email) {
+    throttle.check("reset:app", email);
+    throttle.failed("reset:app", email); // counts requests, not failures
+    var user = users.findByEmail(email).orElse(null);
+    if (user == null) return;
+    var first = users.tenantsOf(user.id()).stream().findFirst().orElse(null);
+    if (first == null) return;
+    TenantContext.set(first.tenantId());
+    try {
+      tx.executeWithoutResult(st -> request(email));
+    } finally {
+      TenantContext.clear();
+    }
   }
 
   /** Sets the new password from a valid link. */

@@ -26,6 +26,7 @@ import { EMBED_PROVIDERS } from '@/lib/wiki/embeds';
 import type { MathEditor } from '@/lib/wiki/extensions';
 import { IMPORT_ACCEPT, ZIP_ACCEPT, importZip, readCsv, readImport } from '@/lib/wiki/import';
 import type { ChartKind, DataViewAttrs, MediaKind } from '@/lib/wiki/nodes';
+import { scopedKey } from '@/lib/company';
 
 /** What the editor needs from the page around it, for blocks that reach beyond the text. */
 export type EditorActions = {
@@ -181,7 +182,7 @@ const importItem = (id: string, label: string, icon: string, accept: string, des
 /** The synced block last copied with "Copy and sync", if any. */
 function syncedClip(): { pageId: string; sourceBlockId: string; pageTitle: string } | null {
   try {
-    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem('wiki-synced-clip');
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(scopedKey('wiki-synced-clip'));
     const c = raw ? (JSON.parse(raw) as { pageId?: unknown; sourceBlockId?: unknown; pageTitle?: unknown }) : null;
     return c && typeof c.pageId === 'string' && typeof c.sourceBlockId === 'string'
       ? { pageId: c.pageId, sourceBlockId: c.sourceBlockId, pageTitle: typeof c.pageTitle === 'string' ? c.pageTitle : '' }

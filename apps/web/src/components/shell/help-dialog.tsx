@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/lib/nav';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Heading, Icon, List } from '@company-brain/design-system';
 
 import { can, useMe } from '@/lib/session';

@@ -3,20 +3,23 @@
 import { useState } from 'react';
 
 import { Button, Input, Label } from '@company-brain/design-system';
-import { BASE_DOMAIN } from '@/lib/host';
+import { APP_SUBDOMAIN, BASE_DOMAIN } from '@/lib/host';
 
-const ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
-/** The sign-in page of the workspace a person typed, or null if it isn't a workspace label. Never another site. */
+/** The shared address every company uses (ADR 0052). */
+const APP_HOST = `${APP_SUBDOMAIN}.${BASE_DOMAIN}`;
+
+/** Sign-in on the shared address, going on to the workspace a person typed; null if it isn't a workspace name. Never another site. */
 export function signInUrl(typed: string, at: { protocol: string; port: string }): string | null {
   const label = typed.trim().toLowerCase();
   if (!ADDRESS.test(label)) return null;
-  return `${at.protocol}//${label}.${BASE_DOMAIN}${at.port ? `:${at.port}` : ''}/signin`;
+  return `${at.protocol}//${APP_HOST}${at.port ? `:${at.port}` : ''}/signin?next=${encodeURIComponent(`/w/${label}`)}`;
 }
 
 /**
- * Sign-in lives on each workspace's own address, so the site asks which one and goes there. Only a valid workspace
- * label is accepted, so this can't send anyone to another site.
+ * Every workspace lives at app.<domain>/w/<name>, so the site asks which one and goes to sign in there. Only a valid
+ * workspace name is accepted, so this can't send anyone to another site.
  */
 export function WorkspaceSignIn({ id }: { id: string }) {
   const [slug, setSlug] = useState('');
@@ -26,7 +29,7 @@ export function WorkspaceSignIn({ id }: { id: string }) {
     e.preventDefault();
     const url = signInUrl(slug, window.location);
     if (!url) {
-      setError('Use the first part of your workspace’s address: letters, numbers and dashes.');
+      setError('Use your workspace’s name from its address: letters, numbers and dashes.');
       return;
     }
     window.location.assign(url);
@@ -51,8 +54,8 @@ export function WorkspaceSignIn({ id }: { id: string }) {
           aria-describedby={error ? `${id}-error` : undefined}
           className="min-w-0 flex-1"
         />
-        <span className="shrink-0 text-sm text-muted-foreground">.{BASE_DOMAIN}</span>
       </div>
+      <p className="text-xs text-muted-foreground">{APP_HOST}/w/<span className="text-foreground">{slug.trim().toLowerCase() || 'acme'}</span></p>
       {error && (
         <p id={`${id}-error`} className="text-xs text-destructive">
           {error}

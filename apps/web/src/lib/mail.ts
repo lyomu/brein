@@ -2,11 +2,14 @@
 import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
+import { apiUrl } from '@/lib/company';
 
 const call = makeCall('/api/v1/mail');
 
 export interface Mailbox { id: string; address: string; kind: 'personal' | 'shared'; ownerId: string | null; displayName: string; imapHost: string; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; memberCount: number; canManage: boolean; signature: string }
-export interface ThreadRow { id: string; mailboxId: string; subject: string; participants: string[]; lastMessageAt: string; messageCount: number; status: 'open' | 'waiting' | 'closed'; assigneeId: string | null; unread: boolean; snippet: string; fromName: string; starred: boolean; hasAttachments: boolean }
+export interface ThreadRow { id: string; mailboxId: string; subject: string; participants: string[]; lastMessageAt: string; messageCount: number; status: 'open' | 'waiting' | 'closed'; assigneeId: string | null; unread: boolean; snippet: string; fromName: string; starred: boolean; hasAttachments: boolean;
+  /** When a client's first reply is due under their response targets (ADR 0055); null when no clock runs. */
+  replyDueAt?: string | null }
 /** The other people in a conversation: everyone but the mailbox itself, unless it only wrote to itself. */
 export function others(participants: string[], address: string | undefined): string[] {
   const rest = participants.filter((p) => p.toLowerCase() !== address?.toLowerCase());
@@ -72,7 +75,7 @@ export async function uploadFile(mailboxId: string, file: File, onProgress?: (do
   const token = await csrfToken();
   return await new Promise<Upload>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/api/v1/mail/mailboxes/${mailboxId}/uploads`);
+    xhr.open('POST', apiUrl(`/api/v1/mail/mailboxes/${mailboxId}/uploads`));
     xhr.withCredentials = true;
     if (token) xhr.setRequestHeader('x-xsrf-token', token);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
@@ -118,11 +121,23 @@ export const addDomain = (domain: string) => call<MailDomain>('POST', '/domains'
 export const checkDomain = (id: string) => call<MailDomain>('POST', `/domains/${id}/check`, {});
 export const removeDomain = (id: string) => call<void>('DELETE', `/domains/${id}`);
 export const discoverServer = (address: string) => call<ServerSettings>('POST', '/discover', { address });
-export const connectMailbox = (b: Record<string, unknown>) => call<Mailbox>('POST', '/mailboxes', b);
+/** The API's Mailboxes.Connect: the servers as one object; username only when the sign-in name isn't the address. */
+export interface MailboxConnect { address: string; kind: string; username: string | null; password: string; server: ServerSettings }
+export const connectMailbox = (b: MailboxConnect) => call<Mailbox>('POST', '/mailboxes', b);
 export const disconnectMailbox = (id: string) => call<void>('DELETE', `/mailboxes/${id}`);
 export const webhookUrls = () => call<{ postmark: string; ses: string }>('GET', '/webhook-urls');
 
 export interface MailboxHealth { id: string; address: string; kind: 'personal' | 'shared'; health: 'new' | 'ok' | 'needs_attention'; healthDetail: string; lastSync: string | null; lagSeconds: number | null; behind: boolean; live: boolean; queued: number; failedLastDay: number; sentLastDay: number; attachmentsWaiting: number; attachmentsBlocked: number }
 export interface MailHealthView { mailboxes: MailboxHealth[]; suppressedAddresses: number; bouncesLastWeek: number; oldestQueuedSeconds: number | null; domainsBroken: number; scannerConfigured: boolean; fileStoreEnabled: boolean; liveUpdatesEnabled: boolean; brainDomainIsPlaceholder: boolean }
 export const mailHealth = () => call<MailHealthView>('GET', '/health');
-export const attachmentUrl = (id: string) => `/api/v1/mail/attachments/${id}`;
+export const attachmentUrl = (id: string) => apiUrl(`/api/v1/mail/attachments/${id}`);
+
+/** "Reply due in 3 h" or "Reply overdue", for a client's conversation with response targets. */
+export function replyDue(at: string | null | undefined, now = Date.now()): { label: string; overdue: boolean } | null {
+  if (!at) return null;
+  const minutes = Math.round((new Date(at).getTime() - now) / 60_000);
+  if (minutes <= 0) return { label: 'Reply overdue', overdue: true };
+  if (minutes < 60) return { label: `Reply due in ${minutes} min`, overdue: false };
+  if (minutes < 48 * 60) return { label: `Reply due in ${Math.round(minutes / 60)} h`, overdue: false };
+  return { label: `Reply due in ${Math.round(minutes / 1440)} days`, overdue: false };
+}

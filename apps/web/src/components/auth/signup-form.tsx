@@ -5,9 +5,11 @@ import { Button, Field, Input, PasswordInput } from '@company-brain/design-syste
 import type { Schema } from '@company-brain/api-client';
 
 import { ApiError, client, errorMessage, unwrap, type Availability } from '@/lib/api';
-import { BASE_DOMAIN } from '@/lib/host';
+import { APP_SUBDOMAIN, BASE_DOMAIN } from '@/lib/host';
+import { socialMessage, startUrl } from '@/lib/social';
 
 import { AuthCard, FormError } from './auth-card';
+import { SocialButtons } from './social-buttons';
 
 type SignupStatus = Schema<'SignupStatus'>;
 
@@ -20,7 +22,7 @@ function slugify(name: string) {
     .slice(0, 40);
 }
 
-/** Creates a workspace (tenant) with the person as its owner, then moves them to its subdomain. */
+/** Creates a workspace (tenant) with the person as its owner, then signs them in on the shared address (ADR 0052). */
 export function SignupForm() {
   const [form, setForm] = useState({ organisationName: '', subdomain: '', name: '', email: '', password: '' });
   const [slugEdited, setSlugEdited] = useState(false);
@@ -28,6 +30,12 @@ export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [signup, setSignup] = useState<SignupStatus | null>(null);
+
+  // Back from Google or Microsoft without a workspace (ADR 0053): say why.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('social')) setError(socialMessage(q.get('social'), q.get('provider')));
+  }, []);
 
   useEffect(() => {
     unwrap(client.GET('/api/v1/public/signup'))
@@ -67,7 +75,7 @@ export function SignupForm() {
       <AuthCard
         title="Sign-up is closed for now"
         description="Our team is setting up new workspaces by hand while we open up."
-        footer={<>Already have a workspace? Go to its address, for example acme.{BASE_DOMAIN}</>}
+        footer={<>Already have a workspace? Sign in at {APP_SUBDOMAIN}.{BASE_DOMAIN}</>}
       >
         <p className="text-sm text-body">If our team is setting up a workspace for you, the invitation comes by email.</p>
       </AuthCard>
@@ -77,8 +85,8 @@ export function SignupForm() {
   return (
     <AuthCard
       title="Create your workspace"
-      description="Your company gets its own address. You’ll be its owner and can invite your team next."
-      footer={<>Already have a workspace? Go to its address, for example acme.{BASE_DOMAIN}</>}
+      description="Your company gets its own page on Company Brain. You’ll be its owner and can invite your team next."
+      footer={<>Already have a workspace? Sign in at {APP_SUBDOMAIN}.{BASE_DOMAIN}</>}
     >
       <form
         className="space-y-5"
@@ -102,7 +110,7 @@ export function SignupForm() {
         <Field
           id="subdomain"
           label="Workspace address"
-          hint={form.subdomain ? `${form.subdomain}.${BASE_DOMAIN}` : 'Lowercase letters, numbers and hyphens.'}
+          hint={form.subdomain ? `${APP_SUBDOMAIN}.${BASE_DOMAIN}/w/${form.subdomain}` : 'Lowercase letters, numbers and hyphens.'}
           error={slugMessage}
         >
           <Input
@@ -144,6 +152,11 @@ export function SignupForm() {
         <Button type="submit" className="w-full" disabled={busy || !!slugMessage}>
           {busy ? 'Creating…' : 'Create workspace'}
         </Button>
+        {/* No password needed: the company's name and address come from this form, the rest from the provider. */}
+        <SocialButtons
+          disabled={busy || !!slugMessage || !form.organisationName.trim() || form.subdomain.length < 2}
+          hrefFor={(p) => startUrl(p, 'signup', { organisationName: form.organisationName.trim(), subdomain: form.subdomain, name: form.name.trim() })}
+        />
       </form>
     </AuthCard>
   );

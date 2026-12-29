@@ -130,7 +130,7 @@ class SsoScimIT extends IntegrationTest {
     NONCE.set(q.get("nonce"));
     ws.owner().get("/api/v1/auth/sso/callback?code=the-code&state=" + q.get("state"));
     String back = ws.owner().lastLocation();
-    assertThat(back).startsWith("/admin/sso?test=");
+    assertThat(back).startsWith("/w/" + ws.slug() + "/admin/sso?test=");
     var result = ws.owner().get("/api/v1/access/sso/tests/" + back.substring(back.indexOf('=') + 1)).body();
     assertThat(result.path("ok").asBoolean()).isTrue();
     assertThat(result.path("email").asString()).isEqualTo(ws.email());
@@ -164,19 +164,21 @@ class SsoScimIT extends IntegrationTest {
     assertThat(saved.status()).isEqualTo(200);
     assertThat(saved.body().path("hasSecret").asBoolean()).isTrue();
     assertThat(saved.body().toString()).doesNotContain("cb-secret");
-    assertThat(saved.body().path("redirectUri").asString()).endsWith("/api/v1/auth/sso/callback");
+    assertThat(saved.body().path("redirectUri").asString()).endsWith("/api/v1/w/" + ws.slug() + "/auth/sso/callback");
     var anon = browser(ws.host());
-    assertThat(anon.get("/api/v1/auth/sso/status").body().path("enabled").asBoolean()).isTrue();
+    // Only a member sees the company's single sign-on status; to anyone else the company doesn't exist (ADR 0052).
+    assertThat(anon.get("/api/v1/auth/sso/status").status()).isEqualTo(404);
+    assertThat(ws.owner().get("/api/v1/auth/sso/status").body().path("enabled").asBoolean()).isTrue();
 
     // an existing member signs in
     String ok = signInAs(anon, "kofi@" + domain, "the-code");
-    assertThat(ok).isEqualTo("/");
+    assertThat(ok).isEqualTo("/w/" + ws.slug() + "/");
     assertThat(anon.get("/api/v1/auth/me").body().path("user").path("email").asString()).isEqualTo("kofi@" + domain);
     assertThat(VERIFIER_SEEN.get()).hasSizeGreaterThan(40);
 
     // a new person from a trusted domain is created with the default role
     var fresh = browser(ws.host());
-    assertThat(signInAs(fresh, "newhire@" + domain, "the-code")).isEqualTo("/");
+    assertThat(signInAs(fresh, "newhire@" + domain, "the-code")).isEqualTo("/w/" + ws.slug() + "/");
     assertThat(fresh.get("/api/v1/auth/me").body().path("user").path("email").asString()).isEqualTo("newhire@" + domain);
     // a stranger from another domain is refused and gets no session
     var stranger = browser(ws.host());
@@ -199,6 +201,57 @@ class SsoScimIT extends IntegrationTest {
     }
   }
 
+  /**
+   * ADR 0052 points 5 and 6: on the shared address each company's single sign-on runs under its own path, signs in only
+   * the browser that started it, and opens that company alone; every other company still asks for the password.
+   */
+  @Test
+  void singleSignOnOnTheSharedAddressOpensOnlyItsOwnCompany() {
+    var ws = signUp("sso-app");
+    var other = signUp("sso-app-other");
+    String domain = ws.slug() + ".example.com";
+    String email = "kofi@" + domain;
+    invite(ws, email, "member", null);
+    invite(other, email, "member", null);
+    var body = new HashMap<String, Object>();
+    body.put("issuer", idp()); body.put("clientId", "cb-client"); body.put("clientSecret", "cb-secret"); body.put("allowedDomains", List.of(domain));
+    body.put("provisionNewPeople", false); body.put("defaultRole", "member"); body.put("enabled", true); body.put("enforced", false);
+    assertThat(connectTested(ws, body).status()).isEqualTo(200);
+    String base = "/api/v1/w/" + ws.slug() + "/auth/sso";
+
+    // Started in one browser, answered in another: nobody is signed in.
+    var starter = browser("app.localhost:3000");
+    starter.get(base + "/start");
+    var q = query(starter.lastLocation());
+    assertThat(q.get("redirect_uri")).isEqualTo("http://app.localhost:3000" + base + "/callback");
+    EMAIL.set(email);
+    NONCE.set(q.get("nonce"));
+    var elsewhere = browser("app.localhost:3000");
+    elsewhere.get(base + "/callback?code=the-code&state=" + q.get("state"));
+    assertThat(elsewhere.lastLocation()).isEqualTo("/signin?sso=failed");
+    assertThat(elsewhere.get("/api/v1/auth/account").status()).isEqualTo(401);
+
+    // Started and answered in the same browser: this company opens, through its provider.
+    var kofi = browser("app.localhost:3000");
+    kofi.get(base + "/start");
+    q = query(kofi.lastLocation());
+    NONCE.set(q.get("nonce"));
+    kofi.get(base + "/callback?code=the-code&state=" + q.get("state"));
+    assertThat(kofi.lastLocation()).isEqualTo("/w/" + ws.slug() + "/");
+    assertThat(kofi.get("/api/v1/w/" + ws.slug() + "/auth/me").body().path("user").path("email").asString()).isEqualTo(email);
+    // The other company is the person's too, but this provider's administrators don't control it.
+    var open = kofi.post("/api/v1/auth/open", Map.of("slug", other.slug()));
+    assertThat(open.status()).isEqualTo(403);
+    assertThat(open.body().path("code").asString()).isEqualTo("password_required");
+    assertThat(kofi.get("/api/v1/w/" + other.slug() + "/auth/me").status()).isEqualTo(404);
+  }
+
+  private static Map<String, String> query(String location) {
+    var q = new HashMap<String, String>();
+    for (String kv : URI.create(location).getRawQuery().split("&")) { var p = kv.split("=", 2); q.put(p[0], URLDecoder.decode(p[1], StandardCharsets.UTF_8)); }
+    return q;
+  }
+
   @Test
   void enforcedSsoTurnsOffPasswordSignInForEveryoneButOwners() {
     var ws = signUp("sso-enforce");
@@ -210,7 +263,28 @@ class SsoScimIT extends IntegrationTest {
     var login = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password"));
     assertThat(login.status()).isEqualTo(403);
     assertThat(login.body().path("code").asString()).isEqualTo("sso_required");
-    assertThat(browser(ws.host()).post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200); // owners keep a way in
+    // Owners keep a way in with their password, but only with two-step sign-in, and it is audited (ADR 0052 point 5).
+    var ownerNoTwoStep = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(ownerNoTwoStep.status()).isEqualTo(403);
+    assertThat(ownerNoTwoStep.body().path("code").asString()).isEqualTo("sso_requires_two_step");
+    // On the shared address: password sign-in works, but opening this company follows the same rules.
+    var kofiApp = browser("app.localhost:3000");
+    assertThat(kofiApp.post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password")).status()).isEqualTo(200);
+    assertThat(kofiApp.post("/api/v1/auth/open", Map.of("slug", ws.slug())).body().path("code").asString()).isEqualTo("sso_required");
+    var ownerApp = browser("app.localhost:3000");
+    assertThat(ownerApp.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200);
+    assertThat(ownerApp.post("/api/v1/auth/open", Map.of("slug", ws.slug())).body().path("code").asString()).isEqualTo("sso_requires_two_step");
+
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password())).text("secret");
+    assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    var ownerTwoStep = browser(ws.host());
+    assertThat(ownerTwoStep.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).body().path("mfaRequired").asBoolean()).isTrue();
+    assertThat(ownerTwoStep.post("/api/v1/auth/mfa/verify", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    var ownerAppTwoStep = browser("app.localhost:3000");
+    ownerAppTwoStep.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(ownerAppTwoStep.post("/api/v1/auth/mfa/verify", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    assertThat(ownerAppTwoStep.post("/api/v1/auth/open", Map.of("slug", ws.slug())).status()).isEqualTo(200);
+    assertThat(ws.owner().get("/api/v1/audit?action=sso.owner_password").body().toString()).contains("sso.owner_password_sign_in");
     assertThat(ws.owner().put("/api/v1/access/sso", Map.of("issuer", "http://127.0.0.1:1", "clientId", "x", "clientSecret", "y", "enabled", true)).status()).isEqualTo(400);
     assertThat(ws.owner().delete("/api/v1/access/sso").status()).isEqualTo(204);
     assertThat(kofi).isNotNull();
@@ -257,7 +331,7 @@ class SsoScimIT extends IntegrationTest {
     assertThat(idp.get("/api/v1/scim/v2/Users/" + id).body().path("active").asBoolean()).isFalse();
     // the token cannot reach anything else, and cannot switch off the last owner
     idp.withHeader("Authorization", "Bearer " + token);
-    assertThat(idp.get("/api/v1/work/projects").status()).isIn(401, 403);
+    assertThat(idp.get("/api/v1/work/projects").status()).isEqualTo(404);
     idp.withHeader("Authorization", "Bearer " + token);
     assertThat(idp.delete("/api/v1/scim/v2/Users/" + membershipOf(ws.owner())).status()).isEqualTo(409);
     assertThat(ws.owner().get("/api/v1/audit").body().toString()).contains("member.provisioned").contains("scim.token_created");

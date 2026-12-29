@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link, { usePathname } from '@/lib/nav';
 import { useEffect, useState } from 'react';
 import { Button, toast } from '@company-brain/design-system';
 
 import { errorMessage, type Me } from '@/lib/api';
 import { supportAccess } from '@/lib/support-access';
+import { apiUrl, pagePath } from '@/lib/company';
 
 type Support = NonNullable<Me['support']>;
 
@@ -36,9 +36,10 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
   useEffect(() => {
     sessionStorage.setItem(SUPPORT_FLAG, '1');
     const timer = window.setInterval(() => {
-      void fetch('/api/v1/support/session', { credentials: 'same-origin' })
+      void fetch(apiUrl('/api/v1/support/session'), { credentials: 'same-origin' })
         .then((r) => {
-          if (r.status === 401 || r.status === 403) window.location.assign(ENDED);
+          // Ended: on its own path a session that is gone gets the same answer as a company that doesn't exist.
+          if (r.status === 401 || r.status === 403 || r.status === 404) window.location.assign(pagePath(ENDED));
         })
         .catch(() => undefined);
     }, 30_000);
@@ -48,7 +49,7 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
   // When time runs out the API refuses the session; send staff to the ended page rather than leave a broken screen.
   useEffect(() => {
     const left = ends.getTime() - Date.now();
-    const timer = window.setTimeout(() => window.location.assign(ENDED), Math.max(0, Math.min(left, 2_147_000_000)));
+    const timer = window.setTimeout(() => window.location.assign(pagePath(ENDED)), Math.max(0, Math.min(left, 2_147_000_000)));
     return () => window.clearTimeout(timer);
   }, [ends]);
 
@@ -59,16 +60,21 @@ export function SupportShell({ support, workspace, children }: { support: Suppor
     } catch (e) {
       toast(errorMessage(e));
     }
-    window.location.assign(ENDED);
+    window.location.assign(pagePath(ENDED));
   };
 
-  const shown = links.filter((l) => support.areas.includes(l.area));
+  const shown = [
+    ...links.filter((l) => support.areas.includes(l.area)),
+    ...((support.repairs ?? []).length > 0 ? [{ area: 'repairs', label: 'Repairs', href: '/support-repairs' }] : []),
+  ];
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-border bg-warning-subtle text-warning-subtle-foreground">
         <div role="region" aria-label="Support session" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
           <p className="grow">
-            <strong>Company Brain support</strong> · read-only session in {workspace} as {support.staffName} · ends{' '}
+            <strong>Company Brain support</strong>
+            {support.kind === 'break_glass' ? ' · emergency access' : ''} · {(support.repairs ?? []).length > 0 ? 'session with repairs' : 'read-only session'} in{' '}
+            {workspace} as {support.staffName} · ends{' '}
             {ends.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Every page you open is logged.
           </p>
           <Button size="sm" variant="secondary" disabled={leaving} onClick={() => void leave()}>

@@ -2,7 +2,7 @@ import { TooltipProvider } from '@company-brain/design-system';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { MailAdminPage } from '@/components/admin/mail-admin-page';
+import { MailAdminPage, mailboxRequest } from '@/components/admin/mail-admin-page';
 import { MailPage } from '@/components/mail/mail-page';
 
 import { axeViolations } from '../../../packages/design-system/test/axe';
@@ -254,5 +254,28 @@ describe('Overview mail card', () => {
     expect(screen.getByText('Assigned to you')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Order question/ })).toHaveAttribute('href', expect.stringMatching(/^\/mail\?mailbox=.+&thread=.+/));
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('connecting a mailbox (AC-7)', () => {
+  const form = {
+    address: ' ops@acme.example ', username: '', password: 'app-password', kind: 'shared',
+    imapHost: 'imap.acme.example', imapPort: '993', imapTls: 'tls', smtpHost: 'smtp.acme.example', smtpPort: '587', smtpTls: 'starttls', source: 'dns',
+  };
+
+  it('sends the servers as one object, as the API takes them', () => {
+    expect(mailboxRequest(form)).toEqual({
+      address: 'ops@acme.example', kind: 'shared', username: null, password: 'app-password',
+      server: { imapHost: 'imap.acme.example', imapPort: 993, imapTls: 'tls', smtpHost: 'smtp.acme.example', smtpPort: 587, smtpTls: 'starttls', source: 'dns' },
+    });
+  });
+
+  it('sends a sign-in name only when it isn’t the address', () => {
+    expect(mailboxRequest({ ...form, username: '  ACME\\ops ' }).username).toBe('ACME\\ops');
+    expect(mailboxRequest({ ...form, username: '   ' }).username).toBeNull();
+  });
+
+  it('leaves out the outgoing port when there is no outgoing server', () => {
+    expect(mailboxRequest({ ...form, smtpHost: ' ' }).server).toMatchObject({ smtpHost: null, smtpPort: null });
   });
 });

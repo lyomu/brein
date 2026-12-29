@@ -43,7 +43,9 @@ class SupportAccessIT extends IntegrationTest {
   private static final List<String> PUBLIC_PREFIXES = List.of("/api/v1/webhooks/", "/api/v1/public/", "/api/v1/scim/", "/api/v1/invitations/",
       "/api/v1/platform/", "/api/v1/auth/sso/", "/api/v1/auth/password/", "/api/v1/auth/subdomains/");
   private static final Set<String> PUBLIC = Set.of("/api/v1/auth/csrf", "/api/v1/auth/me", "/api/v1/auth/signup", "/api/v1/auth/login",
-      "/api/v1/auth/handoff", "/api/v1/auth/logout", "/api/v1/export-links/open", "/api/v1/support/enter", "/api/v1/support/leave");
+      "/api/v1/auth/handoff", "/api/v1/auth/logout", "/api/v1/export-links/open", "/api/v1/support/enter", "/api/v1/support/leave",
+      // About the person on the shared address (ADR 0052), never a company: a support session is "not signed in" there.
+      "/api/v1/auth/account");
 
   @MockitoBean Mailer mailer;
   @Autowired SupportSessions sessions;
@@ -107,7 +109,7 @@ class SupportAccessIT extends IntegrationTest {
     // A staff session is the console's alone: on the workspace's address it is nobody, search and AI included.
     var onWorkspace = platform().on(ws.host());
     for (String path : List.of("/api/v1/work/projects", "/api/v1/search?q=plan", "/api/v1/wiki/pages", "/api/v1/auth/me")) {
-      assertThat(onWorkspace.get(path).status()).as(path).isIn(401, 403);
+      assertThat(onWorkspace.get(path).status()).as(path).isEqualTo(404);
     }
     assertThat(onWorkspace.post("/api/v1/assistant/ask", Map.of("question", "What's secret?")).status()).isIn(401, 403);
 
@@ -197,7 +199,9 @@ class SupportAccessIT extends IntegrationTest {
           String url = path.replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
           var res = s.browser().raw(method, url, method.equals("GET") || method.equals("DELETE") ? null : Map.of());
           boolean open = method.equals("GET") && listed.contains(path);
-          if (open ? res.status() == 403 || res.status() == 401 || res.status() >= 500 : res.status() != 403) {
+          // Account calls (signing in, opening a company) aren't the company's: there a support session is nobody, so 401.
+          boolean account = com.companybrain.support.Browser.pathFor("x", url, true).equals(url);
+          if (open ? res.status() == 403 || res.status() == 401 || res.status() >= 500 : res.status() != 403 && !(account && res.status() == 401)) {
             wrong.add(method + " " + path + " -> " + res.status());
           }
           if (!open) refused++;
@@ -234,20 +238,21 @@ class SupportAccessIT extends IntegrationTest {
 
     // Revoked by the workspace.
     assertThat(ws.owner().post("/api/v1/support-access/" + s.grant() + "/revoke", null).status()).isEqualTo(204);
+    // The request that finds the session over ends it (401); after that the company's support path is shut to it (404).
     assertThat(s.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
-    assertThat(s.browser().get("/api/v1/auth/me").status()).isEqualTo(401);
+    assertThat(s.browser().get("/api/v1/auth/me").status()).isEqualTo(404);
     verify(mailer, atLeastOnce()).send(contains(ws.slug()), contains("has ended"), contains("revoked"));
 
     // Left by staff: the link can't be used twice, and leaving ends it.
     var again = enter(ws, staff, List.of("work"));
     assertThat(again.browser().post("/api/v1/support/leave", null).status()).isEqualTo(204);
-    assertThat(again.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
+    assertThat(again.browser().get("/api/v1/work/projects").status()).isIn(401, 404);
 
     // Run out: refused straight away, then closed by the job, which tells the admins.
     var third = enter(ws, staff, List.of("work"));
     sql("update support_sessions set ends_at = now() - interval '1 minute' where id = ?", UUID.fromString(third.id()));
     sql("update support_grants set expires_at = now() - interval '1 minute' where id = ?", UUID.fromString(third.grant()));
-    assertThat(third.browser().get("/api/v1/work/projects").status()).isEqualTo(401);
+    assertThat(third.browser().get("/api/v1/work/projects").status()).isIn(401, 404);
     clearInvocations(mailer);
     sessions.expire();
     assertThat(one("select end_reason from support_sessions where id = ?", UUID.fromString(third.id()))).isEqualTo("expired");
@@ -271,6 +276,50 @@ class SupportAccessIT extends IntegrationTest {
     assertThat(browser(other.host()).post("/api/v1/support/enter", Map.of("token", token)).text("code")).isEqualTo("invalid_link");
     // The wrong address used the link up.
     assertThat(browser(ws.host()).post("/api/v1/support/enter", Map.of("token", token)).text("code")).isEqualTo("invalid_link");
+  }
+
+  /**
+   * ADR 0052 point 9: on the shared address a support session lives at /s/<company>, with its own cookie. It reaches only
+   * that company, only on that path; the member pages, other companies and the company's own members' sessions never mix with it.
+   */
+  @Test
+  void onTheSharedAddressASessionHasItsOwnPathAndCookie() {
+    var ws = signUp("sa-app");
+    var other = signUp("sa-app-other");
+    var staff = platform();
+    String base = "/api/v1/platform/workspaces/" + idOf(ws) + "/support";
+    staff.post(base + "/requests", Map.of("reason", WHY));
+    String grant = ws.owner().get("/api/v1/support-access").body().path("grants").get(0).path("id").asString();
+    ws.owner().post("/api/v1/support-access/" + grant + "/approve", Map.of("areas", List.of("work"), "hours", 1));
+    String s = "/api/v1/s/" + ws.slug();
+
+    // A link opened under another company's support path is used up and opens nothing.
+    String wrong = staff.post(base + "/sessions", Map.of("grantId", grant, "reason", WHY)).text("url").replaceAll(".*token=", "");
+    var lost = browser("app.localhost:3000");
+    assertThat(lost.post("/api/v1/s/" + other.slug() + "/support/enter", Map.of("token", wrong)).text("code")).isEqualTo("invalid_link");
+
+    var link = staff.post(base + "/sessions", Map.of("grantId", grant, "reason", WHY)).text("url");
+    assertThat(link).startsWith("http://app.localhost:3000/s/" + ws.slug() + "/support/enter?token=");
+    var support = browser("app.localhost:3000");
+    assertThat(support.post(s + "/support/enter", Map.of("token", link.replaceAll(".*token=", ""))).status()).isEqualTo(200);
+    assertThat(support.cookie("CB_SUPPORT")).isNotBlank();
+    assertThat(support.cookie("CB_SESSION")).as("a support session never takes the usual cookie").isNull();
+
+    assertThat(support.get(s + "/auth/me").body().path("user").path("kind").asString()).isEqualTo("support");
+    assertThat(support.get(s + "/work/projects").status()).isEqualTo(200);
+    assertThat(support.get(s + "/admin/roles").status()).as("an area the company didn't open").isEqualTo(403);
+    // Only on its own company's support path: not the member pages, not another company, not without a company.
+    assertThat(support.get("/api/v1/w/" + ws.slug() + "/auth/me").status()).isEqualTo(404);
+    assertThat(support.get("/api/v1/s/" + other.slug() + "/auth/me").status()).isEqualTo(404);
+    assertThat(support.get("/api/v1/auth/account").status()).isEqualTo(401);
+    // The company's own owner, signed in on the shared address, can't use the support path either.
+    var owner = browser("app.localhost:3000");
+    owner.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(owner.post("/api/v1/auth/open", Map.of("slug", ws.slug())).status()).isEqualTo(200);
+    assertThat(owner.get(s + "/auth/me").status()).isEqualTo(404);
+
+    assertThat(support.post(s + "/support/leave", Map.of()).status()).isEqualTo(204);
+    assertThat(support.get(s + "/auth/me").status()).isEqualTo(404);
   }
 
   @Test

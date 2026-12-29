@@ -59,11 +59,13 @@ class JourneysIT extends IntegrationTest {
     var kofi = invite(ws, email, "member", null);
     assertThat(kofi.get("/api/v1/members").status()).isEqualTo(200);
     assertThat(ws.owner().post("/api/v1/members/" + membershipOf(ws, email) + "/deactivate", Map.of()).status()).isIn(200, 204);
-    assertThat(kofi.get("/api/v1/members").status()).isIn(401, 403);
-    assertThat(kofi.get("/api/v1/work/projects").status()).isIn(401, 403);
-    // And sign-in is refused, not just the old session
+    // No longer a member: the company answers as one that doesn't exist (ADR 0052).
+    assertThat(kofi.get("/api/v1/members").status()).isEqualTo(404);
+    assertThat(kofi.get("/api/v1/work/projects").status()).isEqualTo(404);
+    // And the company stays shut, not just the old session: the password still signs the person in, but the company
+    // they left answers as one that doesn't exist (ADR 0052).
     var again = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", email, "password", "another long password"));
-    assertThat(again.status()).isIn(400, 401, 403);
+    assertThat(again.status()).isEqualTo(404);
   }
 
   @Test

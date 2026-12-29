@@ -3,6 +3,7 @@ import { ApiError } from './api';
 import { csrfToken } from './assistant';
 import { asList, makeCall, preview } from './api-call';
 import { currentCurrency } from './money';
+import { apiUrl } from '@/lib/company';
 
 const call = makeCall('/api/v1');
 
@@ -45,7 +46,7 @@ export const setConsent = (meetingId: string, granted: boolean) => meet<Transcri
 export const addTranscript = (meetingId: string, text: string) => meet<TranscriptState>('POST', `/${meetingId}/transcript`, { text });
 export async function addAudio(meetingId: string, file: File): Promise<TranscriptState> {
   const token = await csrfToken();
-  const r = await fetch(`/api/v1/meetings/${meetingId}/transcript/audio?name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type || 'application/octet-stream')}`, {
+  const r = await fetch(apiUrl(`/api/v1/meetings/${meetingId}/transcript/audio?name=${encodeURIComponent(file.name)}&type=${encodeURIComponent(file.type || 'application/octet-stream')}`), {
     method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', ...(token ? { 'x-xsrf-token': token } : {}) }, body: file,
   });
   if (!r.ok) {
