@@ -162,6 +162,7 @@ export const moduleNav: Record<string, PanelSection[]> = {
     { label: 'Ask', href: '/ai', icon: 'auto_awesome' },
     { label: 'Studio', href: '/ai/studio', icon: 'draw' },
     { label: 'Apps', href: '/ai/apps', icon: 'widgets' },
+    { label: 'Team AI usage', href: '/ai/team-usage', icon: 'groups' },
   ] }],
   workforce: [{ links: [
     { label: 'Agents', href: '/workforce/agents', icon: 'smart_toy' },
@@ -188,7 +189,8 @@ export const moduleNav: Record<string, PanelSection[]> = {
       { label: 'Integrations', href: '/admin/integrations', icon: 'extension' },
     ] },
     { label: 'AI', links: [
-      { label: 'Usage and budget', href: '/admin/ai-usage', icon: 'monitoring' },
+      { label: 'Usage, budget and limits', href: '/admin/ai-usage', icon: 'monitoring' },
+      { label: 'AI features', href: '/admin/ai-features', icon: 'toggle_on' },
       { label: 'Providers', href: '/admin/ai-providers', icon: 'hub' },
       { label: 'Skills and tools', href: '/admin/ai-skills', icon: 'construction' },
       { label: 'Evaluation', href: '/admin/ai-evaluation', icon: 'rule' },

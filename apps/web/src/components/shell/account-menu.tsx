@@ -66,6 +66,11 @@ export function AccountMenu({ side = 'right' }: { side?: 'right' | 'bottom' }) {
             <Icon name="lock" size={18} /> Security
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/ai-usage">
+            <Icon name="auto_awesome" size={18} /> Your AI usage
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Icon name="contrast" size={18} /> Theme

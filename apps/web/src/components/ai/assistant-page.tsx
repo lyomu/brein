@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link, { useRouter } from '@/lib/nav';
 import { useSearchParams } from 'next/navigation';
+import { hasAiFeature, useMyAi } from '@/lib/ai-controls';
 import {
   Button,
   cn,
@@ -168,6 +169,9 @@ export function AssistantPage() {
   }, [exchanges]);
 
   const available = PREVIEW || status.data?.available !== false;
+  const myAi = useMyAi();
+  // AC-1 and AC-3: the role or the workspace's switch can take the assistant away; the server refuses it too.
+  const allowed = PREVIEW || (myAi.useAi && hasAiFeature(myAi, 'assistant'));
 
   return (
     <PageContainer className="flex min-h-[calc(100dvh-3.5rem)] max-w-3xl flex-col">
@@ -230,7 +234,13 @@ export function AssistantPage() {
         </p>
       )}
 
-      {!available ? (
+      {!allowed ? (
+        <EmptyState
+          icon="auto_awesome"
+          title="Company AI isn’t available to you"
+          description={myAi.useAi ? 'This workspace has switched the assistant off.' : 'Your role doesn’t include AI. Ask someone who manages roles.'}
+        />
+      ) : !available ? (
         <EmptyState
           icon="auto_awesome"
           title="Company AI isn’t set up yet"

@@ -18,6 +18,7 @@ import { can, useMe } from '@/lib/session';
 import { AccountMenu } from './account-menu';
 import { useCreate, useCreateItems } from './create';
 import { activeHref, navGroups, type NavGroup, type NavItem } from './nav';
+import { showsArea, useMyAi } from '@/lib/ai-controls';
 
 const isPinned = (item: NavItem) => item.id === 'admin';
 const areas: NavGroup[] = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !isPinned(i)) })).filter((g) => g.items.length > 0);
@@ -84,6 +85,8 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
   const me = useMe();
   const create = useCreate();
   const createItems = useCreateItems();
+  const ai = useMyAi();
+  const shown = areas.map((g) => ({ ...g, items: g.items.filter((i) => showsArea(ai, i.id)) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="flex h-full w-20 shrink-0 flex-col items-center bg-shell py-3">
@@ -108,7 +111,7 @@ export function Rail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onToggl
 
       <nav aria-label="Main" className="flex min-h-0 w-full flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {areas.map((group, gi) => (
+        {shown.map((group, gi) => (
           <ul key={gi} className={cn('flex w-full flex-col items-center gap-1.5', gi > 0 && 'mt-4')}>
             {group.items.map((item) => <RailItem key={item.id} item={item} active={item.href === active} />)}
           </ul>

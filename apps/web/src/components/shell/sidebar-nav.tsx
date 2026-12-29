@@ -16,6 +16,7 @@ import {
   type PanelSection,
 } from './nav';
 import { useQueueCounts } from './use-queue-counts';
+import { showsArea, useMyAi } from '@/lib/ai-controls';
 
 const OPEN_KEY = 'cb.nav.open';
 
@@ -162,6 +163,8 @@ export function SidebarNav({ collapsed = false, onNavigate }: { collapsed?: bool
   const current = activeHref(pathname);
   const counts = useQueueCounts(true, pathname);
   const [open, setOpen] = useState<string[]>([]);
+  const ai = useMyAi();
+  const groups = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => showsArea(ai, i.id)) })).filter((g) => g.items.length > 0);
 
   useEffect(() => setOpen(readOpen()), []);
 
@@ -179,7 +182,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: { collapsed?: bool
 
   return (
     <nav aria-label="Main" className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-2.5')}>
-      {navGroups.map((group, gi) => (
+      {groups.map((group, gi) => (
         <div key={gi} className={cn(gi > 0 && 'mt-3 border-t border-sidebar-border pt-3')}>
           {group.label && !collapsed && <p className="mb-1.5 px-3 text-xs font-medium text-sidebar-muted">{group.label}</p>}
           <ul className="space-y-0.5">

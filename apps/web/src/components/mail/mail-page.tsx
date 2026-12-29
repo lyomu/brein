@@ -1,5 +1,6 @@
 'use client';
 
+import { hasAiFeature, useMyAi } from '@/lib/ai-controls';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, EmptyState, Icon, Input, Page, cn, toast } from '@company-brain/design-system';
@@ -84,6 +85,7 @@ export function MailPage() {
   const rows = [...first, ...more.filter((m) => !first.some((f) => f.id === m.id))];
   const counts = useData(box ? `counts-${box.id}` : null, () => mailCounts(box!.id), {});
   const features = useData('mail-features', () => mailFeatures(), { ai: false });
+  const myAi = useMyAi();
   const drafts = useData(box && folder === 'drafts' ? `drafts-${box.id}` : null, () => listDrafts(box!.id), []);
   const outbox = useData(box && folder === 'outgoing' ? `outbox-${box.id}` : null, () => listOutgoing(box!.id), []);
 
@@ -302,7 +304,7 @@ export function MailPage() {
               threadId={open}
               mailbox={box}
               folder={folder}
-              ai={Boolean(features.data?.ai)}
+              ai={Boolean(features.data?.ai) && hasAiFeature(myAi, 'mail')}
               myId={me.user.membershipId}
               onBack={() => setOpen(null)}
               onChanged={refresh}
@@ -330,7 +332,7 @@ export function MailPage() {
           init={compose}
           mailbox={boxes.find((b) => b.id === compose.mailboxId) ?? box}
           layout="window"
-          ai={Boolean(features.data?.ai)}
+          ai={Boolean(features.data?.ai) && hasAiFeature(myAi, 'mail')}
           onClose={() => setCompose(null)}
           onSent={refresh}
           onDraftChange={() => { void counts.reload(); if (folder === 'drafts') void drafts.reload(); }}
