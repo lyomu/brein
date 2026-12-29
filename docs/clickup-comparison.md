@@ -4,7 +4,7 @@ Company Brain already covers most of ClickUp's core. The gaps are in personal pr
 
 **Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role come before AI actions across the app, and can move ahead of Batch 2 if larger companies are the target.
 
-Based on 116 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
+Based on 121 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
 
 ## Decisions needed
 
@@ -296,7 +296,22 @@ Taken from ClickUp's Customize window (Navigation, Home, Sections and Themes) an
 - **What we'd build:** Each page names its guide, the Help window shows it first, and difficult forms get a “How this works” link.
 - **Why, and what to watch:** Most people won't go looking for a separate site. Build it once the first guides exist.
 
-You asked for this on 29 December 2026, using ClickUp's guide to connecting email as the example. It isn't built. The plan below is a proposal.
+You asked for this on 29 December 2026, using ClickUp's help centre as the example. It isn't built. The plan below is a proposal.
+
+#### The help centre's front page
+
+Its job is to get someone to the right guide quickly. It would use our own look, not ClickUp's.
+
+| Part | In ClickUp | Ours |
+|---|---|---|
+| Search | A large “How can we help?” box, with quick links to four topics. | The same idea. Results appear as you type, and it accepts everyday words, so “email” finds “Connect a mailbox”. Quick links: Connect a mailbox, Invite people, Roles, Billing. |
+| Categories | Nine cards, each with an icon, a name and one line. | Nine cards too, using the icons from our menu so people recognise the area. The table of first guides lists them. |
+| Popular guides | Eleven “most viewed” articles, each with a short summary. | Six guides chosen by hand to start. Later, “most viewed” from simple page counts that don't identify anyone, because our site has no tracking. |
+| Contact | “Contact us” near the top, at the foot of every page, and a floating “Get Help” button. | A contact card and a line at the foot of each page. No floating button, because it covers the content on phones. |
+| Service status | A Status link in the header. | The same link, once the public status page from the stage 6 work is merged and live. |
+| My tickets | People sign in to follow their support requests. | Later. We have no support ticket system for customers yet; email comes first. |
+| Other links | Templates, a training university, videos, communities and feature voting. | Leave out until they exist. A “Suggest a feature” link can go to the contact address. |
+| Languages | A language menu at the foot of the page. | English first. The files are arranged so other languages can be added. |
 
 #### What each guide looks like
 
@@ -332,6 +347,7 @@ Written for features that exist today. New features get their guide as part of b
 | Calendar | Create an event; find a time; book a room; keep meeting notes |
 | Company AI | Ask a question and check the sources; what the AI can and can't read; use Studio; set up an agent and approve its proposals |
 | Operations | Send and handle requests; build a workflow; manage clients, quotes and invoices; request leave and expenses |
+| Fix a problem | I can't sign in; an email never arrived; my mailbox stopped updating; I can't see a page or project |
 | Administration | Roles and permissions; two-step sign-in and single sign-on; AI usage and budget; billing; export your data |
 
 #### Example: “Connect a mailbox”
@@ -347,7 +363,7 @@ A good one to write first: the steps differ by email provider, and there is plen
 
 | Step | What it adds |
 |---|---|
-| 1. The pages | Home, categories, search and the guide layout, plus the screenshot script, proven with “Connect a mailbox”. |
+| 1. The pages | The front page, categories, search and the guide layout, plus the screenshot script, proven with “Connect a mailbox”. |
 | 2. The first guides | The list above, starting with Getting started, then mail and administration. |
 | 3. Help inside the app | The Help window opens the guide for the page you're on, and forms link to theirs. |
 | 4. Ask a question | Company AI answers from the guides, with a link to each one it used. |
