@@ -1,6 +1,6 @@
 # 0052. One shared address for every company
 
-**Status:** Decision accepted (owner, 2026-12-29). Design below proposed; nothing is built. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
+**Status:** Decision accepted (owner, 2026-12-29). Design agreed the same day, after a check against the code (see "Corrections after checking the code"). Being built: step 1. Replaces the address, session and hand-off parts of [ADR 0005](0005-subdomain-tenancy.md), and decision 4 of [ADR 0043](0043-platform-admin-extensions.md).
 
 ## Context
 
@@ -12,17 +12,28 @@ Today each company has its own subdomain (`acme.<domain>`), and the server works
 - No company gets its own subdomain, and there are no custom domains.
 - The public site stays on `<domain>` and the platform console on `admin.<domain>`.
 
-## Proposed design
+## Design
 
 1. **The company is in the path:** `app.<domain>/w/acme/work`. Links then say which company they belong to, and two companies can be open in two tabs. Keeping the company only in the session would break both. The `/w/` keeps company names from clashing with pages such as `/signin`.
-2. **The path is a request, never proof.** API calls carry the company in their path too, because images, downloads and live updates can't send a header. The web app passes it to the API, which checks on every request that the person is an active member before setting the tenant. Someone who isn't a member gets the same answer as for a company that doesn't exist. Row-level security stays as it is.
-3. **One sign-in, but each company is opened separately.** The session records who the person is and which companies they have opened. Opening one applies that company's own rules: two-step sign-in, allowed networks, session length, idle time and "sign everyone out".
-4. **Single sign-on counts only for the company that runs it.** A company's administrators control their identity provider, so a sign-in through it must never open another company. A company that requires single sign-on can't be opened with a password.
-5. **After sign-in,** a person with one company goes straight in. A person with several picks one, and can switch from the workspace menu. The one-time hand-off token between addresses is no longer needed for this.
-6. **Callbacks use one fixed address** for single sign-on and for integrations. The one-time `state` value says which company the reply is for. Our Google, Microsoft and Slack apps then need one callback address each, not one per company.
-7. **Live chat** accepts connections only from `app.<domain>` pages. The signed token still decides the company.
-8. **Support sessions** keep a separate cookie, limited to the company being supported, so they never mix with a staff member's own account.
-9. **Saved data in the browser** (drafts, preferences, offline wiki pages) is stored under the company and person, because all companies now share one browser store.
+2. **The path is a request, never proof.** API calls carry the company in their path too (`/api/v1/w/acme/...`), because images, downloads and live updates can't send a header. One filter checks that the person has opened that company and is still an active member, sets the tenant, and removes the prefix, so controllers keep their paths. Someone who isn't a member gets the same answer as for a company that doesn't exist, and that check comes before any other answer about the company (suspended, read-only, moved). Row-level security stays as it is.
+3. **Callers that aren't people** prove themselves with their own token or signature, as today: SCIM, webhooks (Git, mail, automation, integrations) and single sign-on replies. They carry the company in their path and skip the membership check. They are a fixed list in one place; everything else needs an opened membership.
+4. **One sign-in, but each company is opened separately.** The session holds one person. Each opened company is its own record in the session (one attribute per company, so two tabs can't overwrite each other), with when it was opened, when it was last used, whether two-step was done and whether it was opened through single sign-on. Each request uses the record for the company in its path, so code that reads the signed-in member stays as it is. Opening applies that company's own rules: two-step sign-in, allowed networks, session length, idle time and "sign everyone out". A rule that fails closes that company only. A sign-in as a different person replaces the whole session.
+5. **Single sign-on counts only for the company that runs it.** A company's administrators control their identity provider, so a sign-in through it opens that company only, never another. A company that requires single sign-on can't be opened with a password, except by an owner (a way in if the provider fails), and only with two-step sign-in, recorded in the audit log. Changing account-wide settings (authenticator app, recovery codes, password) needs the password or a current code, so a session opened through one company's provider can't change them.
+6. **Signing in.** Password sign-in happens at `app.<domain>/signin`, with no company. Failed attempts are counted per email. Signed-out visitors to `/w/acme` get the same plain sign-in page, without the company's name or logo; single sign-on is found from the email's verified domain. Company names are not secret (sign-up's availability check shows them), so the "same answer" rule protects content: signed-in non-members, the API and chat. After sign-in, a person with one company goes straight in; a person with several picks one, and can switch from the workspace menu. The one-time hand-off token between addresses is no longer needed for this.
+7. **Callbacks.** Each company's own single sign-on keeps a callback per company under its path (`/api/v1/w/acme/auth/sso/...`), so the `state` lookup stays inside the company and each company keeps its own SAML entity ID. The `state` is also tied to the browser that started the sign-in. Our own apps (Google and Microsoft login, Slack and other integrations) use one fixed callback each, with the company in the one-time `state`.
+8. **Live chat** accepts connections only from `app.<domain>` pages. The signed token still decides the company.
+9. **Support sessions** move to their own pages, `/s/<company>/...`, with their own cookie limited to that path, so they never mix with a staff member's own account and stay limited to one company.
+10. **Saved data in the browser** (drafts, preferences, offline wiki pages) is stored under the company and person, because all companies now share one browser store.
+
+## Corrections after checking the code
+
+Agreed by the owner on 2026-12-29:
+
+- Support sessions never had a cookie of their own: one cookie (`CB_SESSION`) served both, and only the subdomain kept them apart. Hence point 9.
+- A membership check can't apply to callers that aren't people. Hence point 3.
+- Today a suspended, read-only or moved company answers before anyone is checked, which would show strangers that it exists. Hence the order in point 2.
+- One fixed callback for customer single sign-on would take the `state` lookup outside the company and lose the per-company SAML entity ID. Only our own apps get a fixed callback (point 7).
+- Already true today: a session opened through single sign-on could replace the person's authenticator app and recovery codes without a password or code. Fixed in step 2 (point 5).
 
 ## What we give up
 
@@ -35,10 +46,10 @@ Separate addresses meant the browser itself kept companies apart. With one addre
 ## Order of work
 
 1. The API accepts the company from the path, with the membership check and isolation tests.
-2. Sign-in, choosing and switching company, and each company's own rules.
+2. Sign-in, choosing and switching company, each company's own rules, and the account-settings fix.
 3. The web app: pages under `/w/<company>`, links, browser storage.
 4. Links in emails, invitations, password resets, billing returns, webhooks, single sign-on and integration callbacks.
-5. Live chat and support sessions.
+5. Live chat and support sessions (`/s/<company>`, own cookie).
 6. Remove subdomain routing and the custom domains tool, with its table in a new migration. Update the self-hosting guide: two names and no wildcard certificate.
 
 ## Done when
