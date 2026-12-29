@@ -30,8 +30,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 |---|---|---|
 | Built | 20 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
-| In progress | 0 | Being built now. |
-| Agreed, not started | 4 | You asked for it or decided it. Work hasn't begun. |
+| In progress | 2 | Being built now. |
+| Agreed, not started | 2 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 25 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -93,8 +93,8 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| HC-1 | A help centre with step-by-step guides | L | Agreed, not started | The shared address, AI controls and navigation, which change many screens; a real support address before it goes live |
-| HC-2 | Screenshots that stay up to date | M | Agreed, not started | Built together with HC-1 |
+| HC-1 | A help centre with step-by-step guides | L | In progress | Started 2026-12-29: pages, search and the first guide (Connect a mailbox) built, not yet tested. The other guides wait for approval. A real support address before it goes live |
+| HC-2 | Screenshots that stay up to date | M | In progress | Started 2026-12-29: the screenshot script is written; its pictures wait for the local API to be rebuilt from this branch |
 | HC-3 | Help where you need it | S–M | Agreed, not started | The first guides (HC-1) |
 
 ### Tracker: AI actions across the app
