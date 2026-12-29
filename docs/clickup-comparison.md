@@ -4,7 +4,7 @@ Company Brain already covers most of ClickUp's core. The gaps are in personal pr
 
 **Recommended order:** Batch 1 together with working Google, Microsoft and Slack connections, then Batch 2, Batch 3 and the larger products. AI permissions by role can move ahead of Batch 2 if larger companies are the target.
 
-Based on 103 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
+Based on 108 ClickUp screenshots compared with our code, database, API and plan, December 2026. Only the menu changes were run and looked at; the rest comes from reading the code. Claims about ClickUp cover only what the screenshots show.
 
 ## Decisions needed
 
@@ -231,14 +231,38 @@ These build on what we already have. S, M and L are relative sizes, not time est
 - **What we'd build:** Both buttons on the sign-up and sign-in pages, with safe linking to an existing account that has the same verified email.
 - **Why, and what to watch:** Fewer people give up at sign-up. Workspace rules on sign-in and two-step checks must still apply.
 
-#### Favourites everywhere, a custom sidebar and accent colours
+#### Customise the navigation
 
 **Size:** M
 
-- **What it does:** People pin the projects, channels and pages they use most, hide and reorder menu items, and choose a highlight colour.
-- **Today:** Only wiki pages can be favourites. There are two menu layouts and light, dark and system themes. The Overview panel now lists projects, channels, messages and AI chats.
-- **What we'd build:** A star on every kind of item, a Favourites section at the top of the panel, menu ordering saved to the account, and a small set of colours that stay readable.
-- **Why, and what to watch:** A broad product feels smaller when each person sees only what they use.
+- **What it does:** Each person arranges the menu for their own work: which areas show on the rail, their order, what the Home panel lists, whether icons have labels, and an accent colour. ClickUp does this in one “Customize” window, opened from its More menu.
+- **Today:** Very little. People choose between two menu layouts and light, dark or system theme, and can hide the side panel and fold its sections. The menu layout and folded sections are remembered only in that browser. The areas and their order are the same for everyone.
+- **What we'd build:** One “Customise” window, opened from the rail and from appearance settings, with choices saved to the person's account so they follow them to any device. It includes “Reset to default”, and dragging has a keyboard alternative. The table after Batch 3 lists each part.
+- **Why, and what to watch:** We have 12 areas and most people use only a few. Hiding is for tidiness, not security: roles still decide what someone may open, and a hidden page still opens from search or a link. Build the show, hide and reorder part first, because it helps most.
+
+#### Favourites everywhere
+
+**Size:** S
+
+- **What it does:** Someone stars any project, page, channel, dashboard or CRM record, and finds it in one Favourites list.
+- **Today:** Only wiki pages can be favourites.
+- **What we'd build:** A star on every kind of item, and a Favourites section at the top of the Home panel. Items a person can no longer open disappear from their list.
+- **Why, and what to watch:** It pairs well with customising the navigation, and later lets people make sections of their own.
+
+#### What people could change in the navigation
+
+Taken from ClickUp's Customize window (Navigation, Home, Sections and Themes) and its More menu, set against what we have.
+
+| Part | In ClickUp | Ours today | What we'd build |
+|---|---|---|---|
+| Areas on the rail | Tick which areas show. Home always stays. | Fixed: 12 areas in a set order. | Show, hide and drag to reorder. Overview always stays, and so does Administration for anyone who runs the workspace. |
+| More menu | Unpinned areas sit behind “More”, with a pin on each and a link to customise. | None. | Hidden areas move to “More”, so nothing is ever lost. It appears only when something is hidden. |
+| Links in the Home panel | Tick from 15 links, such as My Tasks and Meeting Notes. Three always stay. | Home, Inbox and My tasks, fixed. | Pick extra links from pages we already have, such as Reviews, Drafts, Approvals, Meetings, Saved messages and Announcements. Home and Inbox always stay. |
+| Panel sections | Drag to reorder, hide, or create your own section. | Projects, channels, direct messages and AI chats, in a set order. Each folds and stays folded. | Reorder and hide first. Sections people make themselves come later, together with favourites. |
+| Rail labels | Icons only, or icons with labels. | Icons with labels. A setting already switches between the rail and the classic sidebar. | Add “icons only”. The names still appear when you point at an icon or reach it by keyboard. |
+| Light and dark | Light, Dark and Auto, each with a small picture. | Light, dark and system. | Show the same choices as small pictures, in the same window. |
+| Accent colour | Ten colours. | None. | Five or six colours, each checked for readable contrast in light and dark. The brand blue stays the default. |
+| AI mascot style | Different looks for the Brain character. | No mascot. | Skip. |
 
 ### AI controls for administrators
 
@@ -542,7 +566,7 @@ On the rail layout only:
 3. Make the rail names smaller, like ClickUp's, and keep their colours. Knowledge gets a document icon.
 4. Fill the Overview panel with your projects, channels, direct messages and recent AI chats. Each section collapses and has its own “add” row.
 5. Stop reusing icons. Operations, Workflows and Org chart share one; so do Meetings and Teams, and Drafts and Studio.
-6. Afterwards, let people pin, hide and reorder items.
+6. Afterwards, let people show, hide and reorder items. This is now “Customise the navigation” in Batch 3.
 
 ### What not to copy
 
