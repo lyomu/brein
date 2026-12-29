@@ -210,7 +210,28 @@ class SsoScimIT extends IntegrationTest {
     var login = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password"));
     assertThat(login.status()).isEqualTo(403);
     assertThat(login.body().path("code").asString()).isEqualTo("sso_required");
-    assertThat(browser(ws.host()).post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200); // owners keep a way in
+    // Owners keep a way in with their password, but only with two-step sign-in, and it is audited (ADR 0052 point 5).
+    var ownerNoTwoStep = browser(ws.host()).post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(ownerNoTwoStep.status()).isEqualTo(403);
+    assertThat(ownerNoTwoStep.body().path("code").asString()).isEqualTo("sso_requires_two_step");
+    // On the shared address: password sign-in works, but opening this company follows the same rules.
+    var kofiApp = browser("app.localhost:3000");
+    assertThat(kofiApp.post("/api/v1/auth/login", Map.of("email", "kofi@" + ws.slug() + ".example.com", "password", "another long password")).status()).isEqualTo(200);
+    assertThat(kofiApp.post("/api/v1/auth/open", Map.of("slug", ws.slug())).body().path("code").asString()).isEqualTo("sso_required");
+    var ownerApp = browser("app.localhost:3000");
+    assertThat(ownerApp.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200);
+    assertThat(ownerApp.post("/api/v1/auth/open", Map.of("slug", ws.slug())).body().path("code").asString()).isEqualTo("sso_requires_two_step");
+
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password())).text("secret");
+    assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    var ownerTwoStep = browser(ws.host());
+    assertThat(ownerTwoStep.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).body().path("mfaRequired").asBoolean()).isTrue();
+    assertThat(ownerTwoStep.post("/api/v1/auth/mfa/verify", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    var ownerAppTwoStep = browser("app.localhost:3000");
+    ownerAppTwoStep.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
+    assertThat(ownerAppTwoStep.post("/api/v1/auth/mfa/verify", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
+    assertThat(ownerAppTwoStep.post("/api/v1/auth/open", Map.of("slug", ws.slug())).status()).isEqualTo(200);
+    assertThat(ws.owner().get("/api/v1/audit?action=sso.owner_password").body().toString()).contains("sso.owner_password_sign_in");
     assertThat(ws.owner().put("/api/v1/access/sso", Map.of("issuer", "http://127.0.0.1:1", "clientId", "x", "clientSecret", "y", "enabled", true)).status()).isEqualTo(400);
     assertThat(ws.owner().delete("/api/v1/access/sso").status()).isEqualTo(204);
     assertThat(kofi).isNotNull();

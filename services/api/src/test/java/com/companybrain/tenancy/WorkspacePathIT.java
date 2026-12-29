@@ -19,8 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * company as an active member gets exactly the answer for a company that doesn't exist, on every
  * operation in the contract, before any other answer about it (suspended, read-only, moved).
  *
- * Until sign-in moves to the shared address (step 2), these tests sign in on the company's own
- * address and replay the session on app.localhost, which a browser would not do.
+ * People sign in on the shared address and open a company (step 2) before using its path.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WorkspacePathIT extends IntegrationTest {
@@ -51,11 +50,16 @@ class WorkspacePathIT extends IntegrationTest {
     return "/api/v1/w/" + slug + apiPath.substring("/api/v1".length());
   }
 
-  /** A fresh session for the owner of {@code ws}, signed in on the company's own address, then used on the shared one. */
+  /** A fresh session for the owner of {@code ws}, signed in on the shared address with their company open. */
   private Browser onApp(Workspace ws) {
-    var browser = browser(ws.host());
-    assertThat(browser.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password())).status()).isEqualTo(200);
-    return browser.on(APP);
+    return openOnApp(ws.email(), ws.password(), ws.slug());
+  }
+
+  private Browser openOnApp(String email, String password, String slug) {
+    var browser = browser(APP);
+    assertThat(browser.post("/api/v1/auth/login", Map.of("email", email, "password", password)).status()).isEqualTo(200);
+    assertThat(browser.post("/api/v1/auth/open", Map.of("slug", slug)).status()).isEqualTo(200);
+    return browser;
   }
 
   private static String fill(String path) {
@@ -143,9 +147,10 @@ class WorkspacePathIT extends IntegrationTest {
 
   @Test
   void aPersonInTwoCompaniesStillOnlyReachesTheOneTheirSessionOpened() {
-    var both = invite(b, "both@" + a.slug() + ".example.com", "member", null); // a session in B
-    invite(a, "both@" + a.slug() + ".example.com", "member", null); // the same person joins A
-    both.on(APP);
+    String email = "both@" + a.slug() + ".example.com";
+    invite(b, email, "member", null);
+    invite(a, email, "member", null);
+    var both = openOnApp(email, "another long password", b.slug()); // only B is opened
     assertThat(both.get(w(b.slug(), "/api/v1/departments")).status()).isEqualTo(200);
     var notOpened = both.get(w(a.slug(), "/api/v1/departments"));
     assertThat(notOpened.status()).isEqualTo(404);
@@ -154,7 +159,9 @@ class WorkspacePathIT extends IntegrationTest {
 
   @Test
   void aDeactivatedMemberLosesThePathOnTheNextRequest() {
-    var person = invite(a, "leaver@" + a.slug() + ".example.com", "member", null).on(APP);
+    String email = "leaver@" + a.slug() + ".example.com";
+    invite(a, email, "member", null);
+    var person = openOnApp(email, "another long password", a.slug());
     assertThat(person.get(w(a.slug(), "/api/v1/departments")).status()).isEqualTo(200);
     String membershipId = person.get(w(a.slug(), "/api/v1/auth/me")).body().path("user").path("membershipId").asString();
     assertThat(a.owner().post("/api/v1/members/" + membershipId + "/deactivate", Map.of()).status()).isLessThan(300);

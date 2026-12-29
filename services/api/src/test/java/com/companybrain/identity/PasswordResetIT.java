@@ -93,7 +93,7 @@ class PasswordResetIT extends IntegrationTest {
   @Test
   void twoStepVerificationStillAppliesAfterAReset() {
     var ws = signUp("resetmfa");
-    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of()).text("secret");
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password())).text("secret");
     ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret)));
     String token = requestReset(ws);
     browser(ws.host()).post("/api/v1/auth/password/reset", Map.of("token", token, "password", NEW_PASSWORD));

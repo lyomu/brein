@@ -81,7 +81,7 @@ class AuthFlowIT extends IntegrationTest {
   @Test
   void mfaEnrolmentThenSignInNeedsACode() {
     var ws = signUp("mfa");
-    var setup = ws.owner().post("/api/v1/auth/mfa/setup", Map.of());
+    var setup = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password()));
     assertThat(setup.status()).isEqualTo(200);
     String secret = setup.text("secret");
     assertThat(ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", "000000")).status()).isEqualTo(400);
@@ -113,7 +113,7 @@ class AuthFlowIT extends IntegrationTest {
 
   /** Turns on MFA for the workspace owner and returns [secret, recovery codes...]. */
   private java.util.List<String> enableMfa(Workspace ws) {
-    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of()).text("secret");
+    String secret = ws.owner().post("/api/v1/auth/mfa/setup", Map.of("password", ws.password())).text("secret");
     var codes = ws.owner().post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).body().path("recoveryCodes");
     var out = new java.util.ArrayList<String>();
     out.add(secret);
@@ -143,7 +143,7 @@ class AuthFlowIT extends IntegrationTest {
   void regeneratingRecoveryCodesRetiresTheOldOnes() {
     var ws = signUp("regen");
     var old = enableMfa(ws).get(1);
-    var fresh = ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of());
+    var fresh = ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of("password", ws.password()));
     assertThat(fresh.body().path("recoveryCodes").size()).isEqualTo(10);
     var b = browser(ws.host());
     b.post("/api/v1/auth/login", Map.of("email", ws.email(), "password", ws.password()));
@@ -155,6 +155,6 @@ class AuthFlowIT extends IntegrationTest {
   @Test
   void recoveryCodesNeedMfaTurnedOn() {
     var ws = signUp("nocodes");
-    assertThat(ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of()).status()).isEqualTo(400);
+    assertThat(ws.owner().post("/api/v1/auth/mfa/recovery-codes", Map.of("password", ws.password())).text("code")).isEqualTo("mfa_off");
   }
 }

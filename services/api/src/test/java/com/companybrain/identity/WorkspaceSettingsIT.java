@@ -115,7 +115,7 @@ class WorkspaceSettingsIT extends IntegrationTest {
     assertThat(kofi.get("/api/v1/auth/me").body().path("mfaNotice").path("blocked").asBoolean()).isTrue();
     assertThat(kofi.get("/api/v1/workspace/settings").status()).isEqualTo(200);
 
-    String secret = kofi.post("/api/v1/auth/mfa/setup", Map.of()).text("secret");
+    String secret = kofi.post("/api/v1/auth/mfa/setup", Map.of("password", "another long password")).text("secret");
     assertThat(kofi.post("/api/v1/auth/mfa/enable", Map.of("code", totpNow(secret))).status()).isEqualTo(200);
     assertThat(kofi.get("/api/v1/members").status()).isEqualTo(200);
     assertThat(kofi.get("/api/v1/auth/me").body().path("mfaNotice").isNull()
