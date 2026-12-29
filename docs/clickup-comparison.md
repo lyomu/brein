@@ -28,10 +28,10 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | Status | Changes | Meaning |
 |---|---|---|
-| Built | 11 | In the app, on the branch site/landing. Not pushed or released. |
+| Built | 14 | In the app, on the branch site/landing. Not pushed or released. |
 | Ready, not in the app | 0 | Built and tested, but kept on its own branch until you want it. |
 | In progress | 0 | Being built now. |
-| Agreed, not started | 11 | You asked for it or decided it. Work hasn't begun. |
+| Agreed, not started | 8 | You asked for it or decided it. Work hasn't begun. |
 | Proposed | 27 | I recommend it. You haven't agreed to it yet. |
 | Later | 9 | Large, or blocked by something else. |
 
@@ -109,9 +109,9 @@ One line for every change in this document. Last updated 29 December 2026. When 
 
 | ID | Change | Size | Status | Notes |
 |---|---|---|---|---|
-| AC-1 | AI permissions by role | M | Agreed, not started | Build before the other AI controls that depend on roles |
-| AC-2 | AI spending limits per person and per agent | M | Agreed, not started | AI permissions by role (AC-1) |
-| AC-3 | Switches for single AI features | S | Agreed, not started | AI permissions by role (AC-1) |
+| AC-1 | AI permissions by role | M | Built | Built on 29 December 2026 (migration V87). Existing roles keep today's access; only built-in roles' AI abilities can change, never Owner's. Not yet tested |
+| AC-2 | AI spending limits per person and per agent | M | Built | Built on 29 December 2026 with AC-1 and AC-3: limits per person and agent, one 80% warning a month, Team AI usage for managers. Not yet tested |
+| AC-3 | Switches for single AI features | S | Built | Built on 29 December 2026: 13 switches and the guest switch; the four d-06 features stay off on the server. Not yet tested |
 | AC-4 | A models page | M | Proposed | A second AI provider (B3-2) and AC-1 |
 | AC-5 | Agent comparison table | S | Proposed | – |
 | AC-6 | Create an agent from a description | M | Proposed | AI permissions by role (AC-1) |
